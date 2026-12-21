@@ -1,0 +1,9 @@
+services:
+  site:
+    build: .
+    ports:
+      - "8000:8000"
+  demo:
+    build: .
+    command: ["python", "examples/demo.py"]
+    profiles: ["demo"]

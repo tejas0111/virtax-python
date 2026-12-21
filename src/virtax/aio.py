@@ -1,0 +1,541 @@
+"""The async client.
+
+``await connect()`` or ``AsyncClient(...)``; use ``async with``. The groups
+and words match the sync client: ``client.machine.create(...)`` and so on,
+each awaited, and streams read with ``async for``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
+from typing import Any
+
+import grpc
+
+from . import _common, ids, models
+from ._pb.virtax.cluster import ingress_pb2 as ingress_model
+from ._pb.virtax.control import (
+    cluster_pb2,
+    cluster_pb2_grpc,
+    disk_pb2,
+    disk_pb2_grpc,
+    fs_pb2,
+    fs_pb2_grpc,
+    inside_pb2,
+    inside_pb2_grpc,
+    machine_pb2,
+    machine_pb2_grpc,
+    network_pb2,
+    network_pb2_grpc,
+    point_pb2,
+    point_pb2_grpc,
+    port_pb2,
+    port_pb2_grpc,
+    range_pb2,
+    range_pb2_grpc,
+)
+from ._pb.virtax.machine import machine_pb2 as machine_model
+from ._pb.virtax.machine import model_pb2 as model
+from .endpoint import resolve
+from .errors import Failure, VirtaxError, from_rpc_error
+
+_DEFAULT = object()
+
+
+class AsyncClient:
+    """A connection to one Virtax cluster, for ``asyncio`` programs."""
+
+    def __init__(
+        self,
+        endpoint: str | None = None,
+        api_key: str | None = None,
+        ca: bytes | None = None,
+        *,
+        channel: grpc.aio.Channel | None = None,
+        timeout: float | None = 60.0,
+    ):
+        self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
+        if channel is None:
+            credentials = self._endpoint.credentials(ca_bytes)
+            if credentials is None:
+                channel = grpc.aio.insecure_channel(self._endpoint.target)
+            else:
+                channel = grpc.aio.secure_channel(self._endpoint.target, credentials)
+        self._channel = channel
+        self._metadata: tuple[tuple[str, str], ...] = (
+            (("authorization", f"Bearer {key}"),) if key else ()
+        )
+        self._timeout = timeout
+        self._machine = machine_pb2_grpc.MachineStub(channel)
+        self._disk = disk_pb2_grpc.DiskStub(channel)
+        self._point = point_pb2_grpc.PointStub(channel)
+        self._network = network_pb2_grpc.NetworkStub(channel)
+        self._port = port_pb2_grpc.PortStub(channel)
+        self._range = range_pb2_grpc.RangeStub(channel)
+        self._cluster = cluster_pb2_grpc.ClusterStub(channel)
+        self._inside = inside_pb2_grpc.InsideStub(channel)
+        self._fs = fs_pb2_grpc.FsStub(channel)
+        self.machine = AsyncMachineOperations(self)
+        self.disk = AsyncDiskOperations(self)
+        self.point = AsyncPointOperations(self)
+        self.network = AsyncNetworkOperations(self)
+        self.port = AsyncPortOperations(self)
+        self.range = AsyncRangeOperations(self)
+        self.cluster = AsyncClusterOperations(self)
+        self.image = AsyncImageOperations(self)
+
+    async def _call(self, method, request, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        try:
+            return await method(request, metadata=self._metadata, timeout=given)
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    async def _stream(self, method, request, timeout: Any = _DEFAULT) -> AsyncIterator[Any]:
+        given = self._timeout if timeout is _DEFAULT else timeout
+        try:
+            call = method(request, metadata=self._metadata, timeout=given)
+            async for message in call:
+                yield message
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    async def close(self) -> None:
+        await self._channel.close()
+
+    async def __aenter__(self) -> AsyncClient:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        await self.close()
+
+
+async def connect(
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    ca: bytes | None = None,
+    *,
+    timeout: float | None = 60.0,
+) -> AsyncClient:
+    """An async client for the cluster at ``endpoint`` (or ``VIRTAX_API``)."""
+    return AsyncClient(endpoint, api_key, ca, timeout=timeout)
+
+
+class _AsyncGroup:
+    def __init__(self, client: AsyncClient):
+        self._client = client
+
+
+class AsyncMachineOperations(_AsyncGroup):
+    class Device:
+        net = staticmethod(_common.net_device)
+        block = staticmethod(_common.block_device)
+
+    device = Device
+
+    @property
+    def fs(self) -> AsyncFsOperations:
+        """Files inside machines, through the API."""
+        return AsyncFsOperations(self._client)
+
+    async def create(
+        self,
+        from_: str | None = None,
+        *,
+        point: str | None = None,
+        point_disk: str | None = None,
+        efi: bool = False,
+        cpus: int | None = None,
+        memory: int | None = None,
+        command: Sequence[str] | None = None,
+        args: Sequence[str] | None = None,
+        env: Mapping[str, Any] | None = None,
+        devices: Iterable[model.Device] | None = None,
+        name: str | None = None,
+        wait: bool = False,
+        timeout: float | None = None,
+    ) -> models.Machine:
+        if from_ is None and point is None:
+            raise ValueError("give from_ (a disk or point id) or point=")
+        if from_ is not None and ids.kind(from_) == "point" and point is None:
+            point, from_ = from_, None
+        if point is not None and from_ is None:
+            boot = await self._client.image.point(point)
+            from_ = boot.id
+        if from_ is None:
+            raise ValueError("a machine from a point needs the point's boot disk copy")
+        if point is not None:
+            start = _common.point_start(point, from_)
+        elif efi:
+            start = _common.efi_start(from_, cpus, memory)
+        else:
+            start = _common.oci_start(
+                from_, cpus, memory, command=command, args=args, env=env
+            )
+        request = machine_pb2.CreateRequest(
+            start=start, described=_common.described(name)
+        )
+        if devices:
+            request.devices.extend(devices)
+        placed = await self._client._call(self._client._machine.Create, request)
+        machine = models.Machine.from_proto(placed)
+        if wait:
+            return await self.until(machine.id, "running", timeout=timeout)
+        return machine
+
+    async def get(self, machine: str) -> models.Machine:
+        answer = await self._client._call(
+            self._client._machine.Get, machine_pb2.GetRequest(machine=ids.machine(machine))
+        )
+        return models.Machine.from_proto(answer)
+
+    async def list(self, *, phase: str | None = None) -> list[models.Machine]:
+        request = machine_pb2.ListRequest()
+        if phase is not None:
+            request.phase = getattr(machine_model.Phase, f"PHASE_{phase.upper()}")
+        answer = await self._client._call(self._client._machine.List, request)
+        return [models.Machine.from_proto(each) for each in answer.machines]
+
+    async def start(self, machine: str):
+        return await self._client._call(
+            self._client._machine.Start, machine_pb2.StartRequest(machine=ids.machine(machine))
+        )
+
+    async def stop(self, machine: str):
+        return await self._client._call(
+            self._client._machine.Stop, machine_pb2.StopRequest(machine=ids.machine(machine))
+        )
+
+    async def remove(self, machine: str, *, disks: str | None = None):
+        answer = await self._client._call(
+            self._client._machine.Remove,
+            machine_pb2.RemoveRequest(machine=ids.machine(machine)),
+        )
+        if disks == "all":
+            for disk in answer.left:
+                await self._client.disk.remove(disk)
+        elif disks == "boot" and answer.left:
+            await self._client.disk.remove(answer.left[0])
+        return answer
+
+    async def until(
+        self, machine: str, phase: str, timeout: float | None = None
+    ) -> models.Machine:
+        """Wait until a machine is in ``phase``, following events then asking."""
+        given = ids.machine(machine)
+        deadline = None if timeout is None else asyncio.get_running_loop().time() + timeout
+        events = self._client._cluster.Events(
+            cluster_pb2.EventsRequest(machine=given, follow=True),
+            metadata=self._client._metadata,
+            timeout=None,
+        )
+        try:
+            while True:
+                now = await self.get(given)
+                if now.phase == phase:
+                    return now
+                if now.called_off is not None and now.wanted != now.phase:
+                    raise VirtaxError(
+                        Failure(
+                            "conflict",
+                            "called-off",
+                            f"the cluster called off the {now.called_off}",
+                            {"machine": given, "doing": now.called_off},
+                        )
+                    )
+                remaining = None
+                if deadline is not None:
+                    remaining = deadline - asyncio.get_running_loop().time()
+                    if remaining <= 0:
+                        raise VirtaxError(
+                            Failure(
+                                "unavailable",
+                                "timed-out",
+                                f"the machine did not reach {phase} within {timeout}s",
+                                {"machine": given, "phase": phase},
+                            )
+                        )
+                try:
+                    await asyncio.wait_for(events.read(), timeout=remaining)
+                except asyncio.TimeoutError:
+                    continue
+                except grpc.RpcError as error:
+                    raise from_rpc_error(error) from None
+        finally:
+            events.cancel()
+
+    async def capture(
+        self, machine: str, *, name: str | None = None, wait: bool = False, timeout: float | None = None
+    ) -> models.Point:
+        """Take a point (a snapshot with memory) of a running machine."""
+        answer = await self._client._call(
+            self._client._machine.Capture,
+            machine_pb2.CaptureRequest(
+                machine=ids.machine(machine), described=_common.described(name)
+            ),
+        )
+        point = models.Point.from_proto(answer)
+        if wait:
+            return await self._client.point.ready(point.id, timeout=timeout)
+        return point
+
+    async def exec(
+        self,
+        machine: str,
+        command: Sequence[str],
+        *,
+        input: bytes | None = None,
+        cwd: str | None = None,
+        env: Mapping[str, str] | None = None,
+        user: str | None = None,
+        timeout: float | None = None,
+    ) -> models.ExecResult:
+        """Run a command in an ``oci`` machine and collect what it wrote."""
+        started = inside_pb2.Exec(command=list(command))
+        if cwd is not None:
+            started.cwd = cwd
+        if env:
+            started.env.update(env)
+        if user is not None:
+            started.user = user
+        if timeout is not None:
+            started.timeout = int(timeout)
+
+        async def requests() -> AsyncIterator[inside_pb2.ExecRequest]:
+            yield inside_pb2.ExecRequest(
+                start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+            )
+            for piece in _common.chunks(input or b""):
+                yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=piece))
+            yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True))
+
+        output, errors = bytearray(), bytearray()
+        code: int | None = None
+        signal: str | None = None
+        try:
+            call = self._client._inside.Exec(
+                requests(), metadata=self._client._metadata, timeout=None
+            )
+            async for written in call:
+                which = written.WhichOneof("written")
+                if which == "output":
+                    output += written.output
+                elif which == "errors":
+                    errors += written.errors
+                elif which == "exited":
+                    if written.exited.WhichOneof("exited") == "code":
+                        code = written.exited.code
+                    else:
+                        signal = written.exited.signal
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+        return models.ExecResult(bytes(output), bytes(errors), code, signal)
+
+
+class AsyncFsOperations(_AsyncGroup):
+    async def read(self, machine: str, path: str) -> bytes:
+        request = fs_pb2.ReadRequest(machine=ids.machine(machine), path=path.encode())
+        data = bytearray()
+        async for each in self._client._stream(self._client._fs.Read, request, timeout=None):
+            if each.WhichOneof("read") == "bytes":
+                data += each.bytes
+        return bytes(data)
+
+    async def read_text(self, machine: str, path: str) -> str:
+        return (await self.read(machine, path)).decode("utf-8", "replace")
+
+    async def write(
+        self, machine: str, path: str, data: bytes | str, *, mode: int | None = None
+    ) -> fs_pb2.Entry:
+        given = data.encode() if isinstance(data, str) else data
+        start = fs_pb2.WriteStart(
+            machine=ids.machine(machine), path=path.encode(), size=len(given)
+        )
+        if mode is not None:
+            start.mode = mode
+
+        async def requests() -> AsyncIterator[fs_pb2.WriteRequest]:
+            yield fs_pb2.WriteRequest(start=start)
+            for piece in _common.chunks(given):
+                yield fs_pb2.WriteRequest(chunk=fs_pb2.Chunk(bytes=piece))
+
+        try:
+            return await self._client._fs.Write(
+                requests(), metadata=self._client._metadata, timeout=self._client._timeout
+            )
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    async def stat(self, machine: str, path: str) -> fs_pb2.Entry:
+        return await self._client._call(
+            self._client._fs.Stat,
+            fs_pb2.StatRequest(machine=ids.machine(machine), path=path.encode()),
+        )
+
+
+class AsyncDiskOperations(_AsyncGroup):
+    async def create(self, size: int, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Create,
+                disk_pb2.CreateRequest(size=size, described=_common.described(name)),
+            )
+        )
+
+    async def from_image(self, image: str, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.FromImage,
+                disk_pb2.FromImageRequest(image=image, described=_common.described(name)),
+            )
+        )
+
+    async def copy(self, disk: str, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Copy,
+                disk_pb2.CopyRequest(disk=ids.disk(disk), described=_common.described(name)),
+            )
+        )
+
+    async def get(self, disk: str) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Get, disk_pb2.GetRequest(disk=ids.disk(disk))
+            )
+        )
+
+    async def list(self) -> list[models.Disk]:
+        answer = await self._client._call(self._client._disk.List, disk_pb2.ListRequest())
+        return [models.Disk.from_proto(each) for each in answer.disks]
+
+    async def ready(self, disk: str, timeout: float | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Ready,
+                disk_pb2.ReadyRequest(disk=ids.disk(disk)),
+                timeout=timeout,
+            )
+        )
+
+    async def remove(self, disk: str):
+        return await self._client._call(
+            self._client._disk.Remove, disk_pb2.RemoveRequest(disk=ids.disk(disk))
+        )
+
+
+class AsyncPointOperations(_AsyncGroup):
+    async def get(self, point: str) -> models.Point:
+        return models.Point.from_proto(
+            await self._client._call(
+                self._client._point.Get, point_pb2.GetRequest(point=ids.point(point))
+            )
+        )
+
+    async def ready(self, point: str, timeout: float | None = None) -> models.Point:
+        return models.Point.from_proto(
+            await self._client._call(
+                self._client._point.Ready,
+                point_pb2.ReadyRequest(point=ids.point(point)),
+                timeout=timeout,
+            )
+        )
+
+    async def remove(self, point: str):
+        return await self._client._call(
+            self._client._point.Remove, point_pb2.RemoveRequest(point=ids.point(point))
+        )
+
+
+class AsyncNetworkOperations(_AsyncGroup):
+    async def create(self, *, name: str | None = None, range: str | None = None) -> models.Network:
+        request = network_pb2.CreateRequest(described=_common.described(name))
+        if range is not None:
+            request.range = range
+        return models.Network.from_proto(
+            await self._client._call(self._client._network.Create, request)
+        )
+
+    async def list(self) -> list[models.Network]:
+        answer = await self._client._call(
+            self._client._network.List, network_pb2.ListRequest()
+        )
+        return [models.Network.from_proto(each) for each in answer.networks]
+
+    async def remove(self, network: str):
+        return await self._client._call(
+            self._client._network.Remove,
+            network_pb2.RemoveRequest(network=ids.network(network)),
+        )
+
+
+class AsyncRangeOperations(_AsyncGroup):
+    async def list(self) -> list[models.Range]:
+        answer = await self._client._call(self._client._range.List, range_pb2.ListRequest())
+        return [models.Range.from_proto(each) for each in answer.ranges]
+
+
+class AsyncPortOperations(_AsyncGroup):
+    async def allocate(
+        self,
+        range: str,
+        protocol: str = "tcp",
+        *,
+        to: tuple[str, str, int] | None = None,
+        name: str | None = None,
+    ) -> models.PublicPort:
+        request = port_pb2.AllocateRequest(
+            range=range,
+            protocol=getattr(ingress_model.Protocol, f"PROTOCOL_{protocol.upper()}"),
+            described=_common.described(name),
+        )
+        if to is not None:
+            machine, net, inside = to
+            request.to.CopyFrom(
+                ingress_model.Target(machine=ids.machine(machine), net=net, port=inside)
+            )
+        return models.PublicPort.from_proto(
+            await self._client._call(self._client._port.Allocate, request)
+        )
+
+    async def list(self) -> list[models.PublicPort]:
+        answer = await self._client._call(self._client._port.List, port_pb2.ListRequest())
+        return [models.PublicPort.from_proto(each) for each in answer.ports]
+
+    async def release(self, port: str):
+        return await self._client._call(
+            self._client._port.Release, port_pb2.ReleaseRequest(port=ids.port(port))
+        )
+
+
+class AsyncClusterOperations(_AsyncGroup):
+    async def version(self):
+        return await self._client._call(
+            self._client._cluster.Version, cluster_pb2.VersionRequest()
+        )
+
+    async def events(self, *, machine: str | None = None) -> AsyncIterator[cluster_pb2.Event]:
+        request = cluster_pb2.EventsRequest(follow=True)
+        if machine is not None:
+            request.machine = ids.machine(machine)
+        async for event in self._client._stream(
+            self._client._cluster.Events, request, timeout=None
+        ):
+            yield event
+
+
+class AsyncImageOperations(_AsyncGroup):
+    async def oci(self, image: str, *, name: str | None = None, timeout: float | None = None) -> models.Disk:
+        disk = await self._client.disk.from_image(image, name=name)
+        return await self._client.disk.ready(disk.id, timeout=timeout)
+
+    async def point(self, point: str, *, name: str | None = None) -> models.Disk:
+        given = await self._client.point.ready(point)
+        boot = given.disks.get("boot")
+        if boot is None:
+            raise VirtaxError(
+                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": given.id})
+            )
+        copy = await self._client.disk.copy(boot, name=name or f"boot of {given.id}")
+        return await self._client.disk.ready(copy.id)

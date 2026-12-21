@@ -1,0 +1,25 @@
+import pytest
+
+import virtax
+from virtax.testing import Control
+
+
+@pytest.fixture
+def cluster():
+    with Control() as running:
+        yield running
+
+
+@pytest.fixture
+def client(cluster):
+    connected = virtax.connect(cluster.endpoint, api_key="test")
+    try:
+        yield connected
+    finally:
+        connected.close()
+
+
+@pytest.fixture
+def machine(client):
+    disk = client.image.oci("docker.io/library/busybox:1.37")
+    return client.machine.create(disk.id, args=["sleep", "infinity"], wait=True)

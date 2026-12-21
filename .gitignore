@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.env
+docs/demo/*.wav
+# generated stubs are committed on purpose: the SDK runs without protoc
+!src/virtax/_pb/

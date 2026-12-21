@@ -1,0 +1,1368 @@
+"""The Virtax client.
+
+``connect()`` reads ``VIRTAX_API`` and ``VIRTAX_API_KEY``; what you pass wins
+over the environment, as with ``vx``. Every group of operations is a
+namespace on the client, named as in the TypeScript SDK: ``client.machine``,
+``client.disk``, ``client.network``, ``client.point``, ``client.port``,
+``client.range``, ``client.cluster``, ``client.access`` and ``client.image``.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from datetime import datetime
+from typing import Any
+
+import grpc
+
+from . import _common, ids, models
+from ._events import Follower
+from ._pb.virtax.cluster import cluster_pb2 as cluster_model
+from ._pb.virtax.cluster import ingress_pb2 as ingress_model
+from ._pb.virtax.control import (
+    access_pb2,
+    access_pb2_grpc,
+    cluster_pb2,
+    cluster_pb2_grpc,
+    disk_pb2,
+    disk_pb2_grpc,
+    fs_pb2,
+    fs_pb2_grpc,
+    host_pb2,
+    host_pb2_grpc,
+    inside_pb2,
+    inside_pb2_grpc,
+    machine_pb2,
+    machine_pb2_grpc,
+    network_pb2,
+    network_pb2_grpc,
+    point_pb2,
+    point_pb2_grpc,
+    port_pb2,
+    port_pb2_grpc,
+    range_pb2,
+    range_pb2_grpc,
+    secret_pb2,
+    secret_pb2_grpc,
+)
+from ._pb.virtax.machine import machine_pb2 as machine_model
+from ._pb.virtax.machine import model_pb2 as model
+from .endpoint import Endpoint, resolve
+from .errors import Failure, VirtaxError, from_rpc_error
+
+_DEFAULT = object()
+
+
+class Client:
+    """A connection to one Virtax cluster, and every operation on it."""
+
+    def __init__(
+        self,
+        endpoint: str | None = None,
+        api_key: str | None = None,
+        ca: bytes | None = None,
+        *,
+        channel: grpc.Channel | None = None,
+        timeout: float | None = 60.0,
+    ):
+        self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
+        if channel is None:
+            credentials = self._endpoint.credentials(ca_bytes)
+            if credentials is None:
+                channel = grpc.insecure_channel(self._endpoint.target)
+            else:
+                options = (
+                    [("grpc.ssl_target_name_override", self._endpoint.authority)]
+                    if self._endpoint.authority
+                    else None
+                )
+                channel = grpc.secure_channel(self._endpoint.target, credentials, options=options)
+        self._channel = channel
+        self._metadata: tuple[tuple[str, str], ...] = (
+            (("authorization", f"Bearer {key}"),) if key else ()
+        )
+        self._timeout = timeout
+        self._bind()
+        self.machine = MachineOperations(self)
+        self.disk = DiskOperations(self)
+        self.point = PointOperations(self)
+        self.network = NetworkOperations(self)
+        self.range = RangeOperations(self)
+        self.port = PortOperations(self)
+        self.host = HostOperations(self)
+        self.cluster = ClusterOperations(self)
+        self.access = AccessOperations(self)
+        self.secret = SecretOperations(self)
+        self.image = ImageOperations(self)
+
+    def _bind(self) -> None:
+        channel = self._channel
+        self._machine = machine_pb2_grpc.MachineStub(channel)
+        self._disk = disk_pb2_grpc.DiskStub(channel)
+        self._point = point_pb2_grpc.PointStub(channel)
+        self._network = network_pb2_grpc.NetworkStub(channel)
+        self._port = port_pb2_grpc.PortStub(channel)
+        self._range = range_pb2_grpc.RangeStub(channel)
+        self._host = host_pb2_grpc.HostStub(channel)
+        self._cluster = cluster_pb2_grpc.ClusterStub(channel)
+        self._access = access_pb2_grpc.AccessStub(channel)
+        self._secret = secret_pb2_grpc.SecretStub(channel)
+        self._inside = inside_pb2_grpc.InsideStub(channel)
+        self._fs = fs_pb2_grpc.FsStub(channel)
+
+    # -- plumbing ---------------------------------------------------------
+
+    @property
+    def endpoint(self) -> Endpoint:
+        """Where this client connects."""
+        return self._endpoint
+
+    def _call(self, method, request, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        try:
+            return method(request, metadata=self._metadata, timeout=given)
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    def _open(self, method, request, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        try:
+            return method(request, metadata=self._metadata, timeout=given)
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    def _iter(self, call) -> Iterator[Any]:
+        try:
+            yield from call
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    def _bidi(self, method, requests, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        try:
+            return method(requests, metadata=self._metadata, timeout=given)
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    def close(self) -> None:
+        """Close the connection. Operations after this fail."""
+        self._channel.close()
+
+    def __enter__(self) -> Client:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+def connect(
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    ca: bytes | None = None,
+    *,
+    timeout: float | None = 60.0,
+) -> Client:
+    """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``)."""
+    return Client(endpoint, api_key, ca, timeout=timeout)
+
+
+class _Group:
+    def __init__(self, client: Client):
+        self._client = client
+
+
+class MachineOperations(_Group):
+    """Machines: make them, change their phase, wait, fork, reach inside."""
+
+    class Device:
+        net = staticmethod(_common.net_device)
+        block = staticmethod(_common.block_device)
+
+    device = Device
+
+    def create(
+        self,
+        from_: str | None = None,
+        *,
+        point: str | None = None,
+        point_disk: str | None = None,
+        efi: bool = False,
+        cpus: int | None = None,
+        memory: int | None = None,
+        most_cpus: int | None = None,
+        most_memory: int | None = None,
+        command: Sequence[str] | None = None,
+        args: Sequence[str] | None = None,
+        workdir: str | None = None,
+        user: str | None = None,
+        when_it_ends: str | None = None,
+        env: Mapping[str, Any] | None = None,
+        env_from: Iterable[str] | None = None,
+        files: Iterable[Mapping[str, Any]] | None = None,
+        services: Iterable[tuple[str, Mapping[str, Any] | None]] | None = None,
+        devices: Iterable[model.Device] | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+        on: str | None = None,
+        wait: bool = False,
+        timeout: float | None = None,
+    ) -> models.Machine:
+        """Make a machine and start it.
+
+        Start it from a boot disk (``from_``), from a point (``point``, with
+        the copy of its boot disk in ``point_disk``), or from a disk through
+        UEFI (``efi=True``). If ``from_`` is a point id, its boot disk is
+        copied for you. The call returns once the cluster has placed the
+        machine; pass ``wait=True`` to wait until it runs.
+        """
+        if from_ is None and point is None:
+            raise ValueError("give from_ (a disk or point id) or point=")
+        if from_ is not None and ids.kind(from_) == "point" and point is None:
+            point, from_ = from_, None
+        if point is not None and from_ is None:
+            from_ = self._client.image.point(point).id
+        if from_ is None:
+            raise ValueError("a machine from a point needs the point's boot disk copy")
+        assert from_ is not None
+        if point is not None:
+            start = _common.point_start(point, from_)
+        elif efi:
+            start = _common.efi_start(from_, cpus, memory)
+        else:
+            start = _common.oci_start(
+                from_,
+                cpus,
+                memory,
+                most_cpus,
+                most_memory,
+                command=command,
+                args=args,
+                workdir=workdir,
+                user=user,
+                when_it_ends=when_it_ends,
+                env=env,
+                env_from=env_from,
+                files=files,
+                service_list=services,
+            )
+        request = machine_pb2.CreateRequest(
+            start=start,
+            described=_common.described(name, labels, tags),
+        )
+        if devices:
+            request.devices.extend(devices)
+        if on is not None:
+            request.on = on
+        placed = self._client._call(self._client._machine.Create, request)
+        machine = models.Machine.from_proto(placed)
+        if wait:
+            return self.until(machine.id, "running", timeout=timeout)
+        return machine
+
+    def get(self, machine: str) -> models.Machine:
+        """The machine as the cluster has it now."""
+        answer = self._client._call(
+            self._client._machine.Get, machine_pb2.GetRequest(machine=ids.machine(machine))
+        )
+        return models.Machine.from_proto(answer)
+
+    def list(
+        self,
+        *,
+        on: str | None = None,
+        phase: str | None = None,
+        kind: str | None = None,
+        network: str | None = None,
+        disk: str | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Machine]:
+        """The machines, with the filters ``vx machine list`` takes."""
+        request = machine_pb2.ListRequest(matching=_common.matching(name, labels, tags))
+        if on is not None:
+            request.on = on
+        if phase is not None:
+            request.phase = getattr(machine_model.Phase, f"PHASE_{phase.upper()}")
+        if kind is not None:
+            request.kind = getattr(model.Kind, f"KIND_{kind.upper()}")
+        if network is not None:
+            request.network = ids.network(network)
+        if disk is not None:
+            request.disk = ids.disk(disk)
+        answer = self._client._call(self._client._machine.List, request)
+        return [models.Machine.from_proto(each) for each in answer.machines]
+
+    def update(
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> models.Machine:
+        answer = self._client._call(
+            self._client._machine.Update,
+            machine_pb2.UpdateRequest(
+                machine=ids.machine(machine), described=_common.described(name, labels, tags)
+            ),
+        )
+        return models.Machine.from_proto(answer)
+
+    def remove(self, machine: str, *, disks: str | None = None) -> machine_pb2.RemoveAnswer:
+        """Remove a stopped or hibernated machine.
+
+        ``disks="boot"`` removes its boot disk after it; ``disks="all"``
+        removes every disk it had. Its disks stay without it.
+        """
+        given = ids.machine(machine)
+        answer = self._client._call(
+            self._client._machine.Remove, machine_pb2.RemoveRequest(machine=given)
+        )
+        if disks in (None, "none"):
+            return answer
+        wanted = list(answer.left)
+        for index, disk in reversed(list(enumerate(wanted))):
+            if disks == "boot" and index != 0:
+                continue
+            self._client.disk.remove(disk)
+        return answer
+
+    def _phase(self, method, machine: str) -> cluster_model.Wanted:
+        return self._client._call(method, machine_pb2.StartRequest(machine=ids.machine(machine)))
+
+    def start(self, machine: str) -> cluster_model.Wanted:
+        return self._phase(self._client._machine.Start, machine)
+
+    def stop(self, machine: str, *, force: bool = False, grace: float | None = None) -> cluster_model.Wanted:
+        request = machine_pb2.StopRequest(machine=ids.machine(machine), force=force)
+        if grace is not None:
+            request.grace = int(grace * 1_000_000_000)
+        return self._client._call(self._client._machine.Stop, request)
+
+    def pause(self, machine: str) -> cluster_model.Wanted:
+        return self._phase(self._client._machine.Pause, machine)
+
+    def resume(self, machine: str) -> cluster_model.Wanted:
+        return self._phase(self._client._machine.Resume, machine)
+
+    def hibernate(self, machine: str) -> cluster_model.Wanted:
+        return self._phase(self._client._machine.Hibernate, machine)
+
+    def wake(self, machine: str) -> cluster_model.Wanted:
+        return self._phase(self._client._machine.Wake, machine)
+
+    def capture(
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+        wait: bool = False,
+        timeout: float | None = None,
+    ) -> models.Point:
+        """Take a point (a snapshot with memory) of a running machine."""
+        answer = self._client._call(
+            self._client._machine.Capture,
+            machine_pb2.CaptureRequest(
+                machine=ids.machine(machine), described=_common.described(name, labels, tags)
+            ),
+        )
+        point = models.Point.from_proto(answer)
+        if wait:
+            return self._client.point.ready(point.id, timeout=timeout)
+        return point
+
+    def resize(
+        self,
+        machine: str,
+        *,
+        cpus: int | None = None,
+        memory: int | None = None,
+    ) -> models.Machine:
+        answer = self._client._call(
+            self._client._machine.Resize,
+            machine_pb2.ResizeRequest(
+                machine=ids.machine(machine),
+                cpus=cpus,
+                memory=memory,
+            ),
+        )
+        return models.Machine.from_proto(answer)
+
+    def move(
+        self,
+        machine: str,
+        *,
+        to: str | None = None,
+        held_still_at_most: float | None = None,
+    ) -> models.Machine:
+        request = machine_pb2.MoveRequest(machine=ids.machine(machine))
+        if to is not None:
+            request.to = to
+        if held_still_at_most is not None:
+            request.held_still_at_most = int(held_still_at_most * 1000)
+        return models.Machine.from_proto(self._client._call(self._client._machine.Move, request))
+
+    # -- waiting ----------------------------------------------------------
+
+    def until(
+        self, machine: str, phase: str, timeout: float | None = None
+    ) -> models.Machine:
+        """Wait until a machine is in ``phase`` without asking anything of it.
+
+        It follows ``Cluster/Events`` for the machine before it asks its phase,
+        as the Control API docs describe, so no change is missed. It raises
+        ``VirtaxError`` with ``code == "overtaken"`` when someone asked for
+        another phase meanwhile, and ``code == "timed-out"`` on the deadline.
+        """
+        given = ids.machine(machine)
+        deadline = None if timeout is None else time.monotonic() + timeout
+        stream = self._client._open(
+            self._client._cluster.Events,
+            cluster_pb2.EventsRequest(machine=given, follow=True),
+            timeout=None,
+        )
+        follower = Follower(stream)
+        try:
+            while True:
+                now = self.get(given)
+                if now.phase == phase:
+                    return now
+                if now.called_off is not None and now.wanted != now.phase:
+                    raise VirtaxError(
+                        Failure(
+                            "conflict",
+                            "called-off",
+                            f"the cluster called off the {now.called_off}",
+                            {"machine": given, "doing": now.called_off},
+                        )
+                    )
+                remaining = None if deadline is None else deadline - time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    raise VirtaxError(
+                        Failure(
+                            "unavailable",
+                            "timed-out",
+                            f"the machine did not reach {phase} within {timeout}s",
+                            {"machine": given, "phase": phase},
+                        )
+                    )
+                try:
+                    event = follower.next(timeout=remaining)
+                except TimeoutError:
+                    event = None
+                    continue
+                if event is None:
+                    # The stream ended: ask again after a moment.
+                    time.sleep(0.2)
+        finally:
+            follower.close()
+
+    def watch(self, machine: str, timeout: float | None = None) -> Iterator[models.Machine]:
+        """Follow a machine, yielding it each time it changes."""
+        given = ids.machine(machine)
+        seen = self.get(given)
+        yield seen
+        stream = self._client._open(
+            self._client._cluster.Events,
+            cluster_pb2.EventsRequest(machine=given, follow=True),
+            timeout=None,
+        )
+        follower = Follower(stream)
+        deadline = None if timeout is None else time.monotonic() + timeout
+        try:
+            while True:
+                remaining = None if deadline is None else deadline - time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    return
+                try:
+                    event = follower.next(timeout=remaining)
+                except TimeoutError:
+                    event = None
+                    continue
+                if event is None:
+                    return
+                try:
+                    now = self.get(given)
+                except VirtaxError as error:
+                    if error.code == "no-such-machine":
+                        return
+                    raise
+                if now != seen:
+                    seen = now
+                    yield now
+        finally:
+            follower.close()
+
+    # -- inside -----------------------------------------------------------
+
+    def exec(
+        self,
+        machine: str,
+        command: Sequence[str],
+        *,
+        input: bytes | Iterable[bytes] | None = None,
+        cwd: str | None = None,
+        env: Mapping[str, str] | None = None,
+        user: str | None = None,
+        terminal: tuple[int, int] | None = None,
+        timeout: float | None = None,
+        keep: bool = False,
+        as_name: str | None = None,
+    ) -> models.ExecResult:
+        """Run a command in an ``oci`` machine and collect what it wrote.
+
+        ``input`` is sent to the command's standard input. For an interactive
+        session use :meth:`spawn`.
+        """
+        requests = self._exec_requests(
+            machine, command, input, cwd, env, user, terminal, timeout, keep, as_name
+        )
+        call = self._client._bidi(self._client._inside.Exec, requests, timeout=None)
+        output, errors = bytearray(), bytearray()
+        code: int | None = None
+        signal: str | None = None
+        for written in self._client._iter(call):
+            which = written.WhichOneof("written")
+            if which == "output":
+                output += written.output
+            elif which == "errors":
+                errors += written.errors
+            elif which == "exited":
+                if written.exited.WhichOneof("exited") == "code":
+                    code = written.exited.code
+                else:
+                    signal = written.exited.signal
+        return models.ExecResult(bytes(output), bytes(errors), code, signal)
+
+    def spawn(
+        self,
+        machine: str,
+        command: Sequence[str],
+        *,
+        cwd: str | None = None,
+        env: Mapping[str, str] | None = None,
+        user: str | None = None,
+        terminal: tuple[int, int] | None = None,
+        timeout: float | None = None,
+        keep: bool = False,
+        as_name: str | None = None,
+    ) -> Process:
+        """Start a command and keep the stream open to write, read and signal it."""
+        requests = self._exec_requests(
+            machine, command, None, cwd, env, user, terminal, timeout, keep, as_name
+        )
+        call = self._client._bidi(self._client._inside.Exec, requests, timeout=None)
+        return Process(call, self._client)
+
+    def _exec_requests(
+        self,
+        machine: str,
+        command: Sequence[str],
+        input: bytes | Iterable[bytes] | None,
+        cwd: str | None,
+        env: Mapping[str, str] | None,
+        user: str | None,
+        terminal: tuple[int, int] | None,
+        timeout: float | None,
+        keep: bool,
+        as_name: str | None,
+    ) -> Iterator[inside_pb2.ExecRequest]:
+        started = inside_pb2.Exec(
+            command=list(command),
+        )
+        if cwd is not None:
+            started.cwd = cwd
+        if env:
+            started.env.update(env)
+        if user is not None:
+            started.user = user
+        if terminal is not None:
+            started.terminal.CopyFrom(inside_pb2.Terminal(columns=terminal[0], rows=terminal[1]))
+        if timeout is not None:
+            started.timeout = int(timeout)
+        if keep:
+            started.keep = keep
+        if as_name is not None:
+            setattr(started, "as", as_name)
+        yield inside_pb2.ExecRequest(
+            start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+        )
+        if input is not None:
+            data = input.read() if hasattr(input, "read") else input
+            if isinstance(data, bytes):
+                pieces: Iterable[bytes] = _common.chunks(data)
+            else:
+                pieces = data
+            for piece in pieces:
+                yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=piece))
+        yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True))
+
+    @property
+    def fs(self) -> FsOperations:
+        """Files inside machines, through the API, with no SSH server needed."""
+        return FsOperations(self._client)
+
+    def fork(
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        devices: Iterable[model.Device] | None = None,
+        wait: bool = True,
+        timeout: float | None = None,
+    ) -> models.Machine:
+        """A copy of a running machine, processes included.
+
+        It is the four steps the docs give: capture a point, wait until it is
+        ready, copy its boot disk, and start a machine from the point and the
+        copy.
+        """
+        source = self.get(machine)
+        point = self.capture(source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout)
+        boot = point.disks.get("boot")
+        if boot is None:
+            raise VirtaxError(
+                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+            )
+        copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
+        copy = self._client.disk.ready(copy.id, timeout=timeout)
+        return self.create(
+            point=point.id,
+            point_disk=copy.id,
+            devices=devices,
+            name=name or f"{source.name}-fork",
+            wait=wait,
+            timeout=timeout,
+        )
+
+
+class Process:
+    """A command kept open: write to it, read what it writes, signal it."""
+
+    def __init__(self, call, client: Client):
+        self._call = call
+        self._client = client
+        self._exited: models.ExecResult | None = None
+
+    def write(self, data: bytes | str) -> None:
+        if isinstance(data, str):
+            data = data.encode()
+        self._call.write(inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data)))
+
+    def end(self) -> None:
+        """Close the command's standard input."""
+        self._call.write(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
+
+    def resize(self, columns: int, rows: int) -> None:
+        self._call.write(
+            inside_pb2.ExecRequest(
+                typed=inside_pb2.Typed(resize=inside_pb2.Resize(columns=columns, rows=rows))
+            )
+        )
+
+    def signal(self, name: str = "TERM") -> None:
+        self._call.write(
+            inside_pb2.ExecRequest(
+                typed=inside_pb2.Typed(signal=getattr(inside_pb2.Signal, f"SIGNAL_{name.upper()}"))
+            )
+        )
+
+    def read(self) -> Iterator[inside_pb2.Written]:
+        """What the command writes, until it ends."""
+        for written in self._client._iter(self._call):
+            which = written.WhichOneof("written")
+            if which == "exited":
+                self._exited = models.ExecResult(
+                    b"",
+                    b"",
+                    written.exited.code if written.exited.WhichOneof("exited") == "code" else None,
+                    written.exited.signal if written.exited.WhichOneof("exited") == "signal" else None,
+                )
+            yield written
+
+    def wait(self) -> models.ExecResult:
+        """Read the rest of the output and answer how the command ended."""
+        output, errors = bytearray(), bytearray()
+        for written in self.read():
+            which = written.WhichOneof("written")
+            if which == "output":
+                output += written.output
+            elif which == "errors":
+                errors += written.errors
+        exited = self._exited or models.ExecResult(b"", b"")
+        return models.ExecResult(bytes(output), bytes(errors), exited.code, exited.signal)
+
+    def cancel(self) -> None:
+        self._call.cancel()
+
+
+class FsOperations(_Group):
+    """Files inside an ``oci`` machine: read, write, stat, list, mkdir, remove."""
+
+    def read(
+        self,
+        machine: str,
+        path: str,
+        *,
+        offset: int | None = None,
+        length: int | None = None,
+        user: str | None = None,
+    ) -> Iterator[bytes]:
+        """The file's bytes, in chunks."""
+        request = fs_pb2.ReadRequest(machine=ids.machine(machine), path=_bytes(path))
+        if offset is not None:
+            request.offset = offset
+        if length is not None:
+            request.length = length
+        if user is not None:
+            request.user = user
+        call = self._client._open(self._client._fs.Read, request, timeout=None)
+        for each in self._client._iter(call):
+            if each.WhichOneof("read") == "bytes":
+                yield each.bytes
+
+    def read_text(self, machine: str, path: str, **kwargs: Any) -> str:
+        return b"".join(self.read(machine, path, **kwargs)).decode("utf-8", "replace")
+
+    def write(
+        self,
+        machine: str,
+        path: str,
+        data: bytes | str,
+        *,
+        mode: int | None = None,
+        user: str | None = None,
+    ) -> fs_pb2.Entry:
+        """Write a file, in chunks, and answer its entry."""
+        given = data.encode() if isinstance(data, str) else data
+        start = fs_pb2.WriteStart(
+            machine=ids.machine(machine), path=_bytes(path), size=len(given)
+        )
+        if mode is not None:
+            start.mode = mode
+        if user is not None:
+            start.user = user
+
+        def requests() -> Iterator[fs_pb2.WriteRequest]:
+            yield fs_pb2.WriteRequest(start=start)
+            for piece in _common.chunks(given):
+                yield fs_pb2.WriteRequest(chunk=fs_pb2.Chunk(bytes=piece))
+
+        try:
+            return self._client._fs.Write(
+                requests(), metadata=self._client._metadata, timeout=self._client._timeout
+            )
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+
+    def stat(self, machine: str, path: str, *, user: str | None = None) -> fs_pb2.Entry:
+        request = fs_pb2.StatRequest(machine=ids.machine(machine), path=_bytes(path))
+        if user is not None:
+            request.user = user
+        return self._client._call(self._client._fs.Stat, request)
+
+    def list(self, machine: str, path: str, *, user: str | None = None) -> Iterator[fs_pb2.Entry]:
+        request = fs_pb2.ListRequest(machine=ids.machine(machine), path=_bytes(path))
+        if user is not None:
+            request.user = user
+        call = self._client._open(self._client._fs.List, request, timeout=None)
+        yield from self._client._iter(call)
+
+    def mkdir(
+        self, machine: str, path: str, *, mode: int | None = None, user: str | None = None
+    ) -> fs_pb2.Entry:
+        request = fs_pb2.MkdirRequest(machine=ids.machine(machine), path=_bytes(path))
+        if mode is not None:
+            request.mode = mode
+        if user is not None:
+            request.user = user
+        return self._client._call(self._client._fs.Mkdir, request)
+
+    def remove(
+        self, machine: str, path: str, *, recursive: bool = False, user: str | None = None
+    ) -> fs_pb2.RemoveAnswer:
+        request = fs_pb2.RemoveRequest(
+            machine=ids.machine(machine), path=_bytes(path), recursive=recursive
+        )
+        if user is not None:
+            request.user = user
+        return self._client._call(self._client._fs.Remove, request)
+
+    def rename(
+        self, machine: str, from_: str, to: str, *, overwrite: bool = False, user: str | None = None
+    ) -> fs_pb2.Entry:
+        request = fs_pb2.RenameRequest(
+            machine=ids.machine(machine), to=_bytes(to), overwrite=overwrite
+        )
+        setattr(request, "from", _bytes(from_))
+        if user is not None:
+            request.user = user
+        return self._client._call(self._client._fs.Rename, request)
+
+    def realpath(self, machine: str, path: str, *, user: str | None = None) -> bytes:
+        request = fs_pb2.RealpathRequest(machine=ids.machine(machine), path=_bytes(path))
+        if user is not None:
+            request.user = user
+        answer = self._client._call(self._client._fs.Realpath, request)
+        return answer.path
+
+
+class DiskOperations(_Group):
+    """Disks: standalone block storage that outlives its machines."""
+
+    def create(
+        self,
+        size: int,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+        wait: bool = False,
+        timeout: float | None = None,
+    ) -> models.Disk:
+        answer = self._client._call(
+            self._client._disk.Create,
+            disk_pb2.CreateRequest(size=size, described=_common.described(name, labels, tags)),
+        )
+        disk = models.Disk.from_proto(answer)
+        return self.ready(disk.id, timeout=timeout) if wait else disk
+
+    def from_image(
+        self,
+        image: str,
+        *,
+        name: str | None = None,
+        architecture: str | None = None,
+        credential: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> models.Disk:
+        """Make a boot disk from an OCI image. It may still be making: see :meth:`ready`."""
+        request = disk_pb2.FromImageRequest(
+            image=image, described=_common.described(name, labels, tags)
+        )
+        if architecture is not None:
+            request.architecture = (
+                machine_model.Architecture.ARCHITECTURE_ARM64
+                if architecture == "arm64"
+                else machine_model.Architecture.ARCHITECTURE_X86_64
+            )
+        if credential is not None:
+            request.credential = credential
+        return models.Disk.from_proto(self._client._call(self._client._disk.FromImage, request))
+
+    def from_url(
+        self,
+        url: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> models.Disk:
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.FromUrl,
+                disk_pb2.FromUrlRequest(url=url, described=_common.described(name, labels, tags)),
+            )
+        )
+
+    def copy(self, disk: str, *, name: str | None = None) -> models.Disk:
+        """An instant copy-on-write copy: no time and no space up front."""
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Copy,
+                disk_pb2.CopyRequest(disk=ids.disk(disk), described=_common.described(name)),
+            )
+        )
+
+    def grow(self, disk: str, size: int) -> models.Disk:
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Grow, disk_pb2.GrowRequest(disk=ids.disk(disk), size=size)
+            )
+        )
+
+    def get(self, disk: str) -> models.Disk:
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Get, disk_pb2.GetRequest(disk=ids.disk(disk))
+            )
+        )
+
+    def list(
+        self,
+        *,
+        frozen: bool | None = None,
+        unused: bool | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Disk]:
+        request = disk_pb2.ListRequest(matching=_common.matching(name, labels, tags))
+        if frozen is not None:
+            request.frozen = frozen
+        if unused is not None:
+            request.unused = unused
+        answer = self._client._call(self._client._disk.List, request)
+        return [models.Disk.from_proto(each) for each in answer.disks]
+
+    def update(self, disk: str, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Update,
+                disk_pb2.UpdateRequest(disk=ids.disk(disk), described=_common.described(name)),
+            )
+        )
+
+    def ready(self, disk: str, timeout: float | None = None) -> models.Disk:
+        """Wait until the disk is ready (or can never be), and answer it."""
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Ready,
+                disk_pb2.ReadyRequest(disk=ids.disk(disk)),
+                timeout=timeout,
+            )
+        )
+
+    def remove(self, disk: str) -> disk_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._disk.Remove, disk_pb2.RemoveRequest(disk=ids.disk(disk))
+        )
+
+    def pin(self, disk: str, *, on: Iterable[str] | None = None) -> models.Disk:
+        request = disk_pb2.PinRequest(disk=ids.disk(disk))
+        if on:
+            request.on.extend(on)
+        return models.Disk.from_proto(self._client._call(self._client._disk.Pin, request))
+
+    def unpin(self, disk: str) -> models.Disk:
+        return models.Disk.from_proto(
+            self._client._call(
+                self._client._disk.Unpin, disk_pb2.UnpinRequest(disk=ids.disk(disk))
+            )
+        )
+
+
+class PointOperations(_Group):
+    """Points: a machine at one instant, memory and disks included."""
+
+    def get(self, point: str) -> models.Point:
+        return models.Point.from_proto(
+            self._client._call(
+                self._client._point.Get, point_pb2.GetRequest(point=ids.point(point))
+            )
+        )
+
+    def list(
+        self,
+        *,
+        of: str | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Point]:
+        request = point_pb2.ListRequest(matching=_common.matching(name, labels, tags))
+        if of is not None:
+            request.of = ids.machine(of)
+        answer = self._client._call(self._client._point.List, request)
+        return [models.Point.from_proto(each) for each in answer.points]
+
+    def update(self, point: str, *, name: str | None = None) -> models.Point:
+        return models.Point.from_proto(
+            self._client._call(
+                self._client._point.Update,
+                point_pb2.UpdateRequest(point=ids.point(point), described=_common.described(name)),
+            )
+        )
+
+    def ready(self, point: str, timeout: float | None = None) -> models.Point:
+        return models.Point.from_proto(
+            self._client._call(
+                self._client._point.Ready,
+                point_pb2.ReadyRequest(point=ids.point(point)),
+                timeout=timeout,
+            )
+        )
+
+    def remove(self, point: str) -> point_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._point.Remove, point_pb2.RemoveRequest(point=ids.point(point))
+        )
+
+    def pin(self, point: str, *, on: Iterable[str] | None = None) -> models.Point:
+        request = point_pb2.PinRequest(point=ids.point(point))
+        if on:
+            request.on.extend(on)
+        return models.Point.from_proto(self._client._call(self._client._point.Pin, request))
+
+    def unpin(self, point: str) -> models.Point:
+        return models.Point.from_proto(
+            self._client._call(
+                self._client._point.Unpin, point_pb2.UnpinRequest(point=ids.point(point))
+            )
+        )
+
+
+class NetworkOperations(_Group):
+    """Networks: which machines reach each other."""
+
+    def create(
+        self,
+        *,
+        name: str | None = None,
+        range: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> models.Network:
+        request = network_pb2.CreateRequest(described=_common.described(name, labels, tags))
+        if range is not None:
+            request.range = range
+        return models.Network.from_proto(self._client._call(self._client._network.Create, request))
+
+    def get(self, network: str) -> models.Network:
+        return models.Network.from_proto(
+            self._client._call(
+                self._client._network.Get,
+                network_pb2.GetRequest(network=ids.network(network)),
+            )
+        )
+
+    def list(
+        self,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Network]:
+        answer = self._client._call(
+            self._client._network.List,
+            network_pb2.ListRequest(matching=_common.matching(name, labels, tags)),
+        )
+        return [models.Network.from_proto(each) for each in answer.networks]
+
+    def update(self, network: str, *, name: str | None = None) -> models.Network:
+        return models.Network.from_proto(
+            self._client._call(
+                self._client._network.Update,
+                network_pb2.UpdateRequest(
+                    network=ids.network(network), described=_common.described(name)
+                ),
+            )
+        )
+
+    def remove(self, network: str) -> network_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._network.Remove,
+            network_pb2.RemoveRequest(network=ids.network(network)),
+        )
+
+
+class RangeOperations(_Group):
+    """The public address ranges the cluster operator configured."""
+
+    def list(self) -> list[models.Range]:
+        answer = self._client._call(self._client._range.List, range_pb2.ListRequest())
+        return [models.Range.from_proto(each) for each in answer.ranges]
+
+    def get(self, range: str) -> models.Range:
+        return models.Range.from_proto(
+            self._client._call(
+                self._client._range.Get, range_pb2.GetRequest(range=range)
+            )
+        )
+
+
+class PortOperations(_Group):
+    """Public ports: one port of a public address, sent to a machine."""
+
+    def allocate(
+        self,
+        range: str,
+        protocol: str = "tcp",
+        *,
+        to: tuple[str, str, int] | None = None,
+        address: str | None = None,
+        port: int | tuple[int, int] | None = None,
+        from_: Iterable[str] | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> models.PublicPort:
+        """Take a free port. ``to=(machine_id, "eth0", 8080)`` forwards to it."""
+        request = port_pb2.AllocateRequest(
+            range=range,
+            protocol=getattr(ingress_model.Protocol, f"PROTOCOL_{protocol.upper()}"),
+            described=_common.described(name, labels, tags),
+        )
+        if to is not None:
+            machine, net, inside = to
+            request.to.CopyFrom(
+                ingress_model.Target(machine=ids.machine(machine), net=net, port=inside)
+            )
+        if address is not None:
+            request.address = address
+        if port is not None:
+            if isinstance(port, tuple):
+                request.port.CopyFrom(
+                    model.PortOrRange(ports=model.PortRange(**{"from": port[0], "to": port[1]}))
+                )
+            else:
+                request.port.CopyFrom(model.PortOrRange(port=port))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return models.PublicPort.from_proto(self._client._call(self._client._port.Allocate, request))
+
+    def get(self, port: str) -> models.PublicPort:
+        return models.PublicPort.from_proto(
+            self._client._call(
+                self._client._port.Get, port_pb2.GetRequest(port=ids.port(port))
+            )
+        )
+
+    def list(
+        self,
+        *,
+        range: str | None = None,
+        machine: str | None = None,
+        name: str | None = None,
+    ) -> list[models.PublicPort]:
+        request = port_pb2.ListRequest(matching=_common.matching(name))
+        if range is not None:
+            request.range = range
+        if machine is not None:
+            request.machine = ids.machine(machine)
+        answer = self._client._call(self._client._port.List, request)
+        return [models.PublicPort.from_proto(each) for each in answer.ports]
+
+    def update(self, port: str, *, name: str | None = None) -> models.PublicPort:
+        return models.PublicPort.from_proto(
+            self._client._call(
+                self._client._port.Update,
+                port_pb2.UpdateRequest(port=ids.port(port), described=_common.described(name)),
+            )
+        )
+
+    def point(self, port: str, *, to: tuple[str, str, int] | None = None) -> models.PublicPort:
+        """Route the port to a machine, or drop its traffic with no target."""
+        request = port_pb2.PointRequest(port=ids.port(port))
+        if to is not None:
+            machine, net, inside = to
+            request.to.CopyFrom(
+                ingress_model.Target(machine=ids.machine(machine), net=net, port=inside)
+            )
+        return models.PublicPort.from_proto(self._client._call(self._client._port.Point, request))
+
+    def allow(self, port: str, from_: Iterable[str] | None = None) -> models.PublicPort:
+        """Restrict callers to these blocks; with none, allow everyone."""
+        request = port_pb2.AllowRequest(port=ids.port(port))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return models.PublicPort.from_proto(self._client._call(self._client._port.Allow, request))
+
+    def release(self, port: str) -> port_pb2.ReleaseAnswer:
+        return self._client._call(
+            self._client._port.Release, port_pb2.ReleaseRequest(port=ids.port(port))
+        )
+
+
+class HostOperations(_Group):
+    """Hosts: a domain with TLS, routed to a machine."""
+
+    def create(
+        self,
+        hostname: str,
+        *,
+        to: tuple[str, int] | None = None,
+        mode: str = "http",
+        name: str | None = None,
+    ) -> ingress_model.Host:
+        request = host_pb2.CreateRequest(hostname=hostname, described=_common.described(name))
+        request.mode = getattr(ingress_model.Mode, f"MODE_{mode.upper()}")
+        if to is not None:
+            machine, port = to
+            request.to.CopyFrom(
+                ingress_model.HostTarget(machine=ids.machine(machine), port=port)
+            )
+        return self._client._call(self._client._host.Create, request)
+
+    def get(self, host: str) -> ingress_model.Host:
+        return self._client._call(
+            self._client._host.Get, host_pb2.GetRequest(host=ids.host(host))
+        )
+
+    def list(self, *, machine: str | None = None) -> list[ingress_model.Host]:
+        request = host_pb2.ListRequest()
+        if machine is not None:
+            request.machine = ids.machine(machine)
+        answer = self._client._call(self._client._host.List, request)
+        return list(answer.hosts)
+
+    def ready(self, host: str, timeout: float | None = None) -> ingress_model.Host:
+        return self._client._call(
+            self._client._host.Ready, host_pb2.ReadyRequest(host=ids.host(host)), timeout=timeout
+        )
+
+    def remove(self, host: str) -> host_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._host.Remove, host_pb2.RemoveRequest(host=ids.host(host))
+        )
+
+
+class ClusterOperations(_Group):
+    """The cluster itself: version, nodes, leader, events, totals."""
+
+    def version(self) -> cluster_pb2.VersionAnswer:
+        return self._client._call(self._client._cluster.Version, cluster_pb2.VersionRequest())
+
+    def nodes(self) -> cluster_pb2.NodesAnswer:
+        return self._client._call(self._client._cluster.Nodes, cluster_pb2.NodesRequest())
+
+    def node(self, name: str) -> cluster_pb2.NodeAnswer:
+        return self._client._call(
+            self._client._cluster.Node, cluster_pb2.NodeRequest(node=name)
+        )
+
+    def leadership(self) -> Iterator[cluster_pb2.LeadershipAnswer]:
+        call = self._client._open(
+            self._client._cluster.Leadership, cluster_pb2.LeadershipRequest(), timeout=None
+        )
+        yield from self._client._iter(call)
+
+    def leader(self, timeout: float | None = None) -> cluster_pb2.LeadershipAnswer:
+        """The current leader, read from the stream of leader changes."""
+        follower = Follower(
+            self._client._open(
+                self._client._cluster.Leadership,
+                cluster_pb2.LeadershipRequest(),
+                timeout=None,
+            )
+        )
+        try:
+            first = follower.next(timeout=timeout)
+            if first is None:
+                raise VirtaxError(
+                    Failure("unavailable", "no-leader", "the leadership stream ended")
+                )
+            return first
+        finally:
+            follower.close()
+
+    def events(
+        self,
+        *,
+        machine: str | None = None,
+        node: str | None = None,
+        after: int | None = None,
+        follow: bool = True,
+        timeout: float | None = None,
+    ) -> Iterator[cluster_pb2.Event]:
+        """What happens in the cluster, as it happens."""
+        request = cluster_pb2.EventsRequest(follow=follow)
+        if machine is not None:
+            request.machine = ids.machine(machine)
+        if node is not None:
+            request.node = node
+        if after is not None:
+            request.after = after
+        call = self._client._open(self._client._cluster.Events, request, timeout=timeout)
+        yield from self._client._iter(call)
+
+    def totals(self) -> cluster_pb2.Totals:
+        return self._client._call(self._client._cluster.Totals, cluster_pb2.TotalsRequest())
+
+    def pool(self) -> cluster_pb2.PoolAnswer:
+        return self._client._call(self._client._cluster.Pool, cluster_pb2.PoolRequest())
+
+
+class AccessOperations(_Group):
+    """Who you are, and the API keys you make."""
+
+    def me(self) -> access_pb2.MeAnswer:
+        return self._client._call(self._client._access.Me, access_pb2.MeRequest())
+
+    def create_key(
+        self, name: str | None = None, *, expires: datetime | None = None
+    ) -> access_pb2.CreateKeyAnswer:
+        request = access_pb2.CreateKeyRequest()
+        if name is not None:
+            request.described.name = name
+        if expires is not None:
+            request.expires.FromDatetime(expires)
+        return self._client._call(self._client._access.CreateKey, request)
+
+    def list_keys(self) -> access_pb2.ListKeysAnswer:
+        return self._client._call(self._client._access.ListKeys, access_pb2.ListKeysRequest())
+
+    def revoke_key(self, key: str) -> access_pb2.RevokeKeyAnswer:
+        return self._client._call(
+            self._client._access.RevokeKey, access_pb2.RevokeKeyRequest(key=ids.key(key))
+        )
+
+
+class SecretOperations(_Group):
+    """Secret stores: values go in, and never come back out."""
+
+    def ref(self, store: str, name: str) -> model.SecretRef:
+        """A reference to inject as an environment variable or a file."""
+        return model.SecretRef(store=ids.secret_store(store), name=name)
+
+    def create_store(
+        self, *, name: str | None = None, secrets: Mapping[str, str] | None = None
+    ) -> Any:
+        request = secret_pb2.CreateStoreRequest(described=_common.described(name))
+        for key, value in (secrets or {}).items():
+            request.secrets[key] = value.encode()
+        return self._client._call(self._client._secret.CreateStore, request)
+
+    def list_stores(self) -> Any:
+        return self._client._call(self._client._secret.ListStores, secret_pb2.ListStoresRequest())
+
+    def set(self, store: str, name: str, value: str) -> Any:
+        return self._client._call(
+            self._client._secret.Set,
+            secret_pb2.SetRequest(
+                secret=model.SecretRef(store=ids.secret_store(store), name=name),
+                value=value.encode(),
+            ),
+        )
+
+
+class ImageOperations(_Group):
+    """The boot disks a machine starts from, ready to boot."""
+
+    def oci(
+        self,
+        image: str,
+        *,
+        name: str | None = None,
+        architecture: str | None = None,
+        timeout: float | None = None,
+    ) -> models.Disk:
+        """A ready boot disk from an OCI image."""
+        disk = self._client.disk.from_image(image, name=name, architecture=architecture)
+        return self._client.disk.ready(disk.id, timeout=timeout)
+
+    def efi(self, url: str, *, name: str | None = None, timeout: float | None = None) -> models.Disk:
+        """A ready boot disk from a raw image URL, for an ``efi`` machine."""
+        disk = self._client.disk.from_url(url, name=name)
+        return self._client.disk.ready(disk.id, timeout=timeout)
+
+    def point(self, point: str, *, name: str | None = None) -> models.Disk:
+        """A ready copy of a point's boot disk, to start a machine from the point."""
+        given = self._client.point.ready(point)
+        boot = given.disks.get("boot")
+        if boot is None:
+            raise VirtaxError(
+                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": given.id})
+            )
+        copy = self._client.disk.copy(boot, name=name or f"boot of {given.name or given.id}")
+        return self._client.disk.ready(copy.id)
+
+
+def _bytes(text: str | bytes) -> bytes:
+    return text.encode() if isinstance(text, str) else text

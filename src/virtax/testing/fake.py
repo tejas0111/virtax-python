@@ -1,0 +1,1051 @@
+"""An in-memory control plane that speaks the Virtax protocol.
+
+It runs a real gRPC server with the same protobuf services a cluster serves,
+so a client reaches it over a socket exactly as it reaches a cluster. Tests
+of the SDK, of a guest service or of a tool built on Virtax then need no
+KVM, no root and no server.
+
+    from virtax.testing import control
+
+    with control() as cluster:
+        client = connect(cluster.endpoint, api_key="test")
+        machine = client.machine.create(
+            client.image.oci("docker.io/library/busybox:1.37").id, wait=True
+        )
+        assert client.machine.exec(machine.id, ["hostname"]).text.strip() == machine.name
+
+The fake checks that calls are right but does not mimic a cluster's timing.
+Disks from images are ready at once and machines start at once. It keeps
+every event it makes, so ``Cluster/Events`` and the SDK's waits behave as
+they do against a cluster.
+"""
+
+from __future__ import annotations
+
+import secrets
+import threading
+from collections.abc import Callable, Iterator
+from concurrent import futures
+from contextlib import contextmanager
+from typing import Any, NoReturn
+
+import grpc
+from google.protobuf import any_pb2
+from google.rpc import status_pb2
+from grpc_status import rpc_status
+
+from .._pb.virtax.cluster import cluster_pb2 as cluster_model
+from .._pb.virtax.cluster import ingress_pb2 as ingress_model
+from .._pb.virtax.control import (
+    cluster_pb2,
+    cluster_pb2_grpc,
+    disk_pb2,
+    disk_pb2_grpc,
+    fs_pb2,
+    fs_pb2_grpc,
+    inside_pb2,
+    inside_pb2_grpc,
+    machine_pb2,
+    machine_pb2_grpc,
+    network_pb2,
+    network_pb2_grpc,
+    point_pb2,
+    point_pb2_grpc,
+    port_pb2,
+    port_pb2_grpc,
+    range_pb2,
+    range_pb2_grpc,
+)
+from .._pb.virtax.machine import machine_pb2 as machine_model
+from .._pb.virtax.machine import model_pb2 as model
+
+ExecHandler = Callable[[list[str], bytes, cluster_model.Placed], dict[str, Any]]
+
+
+def _new(prefix: str) -> str:
+    return prefix + secrets.token_hex(10)
+
+
+def _fail(context: grpc.ServicerContext, code: grpc.StatusCode, message: str, detail) -> NoReturn:
+    status = status_pb2.Status(code=code.value[0], message=message)
+    packed = any_pb2.Any()
+    packed.Pack(detail)
+    status.details.append(packed)
+    context.abort_with_status(rpc_status.to_status(status))
+    raise AssertionError("abort_with_status returned")
+
+
+def _machine_of(event: cluster_pb2.Event) -> str | None:
+    which = event.WhichOneof("what")
+    if which is None:
+        return None
+    payload = getattr(event, which)
+    return payload.machine if hasattr(payload, "machine") else None
+
+
+class Control:
+    """A running fake cluster. Use it as a context manager, or call :meth:`close`."""
+
+    def __init__(
+        self,
+        address: str = "127.0.0.1",
+        port: int = 0,
+        exec_handler: ExecHandler | None = None,
+    ):
+        self._lock = threading.RLock()
+        self._changed = threading.Condition(self._lock)
+        self._machines: dict[str, cluster_model.Placed] = {}
+        self._boot: dict[str, str] = {}
+        self._disks: dict[str, model.Disk] = {}
+        self._points: dict[str, model.Point] = {}
+        self._networks: dict[str, model.Network] = {}
+        self._ports: dict[str, ingress_model.PublicPort] = {}
+        self._files: dict[str, dict[bytes, bytes]] = {}
+        self._modes: dict[str, dict[bytes, int]] = {}
+        self._dirs: dict[str, set[bytes]] = {}
+        self._events: list[cluster_pb2.Event] = []
+        self._at = 0
+        self._exec_handler = exec_handler
+        self._ranges = [
+            ingress_model.Range(
+                name="public",
+                use=ingress_model.RangeUse.RANGE_USE_PORTS,
+                blocks=["198.51.100.0/29"],
+                only=[
+                    model.PortRange(**{"from": 2000, "to": 39999}),
+                    model.PortRange(**{"from": 61000, "to": 65535}),
+                ],
+            ),
+            ingress_model.Range(
+                name="web",
+                use=ingress_model.RangeUse.RANGE_USE_HOSTS,
+                blocks=["203.0.113.10"],
+            ),
+        ]
+        self._next_port = 2000
+        self._server = grpc.server(futures.ThreadPoolExecutor(max_workers=16))
+        machine_pb2_grpc.add_MachineServicer_to_server(_MachineService(self), self._server)
+        disk_pb2_grpc.add_DiskServicer_to_server(_DiskService(self), self._server)
+        point_pb2_grpc.add_PointServicer_to_server(_PointService(self), self._server)
+        network_pb2_grpc.add_NetworkServicer_to_server(_NetworkService(self), self._server)
+        range_pb2_grpc.add_RangeServicer_to_server(_RangeService(self), self._server)
+        port_pb2_grpc.add_PortServicer_to_server(_PortService(self), self._server)
+        cluster_pb2_grpc.add_ClusterServicer_to_server(_ClusterService(self), self._server)
+        inside_pb2_grpc.add_InsideServicer_to_server(_InsideService(self), self._server)
+        fs_pb2_grpc.add_FsServicer_to_server(_FsService(self), self._server)
+        self._port = self._server.add_insecure_port(f"{address}:{port}")
+        self._server.start()
+
+    @property
+    def endpoint(self) -> str:
+        """The address to give :func:`virtax.connect` (no TLS)."""
+        return f"127.0.0.1:{self._port}"
+
+    def files(self, machine: str) -> dict[bytes, bytes]:
+        """A machine's files, shared by ``exec`` and ``machine.fs``."""
+        with self._lock:
+            return self._files.setdefault(machine, {})
+
+    def close(self) -> None:
+        self._server.stop(grace=0).wait()
+
+    def __enter__(self) -> Control:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    # -- state ------------------------------------------------------------
+
+    def _emit(self, event: cluster_pb2.Event) -> None:
+        with self._changed:
+            self._at += 1
+            event.at = self._at
+            event.time.GetCurrentTime()
+            self._events.append(event)
+            self._changed.notify_all()
+
+    def _machine(self, machine: str) -> cluster_model.Placed | None:
+        with self._lock:
+            return self._machines.get(machine)
+
+    def _machine_or_fail(self, context: grpc.ServicerContext, machine: str) -> cluster_model.Placed:
+        found = self._machine(machine)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such machine",
+                machine_model.NoSuchMachine(machine=machine),
+            )
+        return found
+
+    def _disk_or_fail(self, context: grpc.ServicerContext, disk: str) -> model.Disk:
+        with self._lock:
+            found = self._disks.get(disk)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such disk",
+                model.NoSuchDisk(disk=disk),
+            )
+        return found
+
+    def _point_or_fail(self, context: grpc.ServicerContext, point: str) -> model.Point:
+        with self._lock:
+            found = self._points.get(point)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such point",
+                model.NoSuchPoint(point=point),
+            )
+        return found
+
+    def _default_exec(
+        self, command: list[str], input_: bytes, machine: cluster_model.Placed
+    ) -> tuple[bytes, bytes, int]:
+        if not command:
+            return b"", b"no command\n", 2
+        name, rest = command[0], command[1:]
+        if name == "hostname":
+            return (machine.name + "\n").encode(), b"", 0
+        if name == "whoami":
+            return b"root\n", b"", 0
+        if name == "uname":
+            return (
+                f"Linux {machine.name} 6.17.0-virtax #1 SMP x86_64 GNU/Linux\n".encode(),
+                b"",
+                0,
+            )
+        if name == "id":
+            return b"uid=0(root) gid=0(root) groups=0(root)\n", b"", 0
+        if name == "pwd":
+            return b"/\n", b"", 0
+        if name == "echo":
+            return (" ".join(rest) + "\n").encode(), b"", 0
+        if name == "cat" and rest:
+            data = self._files.get(machine.id, {}).get(rest[0].encode())
+            if data is None:
+                return b"", f"cat: {rest[0]}: No such file or directory\n".encode(), 1
+            return data, b"", 0
+        return b"", f"{name}: not found\n".encode(), 127
+
+
+class _MachineService(machine_pb2_grpc.MachineServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Create(self, request: machine_pb2.CreateRequest, context) -> cluster_model.Placed:
+        c = self.c
+        with c._lock:
+            start = request.start
+            which = start.WhichOneof("from")
+            if which == "oci":
+                boot = c._disk_or_fail(context, start.oci.disk).id
+                shape = model.Shape(
+                    kind=model.Kind.KIND_OCI,
+                    cpus=start.oci.size.cpus or 1,
+                    memory=start.oci.size.memory or 1024**3,
+                )
+                if start.oci.size.HasField("most"):
+                    shape.most.cpus = start.oci.size.most.cpus
+                    shape.most.memory = start.oci.size.most.memory
+                inside = start.oci.inside
+            elif which == "efi":
+                boot = c._disk_or_fail(context, start.efi.disk).id
+                shape = model.Shape(
+                    kind=model.Kind.KIND_EFI,
+                    cpus=start.efi.size.cpus or 1,
+                    memory=start.efi.size.memory or 1024**3,
+                )
+                inside = model.Inside()
+            elif which == "point":
+                point = c._point_or_fail(context, start.point.point)
+                c._disk_or_fail(context, start.point.disk)
+                boot = start.point.disk
+                shape = model.Shape()
+                shape.CopyFrom(point.shape)
+                inside = model.Inside()
+                inside.CopyFrom(point.inside)
+            else:
+                raise ValueError("a machine starts from an oci image, an efi disk or a point")
+            mid = _new("mch_")
+            placed = cluster_model.Placed(
+                id=mid,
+                shape=shape,
+                inside=inside,
+                on="worker-1",
+                phase=machine_model.Phase.PHASE_RUNNING,
+                wanted=machine_model.Phase.PHASE_RUNNING,
+                name=request.described.name or f"machine-{len(c._machines) + 1}",
+            )
+            placed.made.GetCurrentTime()
+            c._machines[mid] = placed
+            c._boot[mid] = boot
+            c._files.setdefault(mid, {})
+            c._dirs.setdefault(mid, {b"/"})
+            c._emit(cluster_pb2.Event(machine_created=cluster_pb2.MachineCreated(machine=mid)))
+            c._emit(
+                cluster_pb2.Event(
+                    machine_phase=cluster_pb2.MachinePhase(
+                        machine=mid,
+                        to=machine_model.Phase.PHASE_RUNNING,
+                        **{"from": machine_model.Phase.PHASE_STOPPED},
+                    )
+                )
+            )
+            answer = cluster_model.Placed()
+            answer.CopyFrom(placed)
+            return answer
+
+    def Get(self, request: machine_pb2.GetRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        answer = cluster_model.Placed()
+        answer.CopyFrom(placed)
+        return answer
+
+    def List(self, request: machine_pb2.ListRequest, context) -> machine_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._machines.values())
+        if request.HasField("phase"):
+            found = [m for m in found if m.phase == request.phase]
+        if request.HasField("on"):
+            found = [m for m in found if m.on == request.on]
+        if request.HasField("kind"):
+            found = [m for m in found if m.shape.kind == request.kind]
+        if request.matching.HasField("name"):
+            found = [m for m in found if m.name == request.matching.name]
+        answer = machine_pb2.ListAnswer()
+        answer.machines.extend(found)
+        return answer
+
+    def Update(self, request: machine_pb2.UpdateRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        if request.described.HasField("name"):
+            placed.name = request.described.name
+        if request.described.HasField("labels"):
+            placed.labels.clear()
+            placed.labels.update(request.described.labels.labels)
+        if request.described.HasField("tags"):
+            placed.tags[:] = list(request.described.tags.tags)
+        answer = cluster_model.Placed()
+        answer.CopyFrom(placed)
+        return answer
+
+    def Remove(self, request: machine_pb2.RemoveRequest, context) -> machine_pb2.RemoveAnswer:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            boot = self.c._boot.pop(placed.id, "")
+            del self.c._machines[placed.id]
+            self.c._files.pop(placed.id, None)
+            self.c._dirs.pop(placed.id, None)
+            self.c._emit(
+                cluster_pb2.Event(machine_removed=cluster_pb2.MachineRemoved(machine=placed.id))
+            )
+        return machine_pb2.RemoveAnswer(
+            removed=placed.id, left=[boot] if boot else []
+        )
+
+    def _wanted(
+        self, machine: str, phase: machine_model.Phase
+    ) -> cluster_model.Wanted:
+        with self.c._lock:
+            placed = self.c._machines[machine]
+            before = placed.phase
+            placed.wanted = phase
+            placed.phase = phase
+            if before != phase:
+                self.c._emit(
+                    cluster_pb2.Event(
+                        machine_phase=cluster_pb2.MachinePhase(
+                            machine=machine, to=phase, **{"from": before}
+                        )
+                    )
+                )
+            return cluster_model.Wanted(machine=machine, wanted=phase)
+
+    def Start(self, request: machine_pb2.StartRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
+
+    def Stop(self, request: machine_pb2.StopRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_STOPPED)
+
+    def Pause(self, request: machine_pb2.PauseRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_PAUSED)
+
+    def Resume(self, request: machine_pb2.ResumeRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
+
+    def Hibernate(self, request: machine_pb2.HibernateRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_HIBERNATED)
+
+    def Wake(self, request: machine_pb2.WakeRequest, context) -> cluster_model.Wanted:
+        self.c._machine_or_fail(context, request.machine)
+        return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
+
+    def Resize(self, request: machine_pb2.ResizeRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        if request.HasField("cpus"):
+            placed.shape.cpus = request.cpus
+        if request.HasField("memory"):
+            placed.shape.memory = request.memory
+        answer = cluster_model.Placed()
+        answer.CopyFrom(placed)
+        return answer
+
+    def Capture(self, request: machine_pb2.CaptureRequest, context) -> model.Point:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            pid = _new("pnt_")
+            point = model.Point(
+                id=pid,
+                of=placed.id,
+                name=request.described.name or f"point of {placed.name}",
+                shape=placed.shape,
+                ready=True,
+                inside=placed.inside,
+            )
+            point.made.GetCurrentTime()
+            point.disks.add(name="boot", disk=self.c._boot[placed.id])
+            self.c._points[pid] = point
+            self.c._emit(
+                cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
+            )
+            self.c._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=pid)))
+            answer = model.Point()
+            answer.CopyFrom(point)
+            return answer
+
+
+class _DiskService(disk_pb2_grpc.DiskServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _made(self, disk: model.Disk) -> model.Disk:
+        with self.c._lock:
+            self.c._disks[disk.id] = disk
+            self.c._emit(cluster_pb2.Event(disk_created=cluster_pb2.DiskCreated(disk=disk.id)))
+            self.c._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk.id)))
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def Create(self, request: disk_pb2.CreateRequest, context) -> model.Disk:
+        disk = model.Disk(
+            id=_new("dsk_"),
+            size=request.size,
+            ready=True,
+            name=request.described.name or "",
+        )
+        disk.made.GetCurrentTime()
+        if request.described.HasField("labels"):
+            disk.labels.update(request.described.labels.labels)
+        disk.tags.extend(request.described.tags.tags)
+        return self._made(disk)
+
+    def FromImage(self, request: disk_pb2.FromImageRequest, context) -> model.Disk:
+        disk = model.Disk(
+            id=_new("dsk_"),
+            size=10 * 1024**3,
+            ready=True,
+            name=request.described.name or "",
+        )
+        disk.made.GetCurrentTime()
+        disk.says.image = request.image
+        return self._made(disk)
+
+    def FromUrl(self, request: disk_pb2.FromUrlRequest, context) -> model.Disk:
+        disk = model.Disk(
+            id=_new("dsk_"),
+            size=10 * 1024**3,
+            ready=True,
+            name=request.described.name or "",
+        )
+        disk.made.GetCurrentTime()
+        return self._made(disk)
+
+    def Copy(self, request: disk_pb2.CopyRequest, context) -> model.Disk:
+        source = self.c._disk_or_fail(context, request.disk)
+        disk = model.Disk(
+            id=_new("dsk_"),
+            size=source.size,
+            ready=True,
+            name=request.described.name or "",
+        )
+        disk.made.GetCurrentTime()
+        return self._made(disk)
+
+    def Grow(self, request: disk_pb2.GrowRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        with self.c._lock:
+            disk.size = request.size
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def Get(self, request: disk_pb2.GetRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def List(self, request: disk_pb2.ListRequest, context) -> disk_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._disks.values())
+        if request.HasField("frozen"):
+            found = [d for d in found if d.frozen == request.frozen]
+        answer = disk_pb2.ListAnswer()
+        answer.disks.extend(found)
+        return answer
+
+    def Update(self, request: disk_pb2.UpdateRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        if request.described.HasField("name"):
+            disk.name = request.described.name
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def Ready(self, request: disk_pb2.ReadyRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def Remove(self, request: disk_pb2.RemoveRequest, context) -> disk_pb2.RemoveAnswer:
+        self.c._disk_or_fail(context, request.disk)
+        with self.c._lock:
+            del self.c._disks[request.disk]
+            self.c._emit(
+                cluster_pb2.Event(disk_removed=cluster_pb2.DiskRemoved(disk=request.disk))
+            )
+        return disk_pb2.RemoveAnswer(removed=request.disk)
+
+    def Pin(self, request: disk_pb2.PinRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+    def Unpin(self, request: disk_pb2.UnpinRequest, context) -> model.Disk:
+        disk = self.c._disk_or_fail(context, request.disk)
+        answer = model.Disk()
+        answer.CopyFrom(disk)
+        return answer
+
+
+class _PointService(point_pb2_grpc.PointServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Get(self, request: point_pb2.GetRequest, context) -> model.Point:
+        point = self.c._point_or_fail(context, request.point)
+        answer = model.Point()
+        answer.CopyFrom(point)
+        return answer
+
+    def List(self, request: point_pb2.ListRequest, context) -> point_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._points.values())
+        if request.HasField("of"):
+            found = [p for p in found if p.of == request.of]
+        answer = point_pb2.ListAnswer()
+        answer.points.extend(found)
+        return answer
+
+    def Update(self, request: point_pb2.UpdateRequest, context) -> model.Point:
+        point = self.c._point_or_fail(context, request.point)
+        if request.described.HasField("name"):
+            point.name = request.described.name
+        answer = model.Point()
+        answer.CopyFrom(point)
+        return answer
+
+    def Ready(self, request: point_pb2.ReadyRequest, context) -> model.Point:
+        point = self.c._point_or_fail(context, request.point)
+        answer = model.Point()
+        answer.CopyFrom(point)
+        return answer
+
+    def Remove(self, request: point_pb2.RemoveRequest, context) -> point_pb2.RemoveAnswer:
+        self.c._point_or_fail(context, request.point)
+        with self.c._lock:
+            del self.c._points[request.point]
+            self.c._emit(
+                cluster_pb2.Event(point_removed=cluster_pb2.PointRemoved(point=request.point))
+            )
+        return point_pb2.RemoveAnswer(removed=request.point)
+
+    def Pin(self, request: point_pb2.PinRequest, context) -> model.Point:
+        point = self.c._point_or_fail(context, request.point)
+        answer = model.Point()
+        answer.CopyFrom(point)
+        return answer
+
+    def Unpin(self, request: point_pb2.UnpinRequest, context) -> model.Point:
+        point = self.c._point_or_fail(context, request.point)
+        answer = model.Point()
+        answer.CopyFrom(point)
+        return answer
+
+
+class _NetworkService(network_pb2_grpc.NetworkServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Create(self, request: network_pb2.CreateRequest, context) -> model.Network:
+        network = model.Network(
+            id=_new("net_"),
+            name=request.described.name or f"network-{len(self.c._networks) + 1}",
+        )
+        network.made.GetCurrentTime()
+        if request.HasField("range"):
+            network.range = request.range
+        with self.c._lock:
+            self.c._networks[network.id] = network
+            self.c._emit(
+                cluster_pb2.Event(
+                    network_created=cluster_pb2.NetworkCreated(network=network.id)
+                )
+            )
+        answer = model.Network()
+        answer.CopyFrom(network)
+        return answer
+
+    def Get(self, request: network_pb2.GetRequest, context) -> model.Network:
+        with self.c._lock:
+            network = self.c._networks.get(request.network)
+        if network is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such network",
+                model.NoSuchNetwork(network=request.network),
+            )
+        answer = model.Network()
+        answer.CopyFrom(network)
+        return answer
+
+    def List(self, request: network_pb2.ListRequest, context) -> network_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._networks.values())
+        answer = network_pb2.ListAnswer()
+        answer.networks.extend(found)
+        return answer
+
+    def Update(self, request: network_pb2.UpdateRequest, context) -> model.Network:
+        raise NotImplementedError("the fake does not update networks")
+
+    def Remove(self, request: network_pb2.RemoveRequest, context) -> network_pb2.RemoveAnswer:
+        with self.c._lock:
+            if request.network not in self.c._networks:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such network",
+                    model.NoSuchNetwork(network=request.network),
+                )
+            del self.c._networks[request.network]
+            self.c._emit(
+                cluster_pb2.Event(
+                    network_removed=cluster_pb2.NetworkRemoved(network=request.network)
+                )
+            )
+        return network_pb2.RemoveAnswer(removed=request.network)
+
+
+class _RangeService(range_pb2_grpc.RangeServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def List(self, request: range_pb2.ListRequest, context) -> range_pb2.ListAnswer:
+        answer = range_pb2.ListAnswer()
+        answer.ranges.extend(self.c._ranges)
+        return answer
+
+    def Get(self, request: range_pb2.GetRequest, context) -> ingress_model.Range:
+        for span in self.c._ranges:
+            if span.name == request.range:
+                return span
+        _fail(
+            context,
+            grpc.StatusCode.NOT_FOUND,
+            "no such range",
+            ingress_model.NoSuchRange(range=request.range),
+        )
+        raise AssertionError("unreachable")
+
+
+class _PortService(port_pb2_grpc.PortServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Allocate(self, request: port_pb2.AllocateRequest, context) -> ingress_model.PublicPort:
+        span = next((r for r in self.c._ranges if r.name == request.range), None)
+        if span is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such range",
+                ingress_model.NoSuchRange(range=request.range),
+            )
+        with self.c._lock:
+            taken = {p.port for p in self.c._ports.values() if p.address == span.blocks[0].split("/")[0]}
+            port = self.c._next_port
+            while port in taken:
+                port += 1
+            self.c._next_port = port + 1
+            made = ingress_model.PublicPort(
+                id=_new("prt_"),
+                range=request.range,
+                address=request.address or span.blocks[0].split("/")[0],
+                port=port,
+                protocol=request.protocol,
+                name=request.described.name or "",
+            )
+            if request.HasField("to"):
+                made.to.CopyFrom(request.to)
+            getattr(made, "from").extend(getattr(request, "from").blocks)
+            made.made.GetCurrentTime()
+            self.c._ports[made.id] = made
+            answer = ingress_model.PublicPort()
+            answer.CopyFrom(made)
+            return answer
+
+    def Get(self, request: port_pb2.GetRequest, context) -> ingress_model.PublicPort:
+        with self.c._lock:
+            port = self.c._ports.get(request.port)
+        if port is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such port",
+                ingress_model.NoSuchPort(port=request.port),
+            )
+        assert port is not None
+        answer = ingress_model.PublicPort()
+        answer.CopyFrom(port)
+        return answer
+
+    def List(self, request: port_pb2.ListRequest, context) -> port_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._ports.values())
+        if request.HasField("machine"):
+            found = [p for p in found if p.HasField("to") and p.to.machine == request.machine]
+        answer = port_pb2.ListAnswer()
+        answer.ports.extend(found)
+        return answer
+
+    def Update(self, request: port_pb2.UpdateRequest, context) -> ingress_model.PublicPort:
+        raise NotImplementedError("the fake does not update ports")
+
+    def Point(self, request: port_pb2.PointRequest, context) -> ingress_model.PublicPort:
+        with self.c._lock:
+            port = self.c._ports.get(request.port)
+            if port is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such port",
+                    ingress_model.NoSuchPort(port=request.port),
+                )
+            assert port is not None
+            port.to.Clear()
+            if request.HasField("to"):
+                port.to.CopyFrom(request.to)
+            answer = ingress_model.PublicPort()
+            answer.CopyFrom(port)
+            return answer
+
+    def Allow(self, request: port_pb2.AllowRequest, context) -> ingress_model.PublicPort:
+        with self.c._lock:
+            port = self.c._ports.get(request.port)
+            if port is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such port",
+                    ingress_model.NoSuchPort(port=request.port),
+                )
+            assert port is not None
+            getattr(port, "from")[:] = list(getattr(request, "from").blocks)
+            answer = ingress_model.PublicPort()
+            answer.CopyFrom(port)
+            return answer
+
+    def Release(self, request: port_pb2.ReleaseRequest, context) -> port_pb2.ReleaseAnswer:
+        with self.c._lock:
+            if request.port not in self.c._ports:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such port",
+                    ingress_model.NoSuchPort(port=request.port),
+                )
+            del self.c._ports[request.port]
+        return port_pb2.ReleaseAnswer(released=request.port)
+
+
+class _ClusterService(cluster_pb2_grpc.ClusterServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Version(self, request: cluster_pb2.VersionRequest, context) -> cluster_pb2.VersionAnswer:
+        return cluster_pb2.VersionAnswer(build="virtax-fake", rules=8)
+
+    def Nodes(self, request: cluster_pb2.NodesRequest, context) -> cluster_pb2.NodesAnswer:
+        return cluster_pb2.NodesAnswer(
+            members=[
+                cluster_model.Member(
+                    node=cluster_model.Learner(
+                        worker=cluster_model.Worker(
+                            name="worker-1", at="10.255.255.249"
+                        )
+                    ),
+                    membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+                    health=cluster_model.Health.HEALTH_ALIVE,
+                    build="virtax-fake",
+                )
+            ],
+            controls=[cluster_model.Control(name="ctl-0", at="10.255.255.251")],
+            leader="ctl-0",
+        )
+
+    def Node(self, request: cluster_pb2.NodeRequest, context) -> cluster_pb2.NodeAnswer:
+        raise NotImplementedError("the fake does not answer Node")
+
+    def Leadership(
+        self, request: cluster_pb2.LeadershipRequest, context
+    ) -> Iterator[cluster_pb2.LeadershipAnswer]:
+        yield cluster_pb2.LeadershipAnswer(
+            leader=cluster_model.Control(name="ctl-0", at="10.255.255.251")
+        )
+        while context.is_active():
+            context.time_remaining()  # type: ignore[attr-defined]
+            import time
+
+            time.sleep(0.2)
+
+    def Events(
+        self, request: cluster_pb2.EventsRequest, context
+    ) -> Iterator[cluster_pb2.Event]:
+        c = self.c
+        with c._changed:
+            after = request.after if request.HasField("after") else c._at
+            while context.is_active():
+                batch = [
+                    event
+                    for event in c._events
+                    if event.at > after
+                    and (
+                        not request.HasField("machine")
+                        or request.machine == _machine_of(event)
+                    )
+                ]
+                if batch:
+                    after = batch[-1].at
+                elif not request.follow:
+                    return
+                else:
+                    c._changed.wait(0.5)
+                    continue
+                yield from batch
+
+    def Totals(self, request: cluster_pb2.TotalsRequest, context) -> cluster_pb2.Totals:
+        return cluster_pb2.Totals()
+
+    def Pool(self, request: cluster_pb2.PoolRequest, context) -> cluster_pb2.PoolAnswer:
+        return cluster_pb2.PoolAnswer()
+
+
+class _InsideService(inside_pb2_grpc.InsideServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Exec(
+        self, request_iterator: Iterator[inside_pb2.ExecRequest], context
+    ) -> Iterator[inside_pb2.Written]:
+        first = next(request_iterator)
+        start = first.start
+        machine = self.c._machine_or_fail(context, start.machine)
+        command = list(start.exec.command)
+        typed_in = bytearray()
+        for request in request_iterator:
+            if (
+                request.WhichOneof("request") == "typed"
+                and request.typed.WhichOneof("typed") == "bytes"
+            ):
+                typed_in += request.typed.bytes
+        if self.c._exec_handler is not None:
+            answer = self.c._exec_handler(command, bytes(typed_in), machine) or {}
+            output = answer.get("output", b"")
+            errors = answer.get("errors", b"")
+            code = answer.get("code", 0)
+        else:
+            output, errors, code = self.c._default_exec(command, bytes(typed_in), machine)
+        if isinstance(output, str):
+            output = output.encode()
+        if isinstance(errors, str):
+            errors = errors.encode()
+        if output:
+            yield inside_pb2.Written(output=output)
+        if errors:
+            yield inside_pb2.Written(errors=errors)
+        yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
+
+
+class _FsService(fs_pb2_grpc.FsServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _entry(self, path: bytes, data: bytes, mode: int = 0o644) -> fs_pb2.Entry:
+        entry = fs_pb2.Entry(
+            name=path.rsplit(b"/", 1)[-1],
+            path=path,
+            type=fs_pb2.EntryType.ENTRY_TYPE_FILE,
+            size=len(data),
+            mode=mode,
+        )
+        entry.modified.GetCurrentTime()
+        return entry
+
+    def Write(
+        self, request_iterator: Iterator[fs_pb2.WriteRequest], context
+    ) -> fs_pb2.Entry:
+        first = next(request_iterator)
+        start = first.start
+        self.c._machine_or_fail(context, start.machine)
+        data = bytearray()
+        for request in request_iterator:
+            if request.WhichOneof("request") == "chunk":
+                data += request.chunk.bytes
+        with self.c._lock:
+            if start.HasField("size") and len(data) != start.size:
+                _fail(
+                    context,
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    "the size does not match the bytes",
+                    fs_pb2.SizeMismatch(said=start.size, arrived=len(data)),
+                )
+            self.c._files.setdefault(start.machine, {})[start.path] = bytes(data)
+            self.c._modes.setdefault(start.machine, {})[start.path] = start.mode or 0o644
+        return self._entry(start.path, bytes(data), start.mode or 0o644)
+
+    def Read(self, request: fs_pb2.ReadRequest, context) -> Iterator[fs_pb2.Read]:
+        self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            data = self.c._files.get(request.machine, {}).get(request.path)
+        if data is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such file",
+                fs_pb2.NotFound(path=request.path),
+            )
+        assert data is not None
+        offset = request.offset or 0
+        length = request.length or (len(data) - offset)
+        piece = data[offset : offset + length]
+        mode = self.c._modes.get(request.machine, {}).get(request.path, 0o644)
+        yield fs_pb2.Read(entry=self._entry(request.path, data, mode))
+        for at in range(0, len(piece), 64 * 1024):
+            yield fs_pb2.Read(bytes=piece[at : at + 64 * 1024])
+        yield fs_pb2.Read(end=fs_pb2.End(sent=len(piece)))
+
+    def Stat(self, request: fs_pb2.StatRequest, context) -> fs_pb2.Entry:
+        self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            data = self.c._files.get(request.machine, {}).get(request.path)
+            is_dir = request.path in self.c._dirs.get(request.machine, set())
+        if data is None and not is_dir:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such file",
+                fs_pb2.NotFound(path=request.path),
+            )
+        if is_dir:
+            return fs_pb2.Entry(
+                name=request.path.rsplit(b"/", 1)[-1] or b"/",
+                path=request.path,
+                type=fs_pb2.EntryType.ENTRY_TYPE_DIRECTORY,
+                mode=0o755,
+            )
+        mode = self.c._modes.get(request.machine, {}).get(request.path, 0o644)
+        return self._entry(request.path, data or b"", mode)
+
+    def List(self, request: fs_pb2.ListRequest, context) -> Iterator[fs_pb2.Entry]:
+        self.c._machine_or_fail(context, request.machine)
+        prefix = request.path.rstrip(b"/") + b"/"
+        with self.c._lock:
+            files = dict(self.c._files.get(request.machine, {}))
+        for path, data in files.items():
+            if path.startswith(prefix) and b"/" not in path[len(prefix) :]:
+                yield self._entry(path, data)
+
+    def Mkdir(self, request: fs_pb2.MkdirRequest, context) -> fs_pb2.Entry:
+        self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            self.c._dirs.setdefault(request.machine, {b"/"}).add(request.path)
+        return fs_pb2.Entry(
+            name=request.path.rsplit(b"/", 1)[-1],
+            path=request.path,
+            type=fs_pb2.EntryType.ENTRY_TYPE_DIRECTORY,
+            mode=request.mode or 0o755,
+        )
+
+    def Remove(self, request: fs_pb2.RemoveRequest, context) -> fs_pb2.RemoveAnswer:
+        self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            files = self.c._files.get(request.machine, {})
+            removed = files.pop(request.path, None)
+            if removed is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such file",
+                    fs_pb2.NotFound(path=request.path),
+                )
+        return fs_pb2.RemoveAnswer(removed=request.path)
+
+    def Rename(self, request: fs_pb2.RenameRequest, context) -> fs_pb2.Entry:
+        self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            files = self.c._files.get(request.machine, {})
+            data = files.pop(getattr(request, "from"), None)
+            if data is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such file",
+                    fs_pb2.NotFound(path=getattr(request, "from")),
+                )
+            assert data is not None
+            files[request.to] = data
+        return self._entry(request.to, data)
+
+    def Realpath(self, request: fs_pb2.RealpathRequest, context) -> fs_pb2.RealpathAnswer:
+        return fs_pb2.RealpathAnswer(path=request.path)
+
+
+@contextmanager
+def control(
+    exec_handler: ExecHandler | None = None,
+    *,
+    address: str = "127.0.0.1",
+    port: int = 0,
+) -> Iterator[Control]:
+    """Run a fake control plane for the ``with`` block."""
+    cluster = Control(address=address, port=port, exec_handler=exec_handler)
+    try:
+        yield cluster
+    finally:
+        cluster.close()

@@ -1,0 +1,235 @@
+# virtax-python
+
+**The Python SDK for [virtax](https://virtax.dev) — typed, streaming, and testable without a cluster.**
+
+[![CI](https://github.com/your-org/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/virtax-python/actions)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
+`virtax-python` is a Python client for the virtax control API, plus a
+protocol-faithful **fake control plane** so tests and demos run with no KVM, no
+root and no server.
+
+It covers the parts of the API a Python program actually needs: machines and
+their lifecycle, disks and OCI images, points (snapshots with memory), forks,
+networks, public ports, ranges, cluster events, streaming `exec`, and file
+read/write inside machines. Failures are typed, rides are streamed, and waits
+follow the cluster's event stream exactly as the Control API documents.
+
+```python
+import virtax
+
+client = virtax.connect()                       # reads VIRTAX_API and VIRTAX_API_KEY
+network = client.network.create(name="web")
+boot = client.image.oci("docker.io/library/busybox:1.37")
+machine = client.machine.create(
+    boot.id,
+    args=["httpd", "-f", "-p", "8080"],
+    devices=[client.machine.device.net("eth0", network.id)],
+    wait=True,
+)
+print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
+```
+
+## Why
+
+virtax ships `vx`, a console, a TypeScript SDK and a Rust SDK. Its roadmap lists
+**a Python SDK** as the next client. Python is where the automation, data and
+ML-adjacent code around a virtualization platform lives, and today those teams
+have to hand-write gRPC calls from the protos. This is that SDK, done properly:
+
+- the same endpoint rules as `vx` (`https://name` → ingress on 443, bare name →
+  control nodes on 7400, `VIRTAX_API` / `VIRTAX_API_KEY` from the environment);
+- the same failure classes as the Rust SDK and the `vx` exit codes, parsed from
+  `grpc-status-details-bin` into typed codes with their fields;
+- event-driven waits (`machine.until`, `machine.watch`, `cluster.leader`) instead
+  of sleep-polling;
+- real streaming for `exec` (stdin, stdout, stderr, exit code) and for file
+  reads/writes;
+- a sync **and** an async client;
+- a fake control plane that speaks the real protobuf services over a real gRPC
+  socket, so you can test your integration in CI with no virtualization.
+
+## Quick start (60 seconds)
+
+```bash
+git clone https://github.com/your-org/virtax-python && cd virtax-python
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+python examples/demo.py          # no cluster needed
+pytest -q                        # 23 tests, all against the fake
+```
+
+Against a real cluster:
+
+```bash
+export VIRTAX_API=https://api.example.com     # or a control node: 10.0.0.10:7400
+export VIRTAX_API_KEY=...                    # from `vx key create`
+python -c "import virtax; print(virtax.connect().cluster.version().build)"
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+  app["Your Python program"] --> sdk["virtax client<br/>(sync + async)"]
+  sdk --> stubs["generated gRPC stubs<br/>from the official protos"]
+  stubs -->|"HTTP/2 + protobuf"| cluster["virtax cluster<br/>control / worker / ingress"]
+  test["Your tests"] --> fake["virtax.testing.control<br/>in-memory control plane"]
+  fake -->|"same protobuf services,<br/>real gRPC socket"| sdk
+```
+
+| Layer | What it does |
+| - | - |
+| `virtax.client` / `virtax.aio` | Endpoint rules, auth metadata, typed errors, waits, streams, namespaces |
+| `virtax.models` | Pythonic views (`Machine`, `Disk`, `Point`, `PublicPort`, `ExecResult`) with `.raw` for the full protobuf |
+| `virtax._pb` | Stubs generated from the vendored official protos (`proto/`) |
+| `virtax.testing` | The fake control plane: machine/disk/point/network/port/range/cluster events/exec/fs |
+
+## What the SDK does with virtax
+
+Every operation is a real call of the API's own services (`virtax.control.*`), not a
+re-implementation. The interesting ones:
+
+**A machine, from an OCI image, with a net device, waiting for it to run**
+
+```python
+machine = client.machine.create(
+    boot.id,
+    cpus=2, memory=2 * 1024**3,
+    args=["httpd", "-f", "-p", "8080"],
+    devices=[client.machine.device.net("eth0", network.id)],
+    wait=True,
+)
+```
+
+**Streaming exec** (`Inside/Exec`, a bidirectional stream)
+
+```python
+result = client.machine.exec(machine.id, ["sh", "-c", "cat"], input=b"hello")
+assert result.text == "hello" and result.code == 0
+```
+
+**Files through the API** (`Fs/Write`, a client stream; `Fs/Read`, a server stream)
+
+```python
+client.machine.fs.write(machine.id, "/etc/app.conf", "port=8080\n", mode=0o600)
+assert client.machine.fs.read_text(machine.id, "/etc/app.conf") == "port=8080\n"
+```
+
+**A fork, in the four steps the docs describe** (`Machine/Capture`, `Disk/Copy`,
+`Machine/Create` from the point)
+
+```python
+fork = client.machine.fork(machine.id, name="canary")
+```
+
+**A wait that follows events** (`Cluster/Events` + `Machine/Get`)
+
+```python
+stopped = client.machine.until(machine.id, "stopped", timeout=30)
+```
+
+**Typed failures**
+
+```python
+try:
+    client.machine.get("mch_0000000000000000000")
+except virtax.VirtaxError as error:
+    assert error.failure.class_ == "missing"
+    assert error.code == "no-such-machine"
+    assert error.failure.type == "virtax.machine.NoSuchMachine"
+```
+
+## The fake control plane
+
+`virtax.testing.control()` starts an in-memory gRPC server implementing the same
+services a cluster serves. It keeps a real event log, so event-driven waits are
+exercised; it keeps machines' files, so `exec` and `fs` see the same data; it
+returns the API's failure messages in the details trailer, so error parsing is
+tested too.
+
+```python
+from virtax.testing import control
+import virtax
+
+with control() as cluster:                 # 127.0.0.1, a free port
+    client = virtax.connect(cluster.endpoint, api_key="test")
+    machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+    assert client.machine.exec(machine.id, ["hostname"]).text.strip() == machine.name
+```
+
+This is the piece that makes the entry demonstrable without a server: the same
+client code, the same protobuf, the same streaming and error paths.
+
+## Demo
+
+- `python examples/demo.py` runs the full tour against the fake (shown in the video).
+- The video: [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4) (3 minutes or less).
+- The landing page: [`site/index.html`](site/index.html) (`python -m http.server -d site`).
+
+**Live site:** none deployed; the hackathon build environment has no public address
+or deploy credentials. The site is static and deploys anywhere in one command
+(`docker compose up site`).
+
+## What is new (hackathon entry)
+
+Everything in this repository was written during the hackathon:
+
+- The Python SDK (sync + async), its models, typed errors, endpoint handling,
+  event waits and streaming exec/fs.
+- The in-memory control plane for testing, built on the same protos.
+- The vendored proto tree, taken from `virtax@0.1.16` on npm, with the three
+  rpc/return name collisions `protoc` cannot read fixed (documented in
+  `proto/README.md`).
+- The docs, the landing page and the demo.
+
+No virtax source was changed; the SDK is built on the API as the hackathon asks.
+
+## Tests
+
+```
+$ pytest -q
+.......................                                            [100%]
+23 passed
+```
+
+| File | What it covers |
+| - | - |
+| `tests/test_ids.py` | Typed id checks |
+| `tests/test_endpoint.py` | The two API address forms |
+| `tests/test_errors.py` | Failures parsed from the details trailer, class and fields |
+| `tests/test_machine.py` | End-to-end: quickstart flow, exec, files, points, fork, hibernate/wake, remove |
+| `tests/test_events.py` | Event history, `until` (arrival, timeout), `watch`, leader stream |
+| `tests/test_async.py` | The async client's lifecycle, exec, fs, port and capture |
+
+`ruff check` and `mypy` pass in CI.
+
+## Stack and why
+
+| Choice | Why |
+| - | - |
+| Python 3.10+ | `match`-free but modern typing (`X | None`), asyncio, the language of the roadmap gap |
+| grpcio + generated stubs | The API is gRPC; using the official protos keeps every message and field the cluster has |
+| dataclass views with `.raw` | Pythonic access without hiding anything the API can do |
+| threading + queue for waits | A gRPC iterator cannot be abandoned on a deadline; a follower thread can |
+| grpc.aio for the async client | Real async I/O, not `to_thread` in disguise |
+| pytest + real gRPC sockets | Tests exercise the wire format, not mocks of it |
+
+## Not covered yet (roadmap)
+
+- Hosts, SSH gateways, zones, certificates, registry credentials, licenses and
+  usage reports (the protos are vendored; the namespaces are next).
+- `machine.connect`/`join`/`logs`/`tunnel`/`call`/`console` in the sync client.
+- Multipath/cluster discovery beyond "the control node you connect to forwards to the leader".
+- Windows-ARM quirks of `grpc.aio` (tested on Linux x86-64).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md).
+Changes: [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Apache-2.0. The vendored protos are from [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax),
+under its own license; they are kept verbatim apart from the three documented name fixes.

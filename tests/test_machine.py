@@ -1,0 +1,87 @@
+"""End-to-end flows against the fake control plane, over real gRPC."""
+
+
+def test_the_quickstart_flow(client):
+    network = client.network.create(name="web")
+    assert network.id.startswith("net_")
+    boot = client.image.oci("docker.io/library/busybox:1.37")
+    assert boot.ready
+    machine = client.machine.create(
+        boot.id,
+        args=["httpd", "-f", "-p", "8080"],
+        devices=[client.machine.device.net("eth0", network.id)],
+        wait=True,
+    )
+    assert machine.phase == "running"
+    assert machine.kind == "oci"
+    assert client.machine.get(machine.id).name == machine.name
+    assert machine.id in [each.id for each in client.machine.list()]
+
+    port = client.port.allocate(
+        "public", "tcp", to=(machine.id, "eth0", 8080), name="web"
+    )
+    assert port.to == machine.id
+    assert port.net == "eth0"
+    assert port.inside == 8080
+    assert port.port >= 2000
+    assert [each.id for each in client.port.list(machine=machine.id)] == [port.id]
+    client.port.release(port.id)
+    assert client.port.list() == []
+
+
+def test_exec_and_exit_codes(client, machine):
+    result = client.machine.exec(machine.id, ["echo", "hi"], input=b"ping")
+    assert result.ok
+    assert result.text == "hi\n"
+
+    result = client.machine.exec(machine.id, ["cat", "/nope"])
+    assert result.code == 1
+    assert "No such file" in result.error_text
+
+
+def test_files_round_trip(client, machine):
+    client.machine.fs.write(machine.id, "/etc/app.conf", "port=8080\n", mode=0o600)
+    assert client.machine.fs.read_text(machine.id, "/etc/app.conf") == "port=8080\n"
+    assert b"".join(client.machine.fs.read(machine.id, "/etc/app.conf")) == b"port=8080\n"
+
+    entry = client.machine.fs.stat(machine.id, "/etc/app.conf")
+    assert entry.size == len("port=8080\n")
+    assert entry.mode == 0o600
+    assert [each.path for each in client.machine.fs.list(machine.id, "/etc")] == [
+        b"/etc/app.conf"
+    ]
+
+    client.machine.fs.mkdir(machine.id, "/var/log/app")
+    client.machine.fs.rename(machine.id, "/etc/app.conf", "/etc/app.old")
+    assert client.machine.fs.read_text(machine.id, "/etc/app.old") == "port=8080\n"
+    client.machine.fs.remove(machine.id, "/etc/app.old")
+    assert list(client.machine.fs.list(machine.id, "/etc")) == []
+
+
+def test_points_and_forking(client, machine):
+    point = client.machine.capture(machine.id, name="before-change", wait=True)
+    assert point.ready
+    assert point.of == machine.id
+    assert "boot" in point.disks
+    assert point.id in [each.id for each in client.point.list(of=machine.id)]
+
+    fork = client.machine.fork(machine.id, name="branch")
+    assert fork.id != machine.id
+    assert fork.phase == "running"
+    # The fork has its own boot disk copy.
+    assert fork.id != point.of
+
+
+def test_hibernate_and_wake(client, machine):
+    client.machine.hibernate(machine.id)
+    assert client.machine.get(machine.id).phase == "hibernated"
+    client.machine.wake(machine.id)
+    assert client.machine.get(machine.id).phase == "running"
+
+
+def test_remove_leaves_disks_unless_asked(client, machine):
+    client.machine.stop(machine.id)
+    answer = client.machine.remove(machine.id)
+    assert answer.removed == machine.id
+    assert len(answer.left) == 1
+    client.disk.remove(answer.left[0])
