@@ -9,8 +9,10 @@ namespace on the client, named as in the TypeScript SDK: ``client.machine``,
 
 from __future__ import annotations
 
+import queue
 import time
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 
@@ -336,10 +338,13 @@ class MachineOperations(_Group):
     def start(self, machine: str) -> cluster_model.Wanted:
         return self._phase(self._client._machine.Start, machine)
 
-    def stop(self, machine: str, *, force: bool = False, grace: float | None = None) -> cluster_model.Wanted:
+    def stop(
+        self, machine: str, *, force: bool = False, grace: float | None = None
+    ) -> cluster_model.Wanted:
+        """Stop a machine. ``grace`` is the seconds it gets to shut down."""
         request = machine_pb2.StopRequest(machine=ids.machine(machine), force=force)
         if grace is not None:
-            request.grace = int(grace * 1_000_000_000)
+            request.grace = int(grace)
         return self._client._call(self._client._machine.Stop, request)
 
     def pause(self, machine: str) -> cluster_model.Wanted:
@@ -552,18 +557,30 @@ class MachineOperations(_Group):
         keep: bool = False,
         as_name: str | None = None,
     ) -> Process:
-        """Start a command and keep the stream open to write, read and signal it."""
-        requests = self._exec_requests(
-            machine, command, None, cwd, env, user, terminal, timeout, keep, as_name
-        )
-        call = self._client._bidi(self._client._inside.Exec, requests, timeout=None)
-        return Process(call, self._client)
+        """Start a command and keep the stream open to write, read and signal it.
 
-    def _exec_requests(
+        The request side is fed from a queue, so :meth:`Process.write`,
+        :meth:`Process.resize` and :meth:`Process.signal` reach the running
+        command, and :meth:`Process.read` reads its output.
+        """
+        start = self._exec_start(machine, command, cwd, env, user, terminal, timeout, keep, as_name)
+        outgoing: queue.Queue[inside_pb2.ExecRequest | None] = queue.Queue()
+
+        def feed() -> Iterator[inside_pb2.ExecRequest]:
+            yield inside_pb2.ExecRequest(start=start)
+            while True:
+                item = outgoing.get()
+                if item is None:
+                    return
+                yield item
+
+        call = self._client._bidi(self._client._inside.Exec, feed(), timeout=None)
+        return Process(call, outgoing, self._client)
+
+    def _exec_start(
         self,
         machine: str,
         command: Sequence[str],
-        input: bytes | Iterable[bytes] | None,
         cwd: str | None,
         env: Mapping[str, str] | None,
         user: str | None,
@@ -571,10 +588,8 @@ class MachineOperations(_Group):
         timeout: float | None,
         keep: bool,
         as_name: str | None,
-    ) -> Iterator[inside_pb2.ExecRequest]:
-        started = inside_pb2.Exec(
-            command=list(command),
-        )
+    ) -> inside_pb2.ExecStart:
+        started = inside_pb2.Exec(command=list(command))
         if cwd is not None:
             started.cwd = cwd
         if env:
@@ -589,8 +604,25 @@ class MachineOperations(_Group):
             started.keep = keep
         if as_name is not None:
             setattr(started, "as", as_name)
+        return inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+
+    def _exec_requests(
+        self,
+        machine: str,
+        command: Sequence[str],
+        input: bytes | Iterable[bytes] | None,
+        cwd: str | None,
+        env: Mapping[str, str] | None,
+        user: str | None,
+        terminal: tuple[int, int] | None,
+        timeout: float | None,
+        keep: bool,
+        as_name: str | None,
+    ) -> Iterator[inside_pb2.ExecRequest]:
         yield inside_pb2.ExecRequest(
-            start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+            start=self._exec_start(
+                machine, command, cwd, env, user, terminal, timeout, keep, as_name
+            )
         )
         if input is not None:
             data = input.read() if hasattr(input, "read") else input
@@ -606,6 +638,76 @@ class MachineOperations(_Group):
     def fs(self) -> FsOperations:
         """Files inside machines, through the API, with no SSH server needed."""
         return FsOperations(self._client)
+
+    def fork_many(
+        self,
+        machine: str,
+        count: int = 3,
+        *,
+        name: str | None = None,
+        devices: Iterable[model.Device] | None = None,
+        wait: bool = True,
+        timeout: float | None = None,
+    ) -> Sequence[models.Machine]:
+        """Fork one point into ``count`` machines that share its memory.
+
+        One capture, one copy of the boot disk per branch, one machine each:
+        the copies share the point's memory pages until they write.
+        """
+        if count < 1:
+            raise ValueError("count is at least 1")
+        source = self.get(machine)
+        label = name or source.name or source.id
+        point = self.capture(source.id, name=f"branches of {label}", wait=True, timeout=timeout)
+        boot = point.disks.get("boot")
+        if boot is None:
+            raise VirtaxError(
+                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+            )
+        copies = [
+            self._client.disk.ready(
+                self._client.disk.copy(boot, name=f"{label}-{index}").id, timeout=timeout
+            )
+            for index in range(count)
+        ]
+        return [
+            self.create(
+                point=point.id,
+                point_disk=copy.id,
+                devices=devices,
+                name=f"{label}-{index}",
+                wait=wait,
+                timeout=timeout,
+            )
+            for index, copy in enumerate(copies)
+        ]
+
+    @contextmanager
+    def branches(
+        self,
+        machine: str,
+        count: int = 3,
+        *,
+        name: str | None = None,
+        devices: Iterable[model.Device] | None = None,
+        timeout: float | None = None,
+    ) -> Iterator[Sequence[models.Machine]]:
+        """Fork, hand the branches to the block, and remove them after it.
+
+        The point stays: remove it yourself to free its frozen disks.
+        """
+        made = self.fork_many(
+            machine, count, name=name, devices=devices, wait=True, timeout=timeout
+        )
+        try:
+            yield made
+        finally:
+            for one in made:
+                try:
+                    self.stop(one.id)
+                    self.remove(one.id, disks="all")
+                except VirtaxError:
+                    pass
 
     def fork(
         self,
@@ -644,29 +746,34 @@ class MachineOperations(_Group):
 class Process:
     """A command kept open: write to it, read what it writes, signal it."""
 
-    def __init__(self, call, client: Client):
+    def __init__(self, call, outgoing: queue.Queue, client: Client):
         self._call = call
+        self._outgoing = outgoing
         self._client = client
         self._exited: models.ExecResult | None = None
+
+    def _send(self, request: inside_pb2.ExecRequest) -> None:
+        self._outgoing.put(request)
 
     def write(self, data: bytes | str) -> None:
         if isinstance(data, str):
             data = data.encode()
-        self._call.write(inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data)))
+        self._send(inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data)))
 
     def end(self) -> None:
         """Close the command's standard input."""
-        self._call.write(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
+        self._send(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
+        self._outgoing.put(None)
 
     def resize(self, columns: int, rows: int) -> None:
-        self._call.write(
+        self._send(
             inside_pb2.ExecRequest(
                 typed=inside_pb2.Typed(resize=inside_pb2.Resize(columns=columns, rows=rows))
             )
         )
 
     def signal(self, name: str = "TERM") -> None:
-        self._call.write(
+        self._send(
             inside_pb2.ExecRequest(
                 typed=inside_pb2.Typed(signal=getattr(inside_pb2.Signal, f"SIGNAL_{name.upper()}"))
             )

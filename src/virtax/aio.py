@@ -373,6 +373,10 @@ class AsyncFsOperations(_AsyncGroup):
             fs_pb2.StatRequest(machine=ids.machine(machine), path=path.encode()),
         )
 
+    async def list(self, machine: str, path: str) -> list[fs_pb2.Entry]:
+        request = fs_pb2.ListRequest(machine=ids.machine(machine), path=path.encode())
+        return [entry async for entry in self._client._stream(self._client._fs.List, request, timeout=None)]
+
 
 class AsyncDiskOperations(_AsyncGroup):
     async def create(self, size: int, *, name: str | None = None) -> models.Disk:

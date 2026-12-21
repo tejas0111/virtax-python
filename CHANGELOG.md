@@ -16,4 +16,4 @@ follows [Semantic Versioning](https://semver.org/).
 - `virtax.aio.AsyncClient` for asyncio programs.
 - `virtax.testing.control()`: an in-memory control plane over real gRPC, with an
   event log, machine files and the API's typed failures.
-- 23 tests, ruff and mypy clean.
+- 29 tests, ruff and mypy clean.

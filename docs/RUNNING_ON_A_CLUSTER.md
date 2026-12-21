@@ -1,0 +1,67 @@
+# Running it on a real cluster
+
+The SDK is built against the official protos and tested against a
+protocol-faithful fake, because this build environment has no `/dev/kvm`. To
+see it drive virtax itself, you need one Linux server with KVM and kernel 6.17+
+(as the hackathon FAQ says), and about ten minutes.
+
+## 1. Install virtax on one server
+
+From your computer, following <https://docs.virtax.dev/setup/one-server>:
+
+```bash
+mkdir -p ~/virtax && cd ~/virtax
+# get virtax-install as the install page shows
+./virtax-install init            # answer 1: a single node
+$EDITOR cluster.toml             # ssh, at, ranges, ingress address, worker outside card
+./virtax-install up cluster.toml  # writes .virtax-state/ with the API key
+```
+
+## 2. Point the SDK at it
+
+```bash
+curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | sh
+export VIRTAX_API=<the server's address>       # bare address = control nodes on 7400
+export VIRTAX_API_KEY=$(cat ~/virtax/.virtax-state/api-key)
+vx node list                                  # the cluster answers
+```
+
+## 3. Run the smoke test
+
+From this repository:
+
+```bash
+pip install -e ".[dev]"
+pytest tests/test_cluster.py -v
+```
+
+It makes a network, a boot disk from busybox, a machine, runs `hostname`,
+writes and reads a file, captures a point, and removes everything it made.
+Expected: `1 passed`.
+
+## 4. Run the quickstart by hand
+
+```bash
+python - <<'EOF'
+import virtax
+client = virtax.connect()
+network = client.network.create(name="web")
+boot = client.image.oci("docker.io/library/busybox:1.37", timeout=600)
+machine = client.machine.create(boot.id, args=["httpd", "-f", "-p", "8080"],
+    devices=[client.machine.device.net("eth0", network.id)], wait=True)
+print(machine.id, machine.phase, machine.on)
+print(client.machine.exec(machine.id, ["hostname"]).text)
+client.machine.stop(machine.id)
+client.machine.remove(machine.id, disks="boot")
+client.network.remove(network.id)
+client.close()
+EOF
+```
+
+## Notes
+
+- Use `timeout=` on image and machine waits: a first image pull is slow.
+- If the cluster's certificate comes from its own CA, set `VIRTAX_CA` to
+  `.virtax-state/ca.pem`.
+- The fake (`virtax.testing.control`) is for tests only. It has no
+  authentication and must never be exposed to a network.

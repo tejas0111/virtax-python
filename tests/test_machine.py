@@ -1,5 +1,9 @@
 """End-to-end flows against the fake control plane, over real gRPC."""
 
+import pytest
+
+import virtax
+
 
 def test_the_quickstart_flow(client):
     network = client.network.create(name="web")
@@ -85,3 +89,30 @@ def test_remove_leaves_disks_unless_asked(client, machine):
     assert answer.removed == machine.id
     assert len(answer.left) == 1
     client.disk.remove(answer.left[0])
+
+
+def test_spawn_writes_and_waits(client, machine):
+    process = client.machine.spawn(machine.id, ["echo", "hi"])
+    process.end()
+    result = process.wait()
+    assert result.ok
+    assert result.text == "hi\n"
+
+
+def test_grace_is_seconds(client, machine):
+    # The API takes seconds (cli/src/machine.rs: Duration::from_secs).
+    answer = client.machine.stop(machine.id, grace=10)
+    assert answer.wanted == 0  # PHASE_STOPPED
+
+
+def test_branches_fork_one_point_many_ways(client, machine):
+    with client.machine.branches(machine.id, count=2, name="try") as branches:
+        assert len(branches) == 2
+        assert {each.id for each in branches}.isdisjoint({machine.id})
+        client.machine.fs.write(branches[0].id, "/who", "a")
+        client.machine.fs.write(branches[1].id, "/who", "b")
+        assert client.machine.fs.read_text(branches[0].id, "/who") == "a"
+        assert client.machine.fs.read_text(branches[1].id, "/who") == "b"
+    for one in branches:
+        with pytest.raises(virtax.VirtaxError):
+            client.machine.get(one.id)

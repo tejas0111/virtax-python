@@ -879,11 +879,12 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         command = list(start.exec.command)
         typed_in = bytearray()
         for request in request_iterator:
-            if (
-                request.WhichOneof("request") == "typed"
-                and request.typed.WhichOneof("typed") == "bytes"
-            ):
+            if request.WhichOneof("request") != "typed":
+                continue
+            if request.typed.WhichOneof("typed") == "bytes":
                 typed_in += request.typed.bytes
+            elif request.typed.WhichOneof("typed") == "end":
+                break
         if self.c._exec_handler is not None:
             answer = self.c._exec_handler(command, bytes(typed_in), machine) or {}
             output = answer.get("output", b"")

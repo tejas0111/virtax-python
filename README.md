@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 23 tests, all against the fake
+pytest -q                        # 30 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -164,9 +164,15 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo
 
+![The landing page](docs/demo/landing.png)
+
 - `python examples/demo.py` runs the full tour against the fake (shown in the video).
-- The video: [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4) (3 minutes or less).
-- The landing page: [`site/index.html`](site/index.html) (`python -m http.server -d site`).
+- The video (71 s, 1080p, captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
+- The 56-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
+- The video is **captioned, not narrated**: the build environment has no text-to-speech
+  engine. Every line in it is from a real run, and ids are shortened.
+- The landing page: [`site/index.html`](site/index.html) (`python -m http.server -d site`),
+  with docs at [`site/docs.html`](site/docs.html).
 
 **Live site:** none deployed; the hackathon build environment has no public address
 or deploy credentials. The site is static and deploys anywhere in one command
@@ -191,7 +197,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 ```
 $ pytest -q
 .......................                                            [100%]
-23 passed
+29 passed
 ```
 
 | File | What it covers |

@@ -23,6 +23,7 @@ Tests run the same code without a cluster:
 """
 
 from . import ids
+from ._common import GiB, MiB
 from .aio import AsyncClient
 from .aio import connect as aconnect
 from .client import Client, Process, connect
@@ -46,8 +47,10 @@ __all__ = [
     "Disk",
     "ExecResult",
     "Failure",
+    "GiB",
     "InvalidId",
     "Machine",
+    "MiB",
     "Network",
     "Point",
     "Process",

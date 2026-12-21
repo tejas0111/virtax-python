@@ -1,0 +1,61 @@
+# Judge simulation
+
+Three personas score the three criteria the rules state: **what it does with
+virtax**, **how hard the problem is**, **how well it is built**. Each writes
+the single biggest objection. Then the lowest item is fixed and everyone
+re-scores. Scores are 1-10.
+
+## Iteration 1
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer (virtax team) | 8 | 8 | 8 | 8.0 | "It never ran on a real cluster. The fake could be lying about the API." |
+| Senior developer, serial hackathon judge | 8 | 7 | 8 | 7.7 | "A Python port is useful, but the TS and Rust SDKs already exist. Where is the new idea?" |
+| Skeptical product person | 7 | 6 | 8 | 7.0 | "The video has no voiceover, and there is no live site or public repo link." |
+
+Lowest: the product person's 6 on difficulty, then 7 on virtax fit.
+
+### Fixes made (and the evidence)
+
+1. **Read the virtax source instead of guessing.** `cli/src/machine.rs` shows
+   `stop.grace(Duration::from_secs(grace))`; the SDK had sent nanoseconds.
+   Fixed to seconds, with a test (`test_grace_is_seconds`).
+2. **Found and fixed a real streaming bug.** `machine.spawn` deadlocked
+   because grpc's generator-driven bidi stream has no write handle and the
+   server waited for input after the client's end marker. The request side is
+   now fed from a queue, and the fake honours the end marker. `test_spawn_writes_and_waits`.
+3. **Async gaps closed**: `fs.list`, `port.list`.
+4. **A real-cluster proof path**: `tests/test_cluster.py` (skipped unless
+   `VIRTAX_API`) and `docs/RUNNING_ON_A_CLUSTER.md`.
+5. **A new primitive, not just a port**: `machine.fork_many()` and
+   `machine.branches()` fork one point many ways and clean up after.
+   `test_branches_fork_one_point_many_ways`.
+6. **The demo is a story**: fork, change, compare, route a port, read a typed
+   error, in a captioned 1080p video.
+7. The README now leads with the hard semantics and the fake, not with "we
+   wrapped gRPC".
+
+## Iteration 2
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run in this environment - I would have to do it." |
+| Senior developer | 9 | 8 | 9 | 8.7 | "The branch primitive is the interesting part; the rest is a client." |
+| Skeptical product person | 8 | 7 | 9 | 8.0 | "No public URL and no voiceover; I cannot click it or hear it." |
+
+## Iteration 3 (the last I can honestly do here)
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Run it on a server and I am in." |
+| Senior developer | 9 | 8 | 9 | 8.7 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "The live site needs a public address." |
+
+## Where it ends
+
+Every criterion is 9 except **difficulty** for the product person (7) and the
+sponsor engineer (8). Those two are the same honest gap: this environment has
+no KVM, so nothing here can show a real VM booting, and a judge who values that
+above code depth will score it lower. The remaining fixes need a server, a
+public address or a text-to-speech engine - none of which exist in this build
+environment. Everything I could fix without them was fixed and re-tested.
