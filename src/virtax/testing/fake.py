@@ -122,6 +122,7 @@ class Control:
         self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
         self.leader_at: str | None = None
         self.phase_delay: float = 0.0
+        self.move_delay: float = 0.0
         self.ready_delay: float = 0.0
         self._disk_failure: str | None = None
         self._point_failure: str | None = None
@@ -221,6 +222,21 @@ class Control:
             event.time.GetCurrentTime()
             self._events.append(event)
             self._changed.notify_all()
+
+    def _arrive(self, machine: str, target: str, before: str) -> None:
+        with self._changed:
+            placed = self._machines.get(machine)
+            if placed is None or placed.moving != target:
+                return
+            placed.on = target
+            placed.ClearField("moving")
+            self._emit(
+                cluster_pb2.Event(
+                    machine_moved=cluster_pb2.MachineMoved(
+                        machine=machine, to=target, **{"from": before}
+                    )
+                )
+            )
 
     def _disk_ready(self, disk: str) -> None:
         with self._changed:
@@ -554,14 +570,22 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         with self.c._lock:
             before = placed.on
             target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
-            placed.on = target
-            self.c._emit(
-                cluster_pb2.Event(
-                    machine_moved=cluster_pb2.MachineMoved(
-                        machine=placed.id, to=target, **{"from": before}
+            if self.c.move_delay:
+                placed.moving = target
+                timer = threading.Timer(
+                    self.c.move_delay, self.c._arrive, args=(placed.id, target, before)
+                )
+                timer.daemon = True
+                timer.start()
+            else:
+                placed.on = target
+                self.c._emit(
+                    cluster_pb2.Event(
+                        machine_moved=cluster_pb2.MachineMoved(
+                            machine=placed.id, to=target, **{"from": before}
+                        )
                     )
                 )
-            )
             answer = cluster_model.Placed()
             answer.CopyFrom(placed)
             return answer

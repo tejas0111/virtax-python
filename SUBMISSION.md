@@ -1,96 +1,111 @@
 # Submission draft
 
-> Stop before submitting. Paste this into the hackathon form; the repo and the
-> video still need to be pushed and attached by the submitter.
+> Stop before submitting. The repo and video still need to be pushed and
+> attached by the submitter.
 
 ## Title
 
-**virtax-python: a real Python client for virtax - and a cluster for your tests**
+**virtax-python: the Python SDK virtax asked for - with speculative execution, warm-VM tests and a cluster you can run in CI**
 
 ## Hook
 
-Python teams running virtax had two options: shell out to `vx` and parse JSON,
-or hand-write gRPC from the protos. This is the third: a typed, streaming
-Python SDK - and a protocol-faithful fake control plane, so the tests run in CI
-with no KVM, no root and no server.
+Python teams running virtax had two options: shell out to `vx` and parse
+JSON, or hand-write gRPC from the protos. This is the third: a typed,
+streaming Python client. And because a client alone is the crowded lane, it
+comes with the two things only virtax's primitives make possible: a
+protocol-faithful fake control plane for tests, and speculative execution -
+one running machine, many futures, keep the winner.
 
 ## Problem
 
 The virtax roadmap lists a Python SDK as the next client, and Python is where
 the automation, data and agent code around a virtualization platform lives.
-Without a client, every Python integration re-implements the same gRPC
-plumbing: endpoint rules, auth, waiting for phases, streaming exec, and parsing
-failure details out of a trailer. And nobody can test any of it without a
-server.
+Without a client, every Python integration re-implements the same plumbing:
+endpoint rules, auth, waits for phases, streaming exec, and parsing failure
+details out of a trailer. And nobody can test any of it without a server.
 
 ## Approach
 
-Read the official protos and the Control API docs; generate stubs from the
-protos rather than inventing a schema; wrap them in the same words `vx` and the
-TypeScript SDK use (`machine`, `point`, `disk`, `until`, `ready`); make failures
-typed by unpacking `google.rpc.Status` details; follow `Cluster/Events` for
-waits instead of polling; then prove the whole thing with an in-memory control
-plane that serves the real services over a real socket.
+Use the official protos as the contract (generate the stubs, never invent a
+schema); use the API's own words (`machine`, `point`, `disk`, `until`,
+`ready`); make failures typed by unpacking `google.rpc.Status` details; follow
+`Cluster/Events` for waits instead of polling; prove all of it against an
+in-memory control plane that serves the real services over a real socket.
 
 ## What was built
 
-- `virtax` (sync) and `virtax.aio` (async) clients for Python 3.10+.
-- Machine lifecycle, points, forks, `fork_many`/`branches`, disks, networks,
-  public ports, hosts, ranges, cluster events/leader/version, secrets, access.
-- Streaming `exec`/`spawn` and file read/write/stat/list/mkdir/rename/remove.
-- Typed failures: class, code, fields and the API's message type, as exception
-  subclasses (`MissingError`, `ConflictError`, ...).
-- Production behaviour: retries with backoff for failures that changed
-  nothing, leader discovery and reconnect, `ClientConfig`/`Retry`, logging.
-- `virtax.testing.control()`: the fake control plane, with an event log,
-  scheduled phase and readiness changes, called-off operations, machine files,
-  and the API's typed failures.
-- A pytest plugin: `virtax_golden` (one machine per session) and
-  `virtax_sandbox` (a warm fork per test).
-- 89 tests, property-based tests, 86% coverage of the hand-written client,
-  and a real-cluster smoke test (skipped unless `VIRTAX_API`); CI, docs, ADRs,
-  the landing page and a captioned demo video.
+1. **The SDK** (`virtax`, sync, and `virtax.aio`, async): machines and their
+   lifecycle, disks and OCI images, points, forks, branches, networks, public
+   ports, hosts, ranges, secrets, access keys, cluster events, streaming
+   `exec`/`spawn`/`logs`/`join`/`call`/`tunnel`/`console`, and file
+   read/write/stat/list inside machines.
+2. **Typed failures**: `MissingError`, `ConflictError`, `UnavailableError`, …
+   with the API's code, fields and message type.
+3. **Production behaviour**: retries with backoff for failures that changed
+   nothing (never `outcome-unknown`), leader discovery and reconnect,
+   `ClientConfig`/`Retry`, a user-agent, logging, and timeouts.
+4. **`virtax.testing`**: a fake control plane (machines, disks, points,
+   networks, ports, ranges, hosts, secrets, access, events, exec, fs) with
+   scheduled readiness, called-off operations and permanent failures; plus a
+   pytest plugin - `virtax_golden` (one machine per session) and
+   `virtax_sandbox` (a warm fork per test).
+5. **`virtax.speculate`**: `explore()` forks one machine per plan and collects
+   the outcomes; `race()` runs them at once and keeps the fastest success.
+   Async forms included.
 
 ## How virtax is used
 
-The entry is built on the virtax control API, for real: every call is a method
-of `virtax.control.*` served by the cluster (or by the fake when there is no
-cluster). Points and forks use `Machine/Capture`, `Disk/Copy` and
-`Machine/Create` from a point, exactly the four-step recipe in the docs. Waits
-use `Cluster/Events` plus `Machine/Get`. `exec` uses the bidirectional
-`Inside/Exec`; files use `Fs/Read` and `Fs/Write`. The protos are the official
-ones from `virtax@0.1.16`.
+Every call is a method of `virtax.control.*` served by a cluster (or by the
+fake when there is no cluster). The fork workflow uses the documented four
+steps - `Machine/Capture`, `Point/Ready`, `Disk/Copy`, `Machine/Create` from
+the point. Waits use `Cluster/Events` plus `Machine/Get`, reopening the stream
+from the last event if it ends. `exec` is the bidirectional `Inside/Exec`;
+files are `Fs/Read` and `Fs/Write`. The protos are the official ones from
+`virtax@0.1.16`, with three documented rpc/return name fixes so `protoc` can
+read them.
+
+## The surprise: many futures, one winner
+
+```python
+with explore(client, machine.id, {
+    "a": ["sh", "-c", "migrate --variant a"],
+    "b": ["sh", "-c", "migrate --variant b"],
+}) as run:
+    winner = run.best()          # fastest success, or fastest if none
+    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
+```
+
+Each branch resumes from the same running memory; the alternatives cost a
+copy-on-write disk, not a boot. The branches are removed at the end of the
+block.
+
+## Warm VMs for tests
+
+```python
+def test_checkout(virtax_sandbox):
+    run(virtax_sandbox, "pytest -q")     # a fork of the golden machine, not a boot
+```
+
+One machine is prepared per session; each test gets a fresh fork and throws
+it away.
 
 ## What is new
 
 Everything in the repository was written during the hackathon. Earlier work:
 the virtax protos themselves (vendored, third-party, under their license).
-The README says this too, as the rules require.
 
-## What I learned
+## Honest notes
 
-- The details trailer is the API's real error model: a gRPC code is a class,
-  the `Any` detail is the exact failure, and unpacking it is what makes an SDK
-  pleasant.
-- Event-first waits are subtle: you must open the stream before the call you
-  wait on, and a gRPC iterator cannot be abandoned on a deadline (hence a
-  follower thread in the sync client and `asyncio.wait_for` in the async one).
-- Reserved protobuf field names (`from`, `as`) are invisible until you set
-  them; the generated Python API uses `getattr`/`setattr`.
-- A fake control plane is worth more than mocks: it caught the `spawn`
-  deadlock and the `grace` units.
+- No real cluster was available in this build environment (no `/dev/kvm`).
+  The SDK is tested against the fake and the official protos;
+  `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to verify it on a
+  server.
+- The video is captioned, not narrated: no text-to-speech engine was available.
+- The public repository and the submission are the submitter's to create;
+  this environment has no GitHub credentials.
 
 ## Links
 
 - Repository: https://github.com/your-org/virtax-python (to push)
-- Video: `docs/demo/virtax-python.mp4` (71 s, attached to the submission)
+- Video: `docs/demo/virtax-python.mp4` (87 s)
 - Landing page: `site/index.html` (static; no public URL in this environment)
-
-## Honest notes for the judges
-
-- No real cluster was available in the build environment (no `/dev/kvm`). The
-  SDK is tested against the fake and the official protos; `docs/RUNNING_ON_A_CLUSTER.md`
-  is the ten-minute path to verify it on a server.
-- The video is captioned, not narrated: no text-to-speech engine was available.
-- The public repository and the submission must be created by the submitter;
-  this environment has no GitHub credentials.

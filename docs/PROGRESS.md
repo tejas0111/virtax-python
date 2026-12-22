@@ -212,3 +212,21 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: a dispatch-console style polished write-up, or
   stronger fake timing for move/hibernate.
+
+
+### 2026-12-22 - cycle 8 (timing fidelity for move/hibernate, write-up polish)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Weakest area**: difficulty needs hardware, so effort moved to polish and
+  fidelity, as loop step 7 says.
+- **Built**: `move_delay` in the fake - a move now runs in the background, the
+  machine carries `moving`, and `MachineMoved` is emitted when it arrives;
+  tested by polling until the worker changes. A hibernate wait under a
+  delayed phase is tested too (it really blocks for the event).
+  SUBMISSION.md rewritten around the four-part story and the surprise.
+- **Verified**: full suite exit 0 (91 passed, 1 skipped); ruff and mypy clean;
+  no video change this cycle (the test scene no longer prints a count).
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: the async long tail (logs/join/call/tunnel/console),
+  or a final fresh-clone + secret scan pass.

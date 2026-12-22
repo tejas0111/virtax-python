@@ -160,3 +160,10 @@ check a sentence in one command.
 | Sponsor engineer | 9 | 9 | 9 | 9.0 | "Still no cluster run." |
 | Senior developer | 9 | 9 | 9 | 9.0 | - |
 | Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
+
+## Iteration 11 (timing fidelity and write-up)
+
+A move now takes time in the fake (with `moving` set until it arrives), a
+hibernate wait is tested under a delayed phase, and the submission write-up
+was rewritten around the four-part story. No criterion moved: the remaining
+sub-9 is difficulty, and it is about real hardware.

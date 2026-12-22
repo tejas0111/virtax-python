@@ -159,3 +159,29 @@ def test_a_point_that_cannot_be_ready_fails_the_wait(client, cluster, machine):
         client.machine.capture(machine.id, wait=True)
     assert caught.value.code == "point-failed"
     assert caught.value.failure.fields["point"].startswith("pnt_")
+
+
+def test_move_takes_time_and_arrives(client, cluster, machine):
+    cluster.move_delay = 0.3
+    moved = client.machine.move(machine.id)
+    assert moved.on == machine.on
+    assert moved.raw.moving, "the move is under way, not done"
+    deadline = time.monotonic() + 5
+    now = moved
+    while time.monotonic() < deadline:
+        now = client.machine.get(machine.id)
+        if now.on != machine.on:
+            break
+        time.sleep(0.05)
+    assert now.on != machine.on
+    assert not now.raw.moving
+
+
+def test_hibernate_waits_for_its_phase(client, cluster, machine):
+    cluster.phase_delay = 0.25
+    client.machine.hibernate(machine.id)
+    began = time.monotonic()
+    saved = client.machine.until(machine.id, "hibernated", timeout=5)
+    assert saved.phase == "hibernated"
+    assert time.monotonic() - began >= 0.15, "until waited for the phase event"
+    client.machine.wake(machine.id)
