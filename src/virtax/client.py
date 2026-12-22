@@ -105,6 +105,7 @@ class Client:
         self._log = logging.getLogger("virtax")
         self._lock = threading.Lock()
         self._interceptors = tuple(interceptors)
+        self._channel_options = tuple(channel_options)
         self._older: list[grpc.Channel] = []
         if channel is None:
             channel = _make_channel(self._endpoint, ca_bytes, channel_options)
@@ -299,8 +300,8 @@ class Client:
         target = leader if ":" in leader else f"{leader}:7400"
         with self._lock:
             if target != self._endpoint.target:
-                endpoint = Endpoint(target, self._endpoint.secure, self._endpoint.authority)
-                channel = _make_channel(endpoint, self._ca, ())
+                endpoint = Endpoint(target, False)
+                channel = _make_channel(endpoint, self._ca, self._channel_options)
                 if self._interceptors:
                     channel = grpc.intercept_channel(channel, *self._interceptors)
                 self._older.append(self._channel)
@@ -749,17 +750,26 @@ class MachineOperations(_Group):
         try:
             while True:
                 remaining = left()
-                now = self.get(given) if remaining is None else self._get(given, timeout=remaining)
+                try:
+                    now = (
+                        self.get(given)
+                        if remaining is None
+                        else self._get(given, timeout=remaining)
+                    )
+                except VirtaxError as error:
+                    if remaining is not None and error.code == "deadline-exceeded":
+                        raise VirtaxError(
+                            Failure(
+                                "unavailable",
+                                "timed-out",
+                                f"the machine did not reach {phase} within {timeout}s",
+                                {"machine": given, "phase": phase},
+                            )
+                        ) from None
+                    raise
                 if now.phase == phase:
                     return now
-                toward = None
-                if now.called_off is not None:
-                    toward = {
-                        "start": "running",
-                        "hibernation": "hibernated",
-                        "move": "running",
-                    }.get(now.called_off)
-                if toward == phase and now.wanted != phase:
+                if _common.called_off_toward(now, phase) and now.wanted != phase:
                     # The cluster called off an operation toward the phase we
                     # wait for. A called-off for another phase is history.
                     raise VirtaxError(

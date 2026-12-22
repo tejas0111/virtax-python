@@ -1691,3 +1691,28 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Docs**: the README, submission draft and review now give the live URL
   instead of saying there is no public address.
 - **Verified locally**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 116 (the fourth judge round: the shared rule and the docs)
+
+- **Judge**: a fourth blind round was started after the public URL and site
+  existed. Scores (what it does with virtax / difficulty / built): sponsor
+  engineer 9/9/8, veteran judge 9/9/8, skeptical user 8/9/8. Average 8.6;
+  criterion averages 8.7 / 9.0 / 8.0. All three ranked it first of a one-entry
+  visible field.
+- **Fixed from them**: the async `until` did not apply the sync one's
+  called-off rule, so a called-off for another phase still aborted it. Both now
+  call `_common.called_off_toward`; an async test covers the stale case.
+- **Fixed docs drift**: the README's claim map named a renamed test, the
+  tutorial said a branch's point stays (it is removed), the coverage table
+  still described `U`/`-` rows it no longer has, and `your-org` survived in the
+  demo, the video script and the security policy. All are corrected.
+- **Coverage**: `coverage run -m pytest` followed by `coverage report` gives
+  92% of the package. The `.coverage` data file is not tracked.
+- **Fixed the deadline contract**: a `Get` bounded by an `until` deadline could
+  surface gRPC's `deadline-exceeded` instead of the documented `timed-out`.
+  Both clients now translate it; the flapping-stream test passed 30/30 after.
+- **Fixed leader fallback**: the leader is a control node, so the reconnect is
+  plaintext (a bare control address), not TLS inherited from an ingress
+  endpoint, and it keeps the configured channel options. Sync and async tests
+  capture the endpoint and options.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (279 passed, 1 skipped).

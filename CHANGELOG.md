@@ -71,6 +71,15 @@ follows [Semantic Versioning](https://semver.org/).
   stream whose message type is `None` or an exception value is still carried.
 - `Outcome.ok` and `.text` no longer assume a callable plan returned an
   `ExecResult`; an odd return value is a failed outcome with its text.
+- The async `until` applies the same rule as the sync one for a called-off
+  operation, through one shared helper.
+- The docs name the real repository and site; the last `your-org` placeholders
+  are gone from the demo, the video script and the security policy, and the
+  coverage table no longer describes rows it does not have.
+- A `Get` that hits its wait's deadline reports the SDK's `timed-out`, not
+  gRPC's `deadline-exceeded`.
+- Following the leader reconnects plainly to the control node (not with the
+  ingress endpoint's TLS) and keeps the configured channel options.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

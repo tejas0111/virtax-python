@@ -3,7 +3,7 @@
 This SDK handles API keys, so report anything that could leak one, or that
 could make a caller trust the wrong endpoint, privately.
 
-- Email: security@your-org.example (replace before publishing)
+- A private security advisory: <https://github.com/tejas0111/virtax-python/security/advisories/new>
 - Do not open a public issue for a vulnerability.
 - We answer within 72 hours and credit reporters unless they ask us not to.
 

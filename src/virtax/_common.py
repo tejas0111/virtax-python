@@ -29,6 +29,21 @@ def command_words(command: Sequence[str]) -> list[str]:
     return list(command)
 
 
+_CALLED_OFF_TO_PHASE = {
+    "start": "running",
+    "hibernation": "hibernated",
+    "move": "running",
+}
+
+
+def called_off_toward(machine: Any, phase: str) -> bool:
+    """Whether the machine's last called-off operation was toward ``phase``."""
+    return (
+        machine.called_off is not None
+        and _CALLED_OFF_TO_PHASE.get(machine.called_off) == phase
+    )
+
+
 def one_of(enum: Any, prefix: str, value: str, what: str) -> Any:
     """The enum's value for ``value``, or a ValueError naming what is allowed."""
     try:

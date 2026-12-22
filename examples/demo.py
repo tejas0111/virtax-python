@@ -87,7 +87,7 @@ def main() -> None:
 
         say("")
         say("Every wait, stream and error here is the code a cluster sees.")
-        say("https://github.com/your-org/virtax-python", 0.2)
+        say("https://github.com/tejas0111/virtax-python", 0.2)
         client.close()
 
 

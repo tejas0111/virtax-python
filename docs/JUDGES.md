@@ -509,3 +509,12 @@ Average 8.6, criterion averages 8.7/8.7/8.3. The veteran found a real sync
 `watch` race (a stale `Get` after an event), now fixed with a regression test
 and 30 stress runs. The recurring objections are no real-cluster evidence,
 sync/async duplication, and the fake as the only oracle.
+
+## Iteration 68 (the public fourth round)
+
+With the repository and site public: sponsor engineer 9/9/8, veteran judge
+9/9/8, skeptical user 8/9/8. Average 8.6; criterion averages 8.7/9.0/8.0.
+The concrete findings fixed: async `until` was missing the sync called-off
+rule, a deadline could surface as `deadline-exceeded`, leader fallback
+inherited ingress TLS and dropped channel options, and several docs had
+drifted (a renamed test, the point lifetime, coverage rows, `your-org`).

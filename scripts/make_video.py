@@ -243,7 +243,7 @@ def scene_close(draw: ImageDraw.ImageDraw) -> None:
     draw.line([(140, 620), (W - 140, 620)], fill=RULE, width=1)
     draw.text(
         (140, 660),
-        "Apache-2.0   ·   github.com/your-org/virtax-python",
+        "Apache-2.0   ·   github.com/tejas0111/virtax-python",
         font=font(MONO, 30),
         fill=INK,
     )

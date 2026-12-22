@@ -211,3 +211,19 @@ async def test_async_until_survives_an_aborted_event_stream(aclient, cluster):
         assert stopped.phase == "stopped"
     finally:
         await task
+
+
+async def test_async_a_called_off_for_another_phase_does_not_abort(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    await aclient.machine.stop(machine.id)
+    cluster.phase_delay = 0.3
+    await aclient.machine.start(machine.id)
+    await aclient.machine.stop(machine.id)          # calls the start off
+    with pytest.raises(virtax.VirtaxError) as caught:
+        await aclient.machine.until(machine.id, "running", timeout=2)
+    assert caught.value.code == "called-off"
+
+    assert (
+        await aclient.machine.until(machine.id, "stopped", timeout=5)
+    ).phase == "stopped"

@@ -124,3 +124,34 @@ async def test_async_retries_stop_after_the_attempts(cluster):
             await client.network.create(name="never")
     finally:
         await client.close()
+
+
+async def test_async_following_the_leader_is_plain(aclient, monkeypatch):
+    import virtax.aio
+    from virtax.endpoint import Endpoint
+
+    answer = await aclient.cluster.leader(timeout=5)
+    answer.leader.at = "10.0.0.5"
+
+    class Call:
+        async def read(self):
+            return answer
+
+        def cancel(self):
+            pass
+
+    monkeypatch.setattr(aclient._cluster, "Leadership", lambda *args, **options: Call())
+    aclient._endpoint = Endpoint(aclient._endpoint.target, True)
+    aclient._channel_options = (("grpc.max_receive_message_length", "4096"),)
+    seen = {}
+    real = virtax.aio._make_channel
+
+    def capture(endpoint, ca, options, interceptors):
+        seen["endpoint"] = endpoint
+        seen["options"] = list(options)
+        return real(endpoint, ca, options, interceptors)
+
+    monkeypatch.setattr(virtax.aio, "_make_channel", capture)
+    assert await aclient.follow_leader() == "10.0.0.5:7400"
+    assert seen["endpoint"].secure is False
+    assert ("grpc.max_receive_message_length", "4096") in seen["options"]

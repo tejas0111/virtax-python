@@ -75,7 +75,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 276 against the fake, 1 cluster test skipped
+pytest -q                        # 279 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -179,8 +179,8 @@ with explore(client, machine.id, {
 winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
 ```
 
-The branches are removed when the block ends; the point they came from stays
-until you remove it. The async forms are `aexplore` and `arace`.
+The branches and the point they came from are removed when the block ends.
+The async forms are `aexplore` and `arace`.
 `examples/speculate.py` runs it with no cluster.
 
 ## Warm VMs for tests
@@ -294,7 +294,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-276 passed, 1 skipped
+279 passed, 1 skipped
 ```
 
 | File | What it covers |
@@ -345,7 +345,7 @@ Line coverage moves with the suite, so it is not quoted here: measure it with
 | A disk or point that can never be ready fails | `tests/test_machine.py::test_a_disk_that_cannot_be_ready_fails_the_wait`, `::test_a_point_that_cannot_be_ready_fails_the_wait` |
 | Logs, join, call, tunnel and console work | `tests/test_streams.py` |
 | A warm fork per test | `tests/test_pytest_plugin.py::test_the_sandbox_is_a_warm_fork` |
-| Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_the_fastest_success`, `::test_race_keeps_the_fastest_success` |
+| Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_a_success`, `::test_race_keeps_the_fastest_success` |
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
 

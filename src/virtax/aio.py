@@ -102,6 +102,7 @@ class AsyncClient:
         self._log = logging.getLogger("virtax")
         self._lock = asyncio.Lock()
         self._interceptors = tuple(interceptors)
+        self._channel_options = tuple(channel_options)
         self._older: list[grpc.aio.Channel] = []
         if channel is None:
             channel = _make_channel(
@@ -288,8 +289,10 @@ class AsyncClient:
         target = leader if ":" in leader else f"{leader}:7400"
         async with self._lock:
             if target != self._endpoint.target:
-                endpoint = Endpoint(target, self._endpoint.secure, self._endpoint.authority)
-                channel = _make_channel(endpoint, self._ca, (), self._interceptors)
+                endpoint = Endpoint(target, False)
+                channel = _make_channel(
+                    endpoint, self._ca, self._channel_options, self._interceptors
+                )
                 self._older.append(self._channel)
                 self._channel = channel
                 self._endpoint = endpoint
@@ -513,12 +516,45 @@ class AsyncMachineOperations(_AsyncGroup):
         # takes its starting cursor then. Start the read before asking the
         # phase, so a change between the two is still in the stream.
         pending = asyncio.ensure_future(events.read())
+
+        def left() -> float | None:
+            if deadline is None:
+                return None
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        f"the machine did not reach {phase} within {timeout}s",
+                        {"machine": given, "phase": phase},
+                    )
+                )
+            return remaining
+
         try:
             while True:
-                now = await self.get(given)
+                remaining = left()
+                try:
+                    now = await (
+                        self.get(given)
+                        if remaining is None
+                        else self._get(given, timeout=remaining)
+                    )
+                except VirtaxError as error:
+                    if remaining is not None and error.code == "deadline-exceeded":
+                        raise VirtaxError(
+                            Failure(
+                                "unavailable",
+                                "timed-out",
+                                f"the machine did not reach {phase} within {timeout}s",
+                                {"machine": given, "phase": phase},
+                            )
+                        ) from None
+                    raise
                 if now.phase == phase:
                     return now
-                if now.called_off is not None and now.wanted != phase:
+                if _common.called_off_toward(now, phase) and now.wanted != phase:
                     raise VirtaxError(
                         Failure(
                             "conflict",
@@ -527,18 +563,7 @@ class AsyncMachineOperations(_AsyncGroup):
                             {"machine": given, "doing": now.called_off},
                         )
                     )
-                remaining = None
-                if deadline is not None:
-                    remaining = deadline - asyncio.get_running_loop().time()
-                    if remaining <= 0:
-                        raise VirtaxError(
-                            Failure(
-                                "unavailable",
-                                "timed-out",
-                                f"the machine did not reach {phase} within {timeout}s",
-                                {"machine": given, "phase": phase},
-                            )
-                        )
+                remaining = left()
                 done, _ = await asyncio.wait(
                     {pending},
                     timeout=_RECHECK if remaining is None else min(remaining, _RECHECK),

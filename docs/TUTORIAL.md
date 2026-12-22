@@ -63,8 +63,8 @@ machine never saw either change:
         assert client.machine.exec(production.id, ["cat", "/srv/index.html"]).text == "checkout v1\n"
 ```
 
-After the block the branches are stopped and removed (their disks too). The
-point stays until you remove it.
+After the block the branches are stopped and removed (their disks too), and
+so is the point they came from.
 
 ## 2. Routing is the deploy
 

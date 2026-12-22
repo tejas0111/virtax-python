@@ -178,3 +178,36 @@ def test_config_channel_options_reach_the_channel(cluster, monkeypatch):
         assert ("grpc.max_receive_message_length", "4096") in seen["options"]
     finally:
         client.close()
+
+
+def test_following_the_leader_reaches_the_control_node_plainly(client, monkeypatch):
+    import virtax.client
+    from virtax.endpoint import Endpoint
+
+    answer = client.cluster.leader(timeout=5)
+    answer.leader.at = "10.0.0.5"
+
+    class Stream(list):
+        def cancel(self):
+            pass
+
+    monkeypatch.setattr(
+        client._cluster, "Leadership", lambda *args, **options: Stream([answer])
+    )
+    # An https client talks TLS to the ingress; the leader it is given is a
+    # control node, reached on its own plain port.
+    client._endpoint = Endpoint(client._endpoint.target, True)
+    client._channel_options = (("grpc.max_receive_message_length", "4096"),)
+    seen = {}
+    real = virtax.client._make_channel
+
+    def capture(endpoint, ca, options):
+        seen["endpoint"] = endpoint
+        seen["options"] = list(options)
+        return real(endpoint, ca, options)
+
+    monkeypatch.setattr(virtax.client, "_make_channel", capture)
+    assert client.follow_leader() == "10.0.0.5:7400"
+    assert seen["endpoint"].secure is False
+    assert seen["endpoint"].target == "10.0.0.5:7400"
+    assert ("grpc.max_receive_message_length", "4096") in seen["options"]

@@ -4,8 +4,8 @@ What the SDK implements, which API service each calls, and what the test suite
 actually exercises. "Tested" means a test in `tests/` calls it against the fake
 control plane; "indirect" means another tested operation depends on it.
 
-Legend: **T** tested, **I** indirect, **U** implemented but untested here (the
-fake does not serve it), **-** not implemented.
+Legend: **T** tested directly, **I** tested indirectly through another
+operation.
 
 ## Machine (`client.machine`, `virtax.control.machine.Machine`)
 
@@ -79,21 +79,20 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `host`, `secret` and `access` groups, and the `gateway`, `zone`,
 `certificate`, `issuer`, `registry`, `license` and `usage` groups.
 
-The async client covers every group; the `U` and `-` rows above are the
-individual methods it has not reached. It carries the same cross-cutting
-behaviour as the sync client: retries, leader fallback, `ClientConfig`, the
-user-agent and interceptors.
+The async client covers every group; every row above is tested directly or
+indirectly. It carries the same cross-cutting behaviour as the sync client:
+retries, leader fallback, `ClientConfig`, the user-agent and interceptors.
 
 ## The remaining gaps
 
 Every service of the control API has a client path, sync and async, and
 `certificate.update` and `registry.update` are wrapped too. Nothing the SDK
-wraps is unimplemented: the `U` rows above are implemented but not exercised
-against the fake. What is left is any method added to the API after 0.1.18.
+wraps is unimplemented or unexercised: the only indirect row is `range get`,
+which another tested operation drives. What is left is any method added to the
+API after 0.1.18.
 
 ## What this table means
 
 The core lifecycle, streaming, points/forks, files and errors are covered end
-to end. Every service group has a client path, sync and async. What is left is the
-`U` and `-` rows in the tables: individual methods without a wrapper or a test
-here. The protos for all of it are vendored, so each is a small addition.
+to end. Every service group has a client path, sync and async, and every row is
+tested directly or indirectly. The protos for the whole API are vendored.
