@@ -360,3 +360,17 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; the remaining steps are the
   submitter's.
+
+
+### 2026-12-22 - cycle 17 (every remaining control API group)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `client.gateway`, `client.zone`, `client.certificate`,
+  `client.issuer`, `client.registry`, `client.license` and `client.usage`,
+  each served by the fake and tested (gateways with keys, authorize/revoke,
+  point and allow; zones with records set/unset; certificates given and
+  issued; issuers; registry credentials; license install/get/remove; usage).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: async forms for the new groups, then final packaging.

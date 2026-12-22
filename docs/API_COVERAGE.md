@@ -40,6 +40,12 @@ fake does not serve it), **-** not implemented.
 | - | - | - |
 | port allocate, get, list, update, point, allow, release | Port/* | T (update, point, allow: U in the sync suite) |
 | host create, get, list, update, point, allow, certify, proxy_protocol, ready, remove | Host/* | T |
+| gateway create, get, list, update, point, allow, authorize, revoke, remove | Gateway/* | T |
+| zone create, get, list, update, set, unset, remove | Zone/* | T |
+| certificate given, issue, get, list, ready, renew, remove | Certificate/* | T |
+| issuer get, list | Issuer/* | T |
+| registry credential create, get, list, remove | RegistryCredential/* | T |
+| license install, get, remove; usage reports get | License/*, UsageReports/Get | T |
 | range list, get | Range/Get, List | T (get I) |
 
 ## Cluster, access, secrets (`Cluster`, `Access`, `Secret`)
@@ -72,6 +78,12 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 
 Not yet async: `machine.join/logs/tunnel/call/console`, `port` filters on list,
 `cluster.node/leadership` (the stream is there, the helper is not).
+
+## The remaining gaps
+
+`certificate.update`, `registry.update`, and async forms of the groups added
+in the last cycle are the only unwrapped methods. Every service of the
+control API has a client path now.
 
 ## What this table means
 

@@ -40,16 +40,24 @@ from .._pb.virtax.cluster import ingress_pb2 as ingress_model
 from .._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
+    certificate_pb2,
+    certificate_pb2_grpc,
     cluster_pb2,
     cluster_pb2_grpc,
     disk_pb2,
     disk_pb2_grpc,
     fs_pb2,
     fs_pb2_grpc,
+    gateway_pb2,
+    gateway_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
+    issuer_pb2,
+    issuer_pb2_grpc,
+    license_pb2,
+    license_pb2_grpc,
     machine_pb2,
     machine_pb2_grpc,
     network_pb2,
@@ -60,8 +68,14 @@ from .._pb.virtax.control import (
     port_pb2_grpc,
     range_pb2,
     range_pb2_grpc,
+    registry_pb2,
+    registry_pb2_grpc,
     secret_pb2,
     secret_pb2_grpc,
+    usage_reports_pb2,
+    usage_reports_pb2_grpc,
+    zone_pb2,
+    zone_pb2_grpc,
 )
 from .._pb.virtax.machine import machine_pb2 as machine_model
 from .._pb.virtax.machine import model_pb2 as model
@@ -112,6 +126,11 @@ class Control:
         self._ports: dict[str, ingress_model.PublicPort] = {}
         self._hosts: dict[str, ingress_model.Host] = {}
         self._stores: dict[str, model.SecretStore] = {}
+        self._gateways: dict[str, ingress_model.Gateway] = {}
+        self._zones: dict[str, ingress_model.Zone] = {}
+        self._certificates: dict[str, ingress_model.Certificate] = {}
+        self._credentials: dict[str, model.RegistryCredential] = {}
+        self._license: str | None = None
         self._secrets: dict[tuple[str, str], bytes] = {}
         self._files: dict[str, dict[bytes, bytes]] = {}
         self._modes: dict[str, dict[bytes, int]] = {}
@@ -157,6 +176,13 @@ class Control:
         host_pb2_grpc.add_HostServicer_to_server(_HostService(self), self._server)
         secret_pb2_grpc.add_SecretServicer_to_server(_SecretService(self), self._server)
         access_pb2_grpc.add_AccessServicer_to_server(_AccessService(self), self._server)
+        gateway_pb2_grpc.add_GatewayServicer_to_server(_GatewayService(self), self._server)
+        zone_pb2_grpc.add_ZoneServicer_to_server(_ZoneService(self), self._server)
+        certificate_pb2_grpc.add_CertificateServicer_to_server(_CertificateService(self), self._server)
+        issuer_pb2_grpc.add_IssuerServicer_to_server(_IssuerService(self), self._server)
+        registry_pb2_grpc.add_RegistryCredentialServicer_to_server(_RegistryService(self), self._server)
+        license_pb2_grpc.add_LicenseServicer_to_server(_LicenseService(self), self._server)
+        usage_reports_pb2_grpc.add_UsageReportsServicer_to_server(_UsageService(self), self._server)
         self._port = self._server.add_insecure_port(f"{address}:{port}")
         self._server.start()
 
@@ -1656,3 +1682,406 @@ class _AccessService(access_pb2_grpc.AccessServicer):
                 context.abort(grpc.StatusCode.NOT_FOUND, "no such key")
             del self._keys[request.key]
         return access_pb2.RevokeKeyAnswer(revoked=request.key)
+
+
+class _GatewayService(gateway_pb2_grpc.GatewayServicer):
+    """SSH gateways. In memory."""
+
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _get(self, context, gateway: str) -> ingress_model.Gateway:
+        found = self.c._gateways.get(gateway)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such gateway",
+                ingress_model.NoSuchGateway(gateway=gateway),
+            )
+        return found
+
+    def Create(self, request: gateway_pb2.CreateRequest, context) -> ingress_model.Gateway:
+        made = ingress_model.Gateway(
+            id=_new("gtw_"),
+            range=request.range,
+            address=request.address or "198.51.100.0",
+            port=2200 + len(self.c._gateways),
+            name=request.described.name or "",
+        )
+        if request.HasField("to"):
+            made.to = request.to
+        getattr(made, "from").extend(getattr(request, "from").blocks)
+        made.host_key.key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoKeyOnlyForTheFake"
+        made.host_key.fingerprint = "SHA256:demo-fingerprint"
+        for key in request.keys:
+            made.keys.append(
+                ingress_model.SshKey(
+                    id=_new("ssh_"),
+                    key=key.key,
+                    fingerprint=f"SHA256:{len(key.key)}",
+                    users=key.users,
+                    name=key.name or "",
+                )
+            )
+        made.made.GetCurrentTime()
+        with self.c._lock:
+            self.c._gateways[made.id] = made
+        answer = ingress_model.Gateway()
+        answer.CopyFrom(made)
+        return answer
+
+    def Get(self, request: gateway_pb2.GetRequest, context) -> ingress_model.Gateway:
+        found = self._get(context, request.gateway)
+        answer = ingress_model.Gateway()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(self, request: gateway_pb2.ListRequest, context) -> gateway_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._gateways.values())
+        if request.HasField("machine"):
+            found = [g for g in found if g.to == request.machine]
+        answer = gateway_pb2.ListAnswer()
+        answer.gateways.extend(found)
+        return answer
+
+    def Update(self, request: gateway_pb2.UpdateRequest, context) -> ingress_model.Gateway:
+        gateway = self._get(context, request.gateway)
+        if request.described.HasField("name"):
+            gateway.name = request.described.name
+        answer = ingress_model.Gateway()
+        answer.CopyFrom(gateway)
+        return answer
+
+    def Point(self, request: gateway_pb2.PointRequest, context) -> ingress_model.Gateway:
+        gateway = self._get(context, request.gateway)
+        if request.HasField("to"):
+            gateway.to = request.to
+        else:
+            gateway.ClearField("to")
+        answer = ingress_model.Gateway()
+        answer.CopyFrom(gateway)
+        return answer
+
+    def Allow(self, request: gateway_pb2.AllowRequest, context) -> ingress_model.Gateway:
+        gateway = self._get(context, request.gateway)
+        del getattr(gateway, "from")[:]
+        getattr(gateway, "from").extend(getattr(request, "from").blocks)
+        answer = ingress_model.Gateway()
+        answer.CopyFrom(gateway)
+        return answer
+
+    def Authorize(self, request: gateway_pb2.AuthorizeRequest, context) -> ingress_model.SshKey:
+        gateway = self._get(context, request.gateway)
+        key = ingress_model.SshKey(
+            id=_new("ssh_"),
+            key=request.key,
+            fingerprint=f"SHA256:{len(request.key)}",
+            users=request.users,
+            name=request.described.name or "",
+        )
+        with self.c._lock:
+            gateway.keys.append(key)
+        return key
+
+    def Revoke(self, request: gateway_pb2.RevokeRequest, context) -> gateway_pb2.RevokeAnswer:
+        gateway = self._get(context, request.gateway)
+        with self.c._lock:
+            kept = [k for k in gateway.keys if k.id != request.key and k.key != request.key]
+            del gateway.keys[:]
+            gateway.keys.extend(kept)
+        return gateway_pb2.RevokeAnswer(revoked=request.key)
+
+    def Remove(self, request: gateway_pb2.RemoveRequest, context) -> gateway_pb2.RemoveAnswer:
+        self._get(context, request.gateway)
+        with self.c._lock:
+            del self.c._gateways[request.gateway]
+        return gateway_pb2.RemoveAnswer(removed=request.gateway)
+
+
+class _ZoneService(zone_pb2_grpc.ZoneServicer):
+    """DNS zones and records. In memory."""
+
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _get(self, context, zone: str) -> ingress_model.Zone:
+        found = self.c._zones.get(zone)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such zone",
+                ingress_model.NoSuchZone(zone=zone),
+            )
+        return found
+
+    def Create(self, request: zone_pb2.CreateRequest, context) -> ingress_model.Zone:
+        made = ingress_model.Zone(
+            id=_new("zon_"),
+            domain=request.domain,
+            name_servers=[f"ns1.{request.domain}"],
+            delegated=True,
+            name=request.described.name or request.domain,
+        )
+        made.made.GetCurrentTime()
+        with self.c._lock:
+            self.c._zones[made.id] = made
+        answer = ingress_model.Zone()
+        answer.CopyFrom(made)
+        return answer
+
+    def Get(self, request: zone_pb2.GetRequest, context) -> ingress_model.Zone:
+        found = self._get(context, request.zone)
+        answer = ingress_model.Zone()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(self, request: zone_pb2.ListRequest, context) -> zone_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._zones.values())
+        answer = zone_pb2.ListAnswer()
+        answer.zones.extend(found)
+        return answer
+
+    def Update(self, request: zone_pb2.UpdateRequest, context) -> ingress_model.Zone:
+        zone = self._get(context, request.zone)
+        if request.described.HasField("name"):
+            zone.name = request.described.name
+        answer = ingress_model.Zone()
+        answer.CopyFrom(zone)
+        return answer
+
+    def Set(self, request: zone_pb2.SetRequest, context) -> ingress_model.Zone:
+        zone = self._get(context, request.zone)
+        with self.c._lock:
+            kept = [
+                record
+                for record in zone.records
+                if not (record.name == request.name and record.kind == request.kind)
+            ]
+            del zone.records[:]
+            zone.records.extend(kept)
+            zone.records.append(
+                ingress_model.DnsRecord(
+                    name=request.name,
+                    kind=request.kind,
+                    values=request.values,
+                    ttl=request.ttl,
+                    by=ingress_model.DnsRecord.By.BY_CLUSTER,
+                )
+            )
+        answer = ingress_model.Zone()
+        answer.CopyFrom(zone)
+        return answer
+
+    def Unset(self, request: zone_pb2.UnsetRequest, context) -> ingress_model.Zone:
+        zone = self._get(context, request.zone)
+        with self.c._lock:
+            kept = [
+                record
+                for record in zone.records
+                if not (record.name == request.name and record.kind == request.kind)
+            ]
+            del zone.records[:]
+            zone.records.extend(kept)
+        answer = ingress_model.Zone()
+        answer.CopyFrom(zone)
+        return answer
+
+    def Remove(self, request: zone_pb2.RemoveRequest, context) -> zone_pb2.RemoveAnswer:
+        self._get(context, request.zone)
+        with self.c._lock:
+            del self.c._zones[request.zone]
+        return zone_pb2.RemoveAnswer(removed=request.zone)
+
+
+class _CertificateService(certificate_pb2_grpc.CertificateServicer):
+    """Certificates. In memory; every one is issued at once."""
+
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _keep(self, made: ingress_model.Certificate) -> ingress_model.Certificate:
+        made.made.GetCurrentTime()
+        made.expires.GetCurrentTime()
+        with self.c._lock:
+            self.c._certificates[made.id] = made
+        answer = ingress_model.Certificate()
+        answer.CopyFrom(made)
+        return answer
+
+    def Given(self, request: certificate_pb2.GivenRequest, context) -> ingress_model.Certificate:
+        made = ingress_model.Certificate(
+            id=_new("crt_"),
+            state=ingress_model.Certificate.State.STATE_ISSUED,
+            name=request.described.name or "",
+        )
+        made.secrets.certificate.CopyFrom(request.certificate)
+        made.secrets.key.CopyFrom(request.key)
+        return self._keep(made)
+
+    def Issue(self, request: certificate_pb2.IssueRequest, context) -> ingress_model.Certificate:
+        made = ingress_model.Certificate(
+            id=_new("crt_"),
+            hostnames=request.hostnames,
+            state=ingress_model.Certificate.State.STATE_ISSUED,
+            name=request.described.name or "",
+        )
+        made.issuer.issuer = request.issuer
+        return self._keep(made)
+
+    def Get(self, request: certificate_pb2.GetRequest, context) -> ingress_model.Certificate:
+        found = self.c._certificates.get(request.certificate)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such certificate",
+                ingress_model.NoSuchCertificate(certificate=request.certificate),
+            )
+        answer = ingress_model.Certificate()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(self, request: certificate_pb2.ListRequest, context) -> certificate_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._certificates.values())
+        if request.HasField("issuer"):
+            found = [c for c in found if c.issuer.issuer == request.issuer]
+        answer = certificate_pb2.ListAnswer()
+        answer.certificates.extend(found)
+        return answer
+
+    def Ready(self, request: certificate_pb2.ReadyRequest, context) -> ingress_model.Certificate:
+        return self.Get(certificate_pb2.GetRequest(certificate=request.certificate), context)
+
+    def Renew(self, request: certificate_pb2.RenewRequest, context) -> ingress_model.Certificate:
+        return self.Get(certificate_pb2.GetRequest(certificate=request.certificate), context)
+
+    def Remove(self, request: certificate_pb2.RemoveRequest, context) -> certificate_pb2.RemoveAnswer:
+        self.Get(certificate_pb2.GetRequest(certificate=request.certificate), context)
+        with self.c._lock:
+            del self.c._certificates[request.certificate]
+        return certificate_pb2.RemoveAnswer(removed=request.certificate)
+
+
+class _IssuerService(issuer_pb2_grpc.IssuerServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _seen(self) -> ingress_model.IssuerSeen:
+        return ingress_model.IssuerSeen(ca=ingress_model.IssuerSeen.Ca(name="default", certificate="ca.pem"))
+
+    def Get(self, request: issuer_pb2.GetRequest, context) -> issuer_pb2.GetAnswer:
+        return issuer_pb2.GetAnswer(issuer=self._seen(), default=True)
+
+    def List(self, request: issuer_pb2.ListRequest, context) -> issuer_pb2.ListAnswer:
+        return issuer_pb2.ListAnswer(issuers=[self._seen()], default="default")
+
+
+class _RegistryService(registry_pb2_grpc.RegistryCredentialServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Create(self, request: registry_pb2.CreateRequest, context) -> model.RegistryCredential:
+        made = model.RegistryCredential(
+            id=_new("rgc_"),
+            registry=request.registry,
+            username=request.username,
+            name=request.described.name or "",
+        )
+        if request.WhichOneof("password") == "secret":
+            made.secret.CopyFrom(request.secret)
+        made.made.GetCurrentTime()
+        with self.c._lock:
+            self.c._credentials[made.id] = made
+        answer = model.RegistryCredential()
+        answer.CopyFrom(made)
+        return answer
+
+    def Get(self, request: registry_pb2.GetRequest, context) -> model.RegistryCredential:
+        found = self.c._credentials.get(request.credential)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such registry credential",
+                model.NoSuchCredential(credential=request.credential),
+            )
+        answer = model.RegistryCredential()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(self, request: registry_pb2.ListRequest, context) -> registry_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._credentials.values())
+        if request.HasField("registry"):
+            found = [c for c in found if c.registry == request.registry]
+        answer = registry_pb2.ListAnswer()
+        answer.credentials.extend(found)
+        return answer
+
+    def Update(self, request: registry_pb2.UpdateRequest, context) -> model.RegistryCredential:
+        found = self.c._credentials.get(request.credential)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such registry credential",
+                model.NoSuchCredential(credential=request.credential),
+            )
+        if request.HasField("username"):
+            found.username = request.username
+        answer = model.RegistryCredential()
+        answer.CopyFrom(found)
+        return answer
+
+    def Remove(self, request: registry_pb2.RemoveRequest, context) -> registry_pb2.RemoveAnswer:
+        with self.c._lock:
+            if request.credential not in self.c._credentials:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such registry credential",
+                    model.NoSuchCredential(credential=request.credential),
+                )
+            del self.c._credentials[request.credential]
+        return registry_pb2.RemoveAnswer(removed=request.credential)
+
+
+class _LicenseService(license_pb2_grpc.LicenseServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _seen(self) -> license_pb2.LicenseSeen:
+        if self.c._license is None:
+            return license_pb2.LicenseSeen(none=license_pb2.LicenseSeen.Unheld())
+        held = license_pb2.LicenseSeen.Held(
+            license=license_pb2.LicenseNamed(id="lic_demo", licensee="Demo Team")
+        )
+        return license_pb2.LicenseSeen(valid=held)
+
+    def Install(self, request: license_pb2.InstallRequest, context) -> license_pb2.LicenseSeen:
+        if not request.text.strip():
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "that is not a license")
+        with self.c._lock:
+            self.c._license = request.text
+        return self._seen()
+
+    def Get(self, request: license_pb2.GetRequest, context) -> license_pb2.LicenseSeen:
+        return self._seen()
+
+    def Remove(self, request: license_pb2.RemoveRequest, context) -> license_pb2.LicenseSeen:
+        with self.c._lock:
+            self.c._license = None
+        return self._seen()
+
+
+class _UsageService(usage_reports_pb2_grpc.UsageReportsServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Get(self, request: usage_reports_pb2.GetRequest, context) -> usage_reports_pb2.Reporting:
+        return usage_reports_pb2.Reporting(sent=False)

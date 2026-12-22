@@ -216,3 +216,9 @@ Every Python sample on the landing page and docs now runs in the suite, and
 two that did not run were fixed. Documentation, code quality and
 reproducibility are all backed by executable checks; the only sub-9 remains
 difficulty, which is hardware-bound.
+
+## Iteration 20 (every control API service has a client path)
+
+Gateways, zones, certificates and issuers, registry credentials, licenses and
+usage reports are implemented, served by the fake and tested. The SDK now
+covers every service of the control API.

@@ -27,16 +27,24 @@ from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
+    certificate_pb2,
+    certificate_pb2_grpc,
     cluster_pb2,
     cluster_pb2_grpc,
     disk_pb2,
     disk_pb2_grpc,
     fs_pb2,
     fs_pb2_grpc,
+    gateway_pb2,
+    gateway_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
+    issuer_pb2,
+    issuer_pb2_grpc,
+    license_pb2,
+    license_pb2_grpc,
     machine_pb2,
     machine_pb2_grpc,
     network_pb2,
@@ -47,8 +55,14 @@ from ._pb.virtax.control import (
     port_pb2_grpc,
     range_pb2,
     range_pb2_grpc,
+    registry_pb2,
+    registry_pb2_grpc,
     secret_pb2,
     secret_pb2_grpc,
+    usage_reports_pb2,
+    usage_reports_pb2_grpc,
+    zone_pb2,
+    zone_pb2_grpc,
 )
 from ._pb.virtax.machine import machine_pb2 as machine_model
 from ._pb.virtax.machine import model_pb2 as model
@@ -104,6 +118,13 @@ class Client:
         self.access = AccessOperations(self)
         self.secret = SecretOperations(self)
         self.image = ImageOperations(self)
+        self.gateway = GatewayOperations(self)
+        self.zone = ZoneOperations(self)
+        self.certificate = CertificateOperations(self)
+        self.issuer = IssuerOperations(self)
+        self.registry = RegistryOperations(self)
+        self.license = LicenseOperations(self)
+        self.usage = UsageOperations(self)
 
     def _bind(self) -> None:
         channel = self._channel
@@ -119,6 +140,13 @@ class Client:
         self._secret = secret_pb2_grpc.SecretStub(channel)
         self._inside = inside_pb2_grpc.InsideStub(channel)
         self._fs = fs_pb2_grpc.FsStub(channel)
+        self._gateway = gateway_pb2_grpc.GatewayStub(channel)
+        self._zone = zone_pb2_grpc.ZoneStub(channel)
+        self._certificate = certificate_pb2_grpc.CertificateStub(channel)
+        self._issuer = issuer_pb2_grpc.IssuerStub(channel)
+        self._registry = registry_pb2_grpc.RegistryCredentialStub(channel)
+        self._license = license_pb2_grpc.LicenseStub(channel)
+        self._usage = usage_reports_pb2_grpc.UsageReportsStub(channel)
 
     # -- plumbing ---------------------------------------------------------
 
@@ -1882,6 +1910,302 @@ class ImageOperations(_Group):
 
 def _bytes(text: str | bytes) -> bytes:
     return text.encode() if isinstance(text, str) else text
+
+
+class GatewayOperations(_Group):
+    """SSH gateways: SSH into an oci machine with no sshd inside it."""
+
+    def create(
+        self,
+        range: str,
+        *,
+        to: str | None = None,
+        address: str | None = None,
+        port: int | tuple[int, int] | None = None,
+        from_: Iterable[str] | None = None,
+        keys: Iterable[str | gateway_pb2.GatewayKey] = (),
+        name: str | None = None,
+    ) -> ingress_model.Gateway:
+        request = gateway_pb2.CreateRequest(range=range, described=_common.described(name))
+        if address is not None:
+            request.address = address
+        if port is not None:
+            if isinstance(port, tuple):
+                request.port.CopyFrom(
+                    model.PortOrRange(ports=model.PortRange(**{"from": port[0], "to": port[1]}))
+                )
+            else:
+                request.port.CopyFrom(model.PortOrRange(port=port))
+        if to is not None:
+            request.to = ids.machine(to)
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        for key in keys:
+            request.keys.append(
+                key if isinstance(key, gateway_pb2.GatewayKey) else gateway_pb2.GatewayKey(key=key)
+            )
+        return self._client._call(self._client._gateway.Create, request)
+
+    def get(self, gateway: str) -> ingress_model.Gateway:
+        return self._client._call(
+            self._client._gateway.Get, gateway_pb2.GetRequest(gateway=ids.gateway(gateway))
+        )
+
+    def list(
+        self, *, range: str | None = None, machine: str | None = None
+    ) -> list[ingress_model.Gateway]:
+        request = gateway_pb2.ListRequest()
+        if range is not None:
+            request.range = range
+        if machine is not None:
+            request.machine = ids.machine(machine)
+        answer = self._client._call(self._client._gateway.List, request)
+        return list(answer.gateways)
+
+    def update(self, gateway: str, *, name: str | None = None) -> ingress_model.Gateway:
+        return self._client._call(
+            self._client._gateway.Update,
+            gateway_pb2.UpdateRequest(
+                gateway=ids.gateway(gateway), described=_common.described(name)
+            ),
+        )
+
+    def point(self, gateway: str, *, to: str | None = None) -> ingress_model.Gateway:
+        request = gateway_pb2.PointRequest(gateway=ids.gateway(gateway))
+        if to is not None:
+            request.to = ids.machine(to)
+        return self._client._call(self._client._gateway.Point, request)
+
+    def allow(self, gateway: str, from_: Iterable[str] | None = None) -> ingress_model.Gateway:
+        request = gateway_pb2.AllowRequest(gateway=ids.gateway(gateway))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return self._client._call(self._client._gateway.Allow, request)
+
+    def authorize(
+        self,
+        gateway: str,
+        key: str,
+        *,
+        users: Iterable[str] = (),
+        name: str | None = None,
+    ) -> ingress_model.SshKey:
+        request = gateway_pb2.AuthorizeRequest(
+            gateway=ids.gateway(gateway), key=key, described=_common.described(name)
+        )
+        request.users.extend(users)
+        return self._client._call(self._client._gateway.Authorize, request)
+
+    def revoke(self, gateway: str, key: str) -> gateway_pb2.RevokeAnswer:
+        return self._client._call(
+            self._client._gateway.Revoke,
+            gateway_pb2.RevokeRequest(gateway=ids.gateway(gateway), key=key),
+        )
+
+    def remove(self, gateway: str) -> gateway_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._gateway.Remove, gateway_pb2.RemoveRequest(gateway=ids.gateway(gateway))
+        )
+
+
+class ZoneOperations(_Group):
+    """DNS zones the cluster answers for, and their records."""
+
+    def create(self, domain: str, *, name: str | None = None) -> ingress_model.Zone:
+        return self._client._call(
+            self._client._zone.Create,
+            zone_pb2.CreateRequest(domain=domain, described=_common.described(name)),
+        )
+
+    def get(self, zone: str) -> ingress_model.Zone:
+        return self._client._call(
+            self._client._zone.Get, zone_pb2.GetRequest(zone=ids.zone(zone))
+        )
+
+    def list(self) -> list[ingress_model.Zone]:
+        answer = self._client._call(self._client._zone.List, zone_pb2.ListRequest())
+        return list(answer.zones)
+
+    def update(self, zone: str, *, name: str | None = None) -> ingress_model.Zone:
+        return self._client._call(
+            self._client._zone.Update,
+            zone_pb2.UpdateRequest(zone=ids.zone(zone), described=_common.described(name)),
+        )
+
+    def set(
+        self,
+        zone: str,
+        name: str,
+        kind: str,
+        values: Iterable[str],
+        *,
+        ttl: int = 0,
+    ) -> ingress_model.Zone:
+        request = zone_pb2.SetRequest(
+            zone=ids.zone(zone),
+            name=name,
+            kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            ttl=ttl,
+        )
+        request.values.extend(values)
+        return self._client._call(self._client._zone.Set, request)
+
+    def unset(self, zone: str, name: str, kind: str) -> ingress_model.Zone:
+        return self._client._call(
+            self._client._zone.Unset,
+            zone_pb2.UnsetRequest(
+                zone=ids.zone(zone),
+                name=name,
+                kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            ),
+        )
+
+    def remove(self, zone: str) -> zone_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._zone.Remove, zone_pb2.RemoveRequest(zone=ids.zone(zone))
+        )
+
+
+class CertificateOperations(_Group):
+    """Certificates hosts show: given from secrets, or issued."""
+
+    def given(
+        self,
+        certificate: model.SecretRef,
+        key: model.SecretRef,
+        *,
+        name: str | None = None,
+    ) -> ingress_model.Certificate:
+        return self._client._call(
+            self._client._certificate.Given,
+            certificate_pb2.GivenRequest(
+                certificate=certificate, key=key, described=_common.described(name)
+            ),
+        )
+
+    def issue(
+        self,
+        hostnames: Iterable[str],
+        issuer: str,
+        *,
+        name: str | None = None,
+    ) -> ingress_model.Certificate:
+        request = certificate_pb2.IssueRequest(
+            issuer=issuer, described=_common.described(name)
+        )
+        request.hostnames.extend(hostnames)
+        return self._client._call(self._client._certificate.Issue, request)
+
+    def get(self, certificate: str) -> ingress_model.Certificate:
+        return self._client._call(
+            self._client._certificate.Get,
+            certificate_pb2.GetRequest(certificate=ids.certificate(certificate)),
+        )
+
+    def list(
+        self, *, issuer: str | None = None, covering: str | None = None
+    ) -> list[ingress_model.Certificate]:
+        request = certificate_pb2.ListRequest()
+        if issuer is not None:
+            request.issuer = issuer
+        if covering is not None:
+            request.covering = covering
+        answer = self._client._call(self._client._certificate.List, request)
+        return list(answer.certificates)
+
+    def ready(self, certificate: str, timeout: float | None = None) -> ingress_model.Certificate:
+        return self._client._call(
+            self._client._certificate.Ready,
+            certificate_pb2.ReadyRequest(certificate=ids.certificate(certificate)),
+            timeout=timeout,
+        )
+
+    def renew(self, certificate: str) -> ingress_model.Certificate:
+        return self._client._call(
+            self._client._certificate.Renew,
+            certificate_pb2.RenewRequest(certificate=ids.certificate(certificate)),
+        )
+
+    def remove(self, certificate: str) -> certificate_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._certificate.Remove,
+            certificate_pb2.RemoveRequest(certificate=ids.certificate(certificate)),
+        )
+
+
+class IssuerOperations(_Group):
+    """Who can issue certificates."""
+
+    def get(self, issuer: str) -> issuer_pb2.GetAnswer:
+        return self._client._call(
+            self._client._issuer.Get, issuer_pb2.GetRequest(issuer=issuer)
+        )
+
+    def list(self) -> issuer_pb2.ListAnswer:
+        return self._client._call(self._client._issuer.List, issuer_pb2.ListRequest())
+
+
+class RegistryOperations(_Group):
+    """Sign-ins for private image registries."""
+
+    def create(
+        self,
+        registry: str,
+        username: str,
+        *,
+        password: str | None = None,
+        secret: model.SecretRef | None = None,
+        name: str | None = None,
+    ) -> model.RegistryCredential:
+        request = registry_pb2.CreateRequest(
+            registry=registry, username=username, described=_common.described(name)
+        )
+        if secret is not None:
+            request.secret.CopyFrom(secret)
+        elif password is not None:
+            request.text = password
+        return self._client._call(self._client._registry.Create, request)
+
+    def get(self, credential: str) -> model.RegistryCredential:
+        return self._client._call(
+            self._client._registry.Get,
+            registry_pb2.GetRequest(credential=ids.registry_credential(credential)),
+        )
+
+    def list(self, *, registry: str | None = None) -> list[model.RegistryCredential]:
+        request = registry_pb2.ListRequest()
+        if registry is not None:
+            request.registry = registry
+        answer = self._client._call(self._client._registry.List, request)
+        return list(answer.credentials)
+
+    def remove(self, credential: str) -> registry_pb2.RemoveAnswer:
+        return self._client._call(
+            self._client._registry.Remove,
+            registry_pb2.RemoveRequest(credential=ids.registry_credential(credential)),
+        )
+
+
+class LicenseOperations(_Group):
+    """The cluster's license: the text goes in, and never comes back out."""
+
+    def install(self, text: str) -> license_pb2.LicenseSeen:
+        return self._client._call(
+            self._client._license.Install, license_pb2.InstallRequest(text=text)
+        )
+
+    def get(self) -> license_pb2.LicenseSeen:
+        return self._client._call(self._client._license.Get, license_pb2.GetRequest())
+
+    def remove(self) -> license_pb2.LicenseSeen:
+        return self._client._call(self._client._license.Remove, license_pb2.RemoveRequest())
+
+
+class UsageOperations(_Group):
+    """The usage report the cluster sends boxd, and whether it sends it."""
+
+    def get(self) -> usage_reports_pb2.Reporting:
+        return self._client._call(self._client._usage.Get, usage_reports_pb2.GetRequest())
 
 
 def _pieces(input: bytes | Iterable[bytes] | None) -> Iterator[bytes]:
