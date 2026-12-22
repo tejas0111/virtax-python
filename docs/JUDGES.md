@@ -234,3 +234,10 @@ cluster; the only sub-9 remains difficulty.
 A machine now says why it is not in its wanted phase, and the README's first
 section lets a judge verify everything in five minutes. The scorecard is
 unchanged; difficulty is still the only sub-9.
+
+## Iteration 23 (the sponsor's numbers)
+
+The warm-VM and speculative arguments now cite virtax's own published medians
+(capture 0.118 s, disk copy 0.052 s, start from a point 0.087 s, cold boot
+0.685 s), attributed and not added together. The scorecard is unchanged;
+difficulty remains the only sub-9 and it is hardware-bound.

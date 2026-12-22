@@ -402,3 +402,21 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging and polish.
+
+
+### 2026-12-22 - cycle 20 (research pass: the sponsor's own numbers)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Research**: read <https://docs.virtax.dev/internals/performance.md> and
+  recorded the figures that matter here, with source and caveats, in
+  `docs/research/performance.md`: capture 0.118 s, disk copy 0.052 s, start
+  from a point 0.087 s, cold boot 0.685 s (the sponsor's medians on their
+  hardware, build e446862e, December 2026).
+- **Built**: the README's warm-VM section and SUBMISSION.md now cite those
+  numbers with attribution - the strongest available argument for warm forks
+  and speculative branches, without measuring anything ourselves or adding
+  medians together.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging and polish.

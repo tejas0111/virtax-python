@@ -87,7 +87,10 @@ def test_checkout(virtax_sandbox):
 ```
 
 One machine is prepared per session; each test gets a fresh fork and throws
-it away.
+it away. virtax's own published medians are why that is cheap: capture 0.118 s,
+disk copy 0.052 s, start from a point 0.087 s, against 0.685 s for a cold boot
+(<https://docs.virtax.dev/internals/performance.md>; the sponsor's hardware,
+not ours).
 
 ## What is new
 

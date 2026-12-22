@@ -189,6 +189,12 @@ def test_checkout(virtax_client, virtax_sandbox):
     assert answer.ok and answer.text.strip() == virtax_sandbox.name
 ```
 
+Why this is cheap: virtax publishes its own medians - capturing a point 0.118 s,
+copying a disk 0.052 s, starting from a point 0.087 s, while a cold boot is 0.685 s
+(<https://docs.virtax.dev/internals/performance.md>). Those are the sponsor's
+measurements on their hardware, not ours; see
+[`docs/research/performance.md`](docs/research/performance.md).
+
 Both fixtures come from the package's pytest plugin, and both work against the fake:
 
 <!-- test: branches -->
