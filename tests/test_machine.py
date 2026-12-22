@@ -204,3 +204,12 @@ def test_moving_reports_the_steps(client, cluster, machine):
     assert steps[0] == 0, "preparing"
     assert 1 in steps, "copying memory"
     assert steps[-1] == 3, "done"
+
+
+def test_allocate_a_specific_port(client, machine):
+    port = client.port.allocate(
+        "public", "tcp", to=(machine.id, "eth0", 8080), port=25565, name="minecraft"
+    )
+    assert port.port == 25565
+    with pytest.raises(virtax.VirtaxError):
+        client.port.allocate("public", "tcp", to=(machine.id, "eth0", 8080), port=25565)

@@ -669,3 +669,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 39 (a requested public port is honoured)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found, with a failing test first**: `Port/Allocate` takes a specific port
+  (or a span), but the fake ignored it and handed out the next free one. The
+  test asked for 25565 and got 2000.
+- **Fixed**: the fake now honours a requested port (refusing one outside the
+  range's spans with `NotInRange`, or a taken one with `PortTaken`) and a
+  requested span (`NoFreePort` when full).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

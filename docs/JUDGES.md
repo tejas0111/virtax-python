@@ -345,3 +345,9 @@ scorecard is unchanged; difficulty remains the only sub-9.
 The README, changelog and quickstart counts now match the suite (134 passed,
 1 skipped), and the test table covers every file. Documentation is accurate;
 difficulty remains the only sub-9.
+
+## Iteration 42 (a requested port is a requested port)
+
+The fake now allocates the port you ask for (or says why it cannot), instead of
+silently choosing another. The scorecard is unchanged; difficulty is the only
+sub-9.

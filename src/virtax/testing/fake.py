@@ -1022,11 +1022,42 @@ class _PortService(port_pb2_grpc.PortServicer):
                 "no such range",
                 ingress_model.NoSuchRange(range=request.range),
             )
+        address = span.blocks[0].split("/")[0]
         with self.c._lock:
-            taken = {p.port for p in self.c._ports.values() if p.address == span.blocks[0].split("/")[0]}
-            port = self.c._next_port
-            while port in taken:
-                port += 1
+            taken = {p.port for p in self.c._ports.values() if p.address == address}
+            asked = request.port if request.HasField("port") else None
+            if asked is not None and asked.WhichOneof("port_or_range") == "port":
+                port = asked.port
+                if span.only and not any(
+                    getattr(each, "from") <= port <= each.to for each in span.only
+                ):
+                    _fail(
+                        context,
+                        grpc.StatusCode.FAILED_PRECONDITION,
+                        "the range never gives out this port",
+                        ingress_model.NotInRange(address=address),
+                    )
+                if port in taken:
+                    _fail(
+                        context,
+                        grpc.StatusCode.RESOURCE_EXHAUSTED,
+                        "that port is taken",
+                        ingress_model.PortTaken(port=port, address=address),
+                    )
+            elif asked is not None:
+                low, high = getattr(asked.ports, "from"), asked.ports.to
+                port = next((each for each in range(low, high + 1) if each not in taken), 0)
+                if not port:
+                    _fail(
+                        context,
+                        grpc.StatusCode.RESOURCE_EXHAUSTED,
+                        "no free port in that span",
+                        ingress_model.NoFreePort(address=address),
+                    )
+            else:
+                port = self.c._next_port
+                while port in taken:
+                    port += 1
             self.c._next_port = port + 1
             made = ingress_model.PublicPort(
                 id=_new("prt_"),
