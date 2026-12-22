@@ -1597,3 +1597,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: the existing console round-trip tests now use the blocks, sync
   and async.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (272 passed, 1 skipped).
+
+### 2026-12-22 - cycle 108 (a reopen starts now, not at the beginning of time)
+
+- **Fixed, test first**: when an event stream ended before any event was
+  consumed, `until`/`watch` reopened from event 0 and issued a `Get` for every
+  historical event. They now reopen at the present; the loop's state read
+  covers anything that happened between the two streams. `events()` keeps the
+  replay, because its caller asked for every event.
+- **Test**: after 20 pause/resume pairs, a cut stream and a later stop, `until`
+  finishes with fewer than 10 `Get` calls (the replay needed dozens).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (273 passed, 1 skipped).

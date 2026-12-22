@@ -63,6 +63,8 @@ follows [Semantic Versioning](https://semver.org/).
   `avirtax_sandbox` (a warm fork per async test).
 - `Console` and `AsyncConsole` are context managers, so a serial console is
   closed with its block.
+- A wait that reopens with no event cursor starts at the present and re-reads
+  the state, instead of replaying the cluster's whole event history.
 
 ## [0.1.0] - 2026-12-21
 

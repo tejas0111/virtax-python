@@ -781,17 +781,17 @@ class MachineOperations(_Group):
                         raise failure from None
                     follower.close()
                     time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after if after is not None else 0)
+                    follower = following(after)
                     continue
                 if event is None:
                     # The stream ended (a control node restarted, say): follow
                     # again from the last event, so nothing is missed.
                     follower.close()
                     # Nothing consumed yet means an event may have gone by
-                    # between the stream ending and this reopen: replay from
-                    # the start rather than miss it.
+                    # between the stream ending and this reopen: the loop's
+                    # next state read covers it, without scanning history.
                     time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after if after is not None else 0)
+                    follower = following(after)
                     continue
                 after = event.at
         finally:
@@ -849,16 +849,16 @@ class MachineOperations(_Group):
                         raise failure from None
                     follower.close()
                     time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after if after is not None else 0)
+                    follower = following(after)
                     continue
                 if event is None:
                     # Reopen from the last event rather than give up.
                     follower.close()
                     # Nothing consumed yet means an event may have gone by
-                    # between the stream ending and this reopen: replay from
-                    # the start rather than miss it.
+                    # between the stream ending and this reopen: the loop's
+                    # next state read covers it, without scanning history.
                     time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after if after is not None else 0)
+                    follower = following(after)
                     continue
                 after = event.at
         finally:

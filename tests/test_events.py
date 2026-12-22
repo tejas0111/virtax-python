@@ -372,3 +372,24 @@ def test_until_survives_an_aborted_event_stream(client, cluster, machine):
     threading.Timer(0.2, lambda: client.machine.stop(machine.id)).start()
     stopped = client.machine.until(machine.id, "stopped", timeout=5)
     assert stopped.phase == "stopped"
+
+
+def test_a_reopen_without_a_cursor_does_not_scan_history(
+    client, cluster, machine, monkeypatch
+):
+    for _ in range(20):
+        client.machine.pause(machine.id)
+        client.machine.resume(machine.id)
+    cluster.cut_events_once(0)
+
+    calls = []
+    real = client.machine._get
+
+    def counted(*args, **options):
+        calls.append(True)
+        return real(*args, **options)
+
+    monkeypatch.setattr(client.machine, "_get", counted)
+    threading.Timer(0.2, lambda: client.machine.stop(machine.id)).start()
+    assert client.machine.until(machine.id, "stopped", timeout=5).phase == "stopped"
+    assert len(calls) < 10, "the reopen starts now; it does not replay the log"

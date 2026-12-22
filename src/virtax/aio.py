@@ -553,7 +553,7 @@ class AsyncMachineOperations(_AsyncGroup):
                         raise failure from None
                     events.cancel()
                     await asyncio.sleep(_common.REOPEN_PAUSE)
-                    events = await following(after if after is not None else 0)
+                    events = await following(after)
                     pending = asyncio.ensure_future(events.read())
                     continue
                 pending = None
@@ -562,7 +562,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     # again from the last event.
                     events.cancel()
                     await asyncio.sleep(_common.REOPEN_PAUSE)
-                    events = await following(after if after is not None else 0)
+                    events = await following(after)
                     pending = asyncio.ensure_future(events.read())
                     continue
                 after = event.at
@@ -644,17 +644,17 @@ class AsyncMachineOperations(_AsyncGroup):
                         raise failure from None
                     call.cancel()
                     await asyncio.sleep(_common.REOPEN_PAUSE)
-                    call = await following(after if after is not None else 0)
+                    call = await following(after)
                     pending = asyncio.ensure_future(call.read())
                     continue
                 pending = None
                 if not isinstance(event, cluster_pb2.Event):
                     # grpc.aio answers an _EOF sentinel at the end: reopen.
                     call.cancel()
-                    # Replay from the start if nothing was seen yet, so an
-                    # event between the end and the reopen is not lost.
+                    # With no cursor yet, the reopened stream starts now;
+                    # the loop's next state read covers the gap.
                     await asyncio.sleep(_common.REOPEN_PAUSE)
-                    call = await following(after if after is not None else 0)
+                    call = await following(after)
                     pending = asyncio.ensure_future(call.read())
                     continue
                 after = event.at
