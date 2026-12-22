@@ -367,3 +367,8 @@ not assumptions. The scorecard is unchanged; difficulty is the only sub-9.
 
 Partial reads, rename overwrite rules and non-empty directory removal behave as
 the API documents. The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 46 (two conveniences from the API)
+
+`machine.connect()` and `client.wait_for_ready()` are in, tested. The scorecard
+is unchanged; difficulty remains the only sub-9.

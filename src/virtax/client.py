@@ -203,6 +203,15 @@ class Client:
             lambda: method(requests, metadata=self._metadata, timeout=given)
         )
 
+    def wait_for_ready(self, resource: str, timeout: float | None = None):
+        """Wait for a disk or a point, by its id, and answer it."""
+        kind = ids.kind(resource)
+        if kind == "disk":
+            return self.disk.ready(resource, timeout=timeout)
+        if kind == "point":
+            return self.point.ready(resource, timeout=timeout)
+        raise ids.InvalidId(f"not something that becomes ready: {resource!r}")
+
     def follow_leader(self, timeout: float = 5.0) -> str | None:
         """Ask the cluster which control node leads, and connect to it.
 
@@ -878,6 +887,17 @@ class MachineOperations(_Group):
 
         call = self._client._bidi(self._client._machine.Console, feed(), timeout=None)
         return Console(call, outgoing, self._client)
+
+    def connect(
+        self,
+        machine: str,
+        *,
+        command: Sequence[str] | None = None,
+        columns: int = 80,
+        rows: int = 24,
+    ) -> Process:
+        """An interactive shell in a machine: a spawn with a terminal."""
+        return self.spawn(machine, command or ["/bin/sh"], terminal=(columns, rows))
 
     def _exec_start(
         self,

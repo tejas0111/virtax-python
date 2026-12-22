@@ -725,3 +725,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 43 (connect and wait_for_ready)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `machine.connect()` (an interactive shell: a spawn with a
+  terminal) and `client.wait_for_ready(disk_or_point)` (dispatch by id kind,
+  refusing anything else). Both tested against the fake.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

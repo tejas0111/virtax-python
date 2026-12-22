@@ -294,3 +294,28 @@ def test_remove_a_directory(client, machine):
 
     client.machine.fs.remove(machine.id, "/d", recursive=True)
     assert list(client.machine.fs.list(machine.id, "/d")) == []
+
+
+def test_wait_for_ready(client, machine):
+    boot = client.image.oci("busybox")
+    assert client.wait_for_ready(boot.id).ready
+    point = client.machine.capture(machine.id, wait=True)
+    assert client.wait_for_ready(point.id).ready
+    with pytest.raises(virtax.InvalidId):
+        client.wait_for_ready(machine.id)
+
+
+def test_connect_opens_a_terminal():
+    def handler(command, input_, machine):
+        return {"output": b"# ", "code": 0}
+
+    with Control(exec_handler=handler) as cluster:
+        client = virtax.connect(cluster.endpoint, api_key="test")
+        try:
+            machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+            process = client.machine.connect(machine.id)
+            process.write("echo hi\n")
+            process.end()
+            assert process.wait().text == "# "
+        finally:
+            client.close()
