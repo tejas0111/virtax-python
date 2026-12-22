@@ -84,7 +84,11 @@ async def test_async_disk_port_cluster(aclient):
     assert (await aclient.network.get(network.id)).id == network.id
 
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
-    machine = await aclient.machine.create(boot.id, wait=True)
+    machine = await aclient.machine.create(
+        boot.id,
+        devices=[aclient.machine.device.net("eth0", network.id)],
+        wait=True,
+    )
     port = await aclient.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     assert (await aclient.port.get(port.id)).id == port.id
     assert (await aclient.port.update(port.id, name="renamed")).name == "renamed"

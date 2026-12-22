@@ -1213,3 +1213,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   target picks worker-2, which was not a member of the fake. worker-2 is now a
   serving worker, so an automatic move lands on a real node.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 80 (a fork keeps its machine's nets)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the fake now checks that a port targets a net the machine has
+  (NoTap), and a machine started from a point inherits the point's machine's
+  nets, as a point holding its devices implies. A fork can therefore be given
+  a port on the same net, which the site tutorial does.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

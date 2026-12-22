@@ -27,7 +27,13 @@ def client(cluster):
 @pytest.fixture
 def machine(client):
     disk = client.image.oci("docker.io/library/busybox:1.37")
-    return client.machine.create(disk.id, args=["sleep", "infinity"], wait=True)
+    network = client.network.create(name="machine-net")
+    return client.machine.create(
+        disk.id,
+        args=["sleep", "infinity"],
+        devices=[client.machine.device.net("eth0", network.id)],
+        wait=True,
+    )
 
 
 @pytest.fixture

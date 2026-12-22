@@ -534,11 +534,17 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             placed.made.GetCurrentTime()
             c._machines[mid] = placed
             c._boot[mid] = boot
-            c._machine_nets[mid] = {
-                device.net.name: device.net.network
-                for device in request.devices
-                if device.WhichOneof("kind") == "net"
-            }
+            # A point holds the machine's devices: a machine from it starts
+            # with the same nets, and any given here are added on top.
+            nets: dict[str, str] = {}
+            if which == "point":
+                source_point = c._points.get(start.point.point)
+                if source_point is not None:
+                    nets = dict(c._machine_nets.get(source_point.of, {}))
+            for device in request.devices:
+                if device.WhichOneof("kind") == "net":
+                    nets[device.net.name] = device.net.network
+            c._machine_nets[mid] = nets
             c._files[mid] = (
                 dict(c._point_files.get(start.point.point, {}))
                 if which == "point"
@@ -1242,12 +1248,20 @@ class _PortService(port_pb2_grpc.PortServicer):
         if request.HasField("to"):
             with self.c._lock:
                 known = request.to.machine in self.c._machines
+                nets = dict(self.c._machine_nets.get(request.to.machine, {}))
             if not known:
                 _fail(
                     context,
                     grpc.StatusCode.NOT_FOUND,
                     "no such machine",
                     machine_model.NoSuchMachine(machine=request.to.machine),
+                )
+            if request.to.net not in nets:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "the machine has no such net",
+                    machine_model.NoTap(net=request.to.net),
                 )
         address = request.address or span.blocks[0].split("/")[0]
         if request.address:

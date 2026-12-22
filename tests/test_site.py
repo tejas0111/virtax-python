@@ -37,7 +37,12 @@ def test_the_self_contained_site_examples_run():
 
 def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
     client = virtax.connect(cluster.endpoint, api_key="test")
-    machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+    network = client.network.create(name="fragment-net")
+    machine = client.machine.create(
+        client.image.oci("busybox").id,
+        devices=[client.machine.device.net("eth0", network.id)],
+        wait=True,
+    )
     port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     namespace = {
         "virtax": virtax,
