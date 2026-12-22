@@ -374,3 +374,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: async forms for the new groups, then final packaging.
+
+
+### 2026-12-22 - cycle 18 (async forms of the newest groups)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: async `gateway`, `zone`, `certificate`, `issuer`, `registry`,
+  `license` and `usage` namespaces, with a test that walks each one against
+  the fake (gateway keys/authorize/revoke/point/allow, zone records set/unset,
+  certificates given and issued, issuers, registry credentials, license and
+  usage).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging. Every group now has both a sync and
+  an async form.

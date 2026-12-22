@@ -19,16 +19,24 @@ from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
+    certificate_pb2,
+    certificate_pb2_grpc,
     cluster_pb2,
     cluster_pb2_grpc,
     disk_pb2,
     disk_pb2_grpc,
     fs_pb2,
     fs_pb2_grpc,
+    gateway_pb2,
+    gateway_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
+    issuer_pb2,
+    issuer_pb2_grpc,
+    license_pb2,
+    license_pb2_grpc,
     machine_pb2,
     machine_pb2_grpc,
     network_pb2,
@@ -39,8 +47,14 @@ from ._pb.virtax.control import (
     port_pb2_grpc,
     range_pb2,
     range_pb2_grpc,
+    registry_pb2,
+    registry_pb2_grpc,
     secret_pb2,
     secret_pb2_grpc,
+    usage_reports_pb2,
+    usage_reports_pb2_grpc,
+    zone_pb2,
+    zone_pb2_grpc,
 )
 from ._pb.virtax.machine import machine_pb2 as machine_model
 from ._pb.virtax.machine import model_pb2 as model
@@ -86,6 +100,13 @@ class AsyncClient:
         self._host = host_pb2_grpc.HostStub(channel)
         self._secret = secret_pb2_grpc.SecretStub(channel)
         self._access = access_pb2_grpc.AccessStub(channel)
+        self._gateway = gateway_pb2_grpc.GatewayStub(channel)
+        self._zone = zone_pb2_grpc.ZoneStub(channel)
+        self._certificate = certificate_pb2_grpc.CertificateStub(channel)
+        self._issuer = issuer_pb2_grpc.IssuerStub(channel)
+        self._registry = registry_pb2_grpc.RegistryCredentialStub(channel)
+        self._license = license_pb2_grpc.LicenseStub(channel)
+        self._usage = usage_reports_pb2_grpc.UsageReportsStub(channel)
         self.machine = AsyncMachineOperations(self)
         self.disk = AsyncDiskOperations(self)
         self.point = AsyncPointOperations(self)
@@ -96,6 +117,13 @@ class AsyncClient:
         self.host = AsyncHostOperations(self)
         self.secret = AsyncSecretOperations(self)
         self.access = AsyncAccessOperations(self)
+        self.gateway = AsyncGatewayOperations(self)
+        self.zone = AsyncZoneOperations(self)
+        self.certificate = AsyncCertificateOperations(self)
+        self.issuer = AsyncIssuerOperations(self)
+        self.registry = AsyncRegistryOperations(self)
+        self.license = AsyncLicenseOperations(self)
+        self.usage = AsyncUsageOperations(self)
         self.image = AsyncImageOperations(self)
 
     async def _call(self, method, request, timeout: Any = _DEFAULT):
@@ -1232,3 +1260,262 @@ class AsyncConsole:
     def close(self) -> None:
         self._outgoing.put_nowait(None)
         self._call.cancel()
+
+
+class AsyncGatewayOperations(_AsyncGroup):
+    """SSH gateways, async."""
+
+    async def create(
+        self,
+        range: str,
+        *,
+        to: str | None = None,
+        address: str | None = None,
+        port: int | None = None,
+        from_: Iterable[str] | None = None,
+        keys: Iterable[str] = (),
+        name: str | None = None,
+    ) -> ingress_model.Gateway:
+        request = gateway_pb2.CreateRequest(range=range, described=_common.described(name))
+        if address is not None:
+            request.address = address
+        if port is not None:
+            request.port.port = port
+        if to is not None:
+            request.to = ids.machine(to)
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        for key in keys:
+            request.keys.append(gateway_pb2.GatewayKey(key=key))
+        return await self._client._call(self._client._gateway.Create, request)
+
+    async def get(self, gateway: str) -> ingress_model.Gateway:
+        return await self._client._call(
+            self._client._gateway.Get, gateway_pb2.GetRequest(gateway=ids.gateway(gateway))
+        )
+
+    async def list(self) -> list[ingress_model.Gateway]:
+        answer = await self._client._call(self._client._gateway.List, gateway_pb2.ListRequest())
+        return list(answer.gateways)
+
+    async def update(self, gateway: str, *, name: str | None = None) -> ingress_model.Gateway:
+        return await self._client._call(
+            self._client._gateway.Update,
+            gateway_pb2.UpdateRequest(
+                gateway=ids.gateway(gateway), described=_common.described(name)
+            ),
+        )
+
+    async def point(self, gateway: str, *, to: str | None = None) -> ingress_model.Gateway:
+        request = gateway_pb2.PointRequest(gateway=ids.gateway(gateway))
+        if to is not None:
+            request.to = ids.machine(to)
+        return await self._client._call(self._client._gateway.Point, request)
+
+    async def allow(self, gateway: str, from_: Iterable[str] | None = None) -> ingress_model.Gateway:
+        request = gateway_pb2.AllowRequest(gateway=ids.gateway(gateway))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return await self._client._call(self._client._gateway.Allow, request)
+
+    async def authorize(
+        self, gateway: str, key: str, *, users: Iterable[str] = (), name: str | None = None
+    ) -> ingress_model.SshKey:
+        request = gateway_pb2.AuthorizeRequest(
+            gateway=ids.gateway(gateway), key=key, described=_common.described(name)
+        )
+        request.users.extend(users)
+        return await self._client._call(self._client._gateway.Authorize, request)
+
+    async def revoke(self, gateway: str, key: str) -> gateway_pb2.RevokeAnswer:
+        return await self._client._call(
+            self._client._gateway.Revoke,
+            gateway_pb2.RevokeRequest(gateway=ids.gateway(gateway), key=key),
+        )
+
+    async def remove(self, gateway: str) -> gateway_pb2.RemoveAnswer:
+        return await self._client._call(
+            self._client._gateway.Remove, gateway_pb2.RemoveRequest(gateway=ids.gateway(gateway))
+        )
+
+
+class AsyncZoneOperations(_AsyncGroup):
+    """DNS zones and records, async."""
+
+    async def create(self, domain: str, *, name: str | None = None) -> ingress_model.Zone:
+        return await self._client._call(
+            self._client._zone.Create,
+            zone_pb2.CreateRequest(domain=domain, described=_common.described(name)),
+        )
+
+    async def get(self, zone: str) -> ingress_model.Zone:
+        return await self._client._call(
+            self._client._zone.Get, zone_pb2.GetRequest(zone=ids.zone(zone))
+        )
+
+    async def list(self) -> list[ingress_model.Zone]:
+        answer = await self._client._call(self._client._zone.List, zone_pb2.ListRequest())
+        return list(answer.zones)
+
+    async def update(self, zone: str, *, name: str | None = None) -> ingress_model.Zone:
+        return await self._client._call(
+            self._client._zone.Update,
+            zone_pb2.UpdateRequest(zone=ids.zone(zone), described=_common.described(name)),
+        )
+
+    async def set(
+        self, zone: str, name: str, kind: str, values: Iterable[str], *, ttl: int = 0
+    ) -> ingress_model.Zone:
+        request = zone_pb2.SetRequest(
+            zone=ids.zone(zone),
+            name=name,
+            kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            ttl=ttl,
+        )
+        request.values.extend(values)
+        return await self._client._call(self._client._zone.Set, request)
+
+    async def unset(self, zone: str, name: str, kind: str) -> ingress_model.Zone:
+        return await self._client._call(
+            self._client._zone.Unset,
+            zone_pb2.UnsetRequest(
+                zone=ids.zone(zone),
+                name=name,
+                kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            ),
+        )
+
+    async def remove(self, zone: str) -> zone_pb2.RemoveAnswer:
+        return await self._client._call(
+            self._client._zone.Remove, zone_pb2.RemoveRequest(zone=ids.zone(zone))
+        )
+
+
+class AsyncCertificateOperations(_AsyncGroup):
+    """Certificates, async."""
+
+    async def given(
+        self, certificate: model.SecretRef, key: model.SecretRef, *, name: str | None = None
+    ) -> ingress_model.Certificate:
+        return await self._client._call(
+            self._client._certificate.Given,
+            certificate_pb2.GivenRequest(
+                certificate=certificate, key=key, described=_common.described(name)
+            ),
+        )
+
+    async def issue(
+        self, hostnames: Iterable[str], issuer: str, *, name: str | None = None
+    ) -> ingress_model.Certificate:
+        request = certificate_pb2.IssueRequest(
+            issuer=issuer, described=_common.described(name)
+        )
+        request.hostnames.extend(hostnames)
+        return await self._client._call(self._client._certificate.Issue, request)
+
+    async def get(self, certificate: str) -> ingress_model.Certificate:
+        return await self._client._call(
+            self._client._certificate.Get,
+            certificate_pb2.GetRequest(certificate=ids.certificate(certificate)),
+        )
+
+    async def list(self) -> list[ingress_model.Certificate]:
+        answer = await self._client._call(
+            self._client._certificate.List, certificate_pb2.ListRequest()
+        )
+        return list(answer.certificates)
+
+    async def ready(self, certificate: str, timeout: float | None = None) -> ingress_model.Certificate:
+        return await self._client._call(
+            self._client._certificate.Ready,
+            certificate_pb2.ReadyRequest(certificate=ids.certificate(certificate)),
+            timeout=timeout,
+        )
+
+    async def renew(self, certificate: str) -> ingress_model.Certificate:
+        return await self._client._call(
+            self._client._certificate.Renew,
+            certificate_pb2.RenewRequest(certificate=ids.certificate(certificate)),
+        )
+
+    async def remove(self, certificate: str) -> certificate_pb2.RemoveAnswer:
+        return await self._client._call(
+            self._client._certificate.Remove,
+            certificate_pb2.RemoveRequest(certificate=ids.certificate(certificate)),
+        )
+
+
+class AsyncIssuerOperations(_AsyncGroup):
+    """Certificate issuers, async."""
+
+    async def get(self, issuer: str) -> issuer_pb2.GetAnswer:
+        return await self._client._call(
+            self._client._issuer.Get, issuer_pb2.GetRequest(issuer=issuer)
+        )
+
+    async def list(self) -> issuer_pb2.ListAnswer:
+        return await self._client._call(self._client._issuer.List, issuer_pb2.ListRequest())
+
+
+class AsyncRegistryOperations(_AsyncGroup):
+    """Private registry sign-ins, async."""
+
+    async def create(
+        self,
+        registry: str,
+        username: str,
+        *,
+        password: str | None = None,
+        secret: model.SecretRef | None = None,
+        name: str | None = None,
+    ) -> model.RegistryCredential:
+        request = registry_pb2.CreateRequest(
+            registry=registry, username=username, described=_common.described(name)
+        )
+        if secret is not None:
+            request.secret.CopyFrom(secret)
+        elif password is not None:
+            request.text = password
+        return await self._client._call(self._client._registry.Create, request)
+
+    async def get(self, credential: str) -> model.RegistryCredential:
+        return await self._client._call(
+            self._client._registry.Get,
+            registry_pb2.GetRequest(credential=ids.registry_credential(credential)),
+        )
+
+    async def list(self) -> list[model.RegistryCredential]:
+        answer = await self._client._call(
+            self._client._registry.List, registry_pb2.ListRequest()
+        )
+        return list(answer.credentials)
+
+    async def remove(self, credential: str) -> registry_pb2.RemoveAnswer:
+        return await self._client._call(
+            self._client._registry.Remove,
+            registry_pb2.RemoveRequest(credential=ids.registry_credential(credential)),
+        )
+
+
+class AsyncLicenseOperations(_AsyncGroup):
+    """The cluster's license, async."""
+
+    async def install(self, text: str) -> license_pb2.LicenseSeen:
+        return await self._client._call(
+            self._client._license.Install, license_pb2.InstallRequest(text=text)
+        )
+
+    async def get(self) -> license_pb2.LicenseSeen:
+        return await self._client._call(self._client._license.Get, license_pb2.GetRequest())
+
+    async def remove(self) -> license_pb2.LicenseSeen:
+        return await self._client._call(
+            self._client._license.Remove, license_pb2.RemoveRequest()
+        )
+
+
+class AsyncUsageOperations(_AsyncGroup):
+    """The usage report, async."""
+
+    async def get(self) -> usage_reports_pb2.Reporting:
+        return await self._client._call(self._client._usage.Get, usage_reports_pb2.GetRequest())

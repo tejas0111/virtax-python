@@ -1,0 +1,54 @@
+"""The async forms of the newest control groups, against the fake."""
+
+
+
+async def test_every_new_group_has_an_async_form(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    gateway = await aclient.gateway.create(
+        "public", to=machine.id, keys=["ssh-ed25519 AAAADemo"], name="gw"
+    )
+    assert (await aclient.gateway.get(gateway.id)).id == gateway.id
+    assert [each.id for each in await aclient.gateway.list()] == [gateway.id]
+    assert (await aclient.gateway.update(gateway.id, name="renamed")).name == "renamed"
+    key = await aclient.gateway.authorize(gateway.id, "ssh-ed25519 BBBBDemo")
+    assert (await aclient.gateway.revoke(gateway.id, key.id)).revoked == key.id
+    assert not (await aclient.gateway.point(gateway.id)).HasField("to")
+    assert list(getattr(await aclient.gateway.allow(gateway.id, ["10.0.0.0/8"]), "from")) == [
+        "10.0.0.0/8"
+    ]
+    await aclient.gateway.remove(gateway.id)
+
+    zone = await aclient.zone.create("example.com")
+    changed = await aclient.zone.set(zone.id, "www.example.com", "a", ["203.0.113.10"])
+    assert changed.records[0].name == "www.example.com"
+    assert list((await aclient.zone.unset(zone.id, "www.example.com", "a")).records) == []
+    assert (await aclient.zone.get(zone.id)).id == zone.id
+    assert [each.id for each in await aclient.zone.list()] == [zone.id]
+    assert (await aclient.zone.update(zone.id, name="renamed")).name == "renamed"
+    await aclient.zone.remove(zone.id)
+
+    store = await aclient.secret.create_store(name="tls", secrets={"cert": "PEM", "key": "KEY"})
+    given = await aclient.certificate.given(
+        aclient.secret.ref(store.id, "cert"), aclient.secret.ref(store.id, "key")
+    )
+    assert given.id.startswith("crt_")
+    issued = await aclient.certificate.issue(["app.example.com"], "default")
+    assert (await aclient.certificate.get(issued.id)).id == issued.id
+    assert {each.id for each in await aclient.certificate.list()} == {given.id, issued.id}
+    assert (await aclient.certificate.ready(issued.id)).id == issued.id
+    assert (await aclient.certificate.renew(issued.id)).id == issued.id
+    await aclient.certificate.remove(issued.id)
+    assert (await aclient.issuer.list()).default == "default"
+    assert (await aclient.issuer.get("default")).issuer.ca.name == "default"
+
+    credential = await aclient.registry.create("ghcr.io", "acme", password="x")
+    assert (await aclient.registry.get(credential.id)).registry == "ghcr.io"
+    assert [each.id for each in await aclient.registry.list()] == [credential.id]
+    await aclient.registry.remove(credential.id)
+
+    assert (await aclient.license.install("DEMO")).WhichOneof("state") == "valid"
+    assert (await aclient.license.get()).WhichOneof("state") == "valid"
+    assert (await aclient.license.remove()).WhichOneof("state") == "none"
+    assert (await aclient.usage.get()).sent is False

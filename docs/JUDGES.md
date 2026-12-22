@@ -222,3 +222,9 @@ difficulty, which is hardware-bound.
 Gateways, zones, certificates and issuers, registry credentials, licenses and
 usage reports are implemented, served by the fake and tested. The SDK now
 covers every service of the control API.
+
+## Iteration 21 (async for every group)
+
+Every namespace the client offers now has an async form, tested against the
+fake. Code quality and reproducibility are as strong as they can be without a
+cluster; the only sub-9 remains difficulty.

@@ -73,8 +73,9 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `port.allocate/get/list/update/allow/point/release`, `range.list`,
 `cluster.version/leader/nodes/totals/pool/events`, `image.oci/point`, plus
 `machine.spawn/branches/fork_many/resize/move/back/plug/unplug/egress/names`,
-`disk.pin/unpin`, `point.update/pin/unpin`, `network.update`, and the
-`host`, `secret` and `access` groups.
+`disk.pin/unpin`, `point.update/pin/unpin`, `network.update`, the
+`host`, `secret` and `access` groups, and the `gateway`, `zone`,
+`certificate`, `issuer`, `registry`, `license` and `usage` groups.
 
 Not yet async: `machine.join/logs/tunnel/call/console`, `port` filters on list,
 `cluster.node/leadership` (the stream is there, the helper is not).
