@@ -957,3 +957,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 61 (no machine from a disk that is not ready)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: a machine could be started from a disk still being made, though the docs say to wait for it. The fake now answers NotReady until the disk is ready; the test tries too early, waits, and succeeds.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

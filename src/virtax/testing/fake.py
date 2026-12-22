@@ -453,6 +453,14 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 inside.CopyFrom(point.inside)
             else:
                 raise ValueError("a machine starts from an oci image, an efi disk or a point")
+            boot_disk = c._disks.get(boot)
+            if boot_disk is None or not boot_disk.ready:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "the disk is not ready",
+                    model.NotReady(disk=boot),
+                )
             mid = _new("mch_")
             placed = cluster_model.Placed(
                 id=mid,

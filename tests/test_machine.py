@@ -485,3 +485,16 @@ def test_a_gateway_target_must_exist(client):
 def test_move_to_a_missing_node_is_refused(client, machine):
     with pytest.raises(virtax.VirtaxError):
         client.machine.move(machine.id, to="nowhere")
+
+
+def test_a_machine_cannot_start_from_a_disk_that_is_not_ready(client, cluster):
+    cluster.ready_delay = 0.3
+    disk = client.disk.from_image("docker.io/library/busybox:1.37")
+    assert not disk.ready
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.create(disk.id)
+    assert caught.value.failure.class_ == "conflict"
+    assert caught.value.failure.code == "not-ready"
+
+    client.disk.ready(disk.id)
+    assert client.machine.create(disk.id, wait=True).phase == "running"
