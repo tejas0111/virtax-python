@@ -1529,6 +1529,21 @@ class _FsService(fs_pb2_grpc.FsServicer):
         self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             files = self.c._files.get(request.machine, {})
+            directories = self.c._dirs.get(request.machine, set())
+            if request.path in directories:
+                prefix = request.path.rstrip(b"/") + b"/"
+                under = [each for each in files if each.startswith(prefix)]
+                if under and not request.recursive:
+                    _fail(
+                        context,
+                        grpc.StatusCode.FAILED_PRECONDITION,
+                        "the directory is not empty",
+                        fs_pb2.NotEmpty(path=request.path),
+                    )
+                for each in under:
+                    del files[each]
+                directories.discard(request.path)
+                return fs_pb2.RemoveAnswer(removed=request.path)
             removed = files.pop(request.path, None)
             if removed is None:
                 _fail(
@@ -1543,15 +1558,23 @@ class _FsService(fs_pb2_grpc.FsServicer):
         self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             files = self.c._files.get(request.machine, {})
-            data = files.pop(getattr(request, "from"), None)
+            source = getattr(request, "from")
+            data = files.get(source)
             if data is None:
                 _fail(
                     context,
                     grpc.StatusCode.NOT_FOUND,
                     "no such file",
-                    fs_pb2.NotFound(path=getattr(request, "from")),
+                    fs_pb2.NotFound(path=source),
                 )
-            assert data is not None
+            if request.to in files and not request.overwrite:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "the destination exists",
+                    fs_pb2.Exists(path=request.to),
+                )
+            del files[source]
             files[request.to] = data
         return self._entry(request.to, data)
 

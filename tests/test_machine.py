@@ -264,3 +264,33 @@ def test_a_port_span_that_is_full(client, machine):
     with pytest.raises(virtax.ExhaustedError) as caught:
         client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
     assert caught.value.code == "no-free-port"
+
+
+def test_part_of_a_file_and_realpath(client, machine):
+    client.machine.fs.write(machine.id, "/f", "hello world")
+    assert b"".join(client.machine.fs.read(machine.id, "/f", offset=6, length=5)) == b"world"
+    assert client.machine.fs.realpath(machine.id, "/f") == b"/f"
+
+
+def test_rename_does_not_overwrite_by_default(client, machine):
+    client.machine.fs.write(machine.id, "/a", "a")
+    client.machine.fs.write(machine.id, "/b", "b")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.fs.rename(machine.id, "/a", "/b")
+    assert caught.value.failure.code == "exists"
+    assert client.machine.fs.read_text(machine.id, "/b") == "b"
+    assert client.machine.fs.read_text(machine.id, "/a") == "a"
+
+    client.machine.fs.rename(machine.id, "/a", "/b", overwrite=True)
+    assert client.machine.fs.read_text(machine.id, "/b") == "a"
+
+
+def test_remove_a_directory(client, machine):
+    client.machine.fs.mkdir(machine.id, "/d")
+    client.machine.fs.write(machine.id, "/d/f", "x")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.fs.remove(machine.id, "/d")
+    assert caught.value.failure.code == "not-empty"
+
+    client.machine.fs.remove(machine.id, "/d", recursive=True)
+    assert list(client.machine.fs.list(machine.id, "/d")) == []

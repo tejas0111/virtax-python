@@ -362,3 +362,8 @@ only sub-9.
 
 A process that ends by a signal and a full port span are now tested branches,
 not assumptions. The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 45 (file semantics)
+
+Partial reads, rename overwrite rules and non-empty directory removal behave as
+the API documents. The scorecard is unchanged; difficulty is the only sub-9.

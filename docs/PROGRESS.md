@@ -711,3 +711,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 42 (file semantics the docs promise)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the fake now refuses a rename onto an existing destination unless
+  overwritten, and removes a directory only recursively when it is not empty -
+  matching the API's documented failures. Tests cover a partial read
+  (offset/length), realpath, rename with and without overwrite, and removing a
+  non-empty directory.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
