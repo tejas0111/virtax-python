@@ -211,3 +211,24 @@ def test_following_the_leader_reaches_the_control_node_plainly(client, monkeypat
     assert seen["endpoint"].secure is False
     assert seen["endpoint"].target == "10.0.0.5:7400"
     assert ("grpc.max_receive_message_length", "4096") in seen["options"]
+
+
+def test_outcome_unknown_is_never_retried(client, monkeypatch):
+    import virtax.client
+
+    failure = virtax.UnavailableError(
+        virtax.Failure("unavailable", "outcome-unknown", "the change may have happened")
+    )
+    monkeypatch.setattr(virtax.client, "from_rpc_error", lambda error: failure)
+    attempts = []
+
+    def attempt(method):
+        attempts.append(True)
+        raise grpc.RpcError()
+
+    client._retry = virtax.Retry(
+        attempts=3, base=0.001, retry_on=frozenset({"outcome-unknown"})
+    )
+    with pytest.raises(virtax.UnavailableError):
+        client._retrying(object(), attempt)
+    assert len(attempts) == 1, "a retry could do the change twice"

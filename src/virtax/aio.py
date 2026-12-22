@@ -198,6 +198,9 @@ class AsyncClient:
                 return await answer if await_result else answer
             except grpc.RpcError as error:
                 failure = from_rpc_error(error)
+                if failure.code == "outcome-unknown":
+                    # The change may have happened: a retry can do it twice.
+                    raise failure from None
                 if (
                     not followed
                     and self._follow_leader
@@ -966,7 +969,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     timeout=timeout,
                 )
                 made.append(placed)
-                await self.until(placed.id, "running", timeout=timeout)
+                made[-1] = await self.until(placed.id, "running", timeout=timeout)
         except BaseException:
             for one in made:
                 with suppress(VirtaxError):

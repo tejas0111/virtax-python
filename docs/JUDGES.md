@@ -518,3 +518,11 @@ The concrete findings fixed: async `until` was missing the sync called-off
 rule, a deadline could surface as `deadline-exceeded`, leader fallback
 inherited ingress TLS and dropped channel options, and several docs had
 drifted (a renamed test, the point lifetime, coverage rows, `your-org`).
+
+## Iteration 69 (the fifth blind round)
+
+Scores: sponsor engineer 9/9/9, veteran judge 9/9/8, skeptical user 9/8/7.
+Round averages 9.0/8.7/8.0, overall 8.6. Fixed from the reports: the submission
+draft's stale text, the plugin auto-registration note, the 55 s cut, the
+warm-VM fixtures' real-cluster override, the stale machine view from
+`fork_many`, and a hard guard that never retries `outcome-unknown`.

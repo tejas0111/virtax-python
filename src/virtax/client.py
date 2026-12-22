@@ -212,6 +212,9 @@ class Client:
                 return attempt(method)
             except grpc.RpcError as error:
                 failure = from_rpc_error(error)
+                if failure.code == "outcome-unknown":
+                    # The change may have happened: a retry can do it twice.
+                    raise failure from None
                 if (
                     not followed
                     and self._follow_leader
@@ -1170,7 +1173,7 @@ class MachineOperations(_Group):
                 )
                 made.append(placed)
                 if wait:
-                    self.until(placed.id, "running", timeout=timeout)
+                    made[-1] = self.until(placed.id, "running", timeout=timeout)
         except BaseException:
             # A branch that failed half-way leaves no machine and no disk.
             for one in made:

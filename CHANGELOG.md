@@ -80,6 +80,10 @@ follows [Semantic Versioning](https://semver.org/).
   gRPC's `deadline-exceeded`.
 - Following the leader reconnects plainly to the control node (not with the
   ingress endpoint's TLS) and keeps the configured channel options.
+- `fork_many`/`branches` answer the machine the wait saw, not the pre-wait
+  placement view.
+- `outcome-unknown` is never retried, even if a custom `Retry.retry_on` names
+  it: the change may already have happened.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

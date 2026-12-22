@@ -75,7 +75,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 279 against the fake, 1 cluster test skipped
+pytest -q                        # 281 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -198,6 +198,8 @@ def test_checkout(virtax_client, virtax_sandbox):
 ```
 
 Async tests have the same pair as `avirtax_client` and `avirtax_sandbox`.
+Override `virtax_client` in `conftest.py` to point the whole kit at a real
+cluster instead of the fake.
 
 Why this is cheap: virtax publishes its own medians - capturing a point 0.118 s,
 copying a disk 0.052 s, starting from a point 0.087 s, while a cold boot is 0.685 s
@@ -295,7 +297,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-279 passed, 1 skipped
+281 passed, 1 skipped
 ```
 
 | File | What it covers |

@@ -20,6 +20,15 @@ warm machine. Override ``virtax_golden`` in your ``conftest.py`` (keep
         machine = virtax_client.machine.create(boot.id, wait=True)
         run_migrations(virtax_client, machine)
         yield machine
+
+To use the warm-VM fixtures against a real cluster, override ``virtax_client``
+in your ``conftest.py`` (keep ``scope="session"``); the fake cluster fixture is
+then unused:
+
+    @pytest.fixture(scope="session")
+    def virtax_client():
+        with virtax.connect() as client:   # VIRTAX_API and VIRTAX_API_KEY
+            yield client
 """
 
 from __future__ import annotations

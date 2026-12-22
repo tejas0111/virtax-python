@@ -1730,3 +1730,32 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   corrected to 55 s (54.96 s measured).
 - **Not fixed**: the first two flaws are structural (no cluster; two clients).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 118 (the fifth round's second report: 9/9/8)
+
+- **Judge**: the veteran-judge subagent scored 9/9/8 (average 8.7), first of
+  the visible field. Its worst flaws: no real-cluster evidence, the fake as
+  oracle, and the warm-VM fixtures being effectively fake-only.
+- **Fixed from it**: the plugin's docstring and the README now say how to point
+  the whole warm-VM kit at a real cluster - override the session-scoped
+  `virtax_client` fixture in `conftest.py`, and the fake cluster fixture is
+  unused.
+- **Not fixed**: the first two flaws are structural (no cluster; one codebase
+  as its own oracle).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 119 (the fifth round's third report: 9/8/7)
+
+- **Judge**: the skeptical-user subagent scored 9/8/7 (average 8.0), first of
+  the visible field. Round 5 averages: **9.0 / 8.7 / 8.0**, overall **8.6**.
+- **Fixed from it**: `fork_many`/`branches` appended the machine returned by
+  `create(wait=False)` and threw away what `until` returned, so a caller on a
+  cluster that places before it runs got a stale phase. The waited machine is
+  now what the list holds (sync and async), with a test that makes create and
+  until disagree.
+- **Fixed the retry guard**: `outcome-unknown` is now refused before the retry
+  policy is consulted, even if a custom `Retry.retry_on` names it - a retry
+  can do the change twice. A test injects the structured failure.
+- **Not fixed**: the judge's central objection is still the absence of a real
+  cluster.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (281 passed, 1 skipped).

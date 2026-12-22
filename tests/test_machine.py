@@ -1,5 +1,6 @@
 """End-to-end flows against the fake control plane, over real gRPC."""
 
+import dataclasses
 import time
 
 import pytest
@@ -627,3 +628,13 @@ def test_a_process_is_a_context_manager(client, machine, monkeypatch):
     with client.machine.spawn(machine.id, ["echo", "hi"]) as process:
         assert process.wait().ok
     assert canceled
+
+
+def test_fork_many_answers_what_the_wait_saw(client, machine, monkeypatch):
+    placed = dataclasses.replace(
+        machine, id="mch_0000000000000000000", phase="starting"
+    )
+    running = dataclasses.replace(placed, phase="running")
+    monkeypatch.setattr(client.machine, "create", lambda *args, **options: placed)
+    monkeypatch.setattr(client.machine, "until", lambda *args, **options: running)
+    assert client.machine.fork_many(machine.id, count=1) == [running]
