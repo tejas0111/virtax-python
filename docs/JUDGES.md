@@ -110,3 +110,15 @@ report a call-off instead of hanging. Coverage reached 86%.
 | Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
 
 The difficulty scores that remain below 9 are all about real hardware.
+
+## Iteration 7 (failure simulation)
+
+Since iteration 6: disks and points can fail permanently in the fake, and the
+SDK raises `disk-failed` / `point-failed` with the cluster's reason - the
+error paths the docs describe are now tested, not assumed.
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
+| Senior developer | 9 | 9 | 9 | 9.0 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |

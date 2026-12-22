@@ -143,3 +143,19 @@ def test_image_and_point_waits_under_real_timing(client, cluster):
     point = client.machine.capture(machine.id, name="timed", wait=True)
     assert point.ready
     assert time.monotonic() - began >= 0.15, "capture(wait=True) waited for Point/Ready"
+
+
+def test_a_disk_that_cannot_be_ready_fails_the_wait(client, cluster):
+    cluster.fail_next_disk("the image could not be fetched")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.image.oci("docker.io/library/nope:1")
+    assert caught.value.code == "disk-failed"
+    assert "could not be fetched" in str(caught.value)
+
+
+def test_a_point_that_cannot_be_ready_fails_the_wait(client, cluster, machine):
+    cluster.fail_next_point("no room in the pool")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.capture(machine.id, wait=True)
+    assert caught.value.code == "point-failed"
+    assert caught.value.failure.fields["point"].startswith("pnt_")

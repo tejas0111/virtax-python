@@ -133,3 +133,25 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: the submission write-up and README precision, then
   deeper fake fidelity (point/disk failures).
+
+
+### 2026-12-22 - cycle 4 (failure simulation)
+
+- **Rules check**: fetched the page again and stored its text with a hash
+  (`docs/research/hackathon-page.txt`, `…sha256` = 259a4ad4…). It is unchanged;
+  later checks compare the hash in one line.
+- **Weakest area**: the fake could only succeed, so the SDK's failure paths for
+  disks and points were untested.
+- **Built**: `fail_next_disk` and `fail_next_point`. A disk from an image and a
+  captured point can now be permanently not-ready, with `Disk/Ready` and
+  `Point/Ready` answering them. `disk.ready(strict=True)` and
+  `point.ready(strict=True)` (used by `image.oci`, `image.point`,
+  `capture(wait=True)`, `fork`, `fork_many`) raise the documented
+  `disk-failed` and `point-failed` codes with the reason.
+- **Verified**: full suite exit 0 (78 passed, 1 skipped); coverage 86%; ruff
+  and mypy clean.
+- **Scores**: 8.7 / 9.0 / 8.3. The build axis is stronger; difficulty still
+  needs real hardware.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: README/write-up precision, and a "how this was
+  tested" section that maps every claim to a test.

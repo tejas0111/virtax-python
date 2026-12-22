@@ -121,6 +121,8 @@ class Control:
         self.leader_at: str | None = None
         self.phase_delay: float = 0.0
         self.ready_delay: float = 0.0
+        self._disk_failure: str | None = None
+        self._point_failure: str | None = None
         self._exec_handler = exec_handler
         self._ranges = [
             ingress_model.Range(
@@ -178,6 +180,16 @@ class Control:
             self._failures[method] = (entry[0], entry[1] - 1)
             code = entry[0]
         context.abort(code, f"the fake failed {method} on purpose")
+
+    def fail_next_disk(self, why: str) -> None:
+        """The next disk made from an image can never become ready."""
+        with self._lock:
+            self._disk_failure = why
+
+    def fail_next_point(self, why: str) -> None:
+        """The next captured point can never become ready."""
+        with self._lock:
+            self._point_failure = why
 
     def cut_events_once(self, after: int = 0) -> None:
         """End the next event stream after ``after`` events, as a node restart would."""
@@ -555,14 +567,18 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             pid = _new("pnt_")
+            failure = self.c._point_failure
+            self.c._point_failure = None
             point = model.Point(
                 id=pid,
                 of=placed.id,
                 name=request.described.name or f"point of {placed.name}",
                 shape=placed.shape,
-                ready=not self.c.ready_delay,
+                ready=False if failure else not self.c.ready_delay,
                 inside=placed.inside,
             )
+            if failure:
+                point.failed = failure
             point.made.GetCurrentTime()
             point.disks.add(name="boot", disk=self.c._boot[placed.id])
             self.c._points[pid] = point
@@ -570,7 +586,15 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             self.c._emit(
                 cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
             )
-            if point.ready:
+            if point.failed:
+                self.c._emit(
+                    cluster_pb2.Event(
+                        point_failed=cluster_pb2.PointFailed(
+                            point=pid, of=placed.id, why=point.failed
+                        )
+                    )
+                )
+            elif point.ready:
                 self.c._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=pid)))
             else:
                 timer = threading.Timer(self.c.ready_delay, self.c._point_ready, args=(pid,))
@@ -613,12 +637,17 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         return self._made(disk)
 
     def FromImage(self, request: disk_pb2.FromImageRequest, context) -> model.Disk:
+        with self.c._lock:
+            failure = self.c._disk_failure
+            self.c._disk_failure = None
         disk = model.Disk(
             id=_new("dsk_"),
             size=10 * 1024**3,
-            ready=not self.c.ready_delay,
+            ready=False if failure else not self.c.ready_delay,
             name=request.described.name or "",
         )
+        if failure:
+            disk.failed = failure
         disk.made.GetCurrentTime()
         disk.says.image = request.image
         return self._made(disk)
@@ -678,7 +707,7 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
     def Ready(self, request: disk_pb2.ReadyRequest, context) -> model.Disk:
         disk = self.c._disk_or_fail(context, request.disk)
         with self.c._changed:
-            while not disk.ready and context.is_active():
+            while not disk.ready and not disk.failed and context.is_active():
                 self.c._changed.wait(0.2)
             answer = model.Disk()
             answer.CopyFrom(disk)

@@ -482,7 +482,7 @@ class MachineOperations(_Group):
         )
         point = models.Point.from_proto(answer)
         if wait:
-            return self._client.point.ready(point.id, timeout=timeout)
+            return self._client.point.ready(point.id, timeout=timeout, strict=True)
         return point
 
     def resize(
@@ -828,7 +828,9 @@ class MachineOperations(_Group):
             )
         copies = [
             self._client.disk.ready(
-                self._client.disk.copy(boot, name=f"{label}-{index}").id, timeout=timeout
+                self._client.disk.copy(boot, name=f"{label}-{index}").id,
+                timeout=timeout,
+                strict=True,
             )
             for index in range(count)
         ]
@@ -894,7 +896,7 @@ class MachineOperations(_Group):
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
         copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
-        copy = self._client.disk.ready(copy.id, timeout=timeout)
+        copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
         return self.create(
             point=point.id,
             point_disk=copy.id,
@@ -1188,15 +1190,26 @@ class DiskOperations(_Group):
             )
         )
 
-    def ready(self, disk: str, timeout: float | None = None) -> models.Disk:
-        """Wait until the disk is ready (or can never be), and answer it."""
-        return models.Disk.from_proto(
+    def ready(
+        self, disk: str, timeout: float | None = None, *, strict: bool = False
+    ) -> models.Disk:
+        """Wait until the disk is ready (or can never be), and answer it.
+
+        With ``strict=True``, a disk that can never be ready raises
+        ``VirtaxError`` with ``code == "disk-failed"``.
+        """
+        answer = models.Disk.from_proto(
             self._client._call(
                 self._client._disk.Ready,
                 disk_pb2.ReadyRequest(disk=ids.disk(disk)),
                 timeout=timeout,
             )
         )
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "disk-failed", answer.failed, {"disk": answer.id})
+            )
+        return answer
 
     def remove(self, disk: str) -> disk_pb2.RemoveAnswer:
         return self._client._call(
@@ -1249,14 +1262,26 @@ class PointOperations(_Group):
             )
         )
 
-    def ready(self, point: str, timeout: float | None = None) -> models.Point:
-        return models.Point.from_proto(
+    def ready(
+        self, point: str, timeout: float | None = None, *, strict: bool = False
+    ) -> models.Point:
+        """Wait until the point is ready (or can never be).
+
+        With ``strict=True``, a point that can never be ready raises
+        ``VirtaxError`` with ``code == "point-failed"``.
+        """
+        answer = models.Point.from_proto(
             self._client._call(
                 self._client._point.Ready,
                 point_pb2.ReadyRequest(point=ids.point(point)),
                 timeout=timeout,
             )
         )
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "point-failed", answer.failed, {"point": answer.id})
+            )
+        return answer
 
     def remove(self, point: str) -> point_pb2.RemoveAnswer:
         return self._client._call(
@@ -1713,7 +1738,7 @@ class ImageOperations(_Group):
     ) -> models.Disk:
         """A ready boot disk from an OCI image."""
         disk = self._client.disk.from_image(image, name=name, architecture=architecture)
-        return self._client.disk.ready(disk.id, timeout=timeout)
+        return self._client.disk.ready(disk.id, timeout=timeout, strict=True)
 
     def efi(self, url: str, *, name: str | None = None, timeout: float | None = None) -> models.Disk:
         """A ready boot disk from a raw image URL, for an ``efi`` machine."""
@@ -1722,7 +1747,7 @@ class ImageOperations(_Group):
 
     def point(self, point: str, *, name: str | None = None) -> models.Disk:
         """A ready copy of a point's boot disk, to start a machine from the point."""
-        given = self._client.point.ready(point)
+        given = self._client.point.ready(point, strict=True)
         boot = given.disks.get("boot")
         if boot is None:
             raise VirtaxError(
