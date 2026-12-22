@@ -567,3 +567,10 @@ def test_a_host_certificate_needs_a_real_issuer(client, machine):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.host.certify(host.id, issuer="nowhere")
     assert caught.value.failure.class_ == "missing"
+
+
+def test_revoking_an_unknown_key_is_refused(client):
+    gateway = client.gateway.create("public")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.gateway.revoke(gateway.id, "ssh_nope")
+    assert caught.value.failure.class_ == "missing"

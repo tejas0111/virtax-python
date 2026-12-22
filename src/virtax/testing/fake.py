@@ -2373,6 +2373,13 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
         gateway = self._get(context, request.gateway)
         with self.c._lock:
             kept = [k for k in gateway.keys if k.id != request.key and k.key != request.key]
+            if len(kept) == len(gateway.keys):
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such key",
+                    ingress_model.NoSuchSshKey(key=request.key),
+                )
             del gateway.keys[:]
             gateway.keys.extend(kept)
         return gateway_pb2.RevokeAnswer(revoked=request.key)

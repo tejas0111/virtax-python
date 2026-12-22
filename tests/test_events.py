@@ -26,14 +26,13 @@ def test_until_times_out(client, machine):
 
 
 def test_watch_sees_changes(client, machine):
-    threading.Timer(0.2, lambda: client.machine.pause(machine.id)).start()
-    seen = []
-    for now in client.machine.watch(machine.id, timeout=5):
-        seen.append(now.phase)
-        if now.phase == "paused":
-            break
-    assert seen[0] == "running"
-    assert seen[-1] == "paused"
+    changes = client.machine.watch(machine.id, timeout=5)
+    try:
+        assert next(changes).phase == "running"
+        client.machine.pause(machine.id)
+        assert next(changes).phase == "paused"
+    finally:
+        changes.close()
 
 
 def test_leader_reads_the_leadership_stream(client):

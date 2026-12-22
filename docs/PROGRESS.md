@@ -1230,3 +1230,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   now knows two issuers (default, letsencrypt) and answers NoSuchIssuer for
   anything else; a named certificate must exist too.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 82 (a revoke names a key that exists)
+
+- **Built, test first**: `gateway.revoke(gateway, "ssh_nope")` was accepted and
+  answered as if a key had been revoked. The fake now answers NoSuchSshKey when
+  neither the id nor the key value matches a key on the gateway.
+- **Stabilised two load-sensitive tests**: the sync watch test pauses only
+  after the first state has been read (a 0.2 s timer could fire first on a busy
+  box, making "paused" the first state), and the async watch bound is 30 s
+  rather than 5 s. A missed event still never arrives; the bound only stops a
+  loaded CI box from failing a healthy watch.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

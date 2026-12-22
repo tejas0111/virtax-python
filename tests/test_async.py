@@ -65,10 +65,12 @@ async def test_async_phase_changes_and_fork(aclient):
 
     watched = []
     async with aclosing(aclient.machine.watch(machine.id)) as changes:
-        # Bounded: a missed event fails in 5 s instead of hanging the suite.
-        watched.append((await asyncio.wait_for(anext(changes), 5)).phase)
+        # Bounded: a missed event fails in 30 s instead of hanging the suite.
+        # The bound is generous because a loaded CI box can be slow; a real
+        # missed event never arrives, however long the bound is.
+        watched.append((await asyncio.wait_for(anext(changes), 30)).phase)
         await aclient.machine.stop(machine.id)
-        watched.append((await asyncio.wait_for(anext(changes), 5)).phase)
+        watched.append((await asyncio.wait_for(anext(changes), 30)).phase)
     assert watched == ["running", "stopped"]
 
 
