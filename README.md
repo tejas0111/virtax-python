@@ -31,6 +31,17 @@ machine = client.machine.create(
 print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
 ```
 
+## Five minutes
+
+```bash
+pip install -e ".[dev]"
+./scripts/check.sh          # lint, types, tests, the demo, the site's links, the secret scan
+python examples/demo.py     # the SDK tour, no cluster
+python examples/speculate.py  # three futures of one machine, keep the winner
+python -m http.server -d site  # the landing page and docs on :8000
+```
+No KVM, no root, no server: the package carries a protocol-faithful control plane.
+
 ## Why
 
 virtax ships `vx`, a console, a TypeScript SDK and a Rust SDK. Its roadmap lists
@@ -57,7 +68,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 111 tests, all against the fake
+pytest -q                        # 112 tests, all against the fake
 ```
 
 Against a real cluster:

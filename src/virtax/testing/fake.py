@@ -283,6 +283,8 @@ class Control:
     def _settle_locked(self, placed: cluster_model.Placed, phase: machine_model.Phase) -> None:
         before = placed.phase
         placed.phase = phase
+        if placed.phase == placed.wanted:
+            placed.ClearField("waiting")
         if before != phase:
             self._emit(
                 cluster_pb2.Event(
@@ -522,6 +524,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                     )
                 )
             placed.wanted = phase
+            placed.waiting = f"the {machine_model.Phase.Name(phase).removeprefix('PHASE_').lower()} has not happened yet"
             if c.phase_delay:
                 timer = threading.Timer(c.phase_delay, c._settle, args=(machine, phase))
                 timer.daemon = True

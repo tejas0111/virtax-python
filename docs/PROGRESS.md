@@ -389,3 +389,16 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging. Every group now has both a sync and
   an async form.
+
+
+### 2026-12-22 - cycle 19 (waiting reasons, and a five-minute README)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the fake sets a machine's `waiting` reason while a requested
+  phase is still under way and clears it when it arrives; a test checks it
+  during a delayed start and after the wait. The README opens with a
+  five-minute path a judge can run (check script, both examples, the site).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging and polish.

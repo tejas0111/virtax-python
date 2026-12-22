@@ -106,3 +106,14 @@ def test_wake_after_hibernate_waits_for_the_event(client, cluster, machine):
     running = client.machine.until(machine.id, "running", timeout=5)
     assert running.phase == "running"
     assert time.monotonic() - began >= 0.15, "until waited for the wake event"
+
+
+def test_waiting_says_why_the_phase_is_not_there(client, cluster, machine):
+    client.machine.stop(machine.id)
+    cluster.phase_delay = 0.3
+    client.machine.start(machine.id)
+    now = client.machine.get(machine.id)
+    assert now.waiting, "the cluster says why it is not running yet"
+    running = client.machine.until(machine.id, "running", timeout=5)
+    assert running.phase == "running"
+    assert running.waiting is None

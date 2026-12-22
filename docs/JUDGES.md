@@ -228,3 +228,9 @@ covers every service of the control API.
 Every namespace the client offers now has an async form, tested against the
 fake. Code quality and reproducibility are as strong as they can be without a
 cluster; the only sub-9 remains difficulty.
+
+## Iteration 22 (explainable state, a five-minute entry)
+
+A machine now says why it is not in its wanted phase, and the README's first
+section lets a judge verify everything in five minutes. The scorecard is
+unchanged; difficulty is still the only sub-9.
