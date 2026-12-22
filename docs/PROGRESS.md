@@ -1588,3 +1588,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: an async test writes and reads a file in its sandbox and checks the
   golden machine did not see it.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (272 passed, 1 skipped).
+
+### 2026-12-22 - cycle 107 (the console closes with its block)
+
+- **Built**: `Console` and `AsyncConsole` are context managers (`with` /
+  `async with`), like the process handles. Leaving the block closes the
+  console and cancels its stream.
+- **Tests**: the existing console round-trip tests now use the blocks, sync
+  and async.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (272 passed, 1 skipped).

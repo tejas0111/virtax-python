@@ -48,12 +48,9 @@ def test_join_a_kept_exec(client, machine):
 
 
 def test_console_round_trip(client, machine):
-    console = client.machine.console(machine.id)
-    try:
+    with client.machine.console(machine.id) as console:
         console.write(b"hello serial\n")
         assert next(iter(console.read())) == b"hello serial\n"
-    finally:
-        console.close()
 
 
 async def test_the_async_long_tail(aclient):
@@ -78,11 +75,9 @@ async def test_the_async_long_tail(aclient):
     assert served.raw.inside.services[0].service == "echo"
 
     console = await aclient.machine.console(machine.id)
-    try:
+    async with console:
         await console.write(b"serial\n")
         assert await anext(console.read()) == b"serial\n"
-    finally:
-        console.close()
 
 
 def test_environment_and_services(client, machine):

@@ -61,6 +61,8 @@ follows [Semantic Versioning](https://semver.org/).
   cancels the stream.
 - The pytest plugin has async fixtures too: `avirtax_client` and
   `avirtax_sandbox` (a warm fork per async test).
+- `Console` and `AsyncConsole` are context managers, so a serial console is
+  closed with its block.
 
 ## [0.1.0] - 2026-12-21
 

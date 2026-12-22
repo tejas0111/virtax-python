@@ -1369,6 +1369,12 @@ class Console:
         self._outgoing.put(None)
         self._call.cancel()
 
+    def __enter__(self) -> Console:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
 
 class FsOperations(_Group):
     """Files inside an ``oci`` machine: read, write, stat, list, mkdir, remove."""

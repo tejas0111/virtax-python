@@ -1992,6 +1992,12 @@ class AsyncConsole:
         self._outgoing.put_nowait(None)
         self._call.cancel()
 
+    async def __aenter__(self) -> AsyncConsole:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        self.close()
+
 
 class AsyncGatewayOperations(_AsyncGroup):
     """SSH gateways, async."""
