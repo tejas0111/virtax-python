@@ -279,3 +279,22 @@ async def test_arace_survives_a_cancelled_plan(aclient):
 
     winner = await arace(aclient, machine.id, {"bad": bad, "good": good})
     assert winner is not None and winner.ok and winner.plan == "good"
+
+
+def test_a_speculative_run_removes_its_point(client, machine):
+    with virtax.explore(client, machine.id, {"one": ["hostname"]}):
+        pass
+    assert client.point.list(of=machine.id) == []
+
+
+def test_a_fork_removes_its_point(client, machine):
+    forked = client.machine.fork(machine.id)
+    assert forked.phase == "running"
+    assert client.point.list(of=machine.id) == []
+
+
+def test_a_failed_capture_removes_its_point(client, machine, cluster):
+    cluster.fail_next_point("the pool is full")
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.capture(machine.id, wait=True)
+    assert client.point.list(of=machine.id) == []

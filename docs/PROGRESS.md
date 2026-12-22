@@ -1356,3 +1356,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: a cancelled plan beside a successful one in both `aexplore` and
   `arace`; the sibling is asserted to have run to its end.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (242 passed, 1 skipped).
+
+### 2026-12-22 - cycle 89 (a fork does not leave its point behind)
+
+- **Research**: the point docs say removing a point removes its frozen disks,
+  and that machines and disks made from it keep everything they share with it.
+  So a point made inside `fork_many`/`fork`/`explore` is an implementation
+  detail, not something the caller can use: none of them returns its id.
+- **Built, test first**: `fork_many` and `fork` remove their point on success
+  as well as on failure; `capture(wait=True)` removes the point if waiting for
+  it fails. `branches` and `explore` now say the point goes with the branches.
+- **Tests**: the point list is empty after `explore`, after `fork`, and after a
+  capture that can never become ready.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (245 passed, 1 skipped).

@@ -26,6 +26,8 @@ follows [Semantic Versioning](https://semver.org/).
   for a stop before removing, and materialises devices for every branch.
 - `aexplore` reports a plan that raises `CancelledError` as an outcome and
   waits for its siblings; `arace` ignores a cancelled task instead of aborting.
+- Forks, branch runs and speculative runs remove the point they made once it is
+  no longer needed, and a failed waited capture removes its point too.
 
 ## [0.1.0] - 2026-12-21
 

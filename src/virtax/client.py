@@ -596,7 +596,12 @@ class MachineOperations(_Group):
         )
         point = models.Point.from_proto(answer)
         if wait:
-            return self._client.point.ready(point.id, timeout=timeout, strict=True)
+            try:
+                return self._client.point.ready(point.id, timeout=timeout, strict=True)
+            except BaseException:
+                with suppress(VirtaxError):
+                    self._client.point.remove(point.id)
+                raise
         return point
 
     def resize(
@@ -1126,7 +1131,11 @@ class MachineOperations(_Group):
             for disk in copies:
                 with suppress(VirtaxError):
                     self._client.disk.remove(disk)
+            with suppress(VirtaxError):
+                self._client.point.remove(point.id)
             raise
+        with suppress(VirtaxError):
+            self._client.point.remove(point.id)
         return made
 
     @contextmanager
@@ -1141,7 +1150,7 @@ class MachineOperations(_Group):
     ) -> Iterator[Sequence[models.Machine]]:
         """Fork, hand the branches to the block, and remove them after it.
 
-        The point stays: remove it yourself to free its frozen disks.
+        The point made for them is removed too.
         """
         made = self.fork_many(
             machine, count, name=name, devices=devices, wait=True, timeout=timeout
@@ -1194,9 +1203,10 @@ class MachineOperations(_Group):
                 wait=False,
                 timeout=timeout,
             )
-            if wait:
-                return self.until(forked.id, "running", timeout=timeout)
-            return forked
+            answer = self.until(forked.id, "running", timeout=timeout) if wait else forked
+            with suppress(VirtaxError):
+                self._client.point.remove(point.id)
+            return answer
         except BaseException:
             if forked is not None:
                 with suppress(VirtaxError):

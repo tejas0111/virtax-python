@@ -687,9 +687,12 @@ class AsyncMachineOperations(_AsyncGroup):
                 wait=False,
                 timeout=timeout,
             )
-            if wait:
-                return await self.until(forked.id, "running", timeout=timeout)
-            return forked
+            answer = (
+                await self.until(forked.id, "running", timeout=timeout) if wait else forked
+            )
+            with suppress(VirtaxError):
+                await self._client.point.remove(point.id)
+            return answer
         except BaseException:
             if forked is not None:
                 with suppress(VirtaxError):
@@ -717,7 +720,14 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         point = models.Point.from_proto(answer)
         if wait:
-            return await self._client.point.ready(point.id, timeout=timeout, strict=True)
+            try:
+                return await self._client.point.ready(
+                    point.id, timeout=timeout, strict=True
+                )
+            except BaseException:
+                with suppress(VirtaxError):
+                    await self._client.point.remove(point.id)
+                raise
         return point
 
     async def exec(
@@ -891,7 +901,11 @@ class AsyncMachineOperations(_AsyncGroup):
             for disk in copies:
                 with suppress(VirtaxError):
                     await self._client.disk.remove(disk)
+            with suppress(VirtaxError):
+                await self._client.point.remove(point.id)
             raise
+        with suppress(VirtaxError):
+            await self._client.point.remove(point.id)
         return made
 
     @asynccontextmanager
@@ -904,7 +918,10 @@ class AsyncMachineOperations(_AsyncGroup):
         devices: Iterable[model.Device] | None = None,
         timeout: float | None = None,
     ) -> AsyncIterator[Sequence[models.Machine]]:
-        """Fork, hand the branches to the block, and remove them after it."""
+        """Fork, hand the branches to the block, and remove them after it.
+
+        The point made for them is removed too.
+        """
         made = await self.fork_many(
             machine, count, name=name, devices=devices, timeout=timeout
         )

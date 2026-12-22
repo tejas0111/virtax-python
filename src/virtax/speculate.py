@@ -111,8 +111,7 @@ def explore(
 ) -> Iterator[Exploration]:
     """Fork ``machine`` once per plan, run each, and yield the outcomes.
 
-    The branches are removed when the block ends; the point they came from
-    stays until you remove it.
+    The branches and their point are removed when the block ends.
     """
     if not plans:
         raise ValueError("give at least one plan")

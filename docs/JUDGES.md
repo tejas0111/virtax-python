@@ -478,3 +478,10 @@ The scorecard is unchanged: the only sub-9 is difficulty.
 A plan that raises `CancelledError` no longer aborts `aexplore` or `arace`:
 `aexplore` collects every attempt and waits for its siblings, and `arace`
 lets a real winner finish. Both are tested. The scorecard is unchanged.
+
+## Iteration 64 (no point left behind)
+
+Forks, branch runs and speculative runs now remove the point they made once it
+is no longer needed, and a failed waited capture removes its point. This closes
+the unbounded point/disk retention the second audit found. The scorecard is
+unchanged.
