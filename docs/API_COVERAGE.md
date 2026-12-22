@@ -82,9 +82,11 @@ Not yet async: `machine.join/logs/tunnel/call/console`, `port` filters on list,
 
 ## The remaining gaps
 
-`certificate.update`, `registry.update`, and async forms of the groups added
-in the last cycle are the only unwrapped methods. Every service of the
-control API has a client path now.
+Every service of the control API has a client path, sync and async, and
+`certificate.update` and `registry.update` are wrapped too. What is left is
+the `-` rows above (`connect` as a shell, `join`/`logs`/`tunnel`/`call`/
+`console` are wrapped but `environment`/`services` are the only Inside calls
+without an async form) and any method added to the API after 0.1.16.
 
 ## What this table means
 

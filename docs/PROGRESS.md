@@ -477,3 +477,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 25 (the last two methods)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `certificate.update` and `registry.update` (username, password
+  or secret, name), served by the fake and asserted in the existing group
+  tests. The README's "not covered" list and the coverage map no longer name
+  them.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

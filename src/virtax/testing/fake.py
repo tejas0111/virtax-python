@@ -2027,6 +2027,23 @@ class _CertificateService(certificate_pb2_grpc.CertificateServicer):
         answer.certificates.extend(found)
         return answer
 
+    def Update(self, request: certificate_pb2.UpdateRequest, context) -> ingress_model.Certificate:
+        with self.c._lock:
+            found = self.c._certificates.get(request.certificate)
+            if found is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such certificate",
+                    ingress_model.NoSuchCertificate(certificate=request.certificate),
+                )
+            assert found is not None
+            if request.described.HasField("name"):
+                found.name = request.described.name
+            answer = ingress_model.Certificate()
+            answer.CopyFrom(found)
+            return answer
+
     def Ready(self, request: certificate_pb2.ReadyRequest, context) -> ingress_model.Certificate:
         return self.Get(certificate_pb2.GetRequest(certificate=request.certificate), context)
 
@@ -2107,6 +2124,12 @@ class _RegistryService(registry_pb2_grpc.RegistryCredentialServicer):
             )
         if request.HasField("username"):
             found.username = request.username
+        if request.described.HasField("name"):
+            found.name = request.described.name
+        if request.WhichOneof("password") == "secret":
+            found.secret.CopyFrom(request.secret)
+        elif request.WhichOneof("password") == "text":
+            found.ClearField("secret")
         answer = model.RegistryCredential()
         answer.CopyFrom(found)
         return answer

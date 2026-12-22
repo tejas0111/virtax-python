@@ -67,6 +67,7 @@ def test_certificates_and_issuers(client):
     assert list(issued.hostnames) == ["app.example.com"]
     assert issued.issuer.issuer == "default"
     assert [each.id for each in client.certificate.list(issuer="default")] == [issued.id]
+    assert client.certificate.update(issued.id, name="renamed").name == "renamed"
     assert client.certificate.ready(issued.id).id == issued.id
     assert client.certificate.renew(issued.id).id == issued.id
     client.certificate.remove(issued.id)
@@ -81,6 +82,9 @@ def test_registry_credentials(client):
     assert made.username == "acme"
     assert client.registry.get(made.id).id == made.id
     assert [each.id for each in client.registry.list(registry="ghcr.io")] == [made.id]
+    updated = client.registry.update(made.id, username="other", password="new", name="renamed")
+    assert updated.username == "other"
+    assert updated.name == "renamed"
     assert client.registry.list(registry="docker.io") == []
     client.registry.remove(made.id)
     with pytest.raises(virtax.VirtaxError):

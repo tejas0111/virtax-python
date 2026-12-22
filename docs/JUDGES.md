@@ -264,3 +264,8 @@ difficulty remains the only sub-9, and it needs hardware.
 The README and SUBMISSION.md now describe the whole control API instead of an
 older subset, and the small print is accurate. Documentation moves up; the
 scorecard's remaining sub-9 is still difficulty, which is hardware-bound.
+
+## Iteration 28 (nothing left unwrapped)
+
+`certificate.update` and `registry.update` close the last named methods. The
+remaining sub-9 is difficulty, and it needs a real cluster.

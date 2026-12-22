@@ -346,8 +346,6 @@ site's links, the secret scan).
 
 ## Not covered yet (the honest small print)
 
-- `certificate.update` and `registry.update`: the only two API methods with no
-  Python wrapper. The protos are vendored, so they are small additions.
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
 - Windows and macOS are untested; the suite runs on Linux x86-64.

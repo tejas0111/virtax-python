@@ -2155,6 +2155,14 @@ class CertificateOperations(_Group):
         answer = self._client._call(self._client._certificate.List, request)
         return list(answer.certificates)
 
+    def update(self, certificate: str, *, name: str | None = None) -> ingress_model.Certificate:
+        return self._client._call(
+            self._client._certificate.Update,
+            certificate_pb2.UpdateRequest(
+                certificate=ids.certificate(certificate), described=_common.described(name)
+            ),
+        )
+
     def ready(self, certificate: str, timeout: float | None = None) -> ingress_model.Certificate:
         return self._client._call(
             self._client._certificate.Ready,
@@ -2220,6 +2228,26 @@ class RegistryOperations(_Group):
             request.registry = registry
         answer = self._client._call(self._client._registry.List, request)
         return list(answer.credentials)
+
+    def update(
+        self,
+        credential: str,
+        *,
+        username: str | None = None,
+        password: str | None = None,
+        secret: model.SecretRef | None = None,
+        name: str | None = None,
+    ) -> model.RegistryCredential:
+        request = registry_pb2.UpdateRequest(
+            credential=ids.registry_credential(credential), described=_common.described(name)
+        )
+        if username is not None:
+            request.username = username
+        if secret is not None:
+            request.secret.CopyFrom(secret)
+        elif password is not None:
+            request.text = password
+        return self._client._call(self._client._registry.Update, request)
 
     def remove(self, credential: str) -> registry_pb2.RemoveAnswer:
         return self._client._call(
