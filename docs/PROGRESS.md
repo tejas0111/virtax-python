@@ -1514,3 +1514,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: a called-off start is still reported when waiting for running, and
   a following wait for stopped succeeds.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (259 passed, 1 skipped).
+
+### 2026-12-22 - cycle 100 (the resume test checks the whole gap, and checkpoint 2)
+
+- **Fixed the test's assertion**: `test_events_resumes_from_the_last_event_without_gaps`
+  only asserted that the resumed events were sorted and unique, so a skipped
+  event still passed. It now compares the resumed ids with the fake's complete
+  event log for that machine, and consumes until the log is covered. The
+  stream has a five-second bound, so a mutation that skips an event fails
+  instead of hanging. Ten runs pass.
+- **Checkpoint**: `docs/checkpoint-2.md` records the project at cycle 100:
+  the gate, 259 passed and 1 skipped, the last blind scores (average 8.6), what
+  changed since checkpoint 1, and the three structural weaknesses.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (259 passed, 1 skipped).

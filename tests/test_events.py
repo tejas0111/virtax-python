@@ -5,6 +5,7 @@ import pytest
 
 import virtax
 from virtax._events import Follower
+from virtax.testing.fake import _machine_of
 
 
 def test_a_stream_timeout_is_not_the_caller_deadline():
@@ -114,17 +115,36 @@ def test_events_resumes_from_the_last_event_without_gaps(client, cluster, machin
     def later():
         client.machine.pause(machine.id)
         client.machine.resume(machine.id)
+        finished.set()
 
+    finished = threading.Event()
     threading.Timer(0.2, later).start()
     seen = []
-    stream = client.cluster.events(machine=machine.id, after=first.at, resume=True)
+    expected = None
+    stream = client.cluster.events(machine=machine.id, after=first.at, resume=True, timeout=5)
     try:
         for event in stream:
             seen.append(event.at)
-            if len(seen) == 2:
-                break
+            if finished.is_set():
+                if expected is None:
+                    with cluster._lock:
+                        expected = [
+                            each.at
+                            for each in cluster._events
+                            if each.at > first.at and _machine_of(each) == machine.id
+                        ]
+                if len(seen) >= len(expected):
+                    break
     finally:
         stream.close()
+    with cluster._lock:
+        if expected is None:
+            expected = [
+                event.at
+                for event in cluster._events
+                if event.at > first.at and _machine_of(event) == machine.id
+            ]
+    assert seen == expected, "the resumed stream matches the fake's event log, with no gap"
     assert seen == sorted(set(seen)), "events must arrive once, in order"
     assert seen[0] < seen[1]
 
