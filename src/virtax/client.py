@@ -746,7 +746,17 @@ class MachineOperations(_Group):
             if after is not None:
                 request.after = after
             call = self._client._open(self._client._cluster.Events, request, timeout=None)
-            return Follower(call)
+            made = Follower(call)
+            if not made.started():
+                made.close()
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        "the cluster's events did not start within 10 s",
+                    )
+                )
+            return made
 
         after: int | None = None
         follower = following(after)
@@ -819,7 +829,17 @@ class MachineOperations(_Group):
             if after is not None:
                 request.after = after
             call = self._client._open(self._client._cluster.Events, request, timeout=None)
-            return Follower(call)
+            made = Follower(call)
+            if not made.started():
+                made.close()
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        "the cluster's events did not start within 10 s",
+                    )
+                )
+            return made
 
         # The stream is open before the first read, so nothing between them is missed.
         after: int | None = None

@@ -1787,3 +1787,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Not fixed**: the central objections remain (no cluster, fake as oracle,
   two clients).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 122 (the official TS SDK is an oracle: wait for the stream's metadata)
+
+- **Research**: the official `virtax@0.1.18` TypeScript SDK's `Wire.follow`
+  (`src/internal/wire.ts`) opens a server stream and waits for its `metadata`
+  event before asking the operation, with a 10 s bound. Its comment gives the
+  reason: control fixes where a stream begins when it starts it, so anything
+  done before that is told to no one.
+- **Built**: the fake's `Events` handler sends initial metadata when it starts.
+  `Follower.started()` (sync) and `_started()` (async) wait for that metadata,
+  bounded at 10 s, before the first snapshot and before each reopen. The 5 s
+  state recheck stays as a fallback for a server that starts late.
+- **Tested**: the metadata probe resolves against the fake; the event and async
+  suites pass.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (281 passed, 1 skipped).

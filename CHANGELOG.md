@@ -84,6 +84,10 @@ follows [Semantic Versioning](https://semver.org/).
   placement view.
 - `outcome-unknown` is never retried, even if a custom `Retry.retry_on` names
   it: the change may already have happened.
+- A wait first waits (up to 10 s) for its event stream's metadata, so its cursor
+  is fixed before anything is asked, matching the official TypeScript SDK.
+- A race worker records a non-`Exception` outcome and then lets it go, instead
+  of swallowing a `KeyboardInterrupt` or `SystemExit`.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

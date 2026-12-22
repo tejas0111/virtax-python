@@ -77,6 +77,26 @@ _DEFAULT = object()
 _RECHECK = 5.0
 
 
+async def _started(call) -> None:
+    """Wait until the server has started a stream, so its cursor is fixed."""
+    ask = getattr(call, "initial_metadata", None)
+    if ask is None:
+        return
+    try:
+        await asyncio.wait_for(ask(), 10)
+    except asyncio.TimeoutError:
+        call.cancel()
+        raise VirtaxError(
+            Failure(
+                "unavailable",
+                "timed-out",
+                "the cluster's events did not start within 10 s",
+            )
+        ) from None
+    except grpc.RpcError as error:
+        raise from_rpc_error(error) from None
+
+
 class AsyncClient:
     """A connection to one Virtax cluster, for ``asyncio`` programs."""
 
@@ -509,9 +529,11 @@ class AsyncMachineOperations(_AsyncGroup):
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
-            return await self._client._open(
+            call = await self._client._open(
                 self._client._cluster.Events, request, timeout=None
             )
+            await _started(call)
+            return call
 
         after: int | None = None
         events = await following(after)
@@ -617,9 +639,11 @@ class AsyncMachineOperations(_AsyncGroup):
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
-            return await self._client._open(
+            call = await self._client._open(
                 self._client._cluster.Events, request, timeout=None
             )
+            await _started(call)
+            return call
 
         # The read starts before the first snapshot: grpc.aio may open the RPC
         # only then, and the server takes its starting cursor at that point.

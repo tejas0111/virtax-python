@@ -1590,6 +1590,9 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
     ) -> Iterator[cluster_pb2.Event]:
         c = self.c
         c.event_streams += 1
+        # A real server sends its headers when the stream starts, before any
+        # event; a waiter can then know the stream's cursor is fixed.
+        context.send_initial_metadata(())
         after = request.after if request.HasField("after") else c._at
         with c._changed:
             cut = c._cut_after

@@ -79,6 +79,21 @@ class Follower(Generic[T]):
             raise item.error
         return item  # type: ignore[return-value]
 
+    def started(self, timeout: float = 10.0) -> bool:
+        """Wait until the server has started the stream, or say it did not.
+
+        Control fixes where a stream begins when it starts it, so a waiter
+        should not ask anything before this is true. A non-gRPC iterator
+        counts as started.
+        """
+        ask = getattr(self._stream, "initial_metadata", None)
+        if ask is None:
+            return True
+        reader = threading.Thread(target=ask, daemon=True)
+        reader.start()
+        reader.join(timeout)
+        return not reader.is_alive()
+
     def close(self) -> None:
         self._closed.set()
         cancel = getattr(self._stream, "cancel", None)
