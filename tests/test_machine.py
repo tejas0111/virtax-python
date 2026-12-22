@@ -319,3 +319,29 @@ def test_connect_opens_a_terminal():
             assert process.wait().text == "# "
         finally:
             client.close()
+
+
+def test_create_from_a_point_id_copies_its_boot_disk(client, machine):
+    point = client.machine.capture(machine.id, wait=True)
+    copy = client.machine.create(point.id, name="from-a-point", wait=True)
+    assert copy.id != machine.id
+    assert copy.phase == "running"
+
+
+def test_an_efi_machine_and_image_efi(client):
+    disk = client.image.efi("https://example.com/debian-12.raw", name="debian")
+    assert disk.ready
+    machine = client.machine.create(disk.id, efi=True, wait=True)
+    assert machine.kind == "efi"
+    assert machine.phase == "running"
+
+
+def test_a_host_can_wake_and_allow(client, machine):
+    host = client.host.create(
+        "wake.example.com",
+        to=(machine.id, 80),
+        from_=["203.0.113.0/24"],
+        wakes=True,
+    )
+    assert host.wakes
+    assert list(getattr(host, "from")) == ["203.0.113.0/24"]

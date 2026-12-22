@@ -1654,6 +1654,8 @@ class HostOperations(_Group):
         *,
         to: tuple[str, int] | None = None,
         mode: str = "http",
+        from_: Iterable[str] | None = None,
+        wakes: bool = False,
         name: str | None = None,
     ) -> ingress_model.Host:
         request = host_pb2.CreateRequest(hostname=hostname, described=_common.described(name))
@@ -1663,6 +1665,10 @@ class HostOperations(_Group):
             request.to.CopyFrom(
                 ingress_model.HostTarget(machine=ids.machine(machine), port=port)
             )
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        if wakes:
+            request.wakes = wakes
         return self._client._call(self._client._host.Create, request)
 
     def get(self, host: str) -> ingress_model.Host:

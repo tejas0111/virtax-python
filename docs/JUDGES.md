@@ -372,3 +372,9 @@ the API documents. The scorecard is unchanged; difficulty is the only sub-9.
 
 `machine.connect()` and `client.wait_for_ready()` are in, tested. The scorecard
 is unchanged; difficulty remains the only sub-9.
+
+## Iteration 47 (every start path)
+
+An oci machine, an efi machine, and a machine from a bare point id are all
+tested, and a host can carry a caller allowlist and wake-on-request. The
+scorecard is unchanged; difficulty is the only sub-9.

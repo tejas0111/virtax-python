@@ -1629,6 +1629,8 @@ class _HostService(host_pb2_grpc.HostServicer):
         if request.HasField("wakes"):
             made.wakes = request.wakes
         getattr(made, "from").extend(getattr(request, "from").blocks)
+        if request.HasField("wakes"):
+            made.wakes = request.wakes
         made.cluster.zone = "example.com"
         made.made.GetCurrentTime()
         with self.c._lock:

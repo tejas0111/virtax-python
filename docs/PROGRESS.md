@@ -737,3 +737,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 44 (the other ways to start a machine, and host options)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `host.create` now takes `from_` (the caller allowlist) and
+  `wakes`; tests for an `efi` machine made from `image.efi()`, and for
+  `machine.create(point_id)` copying the point's boot disk.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
