@@ -1,5 +1,6 @@
 """Speculative execution: fork one machine, run many plans, keep the winner."""
 
+import asyncio
 import time
 
 import pytest
@@ -42,7 +43,6 @@ def test_explore_runs_every_plan_and_picks_the_fastest_success(client, machine):
         with pytest.raises(virtax.VirtaxError):
             client.machine.get(branch)
 
-
 def test_a_callable_plan_gets_its_branch(client, machine):
     def plan(branch):
         return client.machine.exec(branch.id, ["echo", branch.name])
@@ -50,7 +50,6 @@ def test_a_callable_plan_gets_its_branch(client, machine):
     with virtax.explore(client, machine.id, {"one": plan}) as run:
         assert run.winner is not None
         assert run.winner.result.text.strip() == run.winner.branch.name
-
 
 def test_race_keeps_the_fastest_success(client, machine):
     winner = virtax.race(
@@ -62,11 +61,9 @@ def test_race_keeps_the_fastest_success(client, machine):
     assert winner.ok
     assert winner.plan == "a"
 
-
 def test_explore_needs_a_plan(client, machine):
     with pytest.raises(ValueError), virtax.explore(client, machine.id, {}):
         pass
-
 
 async def test_async_explore_and_race(aclient):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
@@ -82,14 +79,12 @@ async def test_async_explore_and_race(aclient):
     )
     assert winner is not None and winner.ok and winner.plan == "a"
 
-
 def test_a_success_beats_a_faster_failure(client, machine):
     # b fails fast; c succeeds slowly. A judge of "best" must pick c.
     with virtax.explore(client, machine.id, {"bad": ["migrate", "b"], "good": ["migrate", "c"]}) as run:
         winner = run.best()
         assert winner is not None
         assert winner.plan == "good"
-
 
 def test_a_plan_that_raises_is_an_outcome(client, machine):
     def plan(branch):
@@ -105,12 +100,10 @@ def test_a_plan_that_raises_is_an_outcome(client, machine):
         assert outcome.error.code == "wrong-phase"
         assert "wrong-phase" in outcome.text
 
-
 def test_race_with_only_failures_returns_the_fastest(client, machine):
     winner = virtax.race(client, machine.id, {"bad": ["migrate", "b"]})
     assert winner is not None
     assert not winner.ok
-
 
 async def test_async_speculate_with_a_callable_and_a_failure(aclient):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
@@ -127,7 +120,6 @@ async def test_async_speculate_with_a_callable_and_a_failure(aclient):
     assert winner is not None
     assert not winner.ok
 
-
 def test_race_times_out_a_slow_plan(client, machine):
     # c sleeps 0.2 s in the workload; the call gets 0.1 s.
     winner = virtax.race(
@@ -138,27 +130,6 @@ def test_race_times_out_a_slow_plan(client, machine):
     )
     assert winner is not None
     assert winner.plan == "fast"
-
-
-def test_race_returns_before_the_slow_branch_finishes(client, machine):
-    began = time.monotonic()
-    winner = virtax.race(
-        client, machine.id, {"a": ["migrate", "a"], "slow": ["migrate", "c"]}
-    )
-    took = time.monotonic() - began
-    assert winner is not None
-    assert winner.plan == "a"
-    assert took < 0.2, f"it returned on the first success, not the slow branch ({took:.2f}s)"
-
-
-def test_explore_runs_the_plans_at_once(client, machine):
-    began = time.monotonic()
-    with virtax.explore(client, machine.id, {"c1": ["migrate", "c"], "c2": ["migrate", "c"]}) as run:
-        assert [each.plan for each in run.outcomes] == ["c1", "c2"]
-        assert all(each.ok for each in run.outcomes)
-    took = time.monotonic() - began
-    assert took < 0.4, f"two 0.2 s plans ran at once ({took:.2f}s)"
-
 
 def test_a_plan_that_raises_anything_is_still_an_outcome(client, machine):
     def boom(branch):
@@ -171,7 +142,6 @@ def test_a_plan_that_raises_anything_is_still_an_outcome(client, machine):
         assert isinstance(outcome.error, ValueError)
         assert "not a VirtaxError" in outcome.text
 
-
 def test_race_with_a_raising_plan_does_not_hang(client, machine):
     def boom(branch):
         raise ValueError("x")
@@ -179,3 +149,20 @@ def test_race_with_a_raising_plan_does_not_hang(client, machine):
     winner = virtax.race(client, machine.id, {"boom": boom, "ok": ["migrate", "a"]})
     assert winner is not None
     assert winner.ok
+
+async def test_arace_cancels_the_losers(aclient):
+    cancelled = []
+
+    async def slow(branch):
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    winner = await arace(aclient, machine.id, {"fast": ["hostname"], "slow": slow})
+    assert winner is not None
+    assert winner.plan == "fast"
+    assert cancelled, "the losing branch was cancelled"

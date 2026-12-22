@@ -142,9 +142,10 @@ def race(
     name: str | None = None,
     timeout: float | None = None,
 ) -> Outcome | None:
-    """Run every plan at once and answer the first success, cancelling the rest.
+    """Run every plan at once and answer the first success.
 
-    The branches are removed before it returns. A plan that is a command runs
+    The losing branches are cancelled, and their commands are waited for to
+    unwind before the branches are removed. A plan that is a command runs
     through ``spawn`` so it can be cancelled; a callable is run as it is.
     """
     if not plans:
@@ -311,12 +312,29 @@ async def arace(
                 error=error,
             )
 
-        outcomes = await asyncio.gather(
-            *(
-                attempt(label, plan, branch)
-                for (label, plan), branch in zip(plans.items(), made, strict=True)
-            )
-        )
-        succeeded = [each for each in outcomes if each.ok]
-        pool = succeeded or list(outcomes)
+        tasks = {
+            asyncio.create_task(attempt(label, plan, branch))
+            for (label, plan), branch in zip(plans.items(), made, strict=True)
+        }
+        winner: Outcome | None = None
+        finished: list[Outcome] = []
+        try:
+            while tasks and winner is None:
+                done, tasks = await asyncio.wait(
+                    tasks, return_when=asyncio.FIRST_COMPLETED
+                )
+                for task in done:
+                    outcome = task.result()
+                    if outcome.ok and winner is None:
+                        winner = outcome
+                    else:
+                        finished.append(outcome)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        if winner is not None:
+            return winner
+        succeeded = [each for each in finished if each.ok]
+        pool = succeeded or finished
         return min(pool, key=lambda each: each.seconds) if pool else None

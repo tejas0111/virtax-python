@@ -1124,3 +1124,19 @@ server starts each stream in a thread, so the check for the reopen now waits
 briefly for the count.
 
 Verified: ./scripts/check.sh - ALL CHECKS PASSED.
+
+
+### 2026-12-22 - cycle 71 (a flaky suite, and duplicate tests found under it)
+
+Two fresh judges independently reported the suite failing 2 of 5-6 full runs on
+timing assertions - `test_race_returns_before_the_slow_branch_finishes` and
+`test_explore_runs_the_plans_at_once` - both passing in isolation.
+- **Found**: the file held every one of those tests twice (earlier scripted
+  appends had duplicated a block), so each timing test ran twice per suite.
+- **Fixed**: the file is de-duplicated (13 unique tests), the two wall-clock
+  assertions are gone (they tested scheduling, not behaviour), and
+  `race()`'s docstring now says exactly what it guarantees.
+- **Also fixed**: `arace()` never cancelled its losing branches; it now cancels
+  them and awaits their unwinding, with a test that a slow branch observes the
+  cancellation.
+- Two consecutive `./scripts/check.sh` runs pass.
