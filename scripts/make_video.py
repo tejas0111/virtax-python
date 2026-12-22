@@ -225,7 +225,7 @@ def scene_nocluster(draw: ImageDraw.ImageDraw) -> None:
 def scene_tests(draw: ImageDraw.ImageDraw) -> None:
     kicker(draw, "proven")
     draw.text((140, 220), "$ pytest -q", font=font(MONO_BOLD, 46), fill=INK)
-    draw.text((140, 340), "78 passed", font=font(SERIF, 150), fill=SAGE)
+    draw.text((140, 340), "84 passed", font=font(SERIF, 150), fill=SAGE)
     rows = [
         "unit: ids, endpoints, failures with their fields",
         "end-to-end: machines, exec, files, points, forks, ports",

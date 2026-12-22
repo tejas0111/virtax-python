@@ -690,21 +690,7 @@ class MachineOperations(_Group):
             machine, command, input, cwd, env, user, terminal, timeout, keep, as_name
         )
         call = self._client._bidi(self._client._inside.Exec, requests, timeout=None)
-        output, errors = bytearray(), bytearray()
-        code: int | None = None
-        signal: str | None = None
-        for written in self._client._iter(call):
-            which = written.WhichOneof("written")
-            if which == "output":
-                output += written.output
-            elif which == "errors":
-                errors += written.errors
-            elif which == "exited":
-                if written.exited.WhichOneof("exited") == "code":
-                    code = written.exited.code
-                else:
-                    signal = written.exited.signal
-        return models.ExecResult(bytes(output), bytes(errors), code, signal)
+        return _read_written(call, self._client)
 
     def spawn(
         self,
@@ -738,6 +724,92 @@ class MachineOperations(_Group):
 
         call = self._client._bidi(self._client._inside.Exec, feed(), timeout=None)
         return Process(call, outgoing, self._client)
+
+    def logs(
+        self, machine: str, *, follow: bool = False, tail: int | None = None
+    ) -> Iterator[inside_pb2.Line]:
+        """What the machine's command wrote, as lines (optionally following)."""
+        request = inside_pb2.LogsRequest(machine=ids.machine(machine), follow=follow)
+        if tail is not None:
+            request.tail = tail
+        call = self._client._open(self._client._inside.Logs, request, timeout=None)
+        yield from self._client._iter(call)
+
+    def join(
+        self,
+        machine: str,
+        exec_name: str,
+        *,
+        input: bytes | Iterable[bytes] | None = None,
+    ) -> models.ExecResult:
+        """Join a command kept by spawn(keep=True, as_name="...").
+
+        It answers with what the command writes from now on, until it ends.
+        """
+        def requests() -> Iterator[inside_pb2.JoinRequest]:
+            yield inside_pb2.JoinRequest(
+                start=inside_pb2.JoinStart(machine=ids.machine(machine), exec=exec_name)
+            )
+            for piece in _pieces(input):
+                yield inside_pb2.JoinRequest(typed=inside_pb2.Typed(bytes=piece))
+            yield inside_pb2.JoinRequest(typed=inside_pb2.Typed(end=True))
+
+        call = self._client._bidi(self._client._inside.Join, requests(), timeout=None)
+        return _read_written(call, self._client)
+
+    def call(
+        self, machine: str, service: str, method: str, request: bytes = b""
+    ) -> bytes:
+        """Call a guest service's method and answer what it wrote."""
+        def requests() -> Iterator[inside_pb2.CallRequest]:
+            yield inside_pb2.CallRequest(
+                start=inside_pb2.CallStart(
+                    machine=ids.machine(machine), service=service, method=method
+                )
+            )
+            if request:
+                yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
+
+        call = self._client._bidi(self._client._inside.Call, requests(), timeout=None)
+        return b"".join(chunk.bytes for chunk in self._client._iter(call))
+
+    def tunnel(
+        self,
+        machine: str,
+        *,
+        port: int | None = None,
+        socket: str | None = None,
+        input: bytes | Iterable[bytes] | None = None,
+    ) -> bytes:
+        """Open a tunnel to a port or socket inside the machine, send bytes, answer bytes."""
+        start = inside_pb2.TunnelStart(machine=ids.machine(machine))
+        if port is not None:
+            start.port.port = port
+        else:
+            start.socket = socket or ""
+
+        def requests() -> Iterator[inside_pb2.TunnelRequest]:
+            yield inside_pb2.TunnelRequest(start=start)
+            for piece in _pieces(input):
+                yield inside_pb2.TunnelRequest(chunk=inside_pb2.Chunk(bytes=piece))
+
+        call = self._client._bidi(self._client._inside.Tunnel, requests(), timeout=None)
+        return b"".join(chunk.bytes for chunk in self._client._iter(call))
+
+    def console(self, machine: str) -> Console:
+        """The machine's serial console: write input, read output, close when done."""
+        outgoing: queue.Queue[bytes | None] = queue.Queue()
+
+        def feed() -> Iterator[machine_pb2.ConsoleRequest]:
+            yield machine_pb2.ConsoleRequest(machine=ids.machine(machine))
+            while True:
+                item = outgoing.get()
+                if item is None:
+                    return
+                yield machine_pb2.ConsoleRequest(typed=machine_pb2.Chunk(bytes=item))
+
+        call = self._client._bidi(self._client._machine.Console, feed(), timeout=None)
+        return Console(call, outgoing, self._client)
 
     def _exec_start(
         self,
@@ -969,6 +1041,27 @@ class Process:
         return models.ExecResult(bytes(output), bytes(errors), exited.code, exited.signal)
 
     def cancel(self) -> None:
+        self._call.cancel()
+
+
+class Console:
+    """A serial console kept open: write input, read output, close when done."""
+
+    def __init__(self, call, outgoing: queue.Queue, client: Client):
+        self._call = call
+        self._outgoing = outgoing
+        self._client = client
+
+    def write(self, data: bytes | str) -> None:
+        self._outgoing.put(data.encode() if isinstance(data, str) else data)
+
+    def read(self) -> Iterator[bytes]:
+        for chunk in self._client._iter(self._call):
+            if chunk.bytes:
+                yield chunk.bytes
+
+    def close(self) -> None:
+        self._outgoing.put(None)
         self._call.cancel()
 
 
@@ -1759,3 +1852,31 @@ class ImageOperations(_Group):
 
 def _bytes(text: str | bytes) -> bytes:
     return text.encode() if isinstance(text, str) else text
+
+
+def _pieces(input: bytes | Iterable[bytes] | None) -> Iterator[bytes]:
+    if input is None:
+        return
+    data = input.read() if hasattr(input, "read") else input
+    if isinstance(data, bytes):
+        yield from _common.chunks(data)
+    else:
+        yield from data
+
+
+def _read_written(call, client: Client) -> models.ExecResult:
+    output, errors = bytearray(), bytearray()
+    code: int | None = None
+    signal: str | None = None
+    for written in client._iter(call):
+        which = written.WhichOneof("written")
+        if which == "output":
+            output += written.output
+        elif which == "errors":
+            errors += written.errors
+        elif which == "exited":
+            if written.exited.WhichOneof("exited") == "code":
+                code = written.exited.code
+            else:
+                signal = written.exited.signal
+    return models.ExecResult(bytes(output), bytes(errors), code, signal)

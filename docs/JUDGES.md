@@ -122,3 +122,16 @@ error paths the docs describe are now tested, not assumed.
 | Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
 | Senior developer | 9 | 9 | 9 | 9.0 | - |
 | Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
+
+## Iteration 8 (the long-tail streams)
+
+Since iteration 7: `logs`, `join`, `call`, `tunnel` and `console` are
+implemented and tested against the fake, so every streaming service in the
+Control API except guest `Environment`/`Services` has a Python path. Coverage
+reached 87%.
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
+| Senior developer | 9 | 9 | 9 | 9.0 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |

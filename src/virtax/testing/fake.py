@@ -106,6 +106,8 @@ class Control:
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
         self._point_files: dict[str, dict[bytes, bytes]] = {}
+        self._logs: dict[str, list[tuple[str, str]]] = {}
+        self._kept: dict[str, dict[str, list[str]]] = {}
         self._networks: dict[str, model.Network] = {}
         self._ports: dict[str, ingress_model.PublicPort] = {}
         self._hosts: dict[str, ingress_model.Host] = {}
@@ -519,6 +521,15 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         answer = cluster_model.Placed()
         answer.CopyFrom(placed)
         return answer
+
+    def Console(
+        self, request_iterator: Iterator[machine_pb2.ConsoleRequest], context
+    ) -> Iterator[machine_pb2.Chunk]:
+        first = next(request_iterator)
+        self.c._machine_or_fail(context, first.machine)
+        for request in request_iterator:
+            if request.WhichOneof("request") == "typed":
+                yield machine_pb2.Chunk(bytes=request.typed.bytes)
 
     def _same(self, context, machine: str) -> cluster_model.Placed:
         placed = self.c._machine_or_fail(context, machine)
@@ -1118,6 +1129,9 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                 typed_in += request.typed.bytes
             elif request.typed.WhichOneof("typed") == "end":
                 break
+        kept_as = getattr(start.exec, "as")
+        if start.exec.keep and kept_as:
+            self.c._kept.setdefault(start.machine, {})[kept_as] = command
         if self.c._exec_handler is not None:
             answer = self.c._exec_handler(command, bytes(typed_in), machine) or {}
             output = answer.get("output", b"")
@@ -1129,12 +1143,71 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             output = output.encode()
         if isinstance(errors, str):
             errors = errors.encode()
+        for stream, text in (("STREAM_OUTPUT", output), ("STREAM_ERRORS", errors)):
+            for line in (text or b"").decode("utf-8", "replace").splitlines():
+                self.c._logs.setdefault(start.machine, []).append((stream, line))
         if output:
             yield inside_pb2.Written(output=output)
         if errors:
             yield inside_pb2.Written(errors=errors)
         yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
 
+
+    def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
+        self.c._machine_or_fail(context, request.machine)
+        seen = 0
+        with self.c._changed:
+            lines = list(self.c._logs.get(request.machine, []))
+            if request.tail:
+                seen = max(0, len(lines) - request.tail)
+                lines = lines[seen:]
+            for stream, line in lines:
+                yield inside_pb2.Line(stream=stream, line=line)
+            seen = len(self.c._logs.get(request.machine, []))
+            while request.follow and context.is_active():
+                self.c._changed.wait(0.2)
+                all_lines = self.c._logs.get(request.machine, [])
+                fresh = all_lines[seen:]
+                seen = len(all_lines)
+                for stream, line in fresh:
+                    yield inside_pb2.Line(stream=stream, line=line)
+
+    def Join(
+        self, request_iterator: Iterator[inside_pb2.JoinRequest], context
+    ) -> Iterator[inside_pb2.Written]:
+        first = next(request_iterator)
+        start = first.start
+        self.c._machine_or_fail(context, start.machine)
+        command = self.c._kept.get(start.machine, {}).get(start.exec)
+        if command is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such exec",
+                inside_pb2.NoSuchExec(exec=start.exec),
+            )
+        for _request in request_iterator:
+            pass
+        yield inside_pb2.Written(output=f"joined {start.exec}: {' '.join(command or [])}\n".encode())
+        yield inside_pb2.Written(exited=inside_pb2.Exited(code=0))
+
+    def Call(
+        self, request_iterator: Iterator[inside_pb2.CallRequest], context
+    ) -> Iterator[inside_pb2.Chunk]:
+        payload = bytearray()
+        for request in request_iterator:
+            if request.WhichOneof("request") == "chunk":
+                payload += request.chunk.bytes
+        yield inside_pb2.Chunk(bytes=bytes(payload))
+
+    def Tunnel(
+        self, request_iterator: Iterator[inside_pb2.TunnelRequest], context
+    ) -> Iterator[inside_pb2.Chunk]:
+        payload = bytearray()
+        for request in request_iterator:
+            if request.WhichOneof("request") == "chunk":
+                payload += request.chunk.bytes
+        yield inside_pb2.Chunk(bytes=bytes(payload))
 
 class _FsService(fs_pb2_grpc.FsServicer):
     def __init__(self, control: Control):

@@ -155,3 +155,22 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: README/write-up precision, and a "how this was
   tested" section that maps every claim to a test.
+
+
+### 2026-12-22 - cycle 5 (the long-tail streams)
+
+- **Rules check**: compared the stored page hash (259a4ad4...): unchanged.
+- **Weakest area**: the streaming long tail the coverage map still listed as
+  unimplemented.
+- **Built**: `machine.logs` (with tail and follow), `machine.join` (a kept
+  exec), `machine.call` (a guest service), `machine.tunnel` (a port or socket)
+  and `machine.console` (a handle to write, read and close). The fake now keeps
+  a machine's log lines, registers kept execs, and echoes call/tunnel/console
+  bytes; six tests cover them.
+- **Verified**: full suite exit 0 (84 passed, 1 skipped); coverage 87%;
+  ruff and mypy clean.
+- **Scores**: 8.7 / 9.0 / 8.3. Breadth on the API is now close to complete for
+  the documented v1 surface.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: a claim-to-test map in the README, and async for the
+  long tail.

@@ -23,7 +23,7 @@ fake does not serve it), **-** not implemented.
 | exec, spawn | Inside/Exec | T |
 | fs read/write/stat/list/mkdir/remove/rename/realpath | Fs/* | T |
 | device.net / device.block | (request builders) | T |
-| console, join, logs, tunnel, call | Console, Join, Logs, Tunnel, Call | - |
+| console, join, logs, tunnel, call | Console, Join, Logs, Tunnel, Call | T (console, join, logs, call, tunnel) |
 
 ## Disk, point, network (`Disk`, `Point`, `Network`)
 

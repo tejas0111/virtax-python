@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 78 tests, all against the fake
+pytest -q                        # 84 tests, all against the fake
 ```
 
 Against a real cluster:
