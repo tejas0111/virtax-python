@@ -159,3 +159,9 @@ def test_from_rpc_error_maps_codes():
     assert plain.failure.class_ == "unavailable"
     assert plain.failure.code == "connection-lost"
     assert from_rpc_error(error) is error
+
+
+def test_a_command_is_a_sequence_of_words():
+    assert _common.command_words(["echo", "hi"]) == ["echo", "hi"]
+    with pytest.raises(ValueError):
+        _common.command_words("echo hi")

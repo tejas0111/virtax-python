@@ -702,7 +702,10 @@ class MachineOperations(_Group):
             machine_pb2.MovingRequest(machine=ids.machine(machine)),
             timeout=None,
         )
-        yield from self._client._iter(call)
+        try:
+            yield from self._client._iter(call)
+        finally:
+            call.cancel()
 
     # -- waiting ----------------------------------------------------------
 
@@ -1040,7 +1043,7 @@ class MachineOperations(_Group):
         keep: bool,
         as_name: str | None,
     ) -> inside_pb2.ExecStart:
-        started = inside_pb2.Exec(command=list(command))
+        started = inside_pb2.Exec(command=_common.command_words(command))
         if cwd is not None:
             started.cwd = cwd
         if env:
@@ -1972,7 +1975,10 @@ class ClusterOperations(_Group):
         call = self._client._open(
             self._client._cluster.Leadership, cluster_pb2.LeadershipRequest(), timeout=None
         )
-        yield from self._client._iter(call)
+        try:
+            yield from self._client._iter(call)
+        finally:
+            call.cancel()
 
     def leader(self, timeout: float | None = None) -> cluster_pb2.LeadershipAnswer:
         """The current leader, read from the stream of leader changes."""
@@ -2047,9 +2053,12 @@ class ClusterOperations(_Group):
                 call = self._client._open(
                     self._client._cluster.Events, request, timeout=remaining
                 )
-                for event in self._client._iter(call):
-                    position = event.at
-                    yield event
+                try:
+                    for event in self._client._iter(call):
+                        position = event.at
+                        yield event
+                finally:
+                    call.cancel()
             except VirtaxError as error:
                 expired = deadline is not None and time.monotonic() >= deadline
                 if expired and error.failure.class_ == "unavailable":

@@ -764,7 +764,7 @@ class AsyncMachineOperations(_AsyncGroup):
         as_name: str | None = None,
     ) -> models.ExecResult:
         """Run a command in an ``oci`` machine and collect what it wrote."""
-        started = inside_pb2.Exec(command=list(command))
+        started = inside_pb2.Exec(command=_common.command_words(command))
         if cwd is not None:
             started.cwd = cwd
         if env:
@@ -974,7 +974,7 @@ class AsyncMachineOperations(_AsyncGroup):
         user: str | None = None,
     ) -> AsyncProcess:
         """Start a command and keep the stream open to write and read it."""
-        started = inside_pb2.Exec(command=list(command))
+        started = inside_pb2.Exec(command=_common.command_words(command))
         if cwd is not None:
             started.cwd = cwd
         if env:

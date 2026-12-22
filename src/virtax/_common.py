@@ -19,6 +19,13 @@ def whole_seconds(timeout: float) -> int:
     return max(1, math.ceil(timeout))
 
 
+def command_words(command: Sequence[str]) -> list[str]:
+    """A command's words, refusing one string that would split into letters."""
+    if isinstance(command, str):
+        raise ValueError("a command is a sequence of arguments, not one string")
+    return list(command)
+
+
 def one_of(enum: Any, prefix: str, value: str, what: str) -> Any:
     """The enum's value for ``value``, or a ValueError naming what is allowed."""
     try:

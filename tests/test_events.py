@@ -155,8 +155,8 @@ def test_wake_after_hibernate_waits_for_the_event(client, cluster, machine):
     client.machine.hibernate(machine.id)
     assert client.machine.until(machine.id, "hibernated", timeout=5).phase == "hibernated"
 
-    client.machine.wake(machine.id)
     began = time.monotonic()
+    client.machine.wake(machine.id)
     running = client.machine.until(machine.id, "running", timeout=5)
     assert running.phase == "running"
     assert time.monotonic() - began >= 0.15, "until waited for the wake event"
@@ -257,3 +257,21 @@ async def test_async_events_timeout_bounds_the_resume(aclient):
             machine=machine.id, follow=True, resume=True, timeout=0.3
         )]
     assert caught.value.code == "timed-out"
+
+
+def test_closing_the_leadership_stream_cancels_it(client, monkeypatch):
+    class Call:
+        canceled = False
+
+        def __iter__(self):
+            yield object()
+
+        def cancel(self):
+            self.canceled = True
+
+    call = Call()
+    monkeypatch.setattr(client._cluster, "Leadership", lambda *args, **options: call)
+    stream = client.cluster.leadership()
+    next(stream)
+    stream.close()
+    assert call.canceled

@@ -1448,3 +1448,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still open**: a real-cluster run and a public repo URL need the user; the
   fake is still the only target.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (252 passed, 1 skipped).
+
+### 2026-12-22 - cycle 95 (close means cancel, and a command is not a string)
+
+- **Built, test first**: closing a `leadership()`, `moving()` or `events()`
+  iterator early left its gRPC call to be collected; each now cancels in a
+  `finally`. A test closes the leadership stream after one item and asserts the
+  call was cancelled.
+- **Built**: `machine.exec`/`spawn` accepted a single string and sent it as one
+  argument per character. `_common.command_words` refuses a string with a
+  clear `ValueError`, and both clients use it.
+- **Fixed a flaky test**: the wake timing assertion started its clock after the
+  wake RPC, so a slow RPC could make the wait look too short. It starts before
+  the call now.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (254 passed, 1 skipped).

@@ -39,6 +39,8 @@ follows [Semantic Versioning](https://semver.org/).
   as the sync one.
 - The async client has `fs.mkdir/remove/rename/realpath`, `machine.moving` and
   `image.efi`, and both clients cover the guest and host service catalogs.
+- Closing a leadership, moving or events stream early cancels the gRPC call. A
+  command passed as one string is refused instead of running its letters.
 
 ## [0.1.0] - 2026-12-21
 
