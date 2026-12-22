@@ -79,7 +79,9 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `certificate`, `issuer`, `registry`, `license` and `usage` groups.
 
 The async client covers every group; the `U` and `-` rows above are the
-individual methods it has not reached.
+individual methods it has not reached. It does not yet carry the sync client's
+cross-cutting behaviour: retries, leader fallback, `ClientConfig`, the
+user-agent and interceptors.
 
 ## The remaining gaps
 

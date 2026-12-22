@@ -1140,3 +1140,18 @@ timing assertions - `test_race_returns_before_the_slow_branch_finishes` and
   them and awaits their unwinding, with a test that a slow branch observes the
   cancellation.
 - Two consecutive `./scripts/check.sh` runs pass.
+
+### 2026-12-22 - cycle 72 (config merging, async parity stated honestly, a flake hunt)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Fixed**: `connect(config=...)` merged with heuristics (`timeout == 60.0`,
+  `follow_leader or ...`), so an explicit `timeout=None` or `follow_leader=False`
+  was silently replaced by the config. Sentinels now tell "not given" from
+  "given", and a test pins both.
+- **Documented**: retries, leader fallback, ClientConfig, the user-agent and
+  interceptors are on the sync client; the async client is the core surface.
+- **Flake hunt**: one gate run failed, then could not be reproduced in 8
+  consecutive full runs. The one test with an upper time bound was hardened
+  from 0.3 s to 1.0 s. Gates after it: green.
+- **Also**: a mypy error in `arace` was committed past by mistake; it was fixed
+  and the unpushed commit amended.

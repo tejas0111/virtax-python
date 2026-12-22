@@ -232,6 +232,9 @@ with control() as cluster:
   tracing, auth and metrics; kept when the client follows a leader.
 - **Timeouts** on every call, context managers, sync and async, and a user-agent you can set.
 
+Retries, leader fallback, `ClientConfig`, the user-agent and interceptors are on the
+**sync** client; the async client is the core surface (see `docs/API_COVERAGE.md`).
+
 ## The fake control plane
 
 `virtax.testing.control()` starts an in-memory gRPC server implementing the same

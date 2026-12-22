@@ -16,7 +16,7 @@ import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from datetime import datetime
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 import grpc
 
@@ -286,34 +286,42 @@ def connect(
     api_key: str | None = None,
     ca: bytes | None = None,
     *,
-    timeout: float | None = 60.0,
+    timeout: float | object | None = _DEFAULT,
     retry: Retry | None = None,
-    follow_leader: bool = False,
+    follow_leader: bool | None = None,
     user_agent: str | None = None,
     interceptors: Sequence[grpc.ClientInterceptor] = (),
     config: ClientConfig | None = None,
 ) -> Client:
     """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``).
 
-    Pass ``config=ClientConfig(...)`` to give everything in one object; the
-    arguments win over it.
+    Pass ``config=ClientConfig(...)`` to give everything in one object; what
+    you pass explicitly wins over it, including ``timeout=None`` (no deadline)
+    and ``follow_leader=False``.
     """
     if config is not None:
         endpoint = endpoint if endpoint is not None else config.endpoint
         api_key = api_key if api_key is not None else config.api_key
         ca = ca if ca is not None else config.ca
-        timeout = config.timeout if timeout == 60.0 else timeout
-        retry = retry or config.retry
-        follow_leader = follow_leader or config.follow_leader
-        user_agent = user_agent or config.user_agent
-        interceptors = interceptors or config.interceptors
+        if timeout is _DEFAULT:
+            timeout = config.timeout
+        if retry is None:
+            retry = config.retry
+        if follow_leader is None:
+            follow_leader = config.follow_leader
+        if user_agent is None:
+            user_agent = config.user_agent
+        if not interceptors:
+            interceptors = config.interceptors
+    if timeout is _DEFAULT:
+        timeout = 60.0
     return Client(
         endpoint,
         api_key,
         ca,
-        timeout=timeout,
+        timeout=cast(float | None, timeout),
         retry=retry,
-        follow_leader=follow_leader,
+        follow_leader=bool(follow_leader),
         user_agent=user_agent,
         interceptors=interceptors,
     )

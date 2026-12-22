@@ -120,3 +120,13 @@ def test_calls_need_a_key_but_leadership_does_not(cluster, monkeypatch):
         assert client.cluster.leader(timeout=5).leader.name
     finally:
         client.close()
+
+
+def test_config_does_not_override_explicit_values(cluster):
+    config = virtax.ClientConfig(endpoint=cluster.endpoint, timeout=1.0, follow_leader=True)
+    client = virtax.connect(config=config, timeout=None, follow_leader=False)
+    try:
+        assert client._timeout is None, "explicit None (no deadline) wins over the config"
+        assert client._follow_leader is False, "explicit False wins over the config"
+    finally:
+        client.close()

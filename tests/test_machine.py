@@ -355,7 +355,7 @@ def test_port_list_filters_by_range(client, machine):
 
 
 def test_a_point_disk_cannot_be_copied_before_the_point_is_ready(client, cluster, machine):
-    cluster.ready_delay = 0.3
+    cluster.ready_delay = 1.0
     point = client.machine.capture(machine.id, name="not ready yet")
     assert not point.ready
     with pytest.raises(virtax.VirtaxError) as caught:
