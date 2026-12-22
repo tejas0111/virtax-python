@@ -1,5 +1,6 @@
 """The async client against the same fake control plane."""
 
+import asyncio
 from contextlib import aclosing
 
 import pytest
@@ -64,12 +65,10 @@ async def test_async_phase_changes_and_fork(aclient):
 
     watched = []
     async with aclosing(aclient.machine.watch(machine.id)) as changes:
-        async for now in changes:
-            watched.append(now.phase)
-            if now.phase == "running":
-                await aclient.machine.stop(machine.id)
-            elif now.phase == "stopped":
-                break
+        # Bounded: a missed event fails in 5 s instead of hanging the suite.
+        watched.append((await asyncio.wait_for(anext(changes), 5)).phase)
+        await aclient.machine.stop(machine.id)
+        watched.append((await asyncio.wait_for(anext(changes), 5)).phase)
     assert watched == ["running", "stopped"]
 
 

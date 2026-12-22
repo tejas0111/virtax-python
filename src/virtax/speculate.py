@@ -131,9 +131,10 @@ def race(
     name: str | None = None,
     timeout: float | None = None,
 ) -> Outcome | None:
-    """Run every plan at once and answer the fastest success.
+    """Run every plan at once and answer the first success, cancelling the rest.
 
-    The branches are removed before it returns.
+    The branches are removed before it returns. A plan that is a command runs
+    through ``spawn`` so it can be cancelled; a callable is run as it is.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -141,17 +142,38 @@ def race(
         machine, count=len(plans), name=name, timeout=timeout
     ) as made:
         answers: queue.Queue[Outcome] = queue.Queue()
+        running: dict[str, object] = {}
+        lock = threading.Lock()
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
+            result: models.ExecResult | None = None
+            error: VirtaxError | None = None
             try:
                 if callable(plan):
-                    result, error = plan(branch), None
+                    result = plan(branch)
                 else:
-                    result = client.machine.exec(branch.id, plan, timeout=timeout)
-                    error = None
+                    process = client.machine.spawn(branch.id, plan, timeout=timeout)
+                    with lock:
+                        running[branch.id] = process
+                    process.end()
+                    output, errors = bytearray(), bytearray()
+                    code: int | None = None
+                    signal: str | None = None
+                    for written in process.read():
+                        which = written.WhichOneof("written")
+                        if which == "output":
+                            output += written.output
+                        elif which == "errors":
+                            errors += written.errors
+                        elif which == "exited":
+                            if written.exited.WhichOneof("exited") == "code":
+                                code = written.exited.code
+                            else:
+                                signal = written.exited.signal
+                    result = models.ExecResult(bytes(output), bytes(errors), code, signal)
             except VirtaxError as caught:
-                result, error = None, caught
+                error = caught
             answers.put(
                 Outcome(
                     plan=label,
@@ -168,16 +190,28 @@ def race(
         ]
         for thread in threads:
             thread.start()
-        # Wait for every command: a branch must never be removed under a
-        # running thread. The timeout is on each command, above.
+
+        winner: Outcome | None = None
+        outcomes: list[Outcome] = []
+        while winner is None and len(outcomes) < len(threads):
+            try:
+                outcome = answers.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if outcome.ok:
+                winner = outcome
+            else:
+                outcomes.append(outcome)
+
+        # Stop the branches that lost, then wait for their threads before the
+        # machines are removed.
+        with lock:
+            for process in running.values():
+                process.cancel()  # type: ignore[attr-defined]
         for thread in threads:
             thread.join()
-        outcomes: list[Outcome] = []
-        while True:
-            try:
-                outcomes.append(answers.get_nowait())
-            except queue.Empty:
-                break
+        if winner is not None:
+            return winner
         succeeded = [each for each in outcomes if each.ok]
         pool = succeeded or outcomes
         return min(pool, key=lambda each: each.seconds) if pool else None

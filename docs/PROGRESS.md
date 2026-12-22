@@ -981,3 +981,31 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 64 (three fresh judges, and the flaws they found)
+
+Three new judge subagents scored the submission from scratch (no prior context):
+- sponsor engineer: virtax 6, difficulty 8, build 8; code 8, docs 7, reproducibility 6; rank 3/10.
+- veteran developer: 7, 8, 7; code 8, docs 9, reproducibility 7; rank 3/25.
+- product skeptic: 7, 8, 7; code 7, docs 8, reproducibility 8; rank 3/10.
+
+All three named the same first flaw (never run on virtax - blocked here), and
+the same fixable ones. Fixed this cycle:
+- the README's video said 71 s (it is 86 s), SUBMISSION said 87 s;
+- the README claimed 85% coverage while the command gave other numbers: the
+  percentage is no longer quoted, and `scripts/check.sh --coverage` measures it;
+- "the whole control API" now says "every service group", and API_COVERAGE no
+  longer says the long tail is out of scope or that the console streams are not
+  async (they are);
+- the site's limits paragraph no longer says gateways, zones, certificates,
+  registry credentials, licenses and usage reports do not exist;
+- a tautological fork assertion now checks that a point of the fork freezes a
+  different boot disk;
+- the dead CI badge was removed.
+Also fixed: `race()` now returns the first success and cancels the rest (it
+used to wait for the slowest branch), with a test that measures it; and the
+async watch test is bounded with `asyncio.wait_for`, with pytest-timeout set to
+dump thread stacks, after one unreproducible hang.
+
+Not fixed (needs the user or hardware): the public repo, the real-cluster run.

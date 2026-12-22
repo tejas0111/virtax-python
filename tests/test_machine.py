@@ -75,8 +75,9 @@ def test_points_and_forking(client, machine):
     fork = client.machine.fork(machine.id, name="branch")
     assert fork.id != machine.id
     assert fork.phase == "running"
-    # The fork has its own boot disk copy.
-    assert fork.id != point.of
+    # The fork has its own boot disk copy: a point of it freezes a different disk.
+    fork_point = client.machine.capture(fork.id, wait=True)
+    assert fork_point.disks["boot"] != point.disks["boot"]
 
 
 def test_hibernate_and_wake(client, machine):

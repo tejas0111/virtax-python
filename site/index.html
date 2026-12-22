@@ -205,11 +205,11 @@ with control() as cluster:
   <section class="honest">
     <p class="kicker">Limits</p>
     <h2>What it does not do yet.</h2>
-    <p class="prose">No SSH gateways, zones, certificates, registry credentials, licenses or
-      usage reports yet. The async client covers the core, not every sync operation. And it
-      was built without a real cluster: the environment has no <code>/dev/kvm</code>, so the
-      tests run against the protocol-faithful fake and the protos are the official ones. The
-      README says exactly what was run and what was not.</p>
+    <p class="prose">It has not run on a real cluster: this build environment has no
+      <code>/dev/kvm</code>, so the tests run against the protocol-faithful fake (the protos
+      are the official ones). A few individual methods are still unwrapped, and the async
+      client is tested group by group - <code>docs/API_COVERAGE.md</code> lists both. The README
+      says exactly what was run and what was not.</p>
   </section>
 </main>
 

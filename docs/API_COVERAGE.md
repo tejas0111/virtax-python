@@ -78,8 +78,8 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `host`, `secret` and `access` groups, and the `gateway`, `zone`,
 `certificate`, `issuer`, `registry`, `license` and `usage` groups.
 
-Not yet async: `machine.join/logs/tunnel/call/console`, `port` filters on list,
-`cluster.node/leadership` (the stream is there, the helper is not).
+The async client covers every group; the `U` and `-` rows above are the
+individual methods it has not reached.
 
 ## The remaining gaps
 
@@ -92,7 +92,6 @@ without an async form) and any method added to the API after 0.1.16.
 ## What this table means
 
 The core lifecycle, streaming, points/forks, files and errors are covered end
-to end. The long tail (hosts, gateways, zones, certificates, registry
-credentials, licenses, usage reports, console/tunnel/join) is deliberately out
-of scope for v1, and the README says so. The protos for all of it are
-vendored, so each is a small, mechanical addition.
+to end. Every service group has a client path, sync and async. What is left is the
+`U` and `-` rows in the tables: individual methods without a wrapper or a test
+here. The protos for all of it are vendored, so each is a small addition.

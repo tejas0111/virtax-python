@@ -2,7 +2,6 @@
 
 **The Python SDK for [virtax](https://virtax.dev) — typed, streaming, and testable without a cluster.**
 
-[![CI](https://github.com/your-org/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/virtax-python/actions)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -10,7 +9,7 @@
 protocol-faithful **fake control plane** so tests and demos run with no KVM, no
 root and no server.
 
-It covers the **whole control API**: machines and their lifecycle, disks and
+It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
 OCI images, points (snapshots with memory) and forks, networks, public ports,
 hosts, SSH gateways, DNS zones, certificates and issuers, registry credentials,
 secret stores, licenses and usage reports, cluster nodes (join, drain, exclude,
@@ -75,7 +74,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 189 against the fake, 1 cluster test skipped
+pytest -q                        # 190 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -258,7 +257,7 @@ client code, the same protobuf, the same streaming and error paths.
 
 - `python examples/demo.py` runs the full tour against the fake (shown in the video).
 - `python examples/speculate.py` runs three futures of one machine and routes a port to the winner.
-- The video (71 s, 1080p, captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
+- The video (86 s, 1080p, narrated and captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
 - The 56-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
 - The video is **captioned and narrated by a synthetic voice** (gTTS), made by
   `scripts/make_narration.py`; the 56-second cut is narrated too. Every line in it
@@ -288,7 +287,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-189 passed, 1 skipped
+190 passed, 1 skipped
 ```
 
 | File | What it covers |
@@ -319,9 +318,9 @@ def test_my_tool(virtax_client):
 
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
-Line coverage of the hand-written client is **85%** (`pytest -p no:virtax --cov=virtax`;
-the plugin's import at startup otherwise hides module-level lines from coverage).
-The vendored stubs are excluded. `ruff` and `mypy` pass in CI.
+Line coverage moves with the suite, so it is not quoted here: measure it with
+`./scripts/check.sh --coverage`. The vendored stubs are excluded. `ruff` and
+`mypy` pass in CI.
 
 ## Every claim has a test
 

@@ -138,3 +138,14 @@ def test_race_times_out_a_slow_plan(client, machine):
     )
     assert winner is not None
     assert winner.plan == "fast"
+
+
+def test_race_returns_before_the_slow_branch_finishes(client, machine):
+    began = time.monotonic()
+    winner = virtax.race(
+        client, machine.id, {"a": ["migrate", "a"], "slow": ["migrate", "c"]}
+    )
+    took = time.monotonic() - began
+    assert winner is not None
+    assert winner.plan == "a"
+    assert took < 0.2, f"it returned on the first success, not the slow branch ({took:.2f}s)"

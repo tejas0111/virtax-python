@@ -13,6 +13,16 @@ mypy src/virtax
 echo "== tests =="
 pytest -q
 
+if [ "${1:-}" = "--coverage" ]; then
+  echo "== coverage =="
+  # The plugin's import at startup hides module-level lines, so it is disabled
+  # here; its own tests are skipped for the same reason. The vendored stubs are
+  # excluded in pyproject.toml.
+  coverage erase
+  pytest -q -p no:virtax --ignore=tests/test_pytest_plugin.py \
+    --cov=virtax --cov-report=term
+fi
+
 echo "== the demo runs with no cluster =="
 python examples/demo.py > /dev/null
 
