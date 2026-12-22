@@ -339,6 +339,16 @@ class Control:
             )
         return found
 
+    def _inside_machine(self, context: grpc.ServicerContext, machine: str) -> cluster_model.Placed:
+        placed = self._machine_or_fail(context, machine)
+        if placed.shape.kind == model.Kind.KIND_EFI:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                "nothing of virtax runs inside an efi machine",
+            )
+            raise AssertionError("unreachable")
+        return placed
+
     def _disk_or_fail(self, context: grpc.ServicerContext, disk: str) -> model.Disk:
         with self._lock:
             found = self._disks.get(disk)
@@ -1409,7 +1419,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
     ) -> Iterator[inside_pb2.Written]:
         first = next(request_iterator)
         start = first.start
-        machine = self.c._machine_or_fail(context, start.machine)
+        machine = self.c._inside_machine(context, start.machine)
         command = list(start.exec.command)
         typed_in = bytearray()
         for request in request_iterator:
@@ -1448,7 +1458,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
 
     def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         seen = 0
         with self.c._changed:
             lines = list(self.c._logs.get(request.machine, []))
@@ -1471,7 +1481,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
     ) -> Iterator[inside_pb2.Written]:
         first = next(request_iterator)
         start = first.start
-        self.c._machine_or_fail(context, start.machine)
+        self.c._inside_machine(context, start.machine)
         command = self.c._kept.get(start.machine, {}).get(start.exec)
         if command is None:
             _fail(
@@ -1486,7 +1496,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         yield inside_pb2.Written(exited=inside_pb2.Exited(code=0))
 
     def Environment(self, request: inside_pb2.EnvironmentRequest, context) -> cluster_model.Placed:
-        placed = self.c._machine_or_fail(context, request.machine)
+        placed = self.c._inside_machine(context, request.machine)
         with self.c._lock:
             placed.inside.environment.CopyFrom(request.environment)
             answer = cluster_model.Placed()
@@ -1494,7 +1504,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             return answer
 
     def Services(self, request: inside_pb2.ServicesRequest, context) -> cluster_model.Placed:
-        placed = self.c._machine_or_fail(context, request.machine)
+        placed = self.c._inside_machine(context, request.machine)
         with self.c._lock:
             del placed.inside.services[:]
             placed.inside.services.extend(request.services)
@@ -1540,7 +1550,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
     ) -> fs_pb2.Entry:
         first = next(request_iterator)
         start = first.start
-        self.c._machine_or_fail(context, start.machine)
+        self.c._inside_machine(context, start.machine)
         data = bytearray()
         for request in request_iterator:
             if request.WhichOneof("request") == "chunk":
@@ -1558,7 +1568,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         return self._entry(start.path, bytes(data), start.mode or 0o644)
 
     def Read(self, request: fs_pb2.ReadRequest, context) -> Iterator[fs_pb2.Read]:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         with self.c._lock:
             data = self.c._files.get(request.machine, {}).get(request.path)
         if data is None:
@@ -1579,7 +1589,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         yield fs_pb2.Read(end=fs_pb2.End(sent=len(piece)))
 
     def Stat(self, request: fs_pb2.StatRequest, context) -> fs_pb2.Entry:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         with self.c._lock:
             data = self.c._files.get(request.machine, {}).get(request.path)
             is_dir = request.path in self.c._dirs.get(request.machine, set())
@@ -1601,7 +1611,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         return self._entry(request.path, data or b"", mode)
 
     def List(self, request: fs_pb2.ListRequest, context) -> Iterator[fs_pb2.Entry]:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         prefix = request.path.rstrip(b"/") + b"/"
         with self.c._lock:
             files = dict(self.c._files.get(request.machine, {}))
@@ -1610,7 +1620,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
                 yield self._entry(path, data)
 
     def Mkdir(self, request: fs_pb2.MkdirRequest, context) -> fs_pb2.Entry:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         with self.c._lock:
             self.c._dirs.setdefault(request.machine, {b"/"}).add(request.path)
         return fs_pb2.Entry(
@@ -1621,7 +1631,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         )
 
     def Remove(self, request: fs_pb2.RemoveRequest, context) -> fs_pb2.RemoveAnswer:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         with self.c._lock:
             files = self.c._files.get(request.machine, {})
             directories = self.c._dirs.get(request.machine, set())
@@ -1650,7 +1660,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         return fs_pb2.RemoveAnswer(removed=request.path)
 
     def Rename(self, request: fs_pb2.RenameRequest, context) -> fs_pb2.Entry:
-        self.c._machine_or_fail(context, request.machine)
+        self.c._inside_machine(context, request.machine)
         with self.c._lock:
             files = self.c._files.get(request.machine, {})
             source = getattr(request, "from")

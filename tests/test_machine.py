@@ -439,3 +439,18 @@ def test_a_network_in_use_cannot_be_removed(client):
     client.machine.stop(machine.id)
     client.machine.remove(machine.id)
     client.network.remove(network.id)
+
+
+def test_an_efi_machine_takes_nothing_of_virtax(client):
+    disk = client.image.efi("https://example.com/debian-12.raw")
+    machine = client.machine.create(disk.id, efi=True, wait=True)
+
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.exec(machine.id, ["hostname"])
+    assert "efi" in str(caught.value)
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.fs.write(machine.id, "/x", "y")
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.environment(machine.id, env={"A": "b"})
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.services(machine.id, [("echo", None)])

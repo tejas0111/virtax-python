@@ -927,3 +927,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 58 (an efi machine runs nothing of virtax)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake let `exec`, `fs`, `environment` and `services` run inside an `efi` machine, which runs no virtax software. It now refuses them with the API's own words ("nothing of virtax runs inside an efi machine"), for every Inside and Fs call. The test checks exec, a file write, the environment and guest services.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
