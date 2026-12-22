@@ -105,6 +105,33 @@ def _machine_of(event: cluster_pb2.Event) -> str | None:
     return payload.machine if hasattr(payload, "machine") else None
 
 
+class _Auth(grpc.ServerInterceptor):
+    """The API's rule: every call carries a key, except leadership."""
+
+    OPEN = ("/virtax.control.cluster.Cluster/Leadership",)
+
+    def intercept_service(self, continuation, handler_call_details):
+        handler = continuation(handler_call_details)
+        if handler is None or handler_call_details.method in self.OPEN:
+            return handler
+        metadata = dict(handler_call_details.invocation_metadata or ())
+        if metadata.get("authorization", "").startswith("Bearer "):
+            return handler
+
+        def deny(request, context):
+            context.abort(
+                grpc.StatusCode.PERMISSION_DENIED, "the caller has not proven who it is"
+            )
+
+        if handler.unary_unary:
+            return grpc.unary_unary_rpc_method_handler(deny)
+        if handler.unary_stream:
+            return grpc.unary_stream_rpc_method_handler(deny)
+        if handler.stream_unary:
+            return grpc.stream_unary_rpc_method_handler(deny)
+        return grpc.stream_stream_rpc_method_handler(deny)
+
+
 class Control:
     """A running fake cluster. Use it as a context manager, or call :meth:`close`."""
 
@@ -184,7 +211,9 @@ class Control:
             ),
         ]
         self._next_port = 2000
-        self._server = grpc.server(futures.ThreadPoolExecutor(max_workers=16))
+        self._server = grpc.server(
+            futures.ThreadPoolExecutor(max_workers=16), interceptors=[_Auth()]
+        )
         machine_pb2_grpc.add_MachineServicer_to_server(_MachineService(self), self._server)
         disk_pb2_grpc.add_DiskServicer_to_server(_DiskService(self), self._server)
         point_pb2_grpc.add_PointServicer_to_server(_PointService(self), self._server)

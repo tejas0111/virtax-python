@@ -107,3 +107,16 @@ def test_retries_stop_after_the_attempts(cluster):
             client.network.create(name="never")
     finally:
         client.close()
+
+
+def test_calls_need_a_key_but_leadership_does_not(cluster, monkeypatch):
+    monkeypatch.delenv("VIRTAX_API_KEY", raising=False)
+    client = virtax.connect(cluster.endpoint)
+    try:
+        with pytest.raises(virtax.ForbiddenError) as caught:
+            client.cluster.version()
+        assert caught.value.failure.class_ == "forbidden"
+        # The one call that needs no key.
+        assert client.cluster.leader(timeout=5).leader.name
+    finally:
+        client.close()

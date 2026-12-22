@@ -967,3 +967,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 62 (a caller must prove who it is)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake accepted every call with no key. A gRPC
+  server interceptor now refuses unproven callers with PERMISSION_DENIED,
+  except Cluster/Leadership (the one call the docs say needs no key). The test
+  connects with no key, gets a typed ForbiddenError from version(), and still
+  reads the leader.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
