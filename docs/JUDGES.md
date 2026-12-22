@@ -311,3 +311,9 @@ scorecard is unchanged; difficulty is the only sub-9.
 
 The last async gaps in the host and secret namespaces are filled and tested.
 The scorecard is unchanged; difficulty is the only sub-9 and needs hardware.
+
+## Iteration 36 (a doctor for the first five minutes)
+
+`python -m virtax doctor` turns "it does not connect" into a checked list with
+hints, and it is tested for the healthy and failing cases. The scorecard is
+unchanged; difficulty remains the only sub-9.

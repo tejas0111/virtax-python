@@ -44,6 +44,8 @@ python examples/speculate.py  # three futures of one machine, keep the winner
 python -m http.server -d site  # the landing page and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
+Against a cluster, `python -m virtax doctor` checks the address, the connection, the
+build and the leader (and never prints the key).
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 
@@ -73,7 +75,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 115 tests, all against the fake
+pytest -q                        # 119 tests, all against the fake
 ```
 
 Against a real cluster:

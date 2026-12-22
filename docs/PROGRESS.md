@@ -589,3 +589,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 33 (python -m virtax doctor)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `python -m virtax` with `version` and `doctor`. The doctor checks
+  the address form, the connection, the cluster build and the leader, prints a
+  hint on each failure, exits 1, and never prints the API key. Four tests:
+  healthy against the fake, a dead port, no API at all, and the version.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
