@@ -37,15 +37,18 @@ async def test_every_new_group_has_an_async_form(aclient):
     issued = await aclient.certificate.issue(["app.example.com"], "default")
     assert (await aclient.certificate.get(issued.id)).id == issued.id
     assert {each.id for each in await aclient.certificate.list()} == {given.id, issued.id}
+    assert (await aclient.certificate.update(issued.id, name="renamed")).name == "renamed"
     assert (await aclient.certificate.ready(issued.id)).id == issued.id
     assert (await aclient.certificate.renew(issued.id)).id == issued.id
     await aclient.certificate.remove(issued.id)
+    assert (await aclient.cluster.node("worker-1")).member.node.worker.name == "worker-1"
     assert (await aclient.issuer.list()).default == "default"
     assert (await aclient.issuer.get("default")).issuer.ca.name == "default"
 
     credential = await aclient.registry.create("ghcr.io", "acme", password="x")
     assert (await aclient.registry.get(credential.id)).registry == "ghcr.io"
     assert [each.id for each in await aclient.registry.list()] == [credential.id]
+    assert (await aclient.registry.update(credential.id, username="other")).username == "other"
     await aclient.registry.remove(credential.id)
 
     assert (await aclient.license.install("DEMO")).WhichOneof("state") == "valid"

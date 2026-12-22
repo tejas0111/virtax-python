@@ -317,3 +317,9 @@ The scorecard is unchanged; difficulty is the only sub-9 and needs hardware.
 `python -m virtax doctor` turns "it does not connect" into a checked list with
 hints, and it is tested for the healthy and failing cases. The scorecard is
 unchanged; difficulty remains the only sub-9.
+
+## Iteration 37 (async parity, verified)
+
+The last async gaps (`certificate.update`, `registry.update`) are filled and
+tested, and `cluster.node` was confirmed. The scorecard is unchanged;
+difficulty remains the only sub-9.

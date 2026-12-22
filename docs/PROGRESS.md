@@ -602,3 +602,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 34 (the last async methods)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found**: `cluster.node` already existed in the async client.
+- **Built**: async `certificate.update` and `registry.update`, asserted in the
+  async group tests (with the node helper).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

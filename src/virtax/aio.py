@@ -1544,6 +1544,14 @@ class AsyncCertificateOperations(_AsyncGroup):
         )
         return list(answer.certificates)
 
+    async def update(self, certificate: str, *, name: str | None = None) -> ingress_model.Certificate:
+        return await self._client._call(
+            self._client._certificate.Update,
+            certificate_pb2.UpdateRequest(
+                certificate=ids.certificate(certificate), described=_common.described(name)
+            ),
+        )
+
     async def ready(self, certificate: str, timeout: float | None = None) -> ingress_model.Certificate:
         return await self._client._call(
             self._client._certificate.Ready,
@@ -1608,6 +1616,26 @@ class AsyncRegistryOperations(_AsyncGroup):
             self._client._registry.List, registry_pb2.ListRequest()
         )
         return list(answer.credentials)
+
+    async def update(
+        self,
+        credential: str,
+        *,
+        username: str | None = None,
+        password: str | None = None,
+        secret: model.SecretRef | None = None,
+        name: str | None = None,
+    ) -> model.RegistryCredential:
+        request = registry_pb2.UpdateRequest(
+            credential=ids.registry_credential(credential), described=_common.described(name)
+        )
+        if username is not None:
+            request.username = username
+        if secret is not None:
+            request.secret.CopyFrom(secret)
+        elif password is not None:
+            request.text = password
+        return await self._client._call(self._client._registry.Update, request)
 
     async def remove(self, credential: str) -> registry_pb2.RemoveAnswer:
         return await self._client._call(
