@@ -1099,6 +1099,8 @@ class _PortService(port_pb2_grpc.PortServicer):
             found = list(self.c._ports.values())
         if request.HasField("machine"):
             found = [p for p in found if p.HasField("to") and p.to.machine == request.machine]
+        if request.HasField("range"):
+            found = [p for p in found if p.range == request.range]
         answer = port_pb2.ListAnswer()
         answer.ports.extend(found)
         return answer

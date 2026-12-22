@@ -797,3 +797,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 49 (the error model, IPv6, and a port filter)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: a parametrized test that every gRPC status code maps to the right
+  VirtaxError subclass (including the two that map to forbidden and the three
+  to unavailable); explicit bracketed-IPv6 endpoint parsing (`[::1]:7400`,
+  `[2001:db8::1]`), which the test found was missing; and the fake's port list
+  now honours the `range` filter.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

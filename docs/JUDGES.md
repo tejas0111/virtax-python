@@ -399,3 +399,8 @@ The scorecard is unchanged; difficulty is the only sub-9.
 
 A watch keeps up with another thread's changes, and simultaneous creates each
 get their own id. The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 52 (the error model and address forms)
+
+Every gRPC code's class is asserted, IPv6 literals parse, and the port list
+filter is honoured. The scorecard is unchanged; difficulty is the only sub-9.

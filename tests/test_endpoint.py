@@ -31,3 +31,8 @@ def test_credentials_only_with_tls():
     assert Endpoint("api:7400", False).credentials() is None
     assert Endpoint("api:443", True).credentials() is not None
     assert Endpoint("api:443", True).credentials(b"a certificate") is not None
+
+
+def test_an_ipv6_address_keeps_its_brackets():
+    assert Endpoint.parse("[::1]:7400") == Endpoint("[::1]:7400", False)
+    assert Endpoint.parse("[2001:db8::1]") == Endpoint("[2001:db8::1]:7400", False)

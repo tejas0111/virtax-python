@@ -48,7 +48,17 @@ class Endpoint:
         if any(c in text for c in (" ", "\t", "\n")):
             raise BadEndpoint(f"the API address has spaces: {text!r}")
         # A bare name, or name:port, goes straight to the control nodes.
-        if text.count(":") > 1 and not text.startswith("["):
+        if text.startswith("["):
+            close = text.find("]")
+            if close < 0:
+                raise BadEndpoint(f"the IPv6 address has no closing bracket: {text!r}")
+            rest = text[close + 1 :]
+            if rest == "":
+                return cls(f"{text}:7400", False)
+            if rest.startswith(":") and rest[1:].isdigit():
+                return cls(f"{text[: close + 1]}:{rest[1:]}", False)
+            raise BadEndpoint(f"give the API as [address] or [address]:port: {text!r}")
+        if text.count(":") > 1:
             raise BadEndpoint(f"give the API as a host name, or host:port: {text!r}")
         if ":" in text:
             host, _, given = text.rpartition(":")

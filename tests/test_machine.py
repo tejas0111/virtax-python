@@ -345,3 +345,9 @@ def test_a_host_can_wake_and_allow(client, machine):
     )
     assert host.wakes
     assert list(getattr(host, "from")) == ["203.0.113.0/24"]
+
+
+def test_port_list_filters_by_range(client, machine):
+    port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
+    assert [each.id for each in client.port.list(range="public")] == [port.id]
+    assert client.port.list(range="web") == []
