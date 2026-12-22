@@ -66,12 +66,18 @@ class Exploration:
     outcomes: list[Outcome] = field(default_factory=list)
 
     def best(self, key: Callable[[Outcome], float] | None = None) -> Outcome | None:
-        """The winning branch: a success if any, the fastest by default."""
+        """The winning branch: a success if any, the fastest by default.
+
+        ``key`` orders the successes. With no success the fastest failure is
+        returned, so a key that assumes a result is never called on one that
+        has none.
+        """
         succeeded = [each for each in self.outcomes if each.ok]
-        pool = succeeded or self.outcomes
-        if not pool:
+        if succeeded:
+            return min(succeeded, key=key or (lambda each: each.seconds))
+        if not self.outcomes:
             return None
-        return min(pool, key=key or (lambda each: each.seconds))
+        return min(self.outcomes, key=lambda each: each.seconds)
 
     @property
     def winner(self) -> Outcome | None:

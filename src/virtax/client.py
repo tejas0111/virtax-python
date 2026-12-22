@@ -1268,7 +1268,11 @@ class Process:
         )
 
     def read(self) -> Iterator[inside_pb2.Written]:
-        """What the command writes, until it ends."""
+        """What the command writes, until it ends.
+
+        The command may wait for its standard input to close before it ends;
+        call :meth:`end` first when it does.
+        """
         for written in self._client._iter(self._call):
             which = written.WhichOneof("written")
             if which == "exited":

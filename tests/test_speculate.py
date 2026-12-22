@@ -298,3 +298,12 @@ def test_a_failed_capture_removes_its_point(client, machine, cluster):
     with pytest.raises(virtax.VirtaxError):
         client.machine.capture(machine.id, wait=True)
     assert client.point.list(of=machine.id) == []
+
+
+def test_best_does_not_give_a_key_a_failure_with_no_result(client, machine):
+    def boom(branch):
+        raise ValueError("no result")
+
+    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+        winner = run.best(key=lambda outcome: outcome.result.code)
+        assert winner is not None and not winner.ok

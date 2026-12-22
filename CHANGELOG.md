@@ -31,6 +31,9 @@ follows [Semantic Versioning](https://semver.org/).
 - The event follower buffers at most 1024 messages (so a slow consumer applies
   gRPC backpressure), and removing a machine with disks validates the choice
   first and tries every disk before raising the first failure.
+- `Exploration.best(key=...)` applies the key only to successes; with none it
+  returns the fastest failure instead of calling the key on a missing result.
+  `Process.read` says that a command waiting on stdin needs `end()` first.
 
 ## [0.1.0] - 2026-12-21
 

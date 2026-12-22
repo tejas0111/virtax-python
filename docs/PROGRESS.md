@@ -1383,3 +1383,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   async form had no `"none"` case and removed only one disk for `"boot"`; it
   now matches the sync one.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (247 passed, 1 skipped).
+
+### 2026-12-22 - cycle 91 (a key is for outcomes that have a result)
+
+- **Built, test first**: `Exploration.best(key=...)` called the key on every
+  outcome when none succeeded, including errors with `result=None` (an
+  AttributeError waiting for the caller). The key now orders successes only;
+  with no success, the fastest failure wins. A test explores a raising plan and
+  passes a key that reads `outcome.result.code`.
+- **Documented**: `Process.read` now says that a command waiting for its input
+  to close needs `end()` first.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (248 passed, 1 skipped).
