@@ -1,0 +1,63 @@
+"""Property-based tests for the parsing edge cases examples miss."""
+
+import ipaddress
+
+from hypothesis import given, strategies as st
+
+from virtax import ids
+from virtax._common import parse_egress
+from virtax.endpoint import BadEndpoint, Endpoint
+from virtax.errors import code_of
+
+HOSTNAME = st.from_regex(
+    r"[a-z]([a-z0-9-]{0,10}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,10}[a-z0-9])?)+",
+    fullmatch=True,
+)
+IPV4 = st.builds(lambda value: str(ipaddress.IPv4Address(value)), st.integers(0, 2**32 - 1))
+PORT = st.integers(1, 65535)
+
+
+@given(HOSTNAME)
+def test_a_bare_name_is_plaintext_on_7400(host):
+    endpoint = Endpoint.parse(host)
+    assert endpoint.target == f"{host}:7400"
+    assert not endpoint.secure
+
+
+@given(st.text())
+def test_endpoint_parse_only_ever_refuses(text):
+    try:
+        Endpoint.parse(text)
+    except BadEndpoint:
+        pass
+
+
+@given(st.sampled_from(sorted(ids.PREFIXES)), st.text(min_size=1))
+def test_every_id_helper_round_trips(kind, body):
+    value = ids.PREFIXES[kind] + body
+    assert getattr(ids.id, kind)(value) == value
+    assert ids.kind(value) == kind
+
+
+@given(IPV4, PORT)
+def test_an_egress_rule_keeps_its_address_and_port(address, port):
+    egress = parse_egress(f"allow {address} tcp {port}")
+    rule = egress.rules.rules[0]
+    assert rule.to == address
+    assert rule.ports[0].port == port
+
+
+@given(st.text())
+def test_egress_only_ever_refuses(text):
+    try:
+        parse_egress(text)
+    except ValueError:
+        pass
+
+
+@given(st.text(alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", min_size=1))
+def test_a_failure_code_is_kebab_case(name):
+    code = code_of(f"virtax.some.Where.{name}")
+    assert code == code.lower()
+    assert "_" not in code
+    assert not code.startswith("-") and not code.endswith("-")

@@ -99,3 +99,19 @@ ffmpeg, which are.
 - **Top open risk**: the entry has still never run on a real virtax cluster.
 - **Next cycle target**: the demo and the write-up (the only axis left that
   code can move), then property-based tests of the parsers.
+
+### 2026-12-22 - cycle 2 (property-based tests of the parsers)
+
+- **Rules check**: unchanged since cycle 1 (same page, same rules).
+- **Weakest area**: the parsers (endpoint, ids, egress, failure codes) had
+  only example tests.
+- **Built**: six Hypothesis properties - a bare name is plaintext on 7400,
+  `Endpoint.parse` only ever refuses (never crashes), every id helper round
+  trips, an egress rule keeps its address and port, the egress parser only
+  ever refuses, and failure codes are kebab-case.
+- **Verified**: full suite exit 0 (75 passed, 1 skipped); coverage unchanged at
+  86%; ruff and mypy clean.
+- **Scores**: 8.7 / 9.0 / 8.3 (averages). Difficulty is still the floor for two
+  personas, because of the missing cluster.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: the demo video and the submission write-up.
