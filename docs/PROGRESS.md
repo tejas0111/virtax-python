@@ -1759,3 +1759,31 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Not fixed**: the judge's central objection is still the absence of a real
   cluster.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (281 passed, 1 skipped).
+
+### 2026-12-22 - cycle 120 (the test summary is not suppressed)
+
+- **Fixed from a sixth-round judge**: `pyproject.toml` had `addopts = "-q"` and
+  the documented/CI commands add another `-q`, so pytest hid its summary line.
+  The `addopts` entry is gone; `pytest -q` now ends with
+  `281 passed, 1 skipped in 20.31s`.
+- **Interrupted, not repeated**: the same report mentioned one intermittent
+  hang in a coverage run. Earlier stress runs (10 full suites, 10 async suites)
+  did not reproduce it; the coverage stress run started here was interrupted by
+  an environment restart, so it is recorded as unreproduced, not fixed.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 121 (the sixth round closes: an exception is not a swallow)
+
+- **Judge**: round six scores (what it does with virtax / difficulty / built):
+  sponsor engineer 9/9/8, veteran judge 9/8/8, skeptical user 8/8/7. Averages
+  8.7 / 8.3 / 7.7, overall **8.2**; all first of the visible one-entry field.
+- **Fixed from the reports**: the doubled `-q` is gone (cycle 120), and the
+  race worker no longer swallows a non-`Exception`: it records the outcome,
+  then lets `SystemExit`/`KeyboardInterrupt` go. Ordinary plan errors still
+  become outcomes without an unhandled-thread warning.
+- **Unreproduced**: one judge's coverage run hung once in a wait thread. Ten
+  full-suite and ten async-suite stress runs here did not repeat it; the
+  coverage stress attempt was interrupted by an environment restart.
+- **Not fixed**: the central objections remain (no cluster, fake as oracle,
+  two clients).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

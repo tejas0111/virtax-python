@@ -51,7 +51,6 @@ asyncio_default_fixture_loop_scope = "function"
 timeout = 120
 timeout_method = "thread"
 markers = ["cluster: needs a real virtax cluster (VIRTAX_API)"]
-addopts = "-q"
 
 [tool.ruff]
 line-length = 100

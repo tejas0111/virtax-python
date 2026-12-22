@@ -221,21 +221,23 @@ def race(
                                 signal = written.exited.signal
                     result = models.ExecResult(bytes(output), bytes(errors), code, signal)
             except BaseException as caught:
-                # A worker must always answer, or race waits for it forever.
-                error = (
-                    caught
-                    if isinstance(caught, Exception)
-                    else RuntimeError(f"{type(caught).__name__}: {caught}")
+                # Answer, then let a non-Exception (a KeyboardInterrupt, say)
+                # go: the finally below still gives the waiter an outcome.
+                if isinstance(caught, Exception):
+                    error = caught
+                else:
+                    error = RuntimeError(f"{type(caught).__name__}: {caught}")
+                    raise
+            finally:
+                answers.put(
+                    Outcome(
+                        plan=label,
+                        branch=branch,
+                        seconds=time.monotonic() - began,
+                        result=result,
+                        error=error,
+                    )
                 )
-            answers.put(
-                Outcome(
-                    plan=label,
-                    branch=branch,
-                    seconds=time.monotonic() - began,
-                    result=result,
-                    error=error,
-                )
-            )
 
         threads = [
             threading.Thread(target=attempt, args=(label, plan, branch), daemon=True)

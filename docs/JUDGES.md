@@ -526,3 +526,12 @@ Round averages 9.0/8.7/8.0, overall 8.6. Fixed from the reports: the submission
 draft's stale text, the plugin auto-registration note, the 55 s cut, the
 warm-VM fixtures' real-cluster override, the stale machine view from
 `fork_many`, and a hard guard that never retries `outcome-unknown`.
+
+## Iteration 70 (the sixth blind round)
+
+Scores: sponsor engineer 9/9/8, veteran judge 9/8/8, skeptical user 8/8/7.
+Criterion averages 8.7/8.3/7.7, overall 8.2. Fixed from the reports: the
+doubled `-q` that hid pytest's summary, and a race worker that turned every
+`BaseException` into an outcome (ordinary exceptions still do; non-Exceptions
+are recorded and then released). The reported one-off wait hang did not
+reproduce in twenty stress runs.
