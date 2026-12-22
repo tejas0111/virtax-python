@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 94 tests, all against the fake
+pytest -q                        # 97 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -301,7 +301,9 @@ The vendored stubs are excluded. `ruff` and `mypy` pass in CI.
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
 
-Run one with `pytest "tests/test_events.py::test_until_waits_for_a_later_phase"`.
+Run one with `pytest "tests/test_events.py::test_until_waits_for_a_later_phase"`, or
+run every gate at once with `./scripts/check.sh` (lint, types, tests, the demo, the
+site's links, the secret scan).
 
 ## Stack and why
 

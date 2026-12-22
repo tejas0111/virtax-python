@@ -281,3 +281,20 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; the rest is the submitter's.
+
+
+### 2026-12-22 - cycle 12 (sync gaps closed, one-command verification)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: tests for the sync operations that only the async suite reached -
+  port routing, allowlist, update and get; disk and point pins; point get,
+  update and remove; cluster nodes/totals/pool; and resizing a running
+  machine. One fake fix fell out: unroute must clear the `to` field, not just
+  its contents (the model read an empty target as set).
+- **Reproducibility**: `scripts/check.sh` runs every gate the submission
+  claims in one command (ruff, mypy, tests, the no-cluster demo, the site's
+  local links, the secret scan), and the README points at it.
+- **Verified**: `ALL CHECKS PASSED`.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging; remaining work is the submitter's.

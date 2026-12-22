@@ -1019,7 +1019,7 @@ class _PortService(port_pb2_grpc.PortServicer):
                     ingress_model.NoSuchPort(port=request.port),
                 )
             assert port is not None
-            port.to.Clear()
+            port.ClearField("to")
             if request.HasField("to"):
                 port.to.CopyFrom(request.to)
             answer = ingress_model.PublicPort()

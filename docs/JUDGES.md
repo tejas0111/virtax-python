@@ -184,3 +184,9 @@ one sub-9 is difficulty, and it is hardware-bound.
 
 `machine.environment()` and `machine.services()` close the Inside service in
 both clients. The remaining sub-9 is still difficulty, and it is hardware.
+
+## Iteration 15 (sync gaps and one-command verification)
+
+The sync client's remaining untested operations are covered, a real bug in
+unrouting was fixed, and `scripts/check.sh` runs every gate in one command, so
+reproducibility is a single line for a judge.
