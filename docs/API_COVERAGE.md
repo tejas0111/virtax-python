@@ -15,7 +15,7 @@ fake does not serve it), **-** not implemented.
 | get, list, update, remove | Get, List, Update, Remove | T |
 | start, stop (grace, force), pause, resume, hibernate, wake | Start, Stop, Pause, Resume, Hibernate, Wake | T |
 | capture | Capture | T |
-| resize | Resize | U |
+| resize | Resize | T |
 | move, back | Move, Back | T |
 | moving | Moving (stream) | T |
 | plug, unplug, egress, names | Plug, Unplug, Egress, Names | T |
@@ -31,15 +31,15 @@ fake does not serve it), **-** not implemented.
 | Operation | RPC | Status |
 | - | - | - |
 | disk create, from_image, from_url, copy, grow, get, list, update, ready, remove | Disk/* | T (from_url U) |
-| disk pin, unpin | Disk/Pin, Unpin | U |
-| point get, list, update, ready, remove, pin, unpin | Point/* | T (update/pin U) |
-| network create, get, list, update, remove | Network/* | T (update U) |
+| disk pin, unpin | Disk/Pin, Unpin | T |
+| point get, list, update, ready, remove, pin, unpin | Point/* | T |
+| network create, get, list, update, remove | Network/* | T |
 
 ## Ports, hosts, ranges (`Port`, `Host`, `Range`)
 
 | Operation | RPC | Status |
 | - | - | - |
-| port allocate, get, list, update, point, allow, release | Port/* | T (update, point, allow: U in the sync suite) |
+| port allocate, get, list, update, point, allow, release | Port/* | T |
 | host create, get, list, update, point, allow, certify, proxy_protocol, ready, remove | Host/* | T |
 | gateway create, get, list, update, point, allow, authorize, revoke, remove | Gateway/* | T |
 | zone create, get, list, update, set, unset, remove | Zone/* | T |
@@ -53,7 +53,7 @@ fake does not serve it), **-** not implemented.
 
 | Operation | RPC | Status |
 | - | - | - |
-| version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (version, events, leader; the rest U) |
+| version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (leadership U) |
 | me, create_key, list_keys, revoke_key | Access/* | T |
 | create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
 

@@ -1009,3 +1009,23 @@ async watch test is bounded with `asyncio.wait_for`, with pytest-timeout set to
 dump thread stacks, after one unreproducible hang.
 
 Not fixed (needs the user or hardware): the public repo, the real-cluster run.
+
+
+### 2026-12-22 - cycle 65 (three more fresh judges, and their fixable flaws)
+
+New judge subagents, no prior context, on the submission after the last fixes:
+- sponsor engineer: virtax 7, difficulty 8, build 8; code 8, docs 8, reproducibility 9; rank 3/12.
+- veteran developer: 7, 8, 7; code 7, docs 8, reproducibility 7; rank 6/25.
+- product skeptic: 7, 8, 8; code 8, docs 8, reproducibility 9; rank 2/10.
+
+All three again put "never ran on virtax" first, and "no public repo" close
+behind - both are the user's or the hardware's. Fixed this cycle:
+- `explore()` ran its plans one after another despite the "many futures"
+  pitch; it now runs them at once (sync threads, async gather), with a timing
+  test;
+- `./scripts/check.sh --coverage` errored (it disabled the plugin that
+  test_docs and test_site need); it now runs `coverage run -m pytest` over the
+  whole suite - the only way to measure before the plugin imports - at 93%;
+- `PRODUCT_SPEC.md` still listed whole groups as out of scope;
+- the coverage map's `U` marks for methods that are tested;
+- the gRPC GOAWAY noise in the test output is silenced.

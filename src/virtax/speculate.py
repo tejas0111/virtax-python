@@ -108,18 +108,30 @@ def explore(
         machine, count=len(plans), name=name, timeout=timeout
     ) as made:
         run = Exploration(branches=list(made))
-        for (label, plan), branch in zip(plans.items(), made, strict=True):
+        answers: dict[str, Outcome] = {}
+        lock = threading.Lock()
+
+        def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
             result, error = _run(client, branch, plan)
-            run.outcomes.append(
-                Outcome(
+            with lock:
+                answers[label] = Outcome(
                     plan=label,
                     branch=branch,
                     seconds=time.monotonic() - began,
                     result=result,
                     error=error,
                 )
-            )
+
+        threads = [
+            threading.Thread(target=attempt, args=(label, plan, branch), daemon=True)
+            for (label, plan), branch in zip(plans.items(), made, strict=True)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        run.outcomes = [answers[label] for label in plans]
         yield run
 
 
@@ -233,7 +245,8 @@ async def aexplore(
         machine, count=len(plans), name=name, timeout=timeout
     ) as made:
         run = Exploration(branches=list(made))
-        for (label, plan), branch in zip(plans.items(), made, strict=True):
+
+        async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
             began = time.monotonic()
             result: models.ExecResult | None = None
             error: VirtaxError | None = None
@@ -245,15 +258,22 @@ async def aexplore(
                     result = await client.machine.exec(branch.id, plan)
             except VirtaxError as caught:
                 error = caught
-            run.outcomes.append(
-                Outcome(
-                    plan=label,
-                    branch=branch,
-                    seconds=time.monotonic() - began,
-                    result=result,
-                    error=error,
+            return Outcome(
+                plan=label,
+                branch=branch,
+                seconds=time.monotonic() - began,
+                result=result,
+                error=error,
+            )
+
+        run.outcomes = list(
+            await asyncio.gather(
+                *(
+                    attempt(label, plan, branch)
+                    for (label, plan), branch in zip(plans.items(), made, strict=True)
                 )
             )
+        )
         yield run
 
 

@@ -1,7 +1,12 @@
+import logging
+
 import pytest
 
 import virtax
 from virtax.testing import Control
+
+# The C-core logs GOAWAY at info level when a test cancels a stream.
+logging.getLogger("grpc").setLevel(logging.ERROR)
 
 
 @pytest.fixture

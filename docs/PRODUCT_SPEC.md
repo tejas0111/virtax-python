@@ -45,13 +45,16 @@ objects, all with no cluster behind it in the demo.
 - Disks, points, networks, public ports, hosts (basic), ranges, cluster
   version/events/leader/nodes/totals, access me/keys, secret refs.
 - Files in machines: read, write, stat, list, mkdir, remove, rename, realpath.
-- The fake control plane + 23 tests.
+- Hosts, SSH gateways, zones, certificates and issuers, registry credentials,
+  licenses and usage reports; node management; interceptors; `python -m virtax`.
+- The fake control plane, the pytest kit and the speculative-execution engine,
+  with the suite in `tests/`.
 
 **Below the line (deliberately out of v1):**
 
-- SSH gateways, zones, certificates, registry credentials, licenses, usage
-  reports - the protos are vendored so they can come next.
-- `machine.connect`/`join`/`logs`/`tunnel`/`call`/`console`.
-- Full async parity with the sync surface (the async client covers the core).
-- Automatic leader discovery beyond the control node forwarding.
+- The `U` and `-` rows of `docs/API_COVERAGE.md`: a few individual methods
+  without a wrapper or a test, not whole groups.
+- Automatic leader discovery is opt-in (`follow_leader=True`).
 - Windows/macOS-specific testing (grpc.aio quirks).
+- A run on real virtax hardware: this build environment has no KVM, so the
+  cluster smoke test is skipped here.

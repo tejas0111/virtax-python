@@ -149,3 +149,12 @@ def test_race_returns_before_the_slow_branch_finishes(client, machine):
     assert winner is not None
     assert winner.plan == "a"
     assert took < 0.2, f"it returned on the first success, not the slow branch ({took:.2f}s)"
+
+
+def test_explore_runs_the_plans_at_once(client, machine):
+    began = time.monotonic()
+    with virtax.explore(client, machine.id, {"c1": ["migrate", "c"], "c2": ["migrate", "c"]}) as run:
+        assert [each.plan for each in run.outcomes] == ["c1", "c2"]
+        assert all(each.ok for each in run.outcomes)
+    took = time.monotonic() - began
+    assert took < 0.4, f"two 0.2 s plans ran at once ({took:.2f}s)"

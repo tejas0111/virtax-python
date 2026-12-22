@@ -15,12 +15,12 @@ pytest -q
 
 if [ "${1:-}" = "--coverage" ]; then
   echo "== coverage =="
-  # The plugin's import at startup hides module-level lines, so it is disabled
-  # here; its own tests are skipped for the same reason. The vendored stubs are
-  # excluded in pyproject.toml.
+  # `coverage run` starts measuring before pytest imports the package's own
+  # plugin; pytest-cov would start after it and hide module-level lines. The
+  # whole suite runs. The vendored stubs are omitted in pyproject.toml.
   coverage erase
-  pytest -q -p no:virtax --ignore=tests/test_pytest_plugin.py \
-    --cov=virtax --cov-report=term
+  coverage run -m pytest -q
+  coverage report --include='src/virtax/*'
 fi
 
 echo "== the demo runs with no cluster =="
