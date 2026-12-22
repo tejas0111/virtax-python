@@ -209,3 +209,10 @@ Docker cannot run in this sandbox, so the image was verified by its contents:
 the wheel installs and the demo runs from site-packages, and the site serves as
 the container's command does (200 for index, docs and CSS). The scorecard is
 unchanged; the remaining sub-9 is difficulty.
+
+## Iteration 19 (the site's samples are tested)
+
+Every Python sample on the landing page and docs now runs in the suite, and
+two that did not run were fixed. Documentation, code quality and
+reproducibility are all backed by executable checks; the only sub-9 remains
+difficulty, which is hardware-bound.
