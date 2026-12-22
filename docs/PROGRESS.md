@@ -1222,3 +1222,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   nets, as a point holding its devices implies. A fork can therefore be given
   a port on the same net, which the site tutorial does.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 81 (a host certificate names a real issuer)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: `host.certify(issuer="nowhere")` was accepted. The fake
+  now knows two issuers (default, letsencrypt) and answers NoSuchIssuer for
+  anything else; a named certificate must exist too.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

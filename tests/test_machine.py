@@ -560,3 +560,10 @@ def test_a_port_targets_a_net_the_machine_has(client, machine):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.port.allocate("public", "tcp", to=(machine.id, "eth9", 80))
     assert caught.value.failure.code == "no-tap"
+
+
+def test_a_host_certificate_needs_a_real_issuer(client, machine):
+    host = client.host.create("cert.example.com", to=(machine.id, 80))
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.host.certify(host.id, issuer="nowhere")
+    assert caught.value.failure.class_ == "missing"

@@ -83,6 +83,9 @@ from .._pb.virtax.machine import model_pb2 as model
 
 ExecHandler = Callable[[list[str], bytes, cluster_model.Placed], dict[str, Any]]
 
+# The issuer names the fake's cluster offers.
+ISSUERS = ("default", "letsencrypt")
+
 
 def _new(prefix: str) -> str:
     return prefix + secrets.token_hex(10)
@@ -1992,7 +1995,24 @@ class _HostService(host_pb2_grpc.HostServicer):
 
     def Certify(self, request: host_pb2.CertifyRequest, context) -> ingress_model.Host:
         host = self._get(context, request.host)
-        host.certificate = "crt_demo"
+        choice = request.certificate.WhichOneof("choice")
+        if choice == "issuer" and request.certificate.issuer not in ISSUERS:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such issuer",
+                ingress_model.NoSuchIssuer(issuer=request.certificate.issuer),
+            )
+        if choice == "certificate" and request.certificate.certificate not in self.c._certificates:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such certificate",
+                ingress_model.NoSuchCertificate(certificate=request.certificate.certificate),
+            )
+        host.certificate = (
+            request.certificate.certificate if choice == "certificate" else "crt_demo"
+        )
         answer = ingress_model.Host()
         answer.CopyFrom(host)
         return answer
@@ -2487,7 +2507,7 @@ class _CertificateService(certificate_pb2_grpc.CertificateServicer):
         return self._keep(made)
 
     def Issue(self, request: certificate_pb2.IssueRequest, context) -> ingress_model.Certificate:
-        if request.issuer and request.issuer != "default":
+        if request.issuer and request.issuer not in ISSUERS:
             _fail(
                 context,
                 grpc.StatusCode.NOT_FOUND,
