@@ -1295,3 +1295,24 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still open**: the docs' SDK list is TypeScript and Rust, so the Python gap
   this entry fills is unchanged.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 86 (the waits survive a stream error, and clean up)
+
+- **Review**: an independent auditor read `_events.py` and the wait paths and
+  returned 25 suspects. Each one below was checked against the code.
+- **Follower**: stream errors are tagged, so a stream's own `TimeoutError` is
+  no longer mistaken for the caller's deadline; every pump exit wakes the
+  reader (a `BaseException` included); `next()` after the end returns `None`
+  instead of blocking; `close()` joins a cancelled stream.
+- **Sync waits**: closing `watch()` after its first state (or a failed first
+  `Get`) now closes the stream; `until`/`watch` reopen on an unavailable
+  stream and raise a typed error for any other; `until`'s `Get` is bounded by
+  the wait's deadline; `leader(timeout=...)` raises `VirtaxError(timed-out)`,
+  not the builtin; the `until` docstring says `called-off`, as the code does.
+- **Async waits**: `until`/`watch` reopen on an unavailable stream too;
+  async `watch` ends when its machine is removed, as the sync one does; async
+  `leader` checks the EOF sentinel and converts its timeout.
+- **Tests**: follower unit tests for error/timeout separation, a second read
+  after the end, and close-join; a watch test that closes after the first
+  state and asserts the stream is closed.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (233 passed, 1 skipped).

@@ -12,6 +12,19 @@ T = TypeVar("T")
 _DONE = object()
 
 
+class _NoEvent(TimeoutError):
+    """The queue was still empty when the caller's deadline passed."""
+
+
+class _Failed:
+    """A stream error, kept apart from a message that happens to be an exception."""
+
+    __slots__ = ("error",)
+
+    def __init__(self, error: BaseException):
+        self.error = error
+
+
 class Follower:
     """Reads a stream in a thread and hands out its messages with a timeout.
 
@@ -24,6 +37,7 @@ class Follower:
     def __init__(self, stream: Iterator[T]):
         self._stream = stream
         self._queue: queue.Queue[object] = queue.Queue()
+        self._ended = False
         self._thread = threading.Thread(target=self._pump, daemon=True)
         self._thread.start()
 
@@ -31,26 +45,36 @@ class Follower:
         try:
             for message in self._stream:
                 self._queue.put(message)
-            self._queue.put(_DONE)
         except Exception as error:
-            self._queue.put(error)
+            self._queue.put(_Failed(error))
+        finally:
+            # Whatever ended the pump, a waiting caller must wake. A
+            # BaseException (a closed generator, say) has no error item, but
+            # still ends the stream.
+            self._queue.put(_DONE)
 
     def next(self, timeout: float | None = None) -> T | None:
         """The next message, ``None`` when the stream has ended, or raise on error."""
+        if self._ended:
+            return None
         try:
             item = self._queue.get(timeout=timeout)
         except queue.Empty:
-            raise TimeoutError("no event before the deadline") from None
+            raise _NoEvent("no event before the deadline") from None
         if item is _DONE:
+            self._ended = True
             return None
-        if isinstance(item, Exception):
-            raise item
+        if isinstance(item, _Failed):
+            raise item.error
         return item  # type: ignore[return-value]
 
     def close(self) -> None:
         cancel = getattr(self._stream, "cancel", None)
         if cancel is not None:
             cancel()
+            # gRPC's cancel ends the iterator promptly; join so a caller that
+            # closes many followers does not pile up daemon threads.
+            self._thread.join(timeout=1.0)
 
     def __enter__(self) -> Follower:
         return self

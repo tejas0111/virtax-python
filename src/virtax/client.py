@@ -21,7 +21,7 @@ from typing import Any, TypeVar, cast
 import grpc
 
 from . import _common, ids, models
-from ._events import Follower
+from ._events import Follower, _NoEvent
 from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.control import (
@@ -476,12 +476,17 @@ class MachineOperations(_Group):
             return self.until(machine.id, "running", timeout=timeout)
         return machine
 
-    def get(self, machine: str) -> models.Machine:
-        """The machine as the cluster has it now."""
+    def _get(self, machine: str, timeout: Any = _DEFAULT) -> models.Machine:
         answer = self._client._call(
-            self._client._machine.Get, machine_pb2.GetRequest(machine=ids.machine(machine))
+            self._client._machine.Get,
+            machine_pb2.GetRequest(machine=ids.machine(machine)),
+            timeout=timeout,
         )
         return models.Machine.from_proto(answer)
+
+    def get(self, machine: str) -> models.Machine:
+        """The machine as the cluster has it now."""
+        return self._get(machine)
 
     def list(
         self,
@@ -685,11 +690,26 @@ class MachineOperations(_Group):
 
         It follows ``Cluster/Events`` for the machine before it asks its phase,
         as the Control API docs describe, so no change is missed. It raises
-        ``VirtaxError`` with ``code == "overtaken"`` when someone asked for
+        ``VirtaxError`` with ``code == "called-off"`` when someone asked for
         another phase meanwhile, and ``code == "timed-out"`` on the deadline.
         """
         given = ids.machine(machine)
         deadline = None if timeout is None else time.monotonic() + timeout
+
+        def left() -> float | None:
+            if deadline is None:
+                return None
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        f"the machine did not reach {phase} within {timeout}s",
+                        {"machine": given, "phase": phase},
+                    )
+                )
+            return remaining
 
         def following(after: int | None) -> Follower:
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
@@ -702,7 +722,8 @@ class MachineOperations(_Group):
         follower = following(after)
         try:
             while True:
-                now = self.get(given)
+                remaining = left()
+                now = self.get(given) if remaining is None else self._get(given, timeout=remaining)
                 if now.phase == phase:
                     return now
                 if now.called_off is not None and now.wanted != phase:
@@ -716,19 +737,17 @@ class MachineOperations(_Group):
                             {"machine": given, "doing": now.called_off},
                         )
                     )
-                remaining = None if deadline is None else deadline - time.monotonic()
-                if remaining is not None and remaining <= 0:
-                    raise VirtaxError(
-                        Failure(
-                            "unavailable",
-                            "timed-out",
-                            f"the machine did not reach {phase} within {timeout}s",
-                            {"machine": given, "phase": phase},
-                        )
-                    )
+                remaining = left()
                 try:
                     event = follower.next(timeout=remaining)
-                except TimeoutError:
+                except _NoEvent:
+                    continue
+                except grpc.RpcError as error:
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    follower.close()
+                    follower = following(after if after is not None else 0)
                     continue
                 if event is None:
                     # The stream ended (a control node restarted, say): follow
@@ -756,18 +775,26 @@ class MachineOperations(_Group):
 
         # The stream is open before the first read, so nothing between them is missed.
         after: int | None = None
-        follower = following(after)
-        seen = self.get(given)
-        yield seen
-        deadline = None if timeout is None else time.monotonic() + timeout
+        follower: Follower | None = None
         try:
+            follower = following(after)
+            seen = self.get(given)
+            yield seen
+            deadline = None if timeout is None else time.monotonic() + timeout
             while True:
                 remaining = None if deadline is None else deadline - time.monotonic()
                 if remaining is not None and remaining <= 0:
                     return
                 try:
                     event = follower.next(timeout=remaining)
-                except TimeoutError:
+                except _NoEvent:
+                    continue
+                except grpc.RpcError as error:
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    follower.close()
+                    follower = following(after if after is not None else 0)
                     continue
                 if event is None:
                     # Reopen from the last event rather than give up.
@@ -788,7 +815,8 @@ class MachineOperations(_Group):
                     seen = now
                     yield now
         finally:
-            follower.close()
+            if follower is not None:
+                follower.close()
 
     # -- inside -----------------------------------------------------------
 
@@ -1902,7 +1930,16 @@ class ClusterOperations(_Group):
             )
         )
         try:
-            first = follower.next(timeout=timeout)
+            try:
+                first = follower.next(timeout=timeout)
+            except _NoEvent:
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        f"no leader answer within {timeout}s",
+                    )
+                ) from None
             if first is None:
                 raise VirtaxError(
                     Failure("unavailable", "no-leader", "the leadership stream ended")

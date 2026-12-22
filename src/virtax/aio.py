@@ -523,7 +523,13 @@ class AsyncMachineOperations(_AsyncGroup):
                 try:
                     event = pending.result()
                 except grpc.RpcError as error:
-                    raise from_rpc_error(error) from None
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    events.cancel()
+                    events = await following(after if after is not None else 0)
+                    pending = asyncio.ensure_future(events.read())
+                    continue
                 pending = None
                 if not isinstance(event, cluster_pb2.Event):
                     # The stream ended (aio answers an _EOF sentinel): follow
@@ -572,7 +578,12 @@ class AsyncMachineOperations(_AsyncGroup):
                 None if timeout is None else asyncio.get_running_loop().time() + timeout
             )
             while True:
-                now = await self.get(given)
+                try:
+                    now = await self.get(given)
+                except VirtaxError as error:
+                    if error.code == "no-such-machine":
+                        return
+                    raise
                 if now != seen:
                     seen = now
                     yield now
@@ -591,7 +602,13 @@ class AsyncMachineOperations(_AsyncGroup):
                 try:
                     event = pending.result()
                 except grpc.RpcError as error:
-                    raise from_rpc_error(error) from None
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    call.cancel()
+                    call = await following(after if after is not None else 0)
+                    pending = asyncio.ensure_future(call.read())
+                    continue
                 pending = None
                 if not isinstance(event, cluster_pb2.Event):
                     # grpc.aio answers an _EOF sentinel at the end: reopen.
@@ -1359,9 +1376,20 @@ class AsyncClusterOperations(_AsyncGroup):
             timeout=None,
         )
         try:
-            return await asyncio.wait_for(call.read(), timeout=timeout)
+            answer = await asyncio.wait_for(call.read(), timeout=timeout)
+        except asyncio.TimeoutError:
+            raise VirtaxError(
+                Failure("unavailable", "timed-out", f"no leader answer within {timeout}s")
+            ) from None
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
         finally:
             call.cancel()
+        if not isinstance(answer, cluster_pb2.LeadershipAnswer):
+            raise VirtaxError(
+                Failure("unavailable", "no-leader", "the leadership stream ended")
+            )
+        return answer
 
     async def nodes(self):
         return await self._client._call(self._client._cluster.Nodes, cluster_pb2.NodesRequest())

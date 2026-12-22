@@ -454,3 +454,12 @@ read, so an event could happen before the server took the stream's cursor and
 `watch` would wait forever. The read now starts before the snapshot, and both
 async waits re-ask the phase after a five-second silent spell. The scorecard is
 unchanged: the only sub-9 is difficulty, which is hardware-bound.
+
+## Iteration 61 (the waits survive a stream error)
+
+An independent audit of the event follower found real lifecycle holes: a
+stream error could be mistaken for a caller deadline, a closed pump could
+leave its reader blocked, `watch` could leak its stream when closed after
+the first state, and `Get` could outlive the wait's deadline. All are fixed
+with tests, and the async waits now recover from an unavailable stream as
+the sync ones do. The scorecard is unchanged: the only sub-9 is difficulty.

@@ -4,6 +4,61 @@ import time
 import pytest
 
 import virtax
+from virtax._events import Follower
+
+
+def test_a_stream_timeout_is_not_the_caller_deadline():
+    def stream():
+        raise TimeoutError("the socket timed out")
+        yield
+
+    follower = Follower(stream())
+    with pytest.raises(TimeoutError) as caught:
+        follower.next(timeout=1)
+    assert type(caught.value) is TimeoutError, "not the follower's own deadline"
+    assert follower.next(timeout=0.1) is None
+
+
+def test_next_after_the_end_returns_none():
+    follower = Follower(iter([1]))
+    assert follower.next(timeout=1) == 1
+    assert follower.next(timeout=1) is None
+    assert follower.next(timeout=0.1) is None
+
+
+def test_close_joins_a_cancelled_stream():
+    class Stream:
+        def __init__(self):
+            self.stop = threading.Event()
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            self.stop.wait(5)
+            raise StopIteration
+
+        def cancel(self):
+            self.stop.set()
+
+    follower = Follower(Stream())
+    follower.close()
+    assert not follower._thread.is_alive()
+
+
+def test_closing_watch_after_the_first_state_closes_its_stream(client, machine, monkeypatch):
+    closed = []
+    real = Follower.close
+
+    def counted(self):
+        closed.append(True)
+        real(self)
+
+    monkeypatch.setattr(Follower, "close", counted)
+    changes = client.machine.watch(machine.id)
+    assert next(changes).phase == "running"
+    changes.close()
+    assert closed, "the stream must close even when the caller stops at the first state"
 
 
 def test_events_history_and_follow(client, machine):

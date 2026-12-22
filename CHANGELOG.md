@@ -17,6 +17,9 @@ follows [Semantic Versioning](https://semver.org/).
   channel options and interceptors as the sync client.
 - Async streams cancel when a consumer stops early, and async wait/watch
   honour the same deadline and event-open path as the sync client.
+- Event followers keep a stream error apart from a caller deadline, always
+  wake their reader, and join a cancelled stream; `until`/`watch` recover from
+  an unavailable event stream, and their `Get` honours the wait's deadline.
 
 ## [0.1.0] - 2026-12-21
 
