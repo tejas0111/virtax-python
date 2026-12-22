@@ -13,6 +13,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Leader discovery and reconnect: `follow_leader=True`, or `client.follow_leader()`.
 - `ClientConfig`, a user-agent, and logging under the `virtax` logger.
 - The fake serves Access, Host and Secret, and can fail a call on purpose.
+- The async client takes the same retry, leader fallback, config, user-agent,
+  channel options and interceptors as the sync client.
 
 ## [0.1.0] - 2026-12-21
 

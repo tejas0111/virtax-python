@@ -8,9 +8,10 @@ each awaited, and streams read with ``async for``.
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
-from typing import Any
+from typing import Any, cast
 
 import grpc
 
@@ -59,7 +60,9 @@ from ._pb.virtax.control import (
 )
 from ._pb.virtax.machine import machine_pb2 as machine_model
 from ._pb.virtax.machine import model_pb2 as model
-from .endpoint import resolve
+from ._version import __version__
+from .config import ClientConfig, Retry
+from .endpoint import Endpoint, resolve
 from .errors import Failure, VirtaxError, from_rpc_error
 
 _DEFAULT = object()
@@ -76,42 +79,31 @@ class AsyncClient:
         *,
         channel: grpc.aio.Channel | None = None,
         timeout: float | None = 60.0,
+        retry: Retry | None = None,
+        follow_leader: bool = False,
+        user_agent: str | None = None,
+        channel_options: Iterable[tuple[str, str]] = (),
         interceptors: Sequence[grpc.aio.ClientInterceptor] = (),
     ):
         self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
+        self._ca = ca_bytes
+        self._retry = retry or Retry()
+        self._follow_leader = follow_leader
+        self._user_agent = user_agent or f"virtax-python/{__version__}"
+        self._log = logging.getLogger("virtax")
+        self._lock = asyncio.Lock()
+        self._interceptors = tuple(interceptors)
+        self._older: list[grpc.aio.Channel] = []
         if channel is None:
-            credentials = self._endpoint.credentials(ca_bytes)
-            given = list(interceptors) or None
-            if credentials is None:
-                channel = grpc.aio.insecure_channel(self._endpoint.target, interceptors=given)
-            else:
-                channel = grpc.aio.secure_channel(
-                    self._endpoint.target, credentials, interceptors=given
-                )
+            channel = _make_channel(
+                self._endpoint, ca_bytes, channel_options, self._interceptors
+            )
         self._channel = channel
-        self._metadata: tuple[tuple[str, str], ...] = (
-            (("authorization", f"Bearer {key}"),) if key else ()
-        )
+        self._metadata: tuple[tuple[str, str], ...] = (("user-agent", self._user_agent),)
+        if key:
+            self._metadata = (("authorization", f"Bearer {key}"), *self._metadata)
         self._timeout = timeout
-        self._machine = machine_pb2_grpc.MachineStub(channel)
-        self._disk = disk_pb2_grpc.DiskStub(channel)
-        self._point = point_pb2_grpc.PointStub(channel)
-        self._network = network_pb2_grpc.NetworkStub(channel)
-        self._port = port_pb2_grpc.PortStub(channel)
-        self._range = range_pb2_grpc.RangeStub(channel)
-        self._cluster = cluster_pb2_grpc.ClusterStub(channel)
-        self._inside = inside_pb2_grpc.InsideStub(channel)
-        self._fs = fs_pb2_grpc.FsStub(channel)
-        self._host = host_pb2_grpc.HostStub(channel)
-        self._secret = secret_pb2_grpc.SecretStub(channel)
-        self._access = access_pb2_grpc.AccessStub(channel)
-        self._gateway = gateway_pb2_grpc.GatewayStub(channel)
-        self._zone = zone_pb2_grpc.ZoneStub(channel)
-        self._certificate = certificate_pb2_grpc.CertificateStub(channel)
-        self._issuer = issuer_pb2_grpc.IssuerStub(channel)
-        self._registry = registry_pb2_grpc.RegistryCredentialStub(channel)
-        self._license = license_pb2_grpc.LicenseStub(channel)
-        self._usage = usage_reports_pb2_grpc.UsageReportsStub(channel)
+        self._bind()
         self.machine = AsyncMachineOperations(self)
         self.disk = AsyncDiskOperations(self)
         self.point = AsyncPointOperations(self)
@@ -131,24 +123,170 @@ class AsyncClient:
         self.usage = AsyncUsageOperations(self)
         self.image = AsyncImageOperations(self)
 
+    @property
+    def endpoint(self) -> Endpoint:
+        """Where this client connects."""
+        return self._endpoint
+
+    def _bind(self) -> None:
+        channel = self._channel
+        self._machine = machine_pb2_grpc.MachineStub(channel)
+        self._disk = disk_pb2_grpc.DiskStub(channel)
+        self._point = point_pb2_grpc.PointStub(channel)
+        self._network = network_pb2_grpc.NetworkStub(channel)
+        self._port = port_pb2_grpc.PortStub(channel)
+        self._range = range_pb2_grpc.RangeStub(channel)
+        self._cluster = cluster_pb2_grpc.ClusterStub(channel)
+        self._inside = inside_pb2_grpc.InsideStub(channel)
+        self._fs = fs_pb2_grpc.FsStub(channel)
+        self._host = host_pb2_grpc.HostStub(channel)
+        self._secret = secret_pb2_grpc.SecretStub(channel)
+        self._access = access_pb2_grpc.AccessStub(channel)
+        self._gateway = gateway_pb2_grpc.GatewayStub(channel)
+        self._zone = zone_pb2_grpc.ZoneStub(channel)
+        self._certificate = certificate_pb2_grpc.CertificateStub(channel)
+        self._issuer = issuer_pb2_grpc.IssuerStub(channel)
+        self._registry = registry_pb2_grpc.RegistryCredentialStub(channel)
+        self._license = license_pb2_grpc.LicenseStub(channel)
+        self._usage = usage_reports_pb2_grpc.UsageReportsStub(channel)
+        # As in the sync client: stub methods are callable objects, so keep a
+        # map from each to its (stub attribute, name) for a retry after a
+        # leader switch.
+        names: dict = getattr(self, "_method_names", {})
+        for stub_name in (
+            "_machine", "_disk", "_point", "_network", "_port", "_range", "_cluster",
+            "_inside", "_fs", "_host", "_secret", "_access", "_gateway", "_zone",
+            "_certificate", "_issuer", "_registry", "_license", "_usage",
+        ):
+            stub = getattr(self, stub_name)
+            for attribute in dir(stub):
+                if attribute.startswith("_"):
+                    continue
+                value = getattr(stub, attribute)
+                if callable(value):
+                    names[value] = (stub_name, attribute)
+        self._method_names = names
+
+    def _fresh(self, method):
+        found = getattr(self, "_method_names", {}).get(method)
+        if found is None:
+            return method
+        stub_name, attribute = found
+        return getattr(getattr(self, stub_name), attribute)
+
+    async def _retrying(self, method, attempt, retry: bool = True, await_result: bool = True):
+        tries = 0
+        followed = False
+        while True:
+            try:
+                answer = attempt(method)
+                return await answer if await_result else answer
+            except grpc.RpcError as error:
+                failure = from_rpc_error(error)
+                if (
+                    not followed
+                    and self._follow_leader
+                    and failure.failure.class_ == "unavailable"
+                ):
+                    followed = True
+                    switched = False
+                    with suppress(VirtaxError):
+                        switched = await self.follow_leader() is not None
+                    if switched:
+                        method = self._fresh(method)
+                if (
+                    not retry
+                    or tries + 1 >= self._retry.attempts
+                    or failure.code not in self._retry.retry_on
+                ):
+                    raise failure from None
+                delay = self._retry.delay(tries)
+                self._log.info("retrying after %s in %.2fs", failure.code, delay)
+                await asyncio.sleep(delay)
+                tries += 1
+
     async def _call(self, method, request, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
-        try:
-            return await method(request, metadata=self._metadata, timeout=given)
-        except grpc.RpcError as error:
-            raise from_rpc_error(error) from None
+        return await self._retrying(
+            method,
+            lambda current: current(request, metadata=self._metadata, timeout=given),
+        )
+
+    async def _open(self, method, request, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        return await self._retrying(
+            method,
+            lambda current: current(request, metadata=self._metadata, timeout=given),
+            await_result=False,
+        )
 
     async def _stream(self, method, request, timeout: Any = _DEFAULT) -> AsyncIterator[Any]:
-        given = self._timeout if timeout is _DEFAULT else timeout
+        call = await self._open(method, request, timeout)
         try:
-            call = method(request, metadata=self._metadata, timeout=given)
             async for message in call:
                 yield message
         except grpc.RpcError as error:
             raise from_rpc_error(error) from None
+        finally:
+            call.cancel()
+
+    async def _bidi(self, method, requests, timeout: Any = _DEFAULT):
+        given = self._timeout if timeout is _DEFAULT else timeout
+        return await self._retrying(
+            method,
+            lambda current: current(requests, metadata=self._metadata, timeout=given),
+            retry=False,
+            await_result=False,
+        )
+
+    async def wait_for_ready(self, resource: str, timeout: float | None = None):
+        """Wait for a disk or a point, by its id, and answer it."""
+        kind = ids.kind(resource)
+        if kind == "disk":
+            return await self.disk.ready(resource, timeout=timeout)
+        if kind == "point":
+            return await self.point.ready(resource, timeout=timeout)
+        raise ids.InvalidId(f"not something that becomes ready: {resource!r}")
+
+    async def follow_leader(self, timeout: float = 5.0) -> str | None:
+        """Ask the cluster which control node leads, and connect to it.
+
+        The leader's address is read from ``Cluster/Leadership`` (a stream
+        that needs no key), and the client reconnects to it. Returns the new
+        gRPC target, or ``None`` if the cluster named no leader.
+        """
+        call = None
+        try:
+            call = self._cluster.Leadership(
+                cluster_pb2.LeadershipRequest(), metadata=self._metadata, timeout=timeout
+            )
+            answer = await call.read()
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+        finally:
+            if call is not None:
+                call.cancel()
+        if not isinstance(answer, cluster_pb2.LeadershipAnswer):
+            return None
+        leader = answer.leader.at
+        if not leader:
+            return None
+        target = leader if ":" in leader else f"{leader}:7400"
+        async with self._lock:
+            if target != self._endpoint.target:
+                endpoint = Endpoint(target, self._endpoint.secure, self._endpoint.authority)
+                channel = _make_channel(endpoint, self._ca, (), self._interceptors)
+                self._older.append(self._channel)
+                self._channel = channel
+                self._endpoint = endpoint
+                self._bind()
+                self._log.info("now connected to the leader at %s", target)
+        return target
 
     async def close(self) -> None:
         await self._channel.close()
+        for channel in self._older:
+            await channel.close()
 
     async def __aenter__(self) -> AsyncClient:
         return self
@@ -157,15 +295,72 @@ class AsyncClient:
         await self.close()
 
 
+def _make_channel(
+    endpoint: Endpoint,
+    ca: bytes | None,
+    options: Iterable[tuple[str, str]],
+    interceptors: Sequence[grpc.aio.ClientInterceptor] = (),
+) -> grpc.aio.Channel:
+    given = list(options)
+    if endpoint.authority:
+        given.append(("grpc.ssl_target_name_override", endpoint.authority))
+    credentials = endpoint.credentials(ca)
+    hooks = list(interceptors) or None
+    if credentials is None:
+        return grpc.aio.insecure_channel(
+            endpoint.target, options=given or None, interceptors=hooks
+        )
+    return grpc.aio.secure_channel(
+        endpoint.target, credentials, options=given or None, interceptors=hooks
+    )
+
+
 async def connect(
     endpoint: str | None = None,
     api_key: str | None = None,
     ca: bytes | None = None,
     *,
-    timeout: float | None = 60.0,
+    timeout: float | object | None = _DEFAULT,
+    retry: Retry | None = None,
+    follow_leader: bool | None = None,
+    user_agent: str | None = None,
+    interceptors: Sequence[grpc.aio.ClientInterceptor] = (),
+    channel_options: Iterable[tuple[str, str]] = (),
+    config: ClientConfig | None = None,
 ) -> AsyncClient:
-    """An async client for the cluster at ``endpoint`` (or ``VIRTAX_API``)."""
-    return AsyncClient(endpoint, api_key, ca, timeout=timeout)
+    """An async client for the cluster at ``endpoint`` (or ``VIRTAX_API``).
+
+    Takes the same configuration as the sync :func:`virtax.connect`.
+    """
+    if config is not None:
+        endpoint = endpoint if endpoint is not None else config.endpoint
+        api_key = api_key if api_key is not None else config.api_key
+        ca = ca if ca is not None else config.ca
+        if timeout is _DEFAULT:
+            timeout = config.timeout
+        if retry is None:
+            retry = config.retry
+        if follow_leader is None:
+            follow_leader = config.follow_leader
+        if user_agent is None:
+            user_agent = config.user_agent
+        if not interceptors:
+            interceptors = config.interceptors
+        if not channel_options:
+            channel_options = config.channel_options
+    if timeout is _DEFAULT:
+        timeout = 60.0
+    return AsyncClient(
+        endpoint,
+        api_key,
+        ca,
+        timeout=cast(float | None, timeout),
+        retry=retry,
+        follow_leader=bool(follow_leader),
+        user_agent=user_agent,
+        interceptors=interceptors,
+        channel_options=channel_options,
+    )
 
 
 class _AsyncGroup:

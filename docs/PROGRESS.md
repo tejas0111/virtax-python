@@ -1242,3 +1242,23 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   rather than 5 s. A missed event still never arrives; the bound only stops a
   loaded CI box from failing a healthy watch.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 83 (the async client's production layer)
+
+- **Rules check**: the hackathon page was read again; the dates, prizes and
+  judging criteria are unchanged.
+- **Built, test first**: `virtax.aconnect` and `AsyncClient` now take the same
+  production options as the sync client - `Retry`, `follow_leader`,
+  `user_agent`, `channel_options`, gRPC interceptors and `ClientConfig`, with
+  the same explicit-value-wins precedence. A failed call can follow the leader
+  once and the retry is rebound to the new channel's stub. The user-agent is
+  sent, and `client.endpoint` is exposed.
+- **Fixed while there**: `_stream` now cancels its call when the consumer stops
+  early, instead of leaving the async stream open.
+- **Checked the docs**: the coverage table still marked the Inside streams
+  unimplemented even though both clients wrap and test them; that row and the
+  "remaining gaps" paragraph now say what is true.
+- **Tests**: `tests/test_async_production.py` covers async retry, retry
+  exhaustion, leader fallback after a failure, direct `follow_leader`, config
+  precedence, the user-agent and channel options.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (228 passed, 1 skipped).

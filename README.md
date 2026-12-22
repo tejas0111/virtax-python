@@ -74,7 +74,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 209 against the fake, 1 cluster test skipped
+pytest -q                        # 228 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -232,8 +232,8 @@ with control() as cluster:
   tracing, auth and metrics; kept when the client follows a leader.
 - **Timeouts** on every call, context managers, sync and async, and a user-agent you can set.
 
-Retries, leader fallback, `ClientConfig`, the user-agent and interceptors are on the
-**sync** client; the async client is the core surface (see `docs/API_COVERAGE.md`).
+Both clients take the production layer: retries with backoff, leader fallback,
+`ClientConfig`, the user-agent and interceptors.
 
 ## The fake control plane
 
@@ -290,7 +290,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-209 passed, 1 skipped
+228 passed, 1 skipped
 ```
 
 | File | What it covers |
@@ -301,7 +301,7 @@ $ pytest -q
 | `test_speculate.py` | The engine: explore, race, preference, failures, async |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
-| `test_production.py` | Typed errors, retries, leader fallback, config |
+| `test_production.py`, `test_async_production.py` | Typed errors, retries, leader fallback, config, sync and async |
 | `test_errors.py`, `test_endpoint.py`, `test_ids.py`, `test_units.py`, `test_common.py`, `test_models.py` | The units under the client |
 | `test_properties.py` | Hypothesis properties for the parsers |
 | `test_pytest_plugin.py` | The fixtures, including the warm fork per test |

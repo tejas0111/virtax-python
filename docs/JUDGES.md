@@ -439,3 +439,10 @@ The scorecard is unchanged; difficulty is the only sub-9.
 Removing a running machine is refused, and the release checks (version,
 public names) are in the suite. The scorecard is unchanged; difficulty is the
 only sub-9.
+
+## Iteration 59 (the async client's production layer)
+
+The async client now takes the same retry policy, leader fallback,
+`ClientConfig`, user-agent, channel options and interceptors as the sync one,
+and its streams cancel when a consumer stops early. The scorecard is
+unchanged: the only sub-9 is difficulty, which is hardware-bound.

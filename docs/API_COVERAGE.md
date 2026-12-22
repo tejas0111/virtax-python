@@ -62,7 +62,7 @@ fake does not serve it), **-** not implemented.
 | Operation | RPC | Status |
 | - | - | - |
 | exec/spawn (stdin, terminal, signal, resize, keep, as) | Inside/Exec | T (exec, spawn; the rest U) |
-| join, tunnel, logs, call, console | Inside/* | - |
+| join, tunnel, logs, call, console | Inside/* | T |
 | environment, services | Inside/Environment, Services | T |
 
 ## Async client (`virtax.aio`)
@@ -79,17 +79,16 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `certificate`, `issuer`, `registry`, `license` and `usage` groups.
 
 The async client covers every group; the `U` and `-` rows above are the
-individual methods it has not reached. It does not yet carry the sync client's
-cross-cutting behaviour: retries, leader fallback, `ClientConfig`, the
+individual methods it has not reached. It carries the same cross-cutting
+behaviour as the sync client: retries, leader fallback, `ClientConfig`, the
 user-agent and interceptors.
 
 ## The remaining gaps
 
 Every service of the control API has a client path, sync and async, and
-`certificate.update` and `registry.update` are wrapped too. What is left is
-the `-` rows above (`connect` as a shell, `join`/`logs`/`tunnel`/`call`/
-`console` are wrapped but `environment`/`services` are the only Inside calls
-without an async form) and any method added to the API after 0.1.16.
+`certificate.update` and `registry.update` are wrapped too. Nothing the SDK
+wraps is unimplemented: the `U` rows above are implemented but not exercised
+against the fake. What is left is any method added to the API after 0.1.16.
 
 ## What this table means
 
