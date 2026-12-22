@@ -1082,3 +1082,19 @@ event being emitted and the client reopening, reopening "from now" loses it. Eve
 path now replays from 0 when nothing has been consumed yet (sync and async).
 
 Verified: ./scripts/check.sh - ALL CHECKS PASSED.
+
+
+### 2026-12-22 - cycle 69 (a reviewer on the artifacts themselves)
+
+An independent reviewer audited examples, scripts, site, Dockerfile and CI.
+Six real defects, fixed:
+- `make video` and `scripts/generate.sh` could not run from a documented
+  install: Pillow and grpcio-tools were missing from the dev extra;
+- the video's "Start" sample used `disk=` where the API has `point_disk=`;
+- the site told people to `git clone` a placeholder repository that 404s (it
+  now says "from the submission repository");
+- CI ran only four gates while the README promises every gate: it now runs
+  `./scripts/check.sh`;
+- the signal colour was 3.8:1 on paper (below AA): it is now #C04014, measured
+  4.67:1, and DESIGN.md says so.
+The fake-services reviewer is still running; its findings go in the next entry.

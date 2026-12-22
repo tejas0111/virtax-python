@@ -177,7 +177,7 @@ def scene_fork(draw: ImageDraw.ImageDraw) -> None:
     steps = [
         ("1", "Capture", "machine.capture(m)"),
         ("2", "Copy", "disk.copy(point.disks['boot'])"),
-        ("3", "Start", "machine.create(point=p, disk=d)"),
+        ("3", "Start", "machine.create(point=p, point_disk=d)"),
         ("4", "Route", "port.allocate(..., to=fork)"),
     ]
     for index, (number, title, code) in enumerate(steps):

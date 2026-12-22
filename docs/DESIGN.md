@@ -15,11 +15,11 @@ speaking. It should feel precise and quiet, like the SDK.
 | `--ink` | `#161513` | Text |
 | `--muted` | `#6E675C` | Secondary text |
 | `--rule` | `#D8D2C5` | Hairlines, borders |
-| `--signal` | `#D9481C` | One accent: the point/branch marker, links, the one CTA |
+| `--signal` | `#C04014` | One accent: the point/branch marker, links, the one CTA |
 | `--sage` | `#5E6F5B` | Success/ready states, the "fake" note |
 | `--panel` | `#161513` | Terminal panels (ink), with `#F4F1EA` text |
 
-Contrast: ink on paper is ~15:1; muted on paper ~5.2:1; signal on paper ~4.6:1;
+Contrast: ink on paper is ~15:1; muted on paper ~5.2:1; signal on paper 4.67:1 (AA);
 paper on ink ~15:1. No text below 4.5:1.
 
 ## Type
