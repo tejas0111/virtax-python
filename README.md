@@ -221,8 +221,6 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo
 
-![The landing page](docs/demo/landing.png)
-
 - `python examples/demo.py` runs the full tour against the fake (shown in the video).
 - `python examples/speculate.py` runs three futures of one machine and routes a port to the winner.
 - The video (71 s, 1080p, captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).

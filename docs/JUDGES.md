@@ -173,3 +173,9 @@ sub-9 is difficulty, and it is about real hardware.
 The async client now covers the long-tail streams too, and the cycle closed
 with a fresh-clone run of the demo and the suite plus a clean secret scan.
 No criterion moved: the only sub-9 is difficulty, which needs a real cluster.
+
+## Iteration 13 (documentation pass)
+
+The site docs and landing page now match the product (engine, test kit,
+production behaviour), with no broken links. The scorecard is unchanged: the
+one sub-9 is difficulty, and it is hardware-bound.

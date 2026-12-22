@@ -246,3 +246,25 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polish of the submission package; the remaining
   work after that is the submitter's (push, cluster check, submit).
+
+
+### 2026-12-22 - cycle 10 (site docs and landing brought up to date)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Weakest area**: documentation - the site predated the engine, the test
+  kit and the production layer.
+- **Built**: site/docs.html now covers the warm-VM fixtures, speculative
+  execution and retries/leader fallback, with the new reference rows and a
+  speculative tutorial ending; the landing page has the updated hero, a stable
+  facts strip, features 07 (many futures) and 08 (a warm VM per test), and the
+  explore snippet.
+- **Blocker (twice)**: a Chromium screenshot was OOM-killed twice in this
+  sandbox. Next-best path: removed the stale screenshot instead of shipping a
+  misleading one; the site itself is the artifact.
+- **Verified**: 0 broken local links in the site; full suite exit 0 (92
+  passed, 1 skipped); a fresh clone runs the demo and the suite; secret scan
+  clean.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging; after it, the rest is the
+  submitter's.

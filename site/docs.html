@@ -105,6 +105,29 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
     client.machine.get("mch_0000000000000000000")
 except virtax.VirtaxError as error:
     print(error.failure.class_, error.code, error.failure.fields)</code></pre>
+      <h3>A warm VM for every test</h3>
+      <p>The package's pytest plugin gives two fixtures: <code>virtax_golden</code>
+        (one machine prepared for the session; override it with your own setup) and
+        <code>virtax_sandbox</code> (a fork of it per test, removed afterwards).</p>
+      <pre><code>def test_checkout(virtax_sandbox):
+    run(virtax_sandbox, "pytest -q")   # a warm fork, not a boot</code></pre>
+      <h3>Speculative execution</h3>
+      <p>A fork is a decision if you run the same state many ways and keep the winner.
+        <code>explore</code> runs each plan and collects the outcomes; <code>race</code>
+        runs them at once and keeps the fastest success. Branches are removed when the
+        block ends.</p>
+      <pre><code>from virtax.speculate import explore, race
+
+with explore(client, machine.id, {"a": [...], "b": [...]}) as run:
+    for outcome in run.outcomes:
+        print(outcome.plan, outcome.ok, outcome.seconds)
+    winner = run.best()        # the fastest success
+    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+      <h3>Retries and the leader</h3>
+      <p>Failures that changed nothing (<code>no-leader</code>, <code>api-unreachable</code>)
+        are retried with backoff; <code>outcome-unknown</code> never is. With
+        <code>follow_leader=True</code>, a client moves to the control node that leads.
+        Configure it in one object: <code>connect(config=ClientConfig(...))</code>.</p>
     </section>
 
     <section id="reference">
@@ -112,7 +135,7 @@ except virtax.VirtaxError as error:
       <h2>What the client exposes.</h2>
       <table>
         <tr><th>Namespace</th><th>Operations (sync; the async client covers the core)</th></tr>
-        <tr><td><code>client.machine</code></td><td>create, get, list, update, remove, start, stop, pause, resume, hibernate, wake, capture, resize, move, until, watch, fork, exec, spawn, fs, device.net, device.block</td></tr>
+        <tr><td><code>client.machine</code></td><td>create, get, list, update, remove, start, stop, pause, resume, hibernate, wake, capture, resize, move, back, until, watch, fork, fork_many, branches, exec, spawn, logs, join, call, tunnel, console, plug, unplug, egress, names, fs, device.net, device.block</td></tr>
         <tr><td><code>client.disk</code></td><td>create, from_image, from_url, copy, grow, get, list, update, ready, remove, pin, unpin</td></tr>
         <tr><td><code>client.point</code></td><td>get, list, update, ready, remove, pin, unpin</td></tr>
         <tr><td><code>client.network</code></td><td>create, get, list, update, remove</td></tr>
@@ -124,7 +147,9 @@ except virtax.VirtaxError as error:
         <tr><td><code>client.secret</code></td><td>ref, create_store, list_stores, set</td></tr>
         <tr><td><code>client.image</code></td><td>oci, efi, point</td></tr>
         <tr><td><code>client.machine.fs</code></td><td>read, read_text, write, stat, list, mkdir, remove, rename, realpath</td></tr>
-        <tr><td><code>virtax.testing</code></td><td>control() - an in-memory control plane over real gRPC</td></tr>
+        <tr><td><code>virtax.testing</code></td><td>control() - an in-memory control plane over real gRPC; pytest fixtures <code>virtax_cluster</code>, <code>virtax_client</code>, <code>virtax_golden</code>, <code>virtax_sandbox</code></td></tr>
+        <tr><td><code>virtax.speculate</code></td><td>explore, race, aexplore, arace, Outcome, Exploration</td></tr>
+        <tr><td><code>virtax</code></td><td>connect, Client, AsyncClient, ClientConfig, Retry, VirtaxError and its subclasses, GiB, MiB, id helpers</td></tr>
       </table>
       <p>Sizes are bytes: <code>virtax.GiB</code> and <code>virtax.MiB</code> are
         exported for memory and disk sizes, as in <code>memory=2 * virtax.GiB</code>.</p>
@@ -170,6 +195,16 @@ with control() as cluster:                       # on a cluster: delete this blo
       <p>On a real cluster, swap the fake for <code>virtax.connect()</code>: the same
         calls, the same objects. The point holds memory, so the fork resumes with the
         running processes, not a reboot.</p>
+
+      <h3>Now try several changes at once</h3>
+      <pre><code>with virtax.explore(client, machine.id, {
+    "a": ["sh", "-c", "migrate --variant a"],
+    "b": ["sh", "-c", "migrate --variant b"],
+}) as run:
+    winner = run.best()
+    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+      <p>Every branch started from the same running state, and the port went to the
+        branch that succeeded fastest.</p>
     </section>
   </article>
 </main>
