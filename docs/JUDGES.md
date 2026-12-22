@@ -306,3 +306,8 @@ only sub-9.
 
 The 56-second cut now speaks too, from the same clips as the long one. The
 scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 35 (async host and secret groups complete)
+
+The last async gaps in the host and secret namespaces are filled and tested.
+The scorecard is unchanged; difficulty is the only sub-9 and needs hardware.

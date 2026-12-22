@@ -577,3 +577,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 32 (the async host and secret groups, completed)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: async `host.update/point/allow/certify/proxy_protocol` and
+  `secret.get_store/update_store/remove_store/set_all/remove/get/list`, with a
+  test that walks them against the fake.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

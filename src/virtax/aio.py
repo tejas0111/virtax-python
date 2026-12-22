@@ -1138,6 +1138,39 @@ class AsyncHostOperations(_AsyncGroup):
         answer = await self._client._call(self._client._host.List, host_pb2.ListRequest())
         return list(answer.hosts)
 
+    async def update(self, host: str, *, name: str | None = None) -> ingress_model.Host:
+        return await self._client._call(
+            self._client._host.Update,
+            host_pb2.UpdateRequest(host=ids.host(host), described=_common.described(name)),
+        )
+
+    async def point(self, host: str, *, to: tuple[str, int] | None = None) -> ingress_model.Host:
+        request = host_pb2.PointRequest(host=ids.host(host))
+        if to is not None:
+            machine, port = to
+            request.to.CopyFrom(
+                ingress_model.HostTarget(machine=ids.machine(machine), port=port)
+            )
+        return await self._client._call(self._client._host.Point, request)
+
+    async def allow(self, host: str, from_: Iterable[str] | None = None) -> ingress_model.Host:
+        request = host_pb2.AllowRequest(host=ids.host(host))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return await self._client._call(self._client._host.Allow, request)
+
+    async def certify(self, host: str, *, issuer: str | None = None) -> ingress_model.Host:
+        request = host_pb2.CertifyRequest(host=ids.host(host))
+        if issuer is not None:
+            request.certificate.issuer = issuer
+        return await self._client._call(self._client._host.Certify, request)
+
+    async def proxy_protocol(self, host: str, on: bool = True) -> ingress_model.Host:
+        return await self._client._call(
+            self._client._host.ProxyProtocol,
+            host_pb2.ProxyProtocolRequest(host=ids.host(host), on=on),
+        )
+
     async def ready(self, host: str, timeout: float | None = None) -> ingress_model.Host:
         return await self._client._call(
             self._client._host.Ready, host_pb2.ReadyRequest(host=ids.host(host)), timeout=timeout
@@ -1166,6 +1199,51 @@ class AsyncSecretOperations(_AsyncGroup):
     async def list_stores(self):
         return await self._client._call(
             self._client._secret.ListStores, secret_pb2.ListStoresRequest()
+        )
+
+    async def get_store(self, store: str):
+        return await self._client._call(
+            self._client._secret.GetStore,
+            secret_pb2.GetStoreRequest(store=ids.secret_store(store)),
+        )
+
+    async def update_store(self, store: str, *, name: str | None = None):
+        return await self._client._call(
+            self._client._secret.UpdateStore,
+            secret_pb2.UpdateStoreRequest(
+                store=ids.secret_store(store), described=_common.described(name)
+            ),
+        )
+
+    async def remove_store(self, store: str):
+        return await self._client._call(
+            self._client._secret.RemoveStore,
+            secret_pb2.RemoveStoreRequest(store=ids.secret_store(store)),
+        )
+
+    async def set_all(self, store: str, secrets: Mapping[str, str]):
+        return await self._client._call(
+            self._client._secret.SetAll,
+            secret_pb2.SetAllRequest(
+                store=ids.secret_store(store),
+                secrets={name: value.encode() for name, value in secrets.items()},
+            ),
+        )
+
+    async def remove(self, store: str, name: str):
+        return await self._client._call(
+            self._client._secret.Remove,
+            secret_pb2.RemoveRequest(secret=self.ref(store, name)),
+        )
+
+    async def get(self, store: str, name: str):
+        return await self._client._call(
+            self._client._secret.Get, secret_pb2.GetRequest(secret=self.ref(store, name))
+        )
+
+    async def list(self, store: str):
+        return await self._client._call(
+            self._client._secret.List, secret_pb2.ListRequest(store=ids.secret_store(store))
         )
 
     async def set(self, store: str, name: str, value: str):

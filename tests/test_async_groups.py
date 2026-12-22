@@ -62,3 +62,25 @@ async def test_async_node_management(aclient):
     assert (await aclient.cluster.exclude("worker-3")).placement == 1     # EXCLUDED
     assert (await aclient.cluster.include("worker-3")).placement == 0     # INCLUDED
     assert (await aclient.cluster.leave("worker-3")).left == "worker-3"
+
+
+async def test_async_host_and_secret_updates(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    host = await aclient.host.create("app.example.com", to=(machine.id, 80))
+    assert (await aclient.host.update(host.id, name="renamed")).name == "renamed"
+    assert (await aclient.host.point(host.id, to=(machine.id, 8080))).to.port == 8080
+    assert list(getattr(await aclient.host.allow(host.id, ["10.0.0.0/8"]), "from")) == [
+        "10.0.0.0/8"
+    ]
+    assert (await aclient.host.certify(host.id, issuer="default")).certificate
+    assert (await aclient.host.proxy_protocol(host.id, True)).proxy_protocol
+
+    store = await aclient.secret.create_store(name="s", secrets={"A": "1"})
+    await aclient.secret.set_all(store.id, {"B": "2"})
+    assert {each.name for each in (await aclient.secret.list(store.id)).secrets} == {"A", "B"}
+    assert (await aclient.secret.get(store.id, "A")).name == "A"
+    assert (await aclient.secret.update_store(store.id, name="renamed")).name == "renamed"
+    await aclient.secret.remove(store.id, "B")
+    assert (await aclient.secret.get_store(store.id)).id == store.id
+    await aclient.secret.remove_store(store.id)
