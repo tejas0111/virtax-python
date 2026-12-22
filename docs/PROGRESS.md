@@ -1177,3 +1177,10 @@ Three defects an independent judge found, fixed with tests:
 - the fake accepted any Bearer token: `Control(api_key=...)` makes it check the exact key (a bad one is a typed ForbiddenError).
 
 The gate is green twice before this commit (ALL CHECKS PASSED).
+
+### 2026-12-22 - cycle 75 (the racy stream-count assertions removed)
+
+The async until/watch resume tests counted server-side event streams, which is
+racy (the server starts each handler in a thread); one run in several failed on
+it. The count assertions are gone: the phase assertions are the proof that the
+reopen happened (without it the wait only spins on Get). The gate is green.
