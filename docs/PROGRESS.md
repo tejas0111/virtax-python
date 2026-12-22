@@ -23,6 +23,9 @@
 - Landing page and docs (`site/`), screenshots, a 71 s captioned video and a
   56 s cut (`docs/demo/`).
 - Judge simulation (`docs/JUDGES.md`) and the submission draft (`SUBMISSION.md`).
+- Event waits survive a stream ending: `until` and `watch` reopen from the last
+  event, `cluster.events(resume=True)` does the same, and the fake can cut a
+  stream once to test it.
 - A pytest plugin (`virtax.testing.pytest_plugin`, auto-registered), an API
   coverage map (`docs/API_COVERAGE.md`) and a worked tutorial
   (`docs/TUTORIAL.md`, executed end to end before it was written).

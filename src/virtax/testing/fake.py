@@ -106,6 +106,7 @@ class Control:
         self._dirs: dict[str, set[bytes]] = {}
         self._events: list[cluster_pb2.Event] = []
         self._at = 0
+        self._cut_after: int | None = None
         self._exec_handler = exec_handler
         self._ranges = [
             ingress_model.Range(
@@ -141,6 +142,11 @@ class Control:
     def endpoint(self) -> str:
         """The address to give :func:`virtax.connect` (no TLS)."""
         return f"127.0.0.1:{self._port}"
+
+    def cut_events_once(self, after: int = 0) -> None:
+        """End the next event stream after ``after`` events, as a node restart would."""
+        with self._lock:
+            self._cut_after = after
 
     def files(self, machine: str) -> dict[bytes, bytes]:
         """A machine's files, shared by ``exec`` and ``machine.fs``."""
@@ -847,6 +853,9 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         c = self.c
         with c._changed:
             after = request.after if request.HasField("after") else c._at
+            cut = c._cut_after
+            c._cut_after = None
+            sent = 0
             while context.is_active():
                 batch = [
                     event
@@ -864,7 +873,11 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
                 else:
                     c._changed.wait(0.5)
                     continue
-                yield from batch
+                for event in batch:
+                    if cut is not None and sent >= cut:
+                        return
+                    sent += 1
+                    yield event
 
     def Totals(self, request: cluster_pb2.TotalsRequest, context) -> cluster_pb2.Totals:
         return cluster_pb2.Totals()

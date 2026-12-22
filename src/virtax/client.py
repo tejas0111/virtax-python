@@ -426,12 +426,16 @@ class MachineOperations(_Group):
         """
         given = ids.machine(machine)
         deadline = None if timeout is None else time.monotonic() + timeout
-        stream = self._client._open(
-            self._client._cluster.Events,
-            cluster_pb2.EventsRequest(machine=given, follow=True),
-            timeout=None,
-        )
-        follower = Follower(stream)
+
+        def following(after: int | None) -> Follower:
+            request = cluster_pb2.EventsRequest(machine=given, follow=True)
+            if after is not None:
+                request.after = after
+            call = self._client._open(self._client._cluster.Events, request, timeout=None)
+            return Follower(call)
+
+        after: int | None = None
+        follower = following(after)
         try:
             while True:
                 now = self.get(given)
@@ -459,11 +463,14 @@ class MachineOperations(_Group):
                 try:
                     event = follower.next(timeout=remaining)
                 except TimeoutError:
-                    event = None
                     continue
                 if event is None:
-                    # The stream ended: ask again after a moment.
-                    time.sleep(0.2)
+                    # The stream ended (a control node restarted, say): follow
+                    # again from the last event, so nothing is missed.
+                    follower.close()
+                    follower = following(after)
+                    continue
+                after = event.at
         finally:
             follower.close()
 
@@ -472,12 +479,16 @@ class MachineOperations(_Group):
         given = ids.machine(machine)
         seen = self.get(given)
         yield seen
-        stream = self._client._open(
-            self._client._cluster.Events,
-            cluster_pb2.EventsRequest(machine=given, follow=True),
-            timeout=None,
-        )
-        follower = Follower(stream)
+
+        def following(after: int | None) -> Follower:
+            request = cluster_pb2.EventsRequest(machine=given, follow=True)
+            if after is not None:
+                request.after = after
+            call = self._client._open(self._client._cluster.Events, request, timeout=None)
+            return Follower(call)
+
+        after: int | None = None
+        follower = following(after)
         deadline = None if timeout is None else time.monotonic() + timeout
         try:
             while True:
@@ -487,10 +498,13 @@ class MachineOperations(_Group):
                 try:
                     event = follower.next(timeout=remaining)
                 except TimeoutError:
-                    event = None
                     continue
                 if event is None:
-                    return
+                    # Reopen from the last event rather than give up.
+                    follower.close()
+                    follower = following(after)
+                    continue
+                after = event.at
                 try:
                     now = self.get(given)
                 except VirtaxError as error:
@@ -1366,18 +1380,39 @@ class ClusterOperations(_Group):
         node: str | None = None,
         after: int | None = None,
         follow: bool = True,
+        resume: bool = False,
         timeout: float | None = None,
     ) -> Iterator[cluster_pb2.Event]:
-        """What happens in the cluster, as it happens."""
-        request = cluster_pb2.EventsRequest(follow=follow)
-        if machine is not None:
-            request.machine = ids.machine(machine)
-        if node is not None:
-            request.node = node
-        if after is not None:
-            request.after = after
-        call = self._client._open(self._client._cluster.Events, request, timeout=timeout)
-        yield from self._client._iter(call)
+        """What happens in the cluster, as it happens.
+
+        With ``resume=True`` and ``follow=True``, a stream that ends or fails
+        with ``unavailable`` is opened again from the last event seen, so a
+        control node restarting does not end the watch.
+        """
+        position = after
+        while True:
+            request = cluster_pb2.EventsRequest(follow=follow)
+            if machine is not None:
+                request.machine = ids.machine(machine)
+            if node is not None:
+                request.node = node
+            if position is not None:
+                request.after = position
+            try:
+                call = self._client._open(
+                    self._client._cluster.Events, request, timeout=timeout
+                )
+                for event in self._client._iter(call):
+                    position = event.at
+                    yield event
+            except VirtaxError as error:
+                if not (resume and follow and error.failure.class_ == "unavailable"):
+                    raise
+                time.sleep(0.1)
+                continue
+            if not (resume and follow):
+                return
+            time.sleep(0.1)
 
     def totals(self) -> cluster_pb2.Totals:
         return self._client._call(self._client._cluster.Totals, cluster_pb2.TotalsRequest())

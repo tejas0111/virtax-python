@@ -38,3 +38,37 @@ def test_watch_sees_changes(client, machine):
 def test_leader_reads_the_leadership_stream(client):
     leader = client.cluster.leader(timeout=5)
     assert leader.leader.name
+
+
+def test_until_survives_the_event_stream_ending(client, cluster, machine):
+    # The next stream ends before it sends anything, as a restarted node's would.
+    cluster.cut_events_once(0)
+    threading.Timer(0.2, lambda: client.machine.stop(machine.id)).start()
+    stopped = client.machine.until(machine.id, "stopped", timeout=5)
+    assert stopped.phase == "stopped"
+
+
+def test_events_resumes_from_the_last_event_without_gaps(client, cluster, machine):
+    history = client.cluster.events(machine=machine.id, after=0, follow=False)
+    first = next(history)
+    history.close()
+
+    # End the first stream after one event; the client must reopen from it.
+    cluster.cut_events_once(1)
+
+    def later():
+        client.machine.pause(machine.id)
+        client.machine.resume(machine.id)
+
+    threading.Timer(0.2, later).start()
+    seen = []
+    stream = client.cluster.events(machine=machine.id, after=first.at, resume=True)
+    try:
+        for event in stream:
+            seen.append(event.at)
+            if len(seen) == 2:
+                break
+    finally:
+        stream.close()
+    assert seen == sorted(set(seen)), "events must arrive once, in order"
+    assert seen[0] < seen[1]
