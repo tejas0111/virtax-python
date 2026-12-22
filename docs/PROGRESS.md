@@ -1155,3 +1155,16 @@ timing assertions - `test_race_returns_before_the_slow_branch_finishes` and
   from 0.3 s to 1.0 s. Gates after it: green.
 - **Also**: a mypy error in `arace` was committed past by mistake; it was fixed
   and the unpushed commit amended.
+
+### 2026-12-22 - cycle 73 (exec's timeout is enforced)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake ignored `start.exec.timeout`, so the SDK's
+  `timeout=` on `exec` was untested. The handler now runs in a worker thread
+  and the stream aborts with DEADLINE_EXCEEDED when it outlives the limit.
+  The test uses whole-second timeouts (the API field is seconds): a 1 s limit
+  on a 1.5 s command fails, a 5 s limit succeeds.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: another reviewer pass or fidelity rule.

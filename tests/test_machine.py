@@ -511,3 +511,20 @@ def test_a_failed_fork_cleans_up(client, cluster, machine):
     assert {each.id for each in client.machine.list()} == machines_before
     assert {each.id for each in client.disk.list()} == disks_before
     assert {each.id for each in client.point.list()} == points_before
+
+
+def test_exec_timeout_is_enforced():
+    def slow(command, input_, machine):
+        time.sleep(1.5)
+        return {"output": b"late\n", "code": 0}
+
+    with Control(exec_handler=slow) as cluster:
+        client = virtax.connect(cluster.endpoint, api_key="test")
+        try:
+            machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+            # The API's timeout is whole seconds.
+            with pytest.raises(virtax.VirtaxError):
+                client.machine.exec(machine.id, ["sleep"], timeout=1)
+            assert client.machine.exec(machine.id, ["sleep"], timeout=5).ok
+        finally:
+            client.close()

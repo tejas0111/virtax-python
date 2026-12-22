@@ -1559,8 +1559,24 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         kept_as = getattr(start.exec, "as")
         if start.exec.keep and kept_as:
             self.c._kept.setdefault(start.machine, {})[kept_as] = command
-        if self.c._exec_handler is not None:
-            answer = self.c._exec_handler(command, bytes(typed_in), machine) or {}
+        handler = self.c._exec_handler
+        limit = start.exec.timeout if start.exec.HasField("timeout") else None
+        if handler is not None:
+            answer: dict = {}
+
+            def compute() -> None:
+                answer.update(handler(command, bytes(typed_in), machine) or {})
+
+            if limit:
+                worker = threading.Thread(target=compute, daemon=True)
+                worker.start()
+                worker.join(limit)
+                if worker.is_alive():
+                    context.abort(
+                        grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long"
+                    )
+            else:
+                compute()
             output = answer.get("output", b"")
             errors = answer.get("errors", b"")
             code = answer.get("code", 0)
