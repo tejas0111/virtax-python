@@ -180,7 +180,8 @@ winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
 ```
 
 The branches are removed when the block ends; the point they came from stays
-until you remove it. `examples/speculate.py` runs it with no cluster.
+until you remove it. The async forms are `aexplore` and `arace`.
+`examples/speculate.py` runs it with no cluster.
 
 ## Warm VMs for tests
 
@@ -228,6 +229,8 @@ with control() as cluster:
   flight finish on the old channel.
 - **One config object**: `connect(config=ClientConfig(endpoint=..., retry=Retry(...), ...))`.
 - **Logging** under the `virtax` logger: calls and retries, never request bodies or keys.
+- **Interceptors** (`interceptors=` on either client, or `ClientConfig`): the hook for
+  tracing, auth and metrics; kept when the client follows a leader.
 - **Timeouts** on every call, context managers, sync and async, and a user-agent you can set.
 
 ## The fake control plane

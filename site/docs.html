@@ -69,6 +69,8 @@ client = virtax.connect()                 # https://api.example.com  or  10.0.0.
         443 with TLS; a bare <code>name</code> goes to the control nodes on 7400 without
         TLS. If the cluster's certificate comes from its own CA, give the CA with
         <code>ca=</code> or <code>VIRTAX_CA</code>.</p>
+      <p>Against a cluster, <code>python -m virtax doctor</code> checks the address, the
+        connection, the build and the leader, and never prints the key.</p>
       <h3>Your first machine</h3>
       <pre><code>network = client.network.create(name="web")
 boot = client.image.oci("docker.io/library/busybox:1.37")
@@ -129,7 +131,9 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
       <p>Failures that changed nothing (<code>no-leader</code>, <code>api-unreachable</code>)
         are retried with backoff; <code>outcome-unknown</code> never is. With
         <code>follow_leader=True</code>, a client moves to the control node that leads.
-        Configure it in one object: <code>connect(config=ClientConfig(...))</code>.</p>
+        Configure it in one object: <code>connect(config=ClientConfig(...))</code>.
+        Interceptors for tracing, auth or metrics go in with <code>interceptors=</code>,
+        on either client, and survive a switch to the leader.</p>
     </section>
 
     <section id="reference">
@@ -151,6 +155,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
         <tr><td><code>client.machine.fs</code></td><td>read, read_text, write, stat, list, mkdir, remove, rename, realpath</td></tr>
         <tr><td><code>virtax.testing</code></td><td>control() - an in-memory control plane over real gRPC; pytest fixtures <code>virtax_cluster</code>, <code>virtax_client</code>, <code>virtax_golden</code>, <code>virtax_sandbox</code></td></tr>
         <tr><td><code>virtax.speculate</code></td><td>explore, race, aexplore, arace, Outcome, Exploration</td></tr>
+        <tr><td><code>python -m virtax</code></td><td>version; doctor (address, connection, build, leader)</td></tr>
         <tr><td><code>virtax</code></td><td>connect, Client, AsyncClient, ClientConfig, Retry, VirtaxError and its subclasses, GiB, MiB, id helpers</td></tr>
       </table>
       <p>Sizes are bytes: <code>virtax.GiB</code> and <code>virtax.MiB</code> are

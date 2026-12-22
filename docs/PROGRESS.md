@@ -774,3 +774,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 47 (the docs catch up again)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the README's production list now names interceptors and the async speculate forms; the site docs mention `python -m virtax doctor`, interceptors and `aexplore`/`arace`, and the reference table has the CLI row. No code block was added to the site, so the executable-samples test keeps its shape (and passes).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

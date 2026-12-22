@@ -389,3 +389,8 @@ the sync one. The scorecard is unchanged; difficulty remains the only sub-9.
 A production caller can now install gRPC interceptors (sync, async, or through
 the config), and the leader reconnect keeps them. The scorecard is unchanged;
 difficulty is the only sub-9.
+
+## Iteration 50 (documentation, current)
+
+The README and site docs describe the doctor, interceptors and async speculate.
+The scorecard is unchanged; difficulty is the only sub-9.
