@@ -99,6 +99,40 @@ class VirtaxError(Exception):
         return str(self.failure)
 
 
+class InvalidError(VirtaxError):
+    """The request is wrong (``invalid``)."""
+
+
+class MissingError(VirtaxError):
+    """Something the call names does not exist (``missing``)."""
+
+
+class ConflictError(VirtaxError):
+    """The state does not allow it yet (``conflict``)."""
+
+
+class ExhaustedError(VirtaxError):
+    """The cluster has run out of room or addresses (``exhausted``)."""
+
+
+class ForbiddenError(VirtaxError):
+    """The caller may not, or has not proven who it is (``forbidden``)."""
+
+
+class UnavailableError(VirtaxError):
+    """The cluster cannot answer now (``unavailable``)."""
+
+
+BY_CLASS: dict[str, type[VirtaxError]] = {
+    "invalid": InvalidError,
+    "missing": MissingError,
+    "conflict": ConflictError,
+    "exhausted": ExhaustedError,
+    "forbidden": ForbiddenError,
+    "unavailable": UnavailableError,
+}
+
+
 def _from_grpc_details(error: grpc.RpcError) -> Failure:
     status = None
     try:
@@ -127,9 +161,12 @@ def _from_grpc_details(error: grpc.RpcError) -> Failure:
 
 
 def from_rpc_error(error: Exception) -> VirtaxError:
-    """Turn a gRPC error into :class:`VirtaxError`."""
+    """Turn a gRPC error into the :class:`VirtaxError` subclass of its class."""
     if isinstance(error, VirtaxError):
         return error
-    if isinstance(error, grpc.RpcError):
-        return VirtaxError(_from_grpc_details(error))
-    return VirtaxError(Failure("unavailable", "connection-lost", str(error)))
+    failure = (
+        _from_grpc_details(error)
+        if isinstance(error, grpc.RpcError)
+        else Failure("unavailable", "connection-lost", str(error))
+    )
+    return BY_CLASS.get(failure.class_, VirtaxError)(failure)

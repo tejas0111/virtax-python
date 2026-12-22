@@ -24,10 +24,21 @@ Tests run the same code without a cluster:
 
 from . import ids
 from ._common import GiB, MiB
+from ._version import __version__
 from .aio import AsyncClient
 from .aio import connect as aconnect
 from .client import Client, Process, connect
-from .errors import Failure, VirtaxError
+from .config import ClientConfig, Retry
+from .errors import (
+    ConflictError,
+    ExhaustedError,
+    Failure,
+    ForbiddenError,
+    InvalidError,
+    MissingError,
+    UnavailableError,
+    VirtaxError,
+)
 from .ids import InvalidId, id
 from .models import (
     Disk,
@@ -39,24 +50,31 @@ from .models import (
     Range,
 )
 
-__version__ = "0.1.0"
-
 __all__ = [
     "AsyncClient",
     "Client",
+    "ClientConfig",
+    "ConflictError",
     "Disk",
     "ExecResult",
+    "ExhaustedError",
     "Failure",
+    "ForbiddenError",
     "GiB",
+    "InvalidError",
     "InvalidId",
     "Machine",
     "MiB",
+    "MissingError",
     "Network",
     "Point",
     "Process",
     "PublicPort",
     "Range",
+    "Retry",
+    "UnavailableError",
     "VirtaxError",
+    "__version__",
     "aconnect",
     "connect",
     "id",

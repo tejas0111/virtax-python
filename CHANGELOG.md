@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Typed exception subclasses for the API's failure classes.
+- Retries with exponential backoff for failures that changed nothing, and a
+  `Retry` policy to change or turn them off.
+- Leader discovery and reconnect: `follow_leader=True`, or `client.follow_leader()`.
+- `ClientConfig`, a user-agent, and logging under the `virtax` logger.
+- The fake serves Access, Host and Secret, and can fail a call on purpose.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

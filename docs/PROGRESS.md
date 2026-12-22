@@ -23,6 +23,9 @@
 - Landing page and docs (`site/`), screenshots, a 71 s captioned video and a
   56 s cut (`docs/demo/`).
 - Judge simulation (`docs/JUDGES.md`) and the submission draft (`SUBMISSION.md`).
+- Production layer: typed error subclasses, retries with backoff, leader discovery
+  and reconnect, `ClientConfig`/`Retry`, a user-agent and logging. Tested against the
+  fake (including a two-node leader-fallback test).
 - Async parity for the whole core surface (phases, forks, branches, spawn,
   hosts, secrets, access), the fake's Access service, and tests for all of it.
   Coverage is 85% of the hand-written client.

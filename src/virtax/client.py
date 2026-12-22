@@ -9,12 +9,14 @@ namespace on the client, named as in the TypeScript SDK: ``client.machine``,
 
 from __future__ import annotations
 
+import logging
 import queue
+import threading
 import time
-from collections.abc import Iterable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from datetime import datetime
-from typing import Any
+from typing import Any, TypeVar
 
 import grpc
 
@@ -50,10 +52,13 @@ from ._pb.virtax.control import (
 )
 from ._pb.virtax.machine import machine_pb2 as machine_model
 from ._pb.virtax.machine import model_pb2 as model
+from ._version import __version__
+from .config import ClientConfig, Retry
 from .endpoint import Endpoint, resolve
 from .errors import Failure, VirtaxError, from_rpc_error
 
 _DEFAULT = object()
+T = TypeVar("T")
 
 
 class Client:
@@ -67,23 +72,25 @@ class Client:
         *,
         channel: grpc.Channel | None = None,
         timeout: float | None = 60.0,
+        retry: Retry | None = None,
+        follow_leader: bool = False,
+        user_agent: str | None = None,
+        channel_options: Iterable[tuple[str, str]] = (),
     ):
         self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
+        self._ca = ca_bytes
+        self._retry = retry or Retry()
+        self._follow_leader = follow_leader
+        self._user_agent = user_agent or f"virtax-python/{__version__}"
+        self._log = logging.getLogger("virtax")
+        self._lock = threading.Lock()
+        self._older: list[grpc.Channel] = []
         if channel is None:
-            credentials = self._endpoint.credentials(ca_bytes)
-            if credentials is None:
-                channel = grpc.insecure_channel(self._endpoint.target)
-            else:
-                options = (
-                    [("grpc.ssl_target_name_override", self._endpoint.authority)]
-                    if self._endpoint.authority
-                    else None
-                )
-                channel = grpc.secure_channel(self._endpoint.target, credentials, options=options)
+            channel = _make_channel(self._endpoint, ca_bytes, channel_options)
         self._channel = channel
-        self._metadata: tuple[tuple[str, str], ...] = (
-            (("authorization", f"Bearer {key}"),) if key else ()
-        )
+        self._metadata: tuple[tuple[str, str], ...] = (("user-agent", self._user_agent),)
+        if key:
+            self._metadata = (("authorization", f"Bearer {key}"), *self._metadata)
         self._timeout = timeout
         self._bind()
         self.machine = MachineOperations(self)
@@ -120,19 +127,41 @@ class Client:
         """Where this client connects."""
         return self._endpoint
 
+    def _retrying(self, operation: Callable[[], T]) -> T:
+        """Run a call, retrying the failures that changed nothing."""
+        attempt = 0
+        followed = False
+        while True:
+            try:
+                return operation()
+            except grpc.RpcError as error:
+                failure = from_rpc_error(error)
+                if (
+                    not followed
+                    and self._follow_leader
+                    and failure.failure.class_ == "unavailable"
+                ):
+                    followed = True
+                    with suppress(VirtaxError):
+                        self.follow_leader()
+                if attempt + 1 >= self._retry.attempts or failure.code not in self._retry.retry_on:
+                    raise failure from None
+                delay = self._retry.delay(attempt)
+                self._log.info("retrying after %s in %.2fs", failure.code, delay)
+                time.sleep(delay)
+                attempt += 1
+
     def _call(self, method, request, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
-        try:
-            return method(request, metadata=self._metadata, timeout=given)
-        except grpc.RpcError as error:
-            raise from_rpc_error(error) from None
+        return self._retrying(
+            lambda: method(request, metadata=self._metadata, timeout=given)
+        )
 
     def _open(self, method, request, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
-        try:
-            return method(request, metadata=self._metadata, timeout=given)
-        except grpc.RpcError as error:
-            raise from_rpc_error(error) from None
+        return self._retrying(
+            lambda: method(request, metadata=self._metadata, timeout=given)
+        )
 
     def _iter(self, call) -> Iterator[Any]:
         try:
@@ -142,14 +171,51 @@ class Client:
 
     def _bidi(self, method, requests, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
+        return self._retrying(
+            lambda: method(requests, metadata=self._metadata, timeout=given)
+        )
+
+    def follow_leader(self, timeout: float = 5.0) -> str | None:
+        """Ask the cluster which control node leads, and connect to it.
+
+        The leader's address is read from ``Cluster/Leadership`` (a stream
+        that needs no key), and the client reconnects to it. Returns the new
+        gRPC target, or ``None`` if the cluster named no leader. Calls already
+        in flight finish on the old channel, which is closed with the client.
+        """
+        call = None
         try:
-            return method(requests, metadata=self._metadata, timeout=given)
+            call = self._cluster.Leadership(
+                cluster_pb2.LeadershipRequest(), metadata=self._metadata, timeout=timeout
+            )
+            answer = next(iter(call))
+        except StopIteration:
+            return None
         except grpc.RpcError as error:
             raise from_rpc_error(error) from None
+        finally:
+            if call is not None:
+                call.cancel()
+        leader = answer.leader.at
+        if not leader:
+            return None
+        target = leader if ":" in leader else f"{leader}:7400"
+        with self._lock:
+            if target != self._endpoint.target:
+                endpoint = Endpoint(target, self._endpoint.secure, self._endpoint.authority)
+                channel = _make_channel(endpoint, self._ca, ())
+                self._older.append(self._channel)
+                self._channel = channel
+                self._endpoint = endpoint
+                self._bind()
+                self._log.info("now connected to the leader at %s", target)
+        return target
 
     def close(self) -> None:
         """Close the connection. Operations after this fail."""
         self._channel.close()
+        for channel in self._older:
+            channel.close()
 
     def __enter__(self) -> Client:
         return self
@@ -158,15 +224,53 @@ class Client:
         self.close()
 
 
+def _make_channel(
+    endpoint: Endpoint,
+    ca: bytes | None,
+    options: Iterable[tuple[str, str]],
+) -> grpc.Channel:
+    given = list(options)
+    if endpoint.authority:
+        given.append(("grpc.ssl_target_name_override", endpoint.authority))
+    credentials = endpoint.credentials(ca)
+    if credentials is None:
+        return grpc.insecure_channel(endpoint.target, options=given or None)
+    return grpc.secure_channel(endpoint.target, credentials, options=given or None)
+
+
 def connect(
     endpoint: str | None = None,
     api_key: str | None = None,
     ca: bytes | None = None,
     *,
     timeout: float | None = 60.0,
+    retry: Retry | None = None,
+    follow_leader: bool = False,
+    user_agent: str | None = None,
+    config: ClientConfig | None = None,
 ) -> Client:
-    """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``)."""
-    return Client(endpoint, api_key, ca, timeout=timeout)
+    """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``).
+
+    Pass ``config=ClientConfig(...)`` to give everything in one object; the
+    arguments win over it.
+    """
+    if config is not None:
+        endpoint = endpoint if endpoint is not None else config.endpoint
+        api_key = api_key if api_key is not None else config.api_key
+        ca = ca if ca is not None else config.ca
+        timeout = config.timeout if timeout == 60.0 else timeout
+        retry = retry or config.retry
+        follow_leader = follow_leader or config.follow_leader
+        user_agent = user_agent or config.user_agent
+    return Client(
+        endpoint,
+        api_key,
+        ca,
+        timeout=timeout,
+        retry=retry,
+        follow_leader=follow_leader,
+        user_agent=user_agent,
+    )
 
 
 class _Group:

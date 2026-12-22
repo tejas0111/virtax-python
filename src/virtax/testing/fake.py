@@ -117,6 +117,8 @@ class Control:
         self._events: list[cluster_pb2.Event] = []
         self._at = 0
         self._cut_after: int | None = None
+        self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
+        self.leader_at: str | None = None
         self._exec_handler = exec_handler
         self._ranges = [
             ingress_model.Range(
@@ -155,6 +157,25 @@ class Control:
     def endpoint(self) -> str:
         """The address to give :func:`virtax.connect` (no TLS)."""
         return f"127.0.0.1:{self._port}"
+
+    def fail_next(
+        self,
+        method: str,
+        code: grpc.StatusCode = grpc.StatusCode.UNAVAILABLE,
+        times: int = 1,
+    ) -> None:
+        """Make the next ``times`` calls of ``method`` (such as "Network.Create") fail."""
+        with self._lock:
+            self._failures[method] = (code, times)
+
+    def _maybe_fail(self, context, method: str) -> None:
+        with self._lock:
+            entry = self._failures.get(method)
+            if not entry or entry[1] <= 0:
+                return
+            self._failures[method] = (entry[0], entry[1] - 1)
+            code = entry[0]
+        context.abort(code, f"the fake failed {method} on purpose")
 
     def cut_events_once(self, after: int = 0) -> None:
         """End the next event stream after ``after`` events, as a node restart would."""
@@ -671,6 +692,7 @@ class _NetworkService(network_pb2_grpc.NetworkServicer):
         self.c = control
 
     def Create(self, request: network_pb2.CreateRequest, context) -> model.Network:
+        self.c._maybe_fail(context, "Network.Create")
         network = model.Network(
             id=_new("net_"),
             name=request.described.name or f"network-{len(self.c._networks) + 1}",
@@ -923,7 +945,7 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         self, request: cluster_pb2.LeadershipRequest, context
     ) -> Iterator[cluster_pb2.LeadershipAnswer]:
         yield cluster_pb2.LeadershipAnswer(
-            leader=cluster_model.Control(name="ctl-0", at="10.255.255.251")
+            leader=cluster_model.Control(name="ctl-0", at=self.c.leader_at or "10.255.255.251")
         )
         while context.is_active():
             context.time_remaining()  # type: ignore[attr-defined]

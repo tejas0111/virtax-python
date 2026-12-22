@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 60 tests, all against the fake
+pytest -q                        # 67 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -160,6 +160,20 @@ with control() as cluster:
     with client.machine.branches(golden.id, count=2) as (a, b):
         ...                              # two machines from one instant
 ```
+
+## Production behaviour
+
+- **Typed failures**: `MissingError`, `ConflictError`, `ExhaustedError`, `ForbiddenError`,
+  `InvalidError`, `UnavailableError` - all `VirtaxError`, with `.failure.code` and fields.
+- **Retries with backoff** for failures that changed nothing (`no-leader`,
+  `api-unreachable`), never for `outcome-unknown` - a retried create can make a second
+  machine. `Retry` controls attempts, backoff and which codes retry.
+- **Leader fallback**: `connect(follow_leader=True)` moves to the control node that leads
+  when a call cannot reach the cluster, or call `client.follow_leader()` yourself. Calls in
+  flight finish on the old channel.
+- **One config object**: `connect(config=ClientConfig(endpoint=..., retry=Retry(...), ...))`.
+- **Logging** under the `virtax` logger: calls and retries, never request bodies or keys.
+- **Timeouts** on every call, context managers, sync and async, and a user-agent you can set.
 
 ## The fake control plane
 
