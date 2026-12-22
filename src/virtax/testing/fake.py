@@ -182,6 +182,14 @@ class Control:
                 health=cluster_model.Health.HEALTH_ALIVE,
                 build="virtax-fake",
             ),
+            "worker-2": cluster_model.Member(
+                node=cluster_model.Learner(
+                    worker=cluster_model.Worker(name="worker-2", at="10.255.255.252")
+                ),
+                membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+                health=cluster_model.Health.HEALTH_ALIVE,
+                build="virtax-fake",
+            ),
             "ingress-0": cluster_model.Member(
                 node=cluster_model.Learner(
                     ingress=cluster_model.Ingress(name="ingress-0", at="10.255.255.250")

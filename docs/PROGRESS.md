@@ -1205,3 +1205,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Rules check**: page hash unchanged (259a4ad4...).
 - **Built, test first**: `certificate.issue(hosts, "nowhere")` was accepted.
   The fake now answers NoSuchIssuer; the test and the gate are green.
+
+### 2026-12-22 - cycle 79 (a second worker the move can land on)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Fixed an inconsistency the placement check exposed**: `move()` with no
+  target picks worker-2, which was not a member of the fake. worker-2 is now a
+  serving worker, so an automatic move lands on a real node.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
