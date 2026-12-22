@@ -542,3 +542,9 @@ def test_a_machine_goes_only_on_a_worker(client):
 def test_a_move_goes_only_to_a_worker(client, machine):
     with pytest.raises(virtax.VirtaxError):
         client.machine.move(machine.id, to="ingress-0")
+
+
+def test_a_gateway_needs_a_real_range(client):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.gateway.create("nowhere")
+    assert caught.value.failure.class_ == "missing"

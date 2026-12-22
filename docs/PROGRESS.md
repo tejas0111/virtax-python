@@ -1192,3 +1192,10 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   string, and `move(to=...)` accepted an ingress node. The fake now refuses an
   unknown or non-worker node for both, and `Create` honours `on` instead of
   always using worker-1. Both tests pass; the gate is green.
+
+### 2026-12-22 - cycle 77 (a gateway needs a real range)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: `gateway.create("nowhere")` was accepted. The fake now
+  answers NoSuchRange for a range that does not exist. The test and the gate
+  are green.

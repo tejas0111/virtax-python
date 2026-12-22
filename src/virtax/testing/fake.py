@@ -2214,7 +2214,15 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
         if request.to:
             self.c._machine_named(context, request.to)
         span = next((r for r in self.c._ranges if r.name == request.range), None)
-        address = request.address or (span.blocks[0].split("/")[0] if span else "198.51.100.0")
+        if span is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such range",
+                ingress_model.NoSuchRange(range=request.range),
+            )
+        assert span is not None
+        address = request.address or span.blocks[0].split("/")[0]
         with self.c._lock:
             taken = {g.port for g in self.c._gateways.values() if g.address == address}
             asked = request.port if request.HasField("port") else None
