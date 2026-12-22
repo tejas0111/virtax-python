@@ -1671,3 +1671,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still open**: a live site URL (the site is static), a real KVM/virtax
   cluster run and the final submission.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 114 (the static site is on GitHub Pages)
+
+- **Published**: the contents of `site/` are on the `gh-pages` branch, and the
+  repository's GitHub Pages is enabled from it at
+  <https://tejas0111.github.io/virtax-python/>. The Pages API reported the
+  site as `building` when this was written; the first request was a 404, as a
+  build in progress is.
+- **Next**: check the URL once the build finishes; if it fails, read the Pages
+  build error and fix the branch.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
