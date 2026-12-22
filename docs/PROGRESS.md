@@ -1629,3 +1629,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: the follower tests assert `StopIteration` after the end, and the
   sync/async wait suites pass.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (274 passed, 1 skipped).
+
+### 2026-12-22 - cycle 111 (an odd plan result is a failure, not a crash)
+
+- **Fixed, test first**: `Outcome.ok` read `result.ok` and `.text` read
+  `result.text`, assuming a callable plan returned an `ExecResult`. A plan
+  returning anything else crashed `best()` with `AttributeError`. Both
+  properties now read the fields when present and treat anything else as a
+  failed outcome whose text is the value.
+- **Test**: a callable returns a dict; `best()` returns it, `ok` is false and
+  its text contains the dict's note.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (275 passed, 1 skipped).

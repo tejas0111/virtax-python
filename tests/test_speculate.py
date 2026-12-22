@@ -391,3 +391,14 @@ def test_a_plan_that_raises_a_base_exception_is_an_outcome(client, machine):
         assert outcome is not None and not outcome.ok
         assert isinstance(outcome.error, RuntimeError)
         assert "SystemExit" in outcome.text
+
+
+def test_a_callable_that_returns_something_else_does_not_crash_the_run(client, machine):
+    def odd(branch):
+        return {"code": 0, "note": "not an ExecResult"}
+
+    with virtax.explore(client, machine.id, {"odd": odd}) as run:
+        winner = run.best()
+        assert winner is not None
+        assert not winner.ok
+        assert "not an ExecResult" in winner.text

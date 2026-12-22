@@ -48,14 +48,19 @@ class Outcome:
 
     @property
     def ok(self) -> bool:
-        return self.error is None and self.result is not None and self.result.ok
+        if self.error is not None or self.result is None:
+            return False
+        return bool(getattr(self.result, "ok", False))
 
     @property
     def text(self) -> str:
         if self.result is None:
             return str(self.error)
-        parts = (self.result.text, self.result.error_text)
-        return "\n".join(part for part in parts if part)
+        text = getattr(self.result, "text", None)
+        errors = getattr(self.result, "error_text", "")
+        if text is None:
+            return str(self.result)
+        return "\n".join(part for part in (text, errors) if part)
 
 
 @dataclass

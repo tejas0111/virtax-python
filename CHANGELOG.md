@@ -69,6 +69,8 @@ follows [Semantic Versioning](https://semver.org/).
   instead of losing the thread's answer and raising `KeyError`.
 - The internal event follower signals the end with `StopIteration`, so a
   stream whose message type is `None` or an exception value is still carried.
+- `Outcome.ok` and `.text` no longer assume a callable plan returned an
+  `ExecResult`; an odd return value is a failed outcome with its text.
 
 ## [0.1.0] - 2026-12-21
 
