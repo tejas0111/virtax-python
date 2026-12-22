@@ -1576,3 +1576,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: sync and async blocks run a command to its end and assert the
   cancel hook ran on exit.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (271 passed, 1 skipped).
+
+### 2026-12-22 - cycle 106 (the warm sandbox has an async door)
+
+- **Built, test first**: the pytest plugin offered only sync fixtures, though
+  the SDK has a full async client. It now also gives `avirtax_client` (one
+  async client per test) and `avirtax_sandbox` (a warm fork of the session's
+  golden machine, removed after the test).
+- **Also**: the sync sandbox no longer cleans up points by hand; `branches`
+  has owned its point since cycle 89.
+- **Test**: an async test writes and reads a file in its sandbox and checks the
+  golden machine did not see it.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (272 passed, 1 skipped).

@@ -39,3 +39,18 @@ def test_a_sandbox_has_the_golden_state(virtax_client, virtax_golden, virtax_san
     with virtax_client.machine.branches(virtax_golden.id, count=1) as (second,):
         assert virtax_client.machine.fs.read_text(second.id, "/golden") == "kept"
     assert virtax_sandbox.id != virtax_golden.id
+
+
+async def test_the_async_sandbox_is_a_warm_fork(
+    avirtax_client, virtax_golden, avirtax_sandbox
+):
+    assert avirtax_sandbox.id != virtax_golden.id
+    assert avirtax_sandbox.phase == "running"
+    await avirtax_client.machine.fs.write(avirtax_sandbox.id, "/scratch", "mine")
+    assert (
+        await avirtax_client.machine.fs.read_text(avirtax_sandbox.id, "/scratch")
+        == "mine"
+    )
+    assert b"/scratch" not in [
+        each.path for each in await avirtax_client.machine.fs.list(virtax_golden.id, "/")
+    ]

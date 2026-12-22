@@ -81,3 +81,22 @@ def virtax_sandbox(virtax_client, virtax_golden):
     after = {each.id for each in virtax_client.point.list(of=virtax_golden.id)}
     for point in after - before:
         virtax_client.point.remove(point)
+
+
+@pytest.fixture
+async def avirtax_client(virtax_cluster):
+    """An async client for the session's cluster, one per test."""
+    from .. import aconnect
+
+    client = await aconnect(virtax_cluster.endpoint, api_key="test")
+    try:
+        yield client
+    finally:
+        await client.close()
+
+
+@pytest.fixture
+async def avirtax_sandbox(avirtax_client, virtax_golden):
+    """The async form of ``virtax_sandbox``: a warm fork, removed after the test."""
+    async with avirtax_client.machine.branches(virtax_golden.id, count=1) as made:
+        yield made[0]

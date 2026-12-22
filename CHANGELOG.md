@@ -59,6 +59,8 @@ follows [Semantic Versioning](https://semver.org/).
   sync and async waits are tested reopening after that `UNAVAILABLE`.
 - A spawned process is a context manager in both clients: leaving the block
   cancels the stream.
+- The pytest plugin has async fixtures too: `avirtax_client` and
+  `avirtax_sandbox` (a warm fork per async test).
 
 ## [0.1.0] - 2026-12-21
 
