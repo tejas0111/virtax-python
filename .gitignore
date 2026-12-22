@@ -13,3 +13,5 @@ docs/demo/*.wav
 !src/virtax/_pb/
 vendor/
 .coverage
+docs/demo/voice/
+docs/demo/virtax-python-silent.mp4

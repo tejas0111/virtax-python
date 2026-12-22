@@ -535,3 +535,21 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 29 (a narrated video)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Weakest artifact**: the video was captioned only. A TTS tool (gTTS, the
+  voice of the demo, not of the claims) was reachable, so the video now has a
+  voiceover: one clip per scene, keyed by scene name so the timings follow
+  `SCENES` in make_video.py. `scripts/make_narration.py` regenerates it.
+- **A real obstacle and its fix**: a single ffmpeg graph decoding the video
+  and 12 audio inputs exited 234; mixing the audio in one pass and stream
+  copying the video in a second pass works.
+- **Verified**: the output is h264 + aac, 85.96 s, mean volume -22.2 dB, max
+  -5.2 dB, and every clip fits its scene (checked against the scene starts).
+- **Scores**: 9.0 / 9.0 / 8.3. The demo artifact is now narrated as the brief
+  asks.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

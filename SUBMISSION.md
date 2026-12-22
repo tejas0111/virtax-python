@@ -106,7 +106,8 @@ the virtax protos themselves (vendored, third-party, under their license).
   The SDK is tested against the fake and the official protos;
   `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to verify it on a
   server.
-- The video is captioned, not narrated: no text-to-speech engine was available.
+- The video is narrated by a synthetic voice (gTTS) and captioned; the short cut has
+  captions only.
 - The public repository and the submission are the submitter's to create;
   this environment has no GitHub credentials.
 

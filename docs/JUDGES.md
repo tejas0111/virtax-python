@@ -289,3 +289,9 @@ The async `environment` and `services` were already there; they are now
 asserted in the async long-tail test. A duplicate definition was caught by
 ruff and mypy and reverted - the gate doing its job. Difficulty remains the
 only sub-9.
+
+## Iteration 32 (the video speaks)
+
+The demo video now has a synthetic voiceover that fits its scenes, with the
+timing derived from the scene list. The product persona's objection is still
+difficulty (no real VM boot), not the presentation.
