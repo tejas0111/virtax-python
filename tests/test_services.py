@@ -30,16 +30,16 @@ def test_secrets_go_in_and_never_come_back(client):
     store = client.secret.create_store(name="api", secrets={"DB": "postgres://db/app"})
     assert store.id.startswith("sto_")
     client.secret.set(store.id, "TOKEN", "s3cret")
-    client.secret.set_all(store.id, {"A": "1", "B": "2"})
+    client.secret.set_all(store.id, {"A": "1", "B": "2"})   # replaces
     names = {each.name for each in client.secret.list(store.id).secrets}
-    assert names == {"DB", "TOKEN", "A", "B"}
+    assert names == {"A", "B"}
 
-    seen = client.secret.get(store.id, "TOKEN")
-    assert seen.name == "TOKEN"
+    seen = client.secret.get(store.id, "A")
+    assert seen.name == "A"
     assert not hasattr(seen, "value"), "a secret's value never comes back out"
 
     client.secret.remove(store.id, "A")
-    assert {each.name for each in client.secret.list(store.id).secrets} == {"DB", "TOKEN", "B"}
+    assert {each.name for each in client.secret.list(store.id).secrets} == {"B"}
     assert client.secret.get_store(store.id).id == store.id
     assert client.secret.list_stores().stores
 
@@ -54,3 +54,28 @@ def test_move_and_bring_back(client, machine):
     assert moved.on != machine.on
     back = client.machine.back(machine.id)
     assert back.on == machine.on
+
+
+def test_set_all_replaces_the_store(client):
+    store = client.secret.create_store(name="s", secrets={"OLD": "1", "KEEP": "2"})
+    client.secret.set_all(store.id, {"NEW": "3"})
+    names = {each.name for each in client.secret.list(store.id).secrets}
+    assert names == {"NEW"}, "set-all replaces, it does not add"
+    with pytest.raises(virtax.VirtaxError):
+        client.secret.get(store.id, "OLD")
+
+
+def test_a_port_address_must_be_in_the_range(client, machine):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.port.allocate(
+            "public", "tcp", address="192.0.2.1", to=(machine.id, "eth0", 80)
+        )
+    assert caught.value.failure.class_ == "conflict"
+
+
+def test_a_disk_only_grows(client):
+    disk = client.disk.create(1024**3, wait=True)
+    assert client.disk.grow(disk.id, 2 * 1024**3).size == 2 * 1024**3
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.disk.grow(disk.id, 1024**2)
+    assert caught.value.failure.class_ == "invalid"

@@ -22,6 +22,7 @@ they do against a cluster.
 
 from __future__ import annotations
 
+import ipaddress
 import secrets
 import threading
 from collections.abc import Callable, Iterator
@@ -805,6 +806,8 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
 
     def Grow(self, request: disk_pb2.GrowRequest, context) -> model.Disk:
         disk = self.c._disk_or_fail(context, request.disk)
+        if request.size < disk.size:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "a disk only grows")
         with self.c._lock:
             disk.size = request.size
         answer = model.Disk()
@@ -1041,7 +1044,23 @@ class _PortService(port_pb2_grpc.PortServicer):
                 "no such range",
                 ingress_model.NoSuchRange(range=request.range),
             )
-        address = span.blocks[0].split("/")[0]
+        address = request.address or span.blocks[0].split("/")[0]
+        if request.address:
+            try:
+                in_range = any(
+                    ipaddress.ip_address(request.address)
+                    in ipaddress.ip_network(block, strict=False)
+                    for block in span.blocks
+                )
+            except ValueError:
+                in_range = False
+            if not in_range:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "the address is not of this range",
+                    ingress_model.NotInRange(address=request.address),
+                )
         with self.c._lock:
             taken = {p.port for p in self.c._ports.values() if p.address == address}
             asked = request.port if request.HasField("port") else None
@@ -1081,7 +1100,7 @@ class _PortService(port_pb2_grpc.PortServicer):
             made = ingress_model.PublicPort(
                 id=_new("prt_"),
                 range=request.range,
-                address=request.address or span.blocks[0].split("/")[0],
+                address=address,
                 port=port,
                 protocol=request.protocol,
                 name=request.described.name or "",
@@ -1786,8 +1805,14 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
 
     def SetAll(self, request: secret_pb2.SetAllRequest, context) -> model.SecretStore:
         store = self._store(context, request.store)
-        for name, value in request.secrets.items():
-            self._set(store, name, value)
+        with self.c._lock:
+            # vx: set-all replaces every secret of the store.
+            for key in [key for key in self.c._secrets if key[0] == store.id]:
+                del self.c._secrets[key]
+            del store.secrets[:]
+            for name, value in request.secrets.items():
+                self.c._secrets[(store.id, name)] = value
+                store.secrets.append(name)
         answer = model.SecretStore()
         answer.CopyFrom(store)
         return answer

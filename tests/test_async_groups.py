@@ -80,9 +80,9 @@ async def test_async_host_and_secret_updates(aclient):
     assert (await aclient.host.proxy_protocol(host.id, True)).proxy_protocol
 
     store = await aclient.secret.create_store(name="s", secrets={"A": "1"})
-    await aclient.secret.set_all(store.id, {"B": "2"})
-    assert {each.name for each in (await aclient.secret.list(store.id)).secrets} == {"A", "B"}
-    assert (await aclient.secret.get(store.id, "A")).name == "A"
+    await aclient.secret.set_all(store.id, {"B": "2"})   # replaces
+    assert {each.name for each in (await aclient.secret.list(store.id)).secrets} == {"B"}
+    assert (await aclient.secret.get(store.id, "B")).name == "B"
     assert (await aclient.secret.update_store(store.id, name="renamed")).name == "renamed"
     await aclient.secret.remove(store.id, "B")
     assert (await aclient.secret.get_store(store.id)).id == store.id

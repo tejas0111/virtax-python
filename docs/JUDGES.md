@@ -428,3 +428,8 @@ the only sub-9.
 `race` no longer removes a branch while its command may run, and its timeout
 is applied to the command. The scorecard is unchanged; difficulty is the only
 sub-9.
+
+## Iteration 57 (three more enforced rules)
+
+Set-all replaces, a port address must be in its range, and a disk only grows.
+The scorecard is unchanged; difficulty is the only sub-9.

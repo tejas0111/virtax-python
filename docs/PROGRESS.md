@@ -873,3 +873,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 54 (three more rules the fake did not enforce)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, tests first**: `secret.set_all` now replaces a store (as `vx` says)
+  instead of adding to it; a public port's address must belong to its range;
+  and a disk only grows. Two older tests that encoded the additive behaviour
+  were corrected - the gate caught the second one after the first fix.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
