@@ -49,6 +49,7 @@ from .models import (
     PublicPort,
     Range,
 )
+from .speculate import Exploration, Outcome, explore, race
 
 __all__ = [
     "AsyncClient",
@@ -58,6 +59,7 @@ __all__ = [
     "Disk",
     "ExecResult",
     "ExhaustedError",
+    "Exploration",
     "Failure",
     "ForbiddenError",
     "GiB",
@@ -67,6 +69,7 @@ __all__ = [
     "MiB",
     "MissingError",
     "Network",
+    "Outcome",
     "Point",
     "Process",
     "PublicPort",
@@ -77,6 +80,8 @@ __all__ = [
     "__version__",
     "aconnect",
     "connect",
+    "explore",
     "id",
     "ids",
+    "race",
 ]

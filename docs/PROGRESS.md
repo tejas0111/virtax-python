@@ -174,3 +174,25 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: a claim-to-test map in the README, and async for the
   long tail.
+
+
+### 2026-12-22 - cycle 6 (speculative execution: the surprise layer)
+
+- **Rules check**: unchanged (same page hash).
+- **Ideate/refine**: 15 candidates in `docs/research/refinement.md`, by
+  combination and analogy. Chosen: a speculative execution engine, because it
+  is an engine with measurable outcomes, generalizes (CI, agents, canary), and
+  is the deepest use of points/forks. Backup: `vmgit`.
+- **Built**: `virtax.speculate` - `explore()` forks one machine per plan and
+  collects outcomes, `race()` runs them at once and keeps the fastest success,
+  `Exploration.best()/winner/of()`. Plans are commands or callables. Branches
+  are removed at the end of the block; the point stays.
+- **Demo**: `examples/speculate.py` - three migration variants from one running
+  machine, b fails, c is slow, a wins, the public port moves to the winner and
+  back.
+- **Verified**: full suite exit 0 (88 passed, 1 skipped); ruff and mypy clean;
+  the example runs.
+- **Scores**: 8.7 / 9.0 / 8.3. The idea axis is stronger: the entry is now "a
+  Python SDK plus a speculative-execution engine", not another port.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: an async `explore`, and a video scene for it.

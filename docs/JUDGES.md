@@ -135,3 +135,16 @@ reached 87%.
 | Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
 | Senior developer | 9 | 9 | 9 | 9.0 | - |
 | Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
+
+## Iteration 9 (the surprise layer)
+
+The entry is now an SDK *and* an engine: `speculate` forks one running machine
+into N futures, runs a plan in each, and keeps the winner. That answers the
+"just another port" objection with something only virtax's memory forks make
+cheap.
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 9 | 9 | 9.0 | "I still want to see it on a real cluster." |
+| Senior developer | 9 | 9 | 9 | 9.0 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |

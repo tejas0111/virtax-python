@@ -1,0 +1,67 @@
+"""Speculative execution: fork one machine, run many plans, keep the winner."""
+
+import time
+
+import pytest
+
+import virtax
+from virtax.testing import Control
+
+
+def migration(command, input_, machine):
+    """A workload model: b fails, c is slow, a is a fast success."""
+    if command[0] != "migrate":
+        return {"output": (" ".join(command[1:]) + "\n").encode(), "code": 0}
+    variant = command[-1]
+    if variant == "b":
+        time.sleep(0.05)
+        return {"output": b"migration b failed\n", "errors": b"constraint\n", "code": 1}
+    time.sleep(0.2 if variant == "c" else 0.05)
+    return {"output": f"migration {variant} ok\n".encode(), "code": 0}
+
+
+@pytest.fixture
+def cluster():
+    with Control(exec_handler=migration) as running:
+        yield running
+
+
+def test_explore_runs_every_plan_and_picks_the_fastest_success(client, machine):
+    plans = {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]}
+    with virtax.explore(client, machine.id, plans) as run:
+        assert [each.plan for each in run.outcomes] == ["a", "b", "c"]
+        assert [each.ok for each in run.outcomes] == [True, False, True]
+        assert run.of("b").result.code == 1
+        winner = run.best()
+        assert winner is not None and winner.plan == "a"
+        assert winner.text == "migration a ok\n"
+        branch_ids = [each.id for each in run.branches]
+    # The branches are gone after the block.
+    for branch in branch_ids:
+        with pytest.raises(virtax.VirtaxError):
+            client.machine.get(branch)
+
+
+def test_a_callable_plan_gets_its_branch(client, machine):
+    def plan(branch):
+        return client.machine.exec(branch.id, ["echo", branch.name])
+
+    with virtax.explore(client, machine.id, {"one": plan}) as run:
+        assert run.winner is not None
+        assert run.winner.result.text.strip() == run.winner.branch.name
+
+
+def test_race_keeps_the_fastest_success(client, machine):
+    winner = virtax.race(
+        client,
+        machine.id,
+        {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]},
+    )
+    assert winner is not None
+    assert winner.ok
+    assert winner.plan == "a"
+
+
+def test_explore_needs_a_plan(client, machine):
+    with pytest.raises(ValueError), virtax.explore(client, machine.id, {}):
+        pass

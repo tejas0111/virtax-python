@@ -47,7 +47,7 @@ plane that serves the real services over a real socket.
   and the API's typed failures.
 - A pytest plugin: `virtax_golden` (one machine per session) and
   `virtax_sandbox` (a warm fork per test).
-- 84 tests, property-based tests, 86% coverage of the hand-written client,
+- 88 tests, property-based tests, 86% coverage of the hand-written client,
   and a real-cluster smoke test (skipped unless `VIRTAX_API`); CI, docs, ADRs,
   the landing page and a captioned demo video.
 

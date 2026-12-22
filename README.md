@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 84 tests, all against the fake
+pytest -q                        # 88 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -141,6 +141,29 @@ except virtax.VirtaxError as error:
     assert error.failure.type == "virtax.machine.NoSuchMachine"
 ```
 
+## Many futures, one winner
+
+`virtax.speculate` turns a fork into a decision: run the same starting state N
+ways and keep the branch that wins. Each branch resumes from the same running
+memory, so the alternatives cost a copy-on-write disk, not a boot.
+
+```python
+from virtax.speculate import explore, race
+
+with explore(client, machine.id, {
+    "a": ["sh", "-c", "migrate --variant a"],
+    "b": ["sh", "-c", "migrate --variant b"],
+}) as run:
+    for outcome in run.outcomes:
+        print(outcome.plan, outcome.ok, outcome.seconds)
+    winner = run.best()        # the fastest success (or the fastest, if none)
+
+winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
+```
+
+The branches are removed when the block ends; the point they came from stays
+until you remove it. `examples/speculate.py` runs it with no cluster.
+
 ## Warm VMs for tests
 
 A point is a machine at an instant, memory included. `virtax_golden` is a machine prepared
@@ -201,6 +224,7 @@ client code, the same protobuf, the same streaming and error paths.
 ![The landing page](docs/demo/landing.png)
 
 - `python examples/demo.py` runs the full tour against the fake (shown in the video).
+- `python examples/speculate.py` runs three futures of one machine and routes a port to the winner.
 - The video (71 s, 1080p, captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
 - The 56-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
 - The video is **captioned, not narrated**: the build environment has no text-to-speech
