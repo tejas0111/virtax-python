@@ -245,3 +245,37 @@ async def test_a_sync_callable_does_not_block_the_event_loop(aclient):
             await ticking
     assert winner is not None and winner.ok
     assert state["ticks"] >= 3, "the loop kept turning while the callable ran"
+
+
+async def test_aexplore_reports_a_cancelled_plan_and_keeps_its_siblings(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    finished = []
+
+    async def bad(branch):
+        raise asyncio.CancelledError
+
+    async def good(branch):
+        await asyncio.sleep(0.05)
+        finished.append(True)
+        return await aclient.machine.exec(branch.id, ["hostname"])
+
+    async with aexplore(aclient, machine.id, {"bad": bad, "good": good}) as run:
+        assert not run.of("bad").ok
+        assert run.of("good").ok
+    assert finished == [True], "the sibling ran to its end before cleanup"
+
+
+async def test_arace_survives_a_cancelled_plan(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    async def bad(branch):
+        raise asyncio.CancelledError
+
+    async def good(branch):
+        await asyncio.sleep(0.05)
+        return await aclient.machine.exec(branch.id, ["hostname"])
+
+    winner = await arace(aclient, machine.id, {"bad": bad, "good": good})
+    assert winner is not None and winner.ok and winner.plan == "good"

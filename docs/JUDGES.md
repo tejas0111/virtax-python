@@ -472,3 +472,9 @@ cleanup could leave machines when a stop took time, and a devices generator
 reached only the first branch. These are fixed and tested, along with the
 async callable running off the event loop and the fastest success in a batch.
 The scorecard is unchanged: the only sub-9 is difficulty.
+
+## Iteration 63 (a cancelled plan is an outcome)
+
+A plan that raises `CancelledError` no longer aborts `aexplore` or `arace`:
+`aexplore` collects every attempt and waits for its siblings, and `arace`
+lets a real winner finish. Both are tested. The scorecard is unchanged.

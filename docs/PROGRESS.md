@@ -1341,3 +1341,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   not returned or removed), callable plans that cannot be interrupted, and the
   unbounded event queue.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (240 passed, 1 skipped).
+
+### 2026-12-22 - cycle 88 (a cancelled plan does not take its siblings down)
+
+- **Built, test first**: `aexplore` used `gather` on the attempts directly, so
+  a plan that raised `CancelledError` propagated at once, the branch cleanup
+  removed the machines, and the other plans kept running against them. The
+  attempts are now tracked tasks: `gather(return_exceptions=True)` collects
+  every answer, the finally cancels and awaits anything still running, and a
+  cancelled or failed task becomes an `Outcome` instead of an exception.
+- **Also**: `arace` ignores a task that was cancelled (a plan raising
+  `CancelledError`) and lets a real winner finish, rather than aborting the
+  whole race.
+- **Tests**: a cancelled plan beside a successful one in both `aexplore` and
+  `arace`; the sibling is asserted to have run to its end.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (242 passed, 1 skipped).

@@ -284,14 +284,35 @@ async def aexplore(
                 error=error,
             )
 
-        run.outcomes = list(
-            await asyncio.gather(
-                *(
-                    attempt(label, plan, branch)
-                    for (label, plan), branch in zip(plans.items(), made, strict=True)
+        pairs = [
+            (label, plan, branch)
+            for (label, plan), branch in zip(plans.items(), made, strict=True)
+        ]
+        tasks = [
+            asyncio.create_task(attempt(label, plan, branch))
+            for label, plan, branch in pairs
+        ]
+        try:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+        finally:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        outcomes = []
+        for (label, _, branch), result in zip(pairs, results, strict=True):
+            if isinstance(result, BaseException):
+                error = (
+                    result
+                    if isinstance(result, Exception)
+                    else RuntimeError(f"{type(result).__name__}: {result}")
                 )
-            )
-        )
+                outcomes.append(
+                    Outcome(plan=label, branch=branch, seconds=0.0, error=error)
+                )
+            else:
+                outcomes.append(result)
+        run.outcomes = outcomes
         yield run
 
 

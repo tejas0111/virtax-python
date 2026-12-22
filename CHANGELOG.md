@@ -24,6 +24,8 @@ follows [Semantic Versioning](https://semver.org/).
   timeout up instead of dropping it to "no limit", and pick the fastest success
   in a batch; sync callable plans run off the event loop. Branch cleanup waits
   for a stop before removing, and materialises devices for every branch.
+- `aexplore` reports a plan that raises `CancelledError` as an outcome and
+  waits for its siblings; `arace` ignores a cancelled task instead of aborting.
 
 ## [0.1.0] - 2026-12-21
 
