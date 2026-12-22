@@ -405,3 +405,21 @@ def test_a_running_machine_cannot_be_removed(client, machine):
     assert caught.value.failure.fields["phase"] == "phase_running"
     client.machine.stop(machine.id)
     assert client.machine.remove(machine.id).removed == machine.id
+
+
+def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
+    boot = client.disk.list()[0].id
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.disk.remove(boot)
+    assert caught.value.failure.class_ == "conflict"
+    assert caught.value.failure.code == "disk-in-use"
+
+    point = client.machine.capture(machine.id, wait=True)
+    client.machine.stop(machine.id)
+    client.machine.remove(machine.id)          # the boot disk stays
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.disk.remove(boot)
+    assert caught.value.failure.code == "disk-held"
+
+    client.point.remove(point.id)
+    client.disk.remove(boot)

@@ -902,3 +902,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 56 (a disk in use, or held by a point)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake deleted any disk. It now refuses one a
+  machine has as a block (DiskInUse) or a point froze (DiskHeld); the test
+  walks both, then removes the point and the disk.
+- **The gate caught a real leak**: the warm-VM sandbox fixture left a point
+  per test, so the golden machine's boot disk could not be deleted at teardown.
+  The fixtures now remove the points they make.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

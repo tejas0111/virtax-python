@@ -62,6 +62,9 @@ def virtax_golden(virtax_client):
         yield machine
     finally:
         virtax_client.machine.stop(machine.id)
+        # Points hold the machine's disks; remove them before the disks go.
+        for point in virtax_client.point.list(of=machine.id):
+            virtax_client.point.remove(point.id)
         virtax_client.machine.remove(machine.id, disks="all")
 
 
@@ -72,5 +75,9 @@ def virtax_sandbox(virtax_client, virtax_golden):
     It resumes from the golden machine's running memory, so a test starts
     with a warm VM instead of booting one.
     """
+    before = {each.id for each in virtax_client.point.list(of=virtax_golden.id)}
     with virtax_client.machine.branches(virtax_golden.id, count=1) as made:
         yield made[0]
+    after = {each.id for each in virtax_client.point.list(of=virtax_golden.id)}
+    for point in after - before:
+        virtax_client.point.remove(point)

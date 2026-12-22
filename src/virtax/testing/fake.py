@@ -859,6 +859,25 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
     def Remove(self, request: disk_pb2.RemoveRequest, context) -> disk_pb2.RemoveAnswer:
         self.c._disk_or_fail(context, request.disk)
         with self.c._lock:
+            holder = next(
+                (machine for machine, disk in self.c._boot.items() if disk == request.disk),
+                None,
+            )
+            if holder is not None:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "a machine has the disk as a block",
+                    model.DiskInUse(disk=request.disk, machine=holder),
+                )
+            frozen_by = self.c._frozen.get(request.disk)
+            if frozen_by is not None:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "a point holds the disk",
+                    model.DiskHeld(disk=request.disk, point=frozen_by),
+                )
             del self.c._disks[request.disk]
             self.c._emit(
                 cluster_pb2.Event(disk_removed=cluster_pb2.DiskRemoved(disk=request.disk))
