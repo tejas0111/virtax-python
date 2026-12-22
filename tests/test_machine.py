@@ -396,3 +396,12 @@ def test_a_machine_from_a_point_cannot_give_a_size(client, machine):
     point = client.machine.capture(machine.id, wait=True)
     with pytest.raises(ValueError):
         client.machine.create(point.id, cpus=4)
+
+
+def test_a_running_machine_cannot_be_removed(client, machine):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.remove(machine.id)
+    assert caught.value.failure.class_ == "conflict"
+    assert caught.value.failure.fields["phase"] == "phase_running"
+    client.machine.stop(machine.id)
+    assert client.machine.remove(machine.id).removed == machine.id

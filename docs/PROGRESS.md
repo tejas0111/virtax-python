@@ -886,3 +886,19 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 55 (a running machine cannot be removed; release checks)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake refused nothing when removing a running
+  machine. It now answers WrongPhase unless the machine is stopped or
+  hibernated. Added release checks: the version agrees in pyproject,
+  `_version.py` and the package, and every name in `__all__` exists and is
+  listed once.
+- **Disk**: the volume filled again (the harness's session database is 7.8 GB,
+  which must not be touched); ~80 MB of re-creatable artifacts were removed.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

@@ -500,6 +500,16 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
 
     def Remove(self, request: machine_pb2.RemoveRequest, context) -> machine_pb2.RemoveAnswer:
         placed = self.c._machine_or_fail(context, request.machine)
+        if placed.phase in (
+            machine_model.Phase.PHASE_RUNNING,
+            machine_model.Phase.PHASE_PAUSED,
+        ):
+            _fail(
+                context,
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "the machine is running",
+                machine_model.WrongPhase(phase=placed.phase),
+            )
         with self.c._lock:
             boot = self.c._boot.pop(placed.id, "")
             del self.c._machines[placed.id]

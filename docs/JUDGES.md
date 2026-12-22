@@ -433,3 +433,9 @@ sub-9.
 
 Set-all replaces, a port address must be in its range, and a disk only grows.
 The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 58 (lifecycle and release consistency)
+
+Removing a running machine is refused, and the release checks (version,
+public names) are in the suite. The scorecard is unchanged; difficulty is the
+only sub-9.
