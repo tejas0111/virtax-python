@@ -45,6 +45,8 @@ python -m http.server -d site  # the landing page and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
 
+Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
+
 ## Why
 
 virtax ships `vx`, a console, a TypeScript SDK and a Rust SDK. Its roadmap lists

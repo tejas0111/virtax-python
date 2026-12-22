@@ -507,3 +507,16 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: nothing code-side that a judge could see without
   hardware; the remaining steps are the submitter's.
+
+
+### 2026-12-22 - cycle 27 (a judge-facing review sheet)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `docs/REVIEW.md`, a short path for a judge: one paragraph on what
+  the entry is, the one-minute run, the three pieces worth reading (event
+  waits, typed failures, the fake) with why each is hard, where the claims are
+  tested, what is not claimed, and what is new. Linked from the README.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

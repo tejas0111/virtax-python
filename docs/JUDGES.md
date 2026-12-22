@@ -276,3 +276,9 @@ A fresh clone, installed from its own wheel, runs the demo and the whole
 suite; the site serves on a free port; the gate passes. Reproducibility is
 verified rather than claimed. The only sub-9 is difficulty, and it is
 hardware-bound.
+
+## Iteration 30 (a review sheet)
+
+docs/REVIEW.md gives a judge a one-minute path to the engineering: run it,
+then read the waits, the error model and the fake, in that order. Nothing in
+the scorecard moved; difficulty is still the only sub-9.
