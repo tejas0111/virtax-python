@@ -420,3 +420,19 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging and polish.
+
+
+### 2026-12-22 - cycle 21 (packaging: the sdist was not self-contained)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `MANIFEST.in`. `python -m build` makes a wheel (96 modules,
+  `py.typed`, the stubs, `testing`) and an sdist. The first sdist held only
+  `src/` and `tests/`, so a reader of the tarball lost the docs, the examples,
+  the scripts and the protos; now it carries docs (21 files), examples (3),
+  scripts (4), proto (45), tests (23), site (5) and src (151), and the sdist
+  builds a wheel again.
+- **Verified**: both builds exit 0; the contents were listed; `pip wheel` on
+  the sdist produced `virtax_sdk-0.1.0-py3-none-any.whl`.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

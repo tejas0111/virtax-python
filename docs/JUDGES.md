@@ -241,3 +241,9 @@ The warm-VM and speculative arguments now cite virtax's own published medians
 (capture 0.118 s, disk copy 0.052 s, start from a point 0.087 s, cold boot
 0.685 s), attributed and not added together. The scorecard is unchanged;
 difficulty remains the only sub-9 and it is hardware-bound.
+
+## Iteration 24 (packaging)
+
+Both the wheel and the sdist build and are complete: the sdist carries the docs,
+examples, scripts and protos, and builds the wheel again. Reproducibility is as
+strong as it can be here; difficulty remains the only sub-9.
