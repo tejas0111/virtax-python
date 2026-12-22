@@ -611,3 +611,19 @@ def test_process_resize_and_signal(client, machine):
     result = process.wait()
     assert result.ok
     assert result.text == "hi\n"
+
+
+def test_a_process_is_a_context_manager(client, machine, monkeypatch):
+    from virtax.client import Process
+
+    canceled = []
+    real = Process.cancel
+
+    def counted(self):
+        canceled.append(True)
+        real(self)
+
+    monkeypatch.setattr(Process, "cancel", counted)
+    with client.machine.spawn(machine.id, ["echo", "hi"]) as process:
+        assert process.wait().ok
+    assert canceled

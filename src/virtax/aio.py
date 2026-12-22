@@ -1937,6 +1937,12 @@ class AsyncProcess:
         self._ended = True
         self._call.cancel()
 
+    async def __aenter__(self) -> AsyncProcess:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        self.cancel()
+
 
 async def _read_written(call) -> models.ExecResult:
     output, errors = bytearray(), bytearray()

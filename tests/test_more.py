@@ -97,3 +97,21 @@ async def test_async_wait_ends_the_command_input_by_itself(aclient):
     result = await process.wait()
     assert result.ok
     assert result.text == "hi\n"
+
+
+async def test_an_async_process_is_a_context_manager(aclient, monkeypatch):
+    from virtax.aio import AsyncProcess
+
+    canceled = []
+    real = AsyncProcess.cancel
+
+    def counted(self):
+        canceled.append(True)
+        real(self)
+
+    monkeypatch.setattr(AsyncProcess, "cancel", counted)
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    async with await aclient.machine.spawn(machine.id, ["echo", "hi"]) as process:
+        assert (await process.wait()).ok
+    assert canceled

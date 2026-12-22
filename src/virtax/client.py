@@ -1342,6 +1342,12 @@ class Process:
         self._outgoing.put(None)
         self._call.cancel()
 
+    def __enter__(self) -> Process:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.cancel()
+
 
 class Console:
     """A serial console kept open: write input, read output, close when done."""

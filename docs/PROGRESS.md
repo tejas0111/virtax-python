@@ -1567,3 +1567,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: sync and async `until` both survive the abort and still reach the
   stopped phase.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (269 passed, 1 skipped).
+
+### 2026-12-22 - cycle 105 (a process closes with its block)
+
+- **Built, test first**: `Process` and `AsyncProcess` are context managers
+  (`with` / `async with`). Leaving the block cancels the bidi stream, so an
+  abandoned interactive command cannot outlive its scope.
+- **Tests**: sync and async blocks run a command to its end and assert the
+  cancel hook ran on exit.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (271 passed, 1 skipped).

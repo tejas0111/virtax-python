@@ -57,6 +57,8 @@ follows [Semantic Versioning](https://semver.org/).
 - `watch`'s timeout now covers the first state read too, not only the loop.
 - The fake can abort an event stream as a crashed control node would, and the
   sync and async waits are tested reopening after that `UNAVAILABLE`.
+- A spawned process is a context manager in both clients: leaving the block
+  cancels the stream.
 
 ## [0.1.0] - 2026-12-21
 
