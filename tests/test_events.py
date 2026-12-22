@@ -343,3 +343,24 @@ def test_an_always_ending_stream_does_not_spin(client, machine, monkeypatch):
         client.machine.until(machine.id, "hibernated", timeout=0.3)
     assert caught.value.code == "timed-out"
     assert opens < 20, "a flapping stream is reopened with a pause, not in a hot loop"
+
+
+def test_watch_timeout_covers_the_first_state(client, machine, monkeypatch):
+    def slow(machine_id, timeout=None):
+        raise virtax.VirtaxError(
+            virtax.Failure("unavailable", "deadline-exceeded", "too late")
+        )
+
+    monkeypatch.setattr(client.machine, "_get", slow)
+    assert list(client.machine.watch(machine.id, timeout=0.1)) == []
+
+
+async def test_async_watch_timeout_covers_the_first_state(aclient, monkeypatch):
+    async def slow(machine_id, timeout=None):
+        raise virtax.VirtaxError(
+            virtax.Failure("unavailable", "deadline-exceeded", "too late")
+        )
+
+    monkeypatch.setattr(aclient.machine, "_get", slow)
+    seen = [each async for each in aclient.machine.watch("mch_0000000000000000000", timeout=0.1)]
+    assert seen == []

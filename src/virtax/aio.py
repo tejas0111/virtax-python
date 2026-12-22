@@ -442,11 +442,16 @@ class AsyncMachineOperations(_AsyncGroup):
             return await self.until(machine.id, "running", timeout=timeout)
         return machine
 
-    async def get(self, machine: str) -> models.Machine:
+    async def _get(self, machine: str, timeout: Any = _DEFAULT) -> models.Machine:
         answer = await self._client._call(
-            self._client._machine.Get, machine_pb2.GetRequest(machine=ids.machine(machine))
+            self._client._machine.Get,
+            machine_pb2.GetRequest(machine=ids.machine(machine)),
+            timeout=timeout,
         )
         return models.Machine.from_proto(answer)
+
+    async def get(self, machine: str) -> models.Machine:
+        return await self._get(machine)
 
     async def list(self, *, phase: str | None = None) -> list[models.Machine]:
         request = machine_pb2.ListRequest()
@@ -590,15 +595,25 @@ class AsyncMachineOperations(_AsyncGroup):
 
         # The read starts before the first snapshot: grpc.aio may open the RPC
         # only then, and the server takes its starting cursor at that point.
+        deadline = None if timeout is None else asyncio.get_running_loop().time() + timeout
         call = await following(None)
         pending = asyncio.ensure_future(call.read())
         try:
-            seen = await self.get(given)
+            remaining = None if deadline is None else deadline - asyncio.get_running_loop().time()
+            if remaining is not None and remaining <= 0:
+                return
+            try:
+                seen = (
+                    await self.get(given)
+                    if remaining is None
+                    else await self._get(given, timeout=remaining)
+                )
+            except VirtaxError as error:
+                if remaining is not None and error.code == "deadline-exceeded":
+                    return
+                raise
             yield seen
             after: int | None = None
-            deadline = (
-                None if timeout is None else asyncio.get_running_loop().time() + timeout
-            )
             while True:
                 try:
                     now = await self.get(given)

@@ -811,11 +811,21 @@ class MachineOperations(_Group):
         # The stream is open before the first read, so nothing between them is missed.
         after: int | None = None
         follower: Follower | None = None
+        deadline = None if timeout is None else time.monotonic() + timeout
         try:
             follower = following(after)
-            seen = self.get(given)
+            remaining = None if deadline is None else deadline - time.monotonic()
+            if remaining is not None and remaining <= 0:
+                return
+            try:
+                seen = self.get(given) if remaining is None else self._get(
+                    given, timeout=remaining
+                )
+            except VirtaxError as error:
+                if remaining is not None and error.code == "deadline-exceeded":
+                    return
+                raise
             yield seen
-            deadline = None if timeout is None else time.monotonic() + timeout
             while True:
                 try:
                     now = self.get(given)

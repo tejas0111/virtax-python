@@ -1547,3 +1547,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   and process resize/signal. The coverage table's three remaining `U` rows are
   now `T`.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (265 passed, 1 skipped).
+
+### 2026-12-22 - cycle 103 (the watch deadline starts at the call)
+
+- **Fixed, test first**: `watch(timeout=...)` started its deadline after the
+  first state had been yielded, so the first `Get` could take the client's
+  whole 60 s default. The deadline is set before the stream and the first read,
+  and that read is given what is left; an expired first read ends the watch.
+- **Test**: sync and async, a first read that raises the deadline error yields
+  no state and ends the iterator.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (267 passed, 1 skipped).
