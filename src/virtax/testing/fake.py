@@ -130,6 +130,24 @@ class Control:
         self._zones: dict[str, ingress_model.Zone] = {}
         self._certificates: dict[str, ingress_model.Certificate] = {}
         self._credentials: dict[str, model.RegistryCredential] = {}
+        self._members: dict[str, cluster_model.Member] = {
+            "worker-1": cluster_model.Member(
+                node=cluster_model.Learner(
+                    worker=cluster_model.Worker(name="worker-1", at="10.255.255.249")
+                ),
+                membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+                health=cluster_model.Health.HEALTH_ALIVE,
+                build="virtax-fake",
+            ),
+            "ingress-0": cluster_model.Member(
+                node=cluster_model.Learner(
+                    ingress=cluster_model.Ingress(name="ingress-0", at="10.255.255.250")
+                ),
+                membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+                health=cluster_model.Health.HEALTH_ALIVE,
+                build="virtax-fake",
+            ),
+        }
         self._license: str | None = None
         self._secrets: dict[tuple[str, str], bytes] = {}
         self._files: dict[str, dict[bytes, bytes]] = {}
@@ -1091,33 +1109,85 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
     def Version(self, request: cluster_pb2.VersionRequest, context) -> cluster_pb2.VersionAnswer:
         return cluster_pb2.VersionAnswer(build="virtax-fake", rules=8)
 
-    def _worker(self) -> cluster_model.Member:
-        return cluster_model.Member(
-            node=cluster_model.Learner(
-                worker=cluster_model.Worker(name="worker-1", at="10.255.255.249")
-            ),
-            membership=cluster_model.Membership.MEMBERSHIP_SERVING,
-            health=cluster_model.Health.HEALTH_ALIVE,
-            build="virtax-fake",
-        )
+    def _member(self, context, node: str) -> cluster_model.Member:
+        found = self.c._members.get(node)
+        if found is None:
+            context.abort(grpc.StatusCode.NOT_FOUND, "no such node")
+        assert found is not None
+        return found
+
+    def _same(self, member: cluster_model.Member) -> cluster_model.Member:
+        answer = cluster_model.Member()
+        answer.CopyFrom(member)
+        return answer
 
     def _control(self) -> cluster_model.Control:
         return cluster_model.Control(name="ctl-0", at="10.255.255.251")
 
     def Nodes(self, request: cluster_pb2.NodesRequest, context) -> cluster_pb2.NodesAnswer:
+        with self.c._lock:
+            members = list(self.c._members.values())
         return cluster_pb2.NodesAnswer(
-            members=[self._worker()],
+            members=members,
             controls=[self._control()],
             leader="ctl-0",
         )
 
     def Node(self, request: cluster_pb2.NodeRequest, context) -> cluster_pb2.NodeAnswer:
-        if request.node == "worker-1":
-            return cluster_pb2.NodeAnswer(member=self._worker())
+        with self.c._lock:
+            member = self.c._members.get(request.node)
+        if member is not None:
+            return cluster_pb2.NodeAnswer(member=self._same(member))
         if request.node == "ctl-0":
             return cluster_pb2.NodeAnswer(control=self._control())
         context.abort(grpc.StatusCode.NOT_FOUND, "no such node")
         raise AssertionError("unreachable")
+
+    def Join(self, request: cluster_pb2.JoinRequest, context) -> cluster_model.Member:
+        worker = request.node.worker
+        ingress = request.node.ingress
+        name = worker.name or ingress.name
+        if not name:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "a node has a name")
+        made = cluster_model.Member(
+            node=request.node,
+            membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+            health=cluster_model.Health.HEALTH_ALIVE,
+            build="virtax-fake",
+        )
+        with self.c._lock:
+            self.c._members[name] = made
+        return self._same(made)
+
+    def Drain(self, request: cluster_pb2.DrainRequest, context) -> cluster_model.Member:
+        member = self._member(context, request.node)
+        with self.c._lock:
+            member.membership = cluster_model.Membership.MEMBERSHIP_DRAINED
+        return self._same(member)
+
+    def Undrain(self, request: cluster_pb2.UndrainRequest, context) -> cluster_model.Member:
+        member = self._member(context, request.node)
+        with self.c._lock:
+            member.membership = cluster_model.Membership.MEMBERSHIP_SERVING
+        return self._same(member)
+
+    def Exclude(self, request: cluster_pb2.ExcludeRequest, context) -> cluster_model.Member:
+        member = self._member(context, request.node)
+        with self.c._lock:
+            member.placement = cluster_model.Placement.PLACEMENT_EXCLUDED
+        return self._same(member)
+
+    def Include(self, request: cluster_pb2.IncludeRequest, context) -> cluster_model.Member:
+        member = self._member(context, request.node)
+        with self.c._lock:
+            member.placement = cluster_model.Placement.PLACEMENT_INCLUDED
+        return self._same(member)
+
+    def Leave(self, request: cluster_pb2.LeaveRequest, context) -> cluster_pb2.LeaveAnswer:
+        self._member(context, request.node)
+        with self.c._lock:
+            del self.c._members[request.node]
+        return cluster_pb2.LeaveAnswer(left=request.node)
 
     def Leadership(
         self, request: cluster_pb2.LeadershipRequest, context

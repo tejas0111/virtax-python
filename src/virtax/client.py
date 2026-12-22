@@ -1705,6 +1705,48 @@ class ClusterOperations(_Group):
             self._client._cluster.Node, cluster_pb2.NodeRequest(node=name)
         )
 
+    def join(self, name: str, kind: str, at: str) -> cluster_model.Member:
+        """Add a node to the cluster, as its configuration names it."""
+        learner = cluster_model.Learner()
+        if kind == "worker":
+            learner.worker.name = name
+            learner.worker.at = at
+        elif kind == "ingress":
+            learner.ingress.name = name
+            learner.ingress.at = at
+        else:
+            raise ValueError(f"a node is a worker or an ingress, not {kind!r}")
+        return self._client._call(
+            self._client._cluster.Join, cluster_pb2.JoinRequest(node=learner)
+        )
+
+    def drain(self, node: str) -> cluster_model.Member:
+        """Move a node's machines elsewhere and stop placing new ones on it."""
+        return self._client._call(
+            self._client._cluster.Drain, cluster_pb2.DrainRequest(node=node)
+        )
+
+    def undrain(self, node: str) -> cluster_model.Member:
+        return self._client._call(
+            self._client._cluster.Undrain, cluster_pb2.UndrainRequest(node=node)
+        )
+
+    def exclude(self, node: str) -> cluster_model.Member:
+        """Keep new machines off a node without moving what runs there."""
+        return self._client._call(
+            self._client._cluster.Exclude, cluster_pb2.ExcludeRequest(node=node)
+        )
+
+    def include(self, node: str) -> cluster_model.Member:
+        return self._client._call(
+            self._client._cluster.Include, cluster_pb2.IncludeRequest(node=node)
+        )
+
+    def leave(self, node: str) -> cluster_pb2.LeaveAnswer:
+        return self._client._call(
+            self._client._cluster.Leave, cluster_pb2.LeaveRequest(node=node)
+        )
+
     def leadership(self) -> Iterator[cluster_pb2.LeadershipAnswer]:
         call = self._client._open(
             self._client._cluster.Leadership, cluster_pb2.LeadershipRequest(), timeout=None

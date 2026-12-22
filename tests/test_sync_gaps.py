@@ -52,3 +52,22 @@ def test_cluster_node(client):
     assert control.control.name == "ctl-0"
     with pytest.raises(virtax.VirtaxError):
         client.cluster.node("nope")
+
+
+def test_node_management(client):
+    joined = client.cluster.join("worker-2", "worker", "10.255.255.252")
+    assert joined.node.worker.name == "worker-2"
+    workers = [
+        member.node.worker.name
+        for member in client.cluster.nodes().members
+        if member.node.WhichOneof("kind") == "worker"
+    ]
+    assert "worker-2" in workers
+
+    assert client.cluster.drain("worker-2").membership == 2      # DRAINED
+    assert client.cluster.undrain("worker-2").membership == 0     # SERVING
+    assert client.cluster.exclude("worker-2").placement == 1      # EXCLUDED
+    assert client.cluster.include("worker-2").placement == 0      # INCLUDED
+    assert client.cluster.leave("worker-2").left == "worker-2"
+    with pytest.raises(virtax.VirtaxError):
+        client.cluster.drain("worker-2")

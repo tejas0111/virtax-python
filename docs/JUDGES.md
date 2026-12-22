@@ -247,3 +247,9 @@ difficulty remains the only sub-9 and it is hardware-bound.
 Both the wheel and the sdist build and are complete: the sdist carries the docs,
 examples, scripts and protos, and builds the wheel again. Reproducibility is as
 strong as it can be here; difficulty remains the only sub-9.
+
+## Iteration 25 (node management)
+
+Join, drain, undrain, exclude, include and leave are implemented and tested,
+so the cluster operations a real deployment needs are all there. The scorecard
+is unchanged; difficulty is still the only sub-9.

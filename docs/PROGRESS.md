@@ -436,3 +436,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 22 (node management)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `cluster.join`, `drain`, `undrain`, `exclude`, `include` and
+  `leave`, served by the fake (which now keeps a member list with membership
+  and placement) and tested: join a worker, drain it, undrain, exclude,
+  include, leave, and a not-found after it left.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
