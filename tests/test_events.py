@@ -364,3 +364,11 @@ async def test_async_watch_timeout_covers_the_first_state(aclient, monkeypatch):
     monkeypatch.setattr(aclient.machine, "_get", slow)
     seen = [each async for each in aclient.machine.watch("mch_0000000000000000000", timeout=0.1)]
     assert seen == []
+
+
+def test_until_survives_an_aborted_event_stream(client, cluster, machine):
+    # A crashed control node aborts the RPC; a restarted one ends it cleanly.
+    cluster.abort_events_once(0)
+    threading.Timer(0.2, lambda: client.machine.stop(machine.id)).start()
+    stopped = client.machine.until(machine.id, "stopped", timeout=5)
+    assert stopped.phase == "stopped"

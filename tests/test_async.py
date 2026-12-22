@@ -194,3 +194,20 @@ async def test_async_capture_reports_a_failed_point(aclient, cluster):
 async def test_async_join_converts_rpc_errors(aclient):
     with pytest.raises(virtax.VirtaxError):
         await aclient.machine.join("mch_0000000000000000000", "job")
+
+
+async def test_async_until_survives_an_aborted_event_stream(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    cluster.abort_events_once(0)
+
+    async def stop_later():
+        await asyncio.sleep(0.2)
+        await aclient.machine.stop(machine.id)
+
+    task = asyncio.create_task(stop_later())
+    try:
+        stopped = await aclient.machine.until(machine.id, "stopped", timeout=5)
+        assert stopped.phase == "stopped"
+    finally:
+        await task

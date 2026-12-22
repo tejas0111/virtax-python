@@ -1557,3 +1557,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: sync and async, a first read that raises the deadline error yields
   no state and ends the iterator.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (267 passed, 1 skipped).
+
+### 2026-12-22 - cycle 104 (a crashed stream, not only a cleanly ended one)
+
+- **Built, test first**: the fake's `cut_events_once` only ended a stream
+  cleanly, so the client's `RpcError` reopen path had no test. `Control` now has
+  `abort_events_once(after=...)`, which aborts the next event stream with
+  `UNAVAILABLE`, as a crashed control node does.
+- **Tests**: sync and async `until` both survive the abort and still reach the
+  stopped phase.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (269 passed, 1 skipped).

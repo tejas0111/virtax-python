@@ -215,6 +215,7 @@ class Control:
         self._events: list[cluster_pb2.Event] = []
         self._at = 0
         self._cut_after: int | None = None
+        self._abort_after: int | None = None
         self.event_streams = 0
         self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
         self.leader_at: str | None = None
@@ -328,6 +329,11 @@ class Control:
         """End the next event stream after ``after`` events, as a node restart would."""
         with self._lock:
             self._cut_after = after
+
+    def abort_events_once(self, after: int = 0) -> None:
+        """Abort the next event stream after ``after`` events, as a crash would."""
+        with self._lock:
+            self._abort_after = after
 
     def files(self, machine: str) -> dict[bytes, bytes]:
         """A machine's files, shared by ``exec`` and ``machine.fs``."""
@@ -1588,6 +1594,8 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         with c._changed:
             cut = c._cut_after
             c._cut_after = None
+            abort = c._abort_after
+            c._abort_after = None
         sent = 0
         while context.is_active():
             with c._changed:
@@ -1611,6 +1619,10 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
             for event in batch:
                 if cut is not None and sent >= cut:
                     return
+                if abort is not None and sent >= abort:
+                    context.abort(
+                        grpc.StatusCode.UNAVAILABLE, "the control node restarted"
+                    )
                 sent += 1
                 yield event
 
