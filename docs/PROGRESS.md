@@ -1479,3 +1479,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still open**: the same three structural objections - no real-cluster
   evidence, sync/async duplication, and the fake as the only oracle.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (255 passed, 1 skipped).
+
+### 2026-12-22 - cycle 97 (a late spawn is still cancelled)
+
+- **Fixed, test first**: in `race`, a worker could be between `spawn` and
+  registering its process when a winner was found. The cancel loop then saw
+  nothing for it, and the race joined a command that might run to its end. A
+  `stopping` event now closes that window: a process that returns after the
+  winner is cancelled by its own thread.
+- **Test**: a slow `spawn` is held at a barrier until the race is provably
+  blocked joining its worker; releasing it must cancel the process. Ten runs
+  pass.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (256 passed, 1 skipped).

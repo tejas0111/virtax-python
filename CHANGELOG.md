@@ -43,6 +43,8 @@ follows [Semantic Versioning](https://semver.org/).
   command passed as one string is refused instead of running its letters.
 - Sync `watch` re-asks the machine's state each loop, so a state read that lands
   before the cluster settles cannot drop a change.
+- `race` cancels a command whose `spawn` returns after the winner was already
+  found, instead of waiting for it to finish on its own.
 
 ## [0.1.0] - 2026-12-21
 

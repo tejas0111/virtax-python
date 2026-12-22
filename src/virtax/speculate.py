@@ -176,6 +176,7 @@ def race(
     ) as made:
         answers: queue.Queue[Outcome] = queue.Queue()
         running: dict[str, object] = {}
+        stopping = threading.Event()
         lock = threading.Lock()
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
@@ -188,7 +189,14 @@ def race(
                 else:
                     process = client.machine.spawn(branch.id, plan, timeout=timeout)
                     with lock:
-                        running[branch.id] = process
+                        # A winner may have been found while spawn was still
+                        # running: then this process is not in `running` and
+                        # the cancel loop cannot see it. Cancel it here.
+                        late = stopping.is_set()
+                        if not late:
+                            running[branch.id] = process
+                    if late:
+                        process.cancel()
                     process.end()
                     output, errors = bytearray(), bytearray()
                     code: int | None = None
@@ -244,6 +252,7 @@ def race(
         finally:
             # Stop the branches that lost, then wait for their threads before
             # the machines are removed - even if the loop above raised.
+            stopping.set()
             with lock:
                 for process in running.values():
                     process.cancel()  # type: ignore[attr-defined]

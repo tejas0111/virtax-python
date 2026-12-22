@@ -1,6 +1,8 @@
 """Speculative execution: fork one machine, run many plans, keep the winner."""
 
 import asyncio
+import sys
+import threading
 import time
 from contextlib import suppress
 
@@ -318,3 +320,63 @@ def test_best_does_not_give_a_key_a_failure_with_no_result(client, machine):
     with virtax.explore(client, machine.id, {"boom": boom}) as run:
         winner = run.best(key=lambda outcome: outcome.result.code)
         assert winner is not None and not winner.ok
+
+
+def test_a_spawn_that_returns_after_the_winner_is_cancelled(client, machine, monkeypatch):
+    reached = threading.Event()
+    release = threading.Event()
+
+    class SlowProcess:
+        canceled = False
+
+        def cancel(self):
+            self.canceled = True
+
+        def end(self):
+            pass
+
+        def read(self):
+            if not self.canceled:
+                time.sleep(0.3)
+            return iter(())
+
+    process = SlowProcess()
+
+    def slow_spawn(*args, **options):
+        reached.set()
+        release.wait(5)
+        return process
+
+    monkeypatch.setattr(client.machine, "spawn", slow_spawn)
+
+    def fast(branch):
+        return virtax.ExecResult(b"", b"", 0)
+
+    answer = {}
+
+    def run():
+        answer["winner"] = virtax.race(
+            client, machine.id, {"fast": fast, "slow": ["hostname"]}
+        )
+
+    runner = threading.Thread(target=run)
+    runner.start()
+    assert reached.wait(5)
+    # Wait until the race is blocked joining the worker whose spawn is late.
+    deadline = time.monotonic() + 5
+    blocked = False
+    while time.monotonic() < deadline:
+        frame = sys._current_frames().get(runner.ident)
+        names = []
+        while frame is not None:
+            names.append(frame.f_code.co_name)
+            frame = frame.f_back
+        if "join" in names:
+            blocked = True
+            break
+        time.sleep(0.01)
+    assert blocked
+    release.set()
+    runner.join(5)
+    assert not runner.is_alive()
+    assert process.canceled, "a process that registers after the winner is cancelled"
