@@ -115,3 +115,21 @@ ffmpeg, which are.
   personas, because of the missing cluster.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: the demo video and the submission write-up.
+
+
+### 2026-12-22 - cycle 3 (readiness timing + the demo's warm-VM scene)
+
+- **Rules check**: the hackathon page is unchanged (third check; same rules).
+- **Weakest area**: the demo, and the `ready` waits, which only saw instant
+  answers.
+- **Built**: the fake can make disks from images and captured points ready
+  after a delay (`ready_delay`), with `Disk/Ready` and `Point/Ready` waiting
+  for it; a test measures that `image.oci()` and `capture(wait=True)` really
+  block. The demo video has a new scene for the warm-VM test kit (one
+  session-scoped golden machine, a fork per test).
+- **Verified**: full suite exit 0 (76 passed, 1 skipped); coverage 86%; the
+  video is 79 s (still under the rules' 3 minutes); ruff and mypy clean.
+- **Scores**: 8.7 / 9.0 / 8.3, unchanged in substance; the demo is stronger.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: the submission write-up and README precision, then
+  deeper fake fidelity (point/disk failures).

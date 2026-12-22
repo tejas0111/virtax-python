@@ -225,7 +225,7 @@ def scene_nocluster(draw: ImageDraw.ImageDraw) -> None:
 def scene_tests(draw: ImageDraw.ImageDraw) -> None:
     kicker(draw, "proven")
     draw.text((140, 220), "$ pytest -q", font=font(MONO_BOLD, 46), fill=INK)
-    draw.text((140, 340), "75 passed", font=font(SERIF, 150), fill=SAGE)
+    draw.text((140, 340), "76 passed", font=font(SERIF, 150), fill=SAGE)
     rows = [
         "unit: ids, endpoints, failures with their fields",
         "end-to-end: machines, exec, files, points, forks, ports",
@@ -256,6 +256,46 @@ def scene_close(draw: ImageDraw.ImageDraw) -> None:
     caption(draw, "Points, forks, streams and failures - from Python.")
 
 
+def scene_warmtest(draw: ImageDraw.ImageDraw) -> None:
+    kicker(draw, "the test kit")
+    draw.text((140, 200), "One boot.", font=font(SERIF, 84), fill=INK)
+    draw.text((140, 300), "A fork per test.", font=font(SERIF, 84), fill=SIGNAL)
+    draw.text(
+        (140, 400),
+        "The golden machine is prepared once; every test resumes from it.",
+        font=font(SERIF, 38),
+        fill=MUTED,
+    )
+    # the golden point and its branches
+    y = 600
+    draw.ellipse([130, y - 10, 150, y + 10], fill=PAPER, outline=INK, width=3)
+    draw.text((170, y - 16), "golden (session)", font=font(MONO, 24), fill=INK)
+    draw.line([(140, y), (140, y + 260)], fill=INK, width=2)
+    for index in range(3):
+        branch_y = y + 60 + index * 90
+        draw.line([(140, branch_y), (420, branch_y)], fill=SIGNAL, width=2)
+        draw.ellipse([412, branch_y - 8, 428, branch_y + 8], fill=PAPER, outline=SIGNAL, width=3)
+        draw.text((450, branch_y - 16), f"test {index + 1}", font=font(MONO, 24), fill=INK)
+    draw.text((140, y + 300), "…", font=font(MONO, 30), fill=MUTED)
+    # the code
+    draw.rounded_rectangle([900, 540, 1780, 780], radius=6, fill=PANEL)
+    code = [
+        "def test_checkout(virtax_sandbox):",
+        "    run(virtax_sandbox, \"pytest -q\")",
+        "",
+        "# virtax_golden: one machine, session scope",
+        "# virtax_sandbox: its fork, per test",
+    ]
+    for index, line in enumerate(code):
+        draw.text(
+            (940, 580 + index * 38),
+            line,
+            font=font(MONO, 22),
+            fill=PANEL_INK if index < 3 else DIM,
+        )
+    caption(draw, "Points make a warm VM cheap enough to give every test its own.")
+
+
 SCENES: list[tuple[str, Callable[[ImageDraw.ImageDraw], None], float]] = [
     ("title", scene_title, 5.0),
     ("problem", scene_problem, 9.0),
@@ -263,6 +303,7 @@ SCENES: list[tuple[str, Callable[[ImageDraw.ImageDraw], None], float]] = [
     ("terminal-2", terminal_scene(0, 7, "Run a command and write a file - no SSH server inside."), 7.0),
     ("terminal-3", terminal_scene(0, 11, "Capture a point of the running machine, fork it."), 7.0),
     ("terminal-4", terminal_scene(0, 13, "Compare both, route a public port, and read a typed error."), 7.0),
+    ("warmtest", scene_warmtest, 8.0),
     ("fork", scene_fork, 10.0),
     ("nocluster", scene_nocluster, 8.0),
     ("tests", scene_tests, 6.0),

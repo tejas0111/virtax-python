@@ -120,6 +120,7 @@ class Control:
         self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
         self.leader_at: str | None = None
         self.phase_delay: float = 0.0
+        self.ready_delay: float = 0.0
         self._exec_handler = exec_handler
         self._ranges = [
             ingress_model.Range(
@@ -206,6 +207,22 @@ class Control:
             event.time.GetCurrentTime()
             self._events.append(event)
             self._changed.notify_all()
+
+    def _disk_ready(self, disk: str) -> None:
+        with self._changed:
+            found = self._disks.get(disk)
+            if found is not None and not found.ready:
+                found.ready = True
+                self._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk)))
+                self._changed.notify_all()
+
+    def _point_ready(self, point: str) -> None:
+        with self._changed:
+            found = self._points.get(point)
+            if found is not None and not found.ready:
+                found.ready = True
+                self._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=point)))
+                self._changed.notify_all()
 
     def _settle_locked(self, placed: cluster_model.Placed, phase: machine_model.Phase) -> None:
         before = placed.phase
@@ -543,7 +560,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 of=placed.id,
                 name=request.described.name or f"point of {placed.name}",
                 shape=placed.shape,
-                ready=True,
+                ready=not self.c.ready_delay,
                 inside=placed.inside,
             )
             point.made.GetCurrentTime()
@@ -553,7 +570,12 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             self.c._emit(
                 cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
             )
-            self.c._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=pid)))
+            if point.ready:
+                self.c._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=pid)))
+            else:
+                timer = threading.Timer(self.c.ready_delay, self.c._point_ready, args=(pid,))
+                timer.daemon = True
+                timer.start()
             answer = model.Point()
             answer.CopyFrom(point)
             return answer
@@ -567,7 +589,12 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         with self.c._lock:
             self.c._disks[disk.id] = disk
             self.c._emit(cluster_pb2.Event(disk_created=cluster_pb2.DiskCreated(disk=disk.id)))
-            self.c._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk.id)))
+            if disk.ready:
+                self.c._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk.id)))
+            else:
+                timer = threading.Timer(self.c.ready_delay, self.c._disk_ready, args=(disk.id,))
+                timer.daemon = True
+                timer.start()
         answer = model.Disk()
         answer.CopyFrom(disk)
         return answer
@@ -589,7 +616,7 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         disk = model.Disk(
             id=_new("dsk_"),
             size=10 * 1024**3,
-            ready=True,
+            ready=not self.c.ready_delay,
             name=request.described.name or "",
         )
         disk.made.GetCurrentTime()
@@ -650,9 +677,12 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
 
     def Ready(self, request: disk_pb2.ReadyRequest, context) -> model.Disk:
         disk = self.c._disk_or_fail(context, request.disk)
-        answer = model.Disk()
-        answer.CopyFrom(disk)
-        return answer
+        with self.c._changed:
+            while not disk.ready and context.is_active():
+                self.c._changed.wait(0.2)
+            answer = model.Disk()
+            answer.CopyFrom(disk)
+            return answer
 
     def Remove(self, request: disk_pb2.RemoveRequest, context) -> disk_pb2.RemoveAnswer:
         self.c._disk_or_fail(context, request.disk)
@@ -705,9 +735,12 @@ class _PointService(point_pb2_grpc.PointServicer):
 
     def Ready(self, request: point_pb2.ReadyRequest, context) -> model.Point:
         point = self.c._point_or_fail(context, request.point)
-        answer = model.Point()
-        answer.CopyFrom(point)
-        return answer
+        with self.c._changed:
+            while not point.ready and not point.failed and context.is_active():
+                self.c._changed.wait(0.2)
+            answer = model.Point()
+            answer.CopyFrom(point)
+            return answer
 
     def Remove(self, request: point_pb2.RemoveRequest, context) -> point_pb2.RemoveAnswer:
         self.c._point_or_fail(context, request.point)

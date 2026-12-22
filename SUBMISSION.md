@@ -38,10 +38,18 @@ plane that serves the real services over a real socket.
 - Machine lifecycle, points, forks, `fork_many`/`branches`, disks, networks,
   public ports, hosts, ranges, cluster events/leader/version, secrets, access.
 - Streaming `exec`/`spawn` and file read/write/stat/list/mkdir/rename/remove.
-- Typed failures: class, code, fields and the API's message type.
-- `virtax.testing.control()`: the fake control plane.
-- 30 tests and a real-cluster smoke test (skipped unless `VIRTAX_API`), CI,
-  docs, ADRs, the landing page and a captioned demo video.
+- Typed failures: class, code, fields and the API's message type, as exception
+  subclasses (`MissingError`, `ConflictError`, ...).
+- Production behaviour: retries with backoff for failures that changed
+  nothing, leader discovery and reconnect, `ClientConfig`/`Retry`, logging.
+- `virtax.testing.control()`: the fake control plane, with an event log,
+  scheduled phase and readiness changes, called-off operations, machine files,
+  and the API's typed failures.
+- A pytest plugin: `virtax_golden` (one machine per session) and
+  `virtax_sandbox` (a warm fork per test).
+- 76 tests, property-based tests, 86% coverage of the hand-written client,
+  and a real-cluster smoke test (skipped unless `VIRTAX_API`); CI, docs, ADRs,
+  the landing page and a captioned demo video.
 
 ## How virtax is used
 

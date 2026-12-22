@@ -1,8 +1,10 @@
 """Property-based tests for the parsing edge cases examples miss."""
 
 import ipaddress
+from contextlib import suppress
 
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from virtax import ids
 from virtax._common import parse_egress
@@ -26,10 +28,8 @@ def test_a_bare_name_is_plaintext_on_7400(host):
 
 @given(st.text())
 def test_endpoint_parse_only_ever_refuses(text):
-    try:
+    with suppress(BadEndpoint):
         Endpoint.parse(text)
-    except BadEndpoint:
-        pass
 
 
 @given(st.sampled_from(sorted(ids.PREFIXES)), st.text(min_size=1))
@@ -49,10 +49,8 @@ def test_an_egress_rule_keeps_its_address_and_port(address, port):
 
 @given(st.text())
 def test_egress_only_ever_refuses(text):
-    try:
+    with suppress(ValueError):
         parse_egress(text)
-    except ValueError:
-        pass
 
 
 @given(st.text(alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", min_size=1))

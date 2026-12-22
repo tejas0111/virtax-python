@@ -1,5 +1,7 @@
 """End-to-end flows against the fake control plane, over real gRPC."""
 
+import time
+
 import pytest
 
 import virtax
@@ -127,3 +129,17 @@ def test_hotplug_egress_and_names(client, machine):
     assert client.machine.unplug(machine.id, "data").id == machine.id
     assert client.machine.egress(machine.id, "eth0", "deny 0.0.0.0/0 tcp 25").id == machine.id
     assert client.machine.names(machine.id, "eth0", ["api", "web"]).id == machine.id
+
+
+def test_image_and_point_waits_under_real_timing(client, cluster):
+    cluster.ready_delay = 0.25
+    began = time.monotonic()
+    disk = client.image.oci("docker.io/library/busybox:1.37")
+    assert disk.ready
+    assert time.monotonic() - began >= 0.15, "image.oci waited for Disk/Ready"
+
+    machine = client.machine.create(disk.id, wait=True)
+    began = time.monotonic()
+    point = client.machine.capture(machine.id, name="timed", wait=True)
+    assert point.ready
+    assert time.monotonic() - began >= 0.15, "capture(wait=True) waited for Point/Ready"
