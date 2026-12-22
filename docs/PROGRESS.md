@@ -1650,3 +1650,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   one imported.
 - **No code change**: this is the README-follows-the-clone check, repeated
   after the last sixteen cycles of fixes.
+
+### 2026-12-22 - cycle 113 (the async feeder is unblocked on cancel)
+
+- **Fixed, test first**: `AsyncProcess.cancel()` cancelled the call but left
+  the request feeder waiting on its queue; the sync `Process.cancel()` already
+  put the end marker first. The async one does too.
+- **Test**: a fake call and queue prove cancel cancels the call and queues the
+  end marker.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (276 passed, 1 skipped).

@@ -71,6 +71,8 @@ follows [Semantic Versioning](https://semver.org/).
   stream whose message type is `None` or an exception value is still carried.
 - `Outcome.ok` and `.text` no longer assume a callable plan returned an
   `ExecResult`; an odd return value is a failed outcome with its text.
+- `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
+  already did.
 
 ## [0.1.0] - 2026-12-21
 

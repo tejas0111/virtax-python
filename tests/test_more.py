@@ -115,3 +115,22 @@ async def test_an_async_process_is_a_context_manager(aclient, monkeypatch):
     async with await aclient.machine.spawn(machine.id, ["echo", "hi"]) as process:
         assert (await process.wait()).ok
     assert canceled
+
+
+async def test_async_process_cancel_unblocks_its_request_feeder():
+    import asyncio
+
+    from virtax.aio import AsyncProcess
+
+    class Call:
+        canceled = False
+
+        def cancel(self):
+            self.canceled = True
+
+    call = Call()
+    outgoing = asyncio.Queue()
+    process = AsyncProcess(call, outgoing)
+    process.cancel()
+    assert call.canceled
+    assert outgoing.get_nowait() is None

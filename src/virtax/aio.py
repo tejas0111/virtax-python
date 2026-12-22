@@ -1934,7 +1934,10 @@ class AsyncProcess:
         return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
     def cancel(self) -> None:
+        # Unblock the request feeder too: cancelling the call alone can leave
+        # it waiting on the queue forever.
         self._ended = True
+        self._outgoing.put_nowait(None)
         self._call.cancel()
 
     async def __aenter__(self) -> AsyncProcess:
