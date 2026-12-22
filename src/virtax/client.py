@@ -151,6 +151,23 @@ class Client:
         self._registry = registry_pb2_grpc.RegistryCredentialStub(channel)
         self._license = license_pb2_grpc.LicenseStub(channel)
         self._usage = usage_reports_pb2_grpc.UsageReportsStub(channel)
+        # The methods are callable objects, not bound methods: keep a map from
+        # each to its (stub attribute, name) so a retry can rebound it after a
+        # leader switch. Old keys are kept, since a call in flight holds one.
+        names: dict = getattr(self, "_method_names", {})
+        for stub_name in (
+            "_machine", "_disk", "_point", "_network", "_port", "_range", "_host",
+            "_cluster", "_access", "_secret", "_inside", "_fs", "_gateway", "_zone",
+            "_certificate", "_issuer", "_registry", "_license", "_usage",
+        ):
+            stub = getattr(self, stub_name)
+            for attribute in dir(stub):
+                if attribute.startswith("_"):
+                    continue
+                value = getattr(stub, attribute)
+                if callable(value):
+                    names[value] = (stub_name, attribute)
+        self._method_names = names
 
     # -- plumbing ---------------------------------------------------------
 
@@ -159,13 +176,29 @@ class Client:
         """Where this client connects."""
         return self._endpoint
 
-    def _retrying(self, operation: Callable[[], T]) -> T:
-        """Run a call, retrying the failures that changed nothing."""
-        attempt = 0
+    def _fresh(self, method):
+        """The same call on the current stub, after a leader switch.
+
+        A stub's methods are ``_UnaryUnaryMultiCallable`` objects, not bound
+        methods, so they are looked up in the map ``_bind`` keeps.
+        """
+        found = getattr(self, "_method_names", {}).get(method)
+        if found is None:
+            return method
+        stub_name, attribute = found
+        return getattr(getattr(self, stub_name), attribute)
+
+    def _retrying(self, method, attempt: Callable[[Any], T], retry: bool = True) -> T:
+        """Run a call, retrying the failures that changed nothing.
+
+        ``attempt`` takes the method and calls it, so a leader switch can
+        rebind it to the new channel's stub before a retry.
+        """
+        tries = 0
         followed = False
         while True:
             try:
-                return operation()
+                return attempt(method)
             except grpc.RpcError as error:
                 failure = from_rpc_error(error)
                 if (
@@ -174,25 +207,35 @@ class Client:
                     and failure.failure.class_ == "unavailable"
                 ):
                     followed = True
+                    switched = False
                     with suppress(VirtaxError):
-                        self.follow_leader()
-                if attempt + 1 >= self._retry.attempts or failure.code not in self._retry.retry_on:
+                        switched = self.follow_leader() is not None
+                    if switched:
+                        # The bound method belongs to the old channel.
+                        method = self._fresh(method)
+                if (
+                    not retry
+                    or tries + 1 >= self._retry.attempts
+                    or failure.code not in self._retry.retry_on
+                ):
                     raise failure from None
-                delay = self._retry.delay(attempt)
+                delay = self._retry.delay(tries)
                 self._log.info("retrying after %s in %.2fs", failure.code, delay)
                 time.sleep(delay)
-                attempt += 1
+                tries += 1
 
     def _call(self, method, request, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
         return self._retrying(
-            lambda: method(request, metadata=self._metadata, timeout=given)
+            method,
+            lambda current: current(request, metadata=self._metadata, timeout=given),
         )
 
     def _open(self, method, request, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
         return self._retrying(
-            lambda: method(request, metadata=self._metadata, timeout=given)
+            method,
+            lambda current: current(request, metadata=self._metadata, timeout=given),
         )
 
     def _iter(self, call) -> Iterator[Any]:
@@ -203,8 +246,11 @@ class Client:
 
     def _bidi(self, method, requests, timeout: Any = _DEFAULT):
         given = self._timeout if timeout is _DEFAULT else timeout
+        # No retry: the request iterator can only be consumed once.
         return self._retrying(
-            lambda: method(requests, metadata=self._metadata, timeout=given)
+            method,
+            lambda current: current(requests, metadata=self._metadata, timeout=given),
+            retry=False,
         )
 
     def wait_for_ready(self, resource: str, timeout: float | None = None):
@@ -291,6 +337,7 @@ def connect(
     follow_leader: bool | None = None,
     user_agent: str | None = None,
     interceptors: Sequence[grpc.ClientInterceptor] = (),
+    channel_options: Iterable[tuple[str, str]] = (),
     config: ClientConfig | None = None,
 ) -> Client:
     """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``).
@@ -313,6 +360,8 @@ def connect(
             user_agent = config.user_agent
         if not interceptors:
             interceptors = config.interceptors
+        if not channel_options:
+            channel_options = config.channel_options
     if timeout is _DEFAULT:
         timeout = 60.0
     return Client(
@@ -324,6 +373,7 @@ def connect(
         follow_leader=bool(follow_leader),
         user_agent=user_agent,
         interceptors=interceptors,
+        channel_options=channel_options,
     )
 
 

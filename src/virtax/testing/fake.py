@@ -106,16 +106,28 @@ def _machine_of(event: cluster_pb2.Event) -> str | None:
 
 
 class _Auth(grpc.ServerInterceptor):
-    """The API's rule: every call carries a key, except leadership."""
+    """The API's rule: every call carries a key, except leadership.
+
+    With no key configured the fake accepts any Bearer token; give
+    ``Control(api_key=...)`` and only that key is accepted.
+    """
 
     OPEN = ("/virtax.control.cluster.Cluster/Leadership",)
+
+    def __init__(self, key: str | None = None):
+        self._key = key
 
     def intercept_service(self, continuation, handler_call_details):
         handler = continuation(handler_call_details)
         if handler is None or handler_call_details.method in self.OPEN:
             return handler
         metadata = dict(handler_call_details.invocation_metadata or ())
-        if metadata.get("authorization", "").startswith("Bearer "):
+        given = metadata.get("authorization", "")
+        if self._key is None:
+            ok = given.startswith("Bearer ") and len(given) > len("Bearer ")
+        else:
+            ok = given == f"Bearer {self._key}"
+        if ok:
             return handler
 
         def deny(request, context):
@@ -140,6 +152,7 @@ class Control:
         address: str = "127.0.0.1",
         port: int = 0,
         exec_handler: ExecHandler | None = None,
+        api_key: str | None = None,
     ):
         self._lock = threading.RLock()
         self._changed = threading.Condition(self._lock)
@@ -213,7 +226,7 @@ class Control:
         ]
         self._next_port = 2000
         self._server = grpc.server(
-            futures.ThreadPoolExecutor(max_workers=16), interceptors=[_Auth()]
+            futures.ThreadPoolExecutor(max_workers=16), interceptors=[_Auth(api_key)]
         )
         machine_pb2_grpc.add_MachineServicer_to_server(_MachineService(self), self._server)
         disk_pb2_grpc.add_DiskServicer_to_server(_DiskService(self), self._server)

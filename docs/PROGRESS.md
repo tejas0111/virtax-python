@@ -1168,3 +1168,12 @@ timing assertions - `test_race_returns_before_the_slow_branch_finishes` and
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: another reviewer pass or fidelity rule.
+
+### 2026-12-22 - cycle 74 (the leader retry, channel options, the fake's keys)
+
+Three defects an independent judge found, fixed with tests:
+- a retry after `follow_leader()` reused the old channel's stub. The stubs' methods are callable objects, so `_bind` now keeps a map from each to its (stub, name), and `_retrying` rebinds after a switch. Tested with two fakes.
+- `ClientConfig.channel_options` was ignored by `connect()`: it is passed through now.
+- the fake accepted any Bearer token: `Control(api_key=...)` makes it check the exact key (a bad one is a typed ForbiddenError).
+
+The gate is green twice before this commit (ALL CHECKS PASSED).

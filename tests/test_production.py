@@ -130,3 +130,51 @@ def test_config_does_not_override_explicit_values(cluster):
         assert client._follow_leader is False, "explicit False wins over the config"
     finally:
         client.close()
+
+
+def test_a_retry_after_switching_leader_uses_the_new_cluster():
+    with Control() as first, Control() as second:
+        first.leader_at = second.endpoint
+        first.fail_next("Network.Create", grpc.StatusCode.UNAVAILABLE)
+        client = virtax.connect(
+            first.endpoint,
+            api_key="test",
+            follow_leader=True,
+            retry=virtax.Retry(attempts=2, base=0.01, retry_on=frozenset({"unavailable"})),
+        )
+        try:
+            made = client.network.create(name="after-switch")
+        finally:
+            client.close()
+        on_second = virtax.connect(second.endpoint, api_key="test")
+        on_first = virtax.connect(first.endpoint, api_key="test")
+        try:
+            assert [each.id for each in on_second.network.list()] == [made.id]
+            assert on_first.network.list() == [], "the retry must not use the old cluster"
+        finally:
+            on_second.close()
+            on_first.close()
+
+
+def test_config_channel_options_reach_the_channel(cluster, monkeypatch):
+    import virtax.client
+
+    seen = {}
+    real = virtax.client._make_channel
+
+    def capture(endpoint, ca, options):
+        seen["options"] = list(options)
+        return real(endpoint, ca, options)
+
+    monkeypatch.setattr(virtax.client, "_make_channel", capture)
+    client = virtax.connect(
+        config=virtax.ClientConfig(
+            endpoint=cluster.endpoint,
+            api_key="test",
+            channel_options=(("grpc.max_receive_message_length", "4096"),),
+        )
+    )
+    try:
+        assert ("grpc.max_receive_message_length", "4096") in seen["options"]
+    finally:
+        client.close()

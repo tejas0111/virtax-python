@@ -6,6 +6,7 @@ import time
 import pytest
 
 import virtax
+from virtax.testing import Control
 
 
 def test_an_open_event_stream_does_not_block_other_calls(client, machine):
@@ -73,6 +74,21 @@ def test_a_point_freezes_its_disk(client, machine):
 
     client.point.remove(point.id)
     assert not client.disk.get(boot).frozen
+
+
+def test_a_bad_key_is_refused():
+    with Control(api_key="good") as cluster:
+        bad = virtax.connect(cluster.endpoint, api_key="bad")
+        try:
+            with pytest.raises(virtax.ForbiddenError):
+                bad.cluster.version()
+        finally:
+            bad.close()
+        good = virtax.connect(cluster.endpoint, api_key="good")
+        try:
+            assert good.cluster.version().build == "virtax-fake"
+        finally:
+            good.close()
 
 
 def test_an_open_log_stream_does_not_block_other_calls(client, machine):
