@@ -449,3 +449,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 23 (async node management)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: async `cluster.join`, `drain`, `undrain`, `exclude`, `include`
+  and `leave`, with a test that walks them (membership and placement checked
+  after each).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

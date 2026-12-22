@@ -15,6 +15,7 @@ from typing import Any
 import grpc
 
 from . import _common, ids, models
+from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.control import (
     access_pb2,
@@ -1058,6 +1059,46 @@ class AsyncClusterOperations(_AsyncGroup):
     async def node(self, name: str):
         return await self._client._call(
             self._client._cluster.Node, cluster_pb2.NodeRequest(node=name)
+        )
+
+    async def join(self, name: str, kind: str, at: str) -> cluster_model.Member:
+        """Add a node to the cluster, as its configuration names it."""
+        learner = cluster_model.Learner()
+        if kind == "worker":
+            learner.worker.name = name
+            learner.worker.at = at
+        elif kind == "ingress":
+            learner.ingress.name = name
+            learner.ingress.at = at
+        else:
+            raise ValueError(f"a node is a worker or an ingress, not {kind!r}")
+        return await self._client._call(
+            self._client._cluster.Join, cluster_pb2.JoinRequest(node=learner)
+        )
+
+    async def drain(self, node: str) -> cluster_model.Member:
+        return await self._client._call(
+            self._client._cluster.Drain, cluster_pb2.DrainRequest(node=node)
+        )
+
+    async def undrain(self, node: str) -> cluster_model.Member:
+        return await self._client._call(
+            self._client._cluster.Undrain, cluster_pb2.UndrainRequest(node=node)
+        )
+
+    async def exclude(self, node: str) -> cluster_model.Member:
+        return await self._client._call(
+            self._client._cluster.Exclude, cluster_pb2.ExcludeRequest(node=node)
+        )
+
+    async def include(self, node: str) -> cluster_model.Member:
+        return await self._client._call(
+            self._client._cluster.Include, cluster_pb2.IncludeRequest(node=node)
+        )
+
+    async def leave(self, node: str) -> cluster_pb2.LeaveAnswer:
+        return await self._client._call(
+            self._client._cluster.Leave, cluster_pb2.LeaveRequest(node=node)
         )
 
     async def leadership(self) -> AsyncIterator[cluster_pb2.LeadershipAnswer]:

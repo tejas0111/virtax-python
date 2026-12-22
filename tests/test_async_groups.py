@@ -52,3 +52,13 @@ async def test_every_new_group_has_an_async_form(aclient):
     assert (await aclient.license.get()).WhichOneof("state") == "valid"
     assert (await aclient.license.remove()).WhichOneof("state") == "none"
     assert (await aclient.usage.get()).sent is False
+
+
+async def test_async_node_management(aclient):
+    joined = await aclient.cluster.join("worker-3", "worker", "10.255.255.253")
+    assert joined.node.worker.name == "worker-3"
+    assert (await aclient.cluster.drain("worker-3")).membership == 2     # DRAINED
+    assert (await aclient.cluster.undrain("worker-3")).membership == 0    # SERVING
+    assert (await aclient.cluster.exclude("worker-3")).placement == 1     # EXCLUDED
+    assert (await aclient.cluster.include("worker-3")).placement == 0     # INCLUDED
+    assert (await aclient.cluster.leave("worker-3")).left == "worker-3"

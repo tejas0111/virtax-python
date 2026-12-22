@@ -253,3 +253,8 @@ strong as it can be here; difficulty remains the only sub-9.
 Join, drain, undrain, exclude, include and leave are implemented and tested,
 so the cluster operations a real deployment needs are all there. The scorecard
 is unchanged; difficulty is still the only sub-9.
+
+## Iteration 26 (async node management)
+
+The node lifecycle is now in both clients. The scorecard is unchanged;
+difficulty remains the only sub-9, and it needs hardware.
