@@ -116,3 +116,22 @@ async def test_async_until_reports_a_called_off_start(aclient, cluster):
         await aclient.machine.until(machine.id, "running", timeout=5)
     assert caught.value.code == "called-off"
     assert caught.value.failure.fields["doing"] == "start"
+
+
+async def test_async_until_survives_the_event_stream_ending(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    cluster.cut_events_once(0)          # the next event stream ends at once
+    streams_before = cluster.event_streams
+
+    async def stop_later():
+        await asyncio.sleep(0.2)
+        await aclient.machine.stop(machine.id)
+
+    task = asyncio.create_task(stop_later())
+    try:
+        stopped = await aclient.machine.until(machine.id, "stopped", timeout=5)
+        assert stopped.phase == "stopped"
+        assert cluster.event_streams >= streams_before + 2, "it reopened the stream"
+    finally:
+        await task

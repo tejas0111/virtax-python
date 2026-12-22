@@ -186,6 +186,7 @@ class Control:
         self._events: list[cluster_pb2.Event] = []
         self._at = 0
         self._cut_after: int | None = None
+        self.event_streams = 0
         self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
         self.leader_at: str | None = None
         self.phase_delay: float = 0.0
@@ -1435,6 +1436,7 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         self, request: cluster_pb2.EventsRequest, context
     ) -> Iterator[cluster_pb2.Event]:
         c = self.c
+        c.event_streams += 1
         with c._changed:
             after = request.after if request.HasField("after") else c._at
             cut = c._cut_after

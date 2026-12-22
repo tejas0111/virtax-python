@@ -1029,3 +1029,19 @@ behind - both are the user's or the hardware's. Fixed this cycle:
 - `PRODUCT_SPEC.md` still listed whole groups as out of scope;
 - the coverage map's `U` marks for methods that are tested;
 - the gRPC GOAWAY noise in the test output is silenced.
+
+
+### 2026-12-22 - cycle 66 (the async wait resumes, like the sync one)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found by a judge**: the sync `until` reopens its event stream from the last
+  event when it ends, but the async one just kept reading the dead stream (a
+  busy loop that only ended on the next Get or the timeout).
+- **Built, test first**: the fake counts the event streams it serves, and the
+  test cuts the next one, waits for a stop from another task, and asserts the
+  stream was reopened at least twice from the last event. grpc.aio answers an
+  internal _EOF sentinel at the end, which the code now treats as the end.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: unchanged persona averages; this closes a cited flaw.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: another uncovered branch or fidelity rule.

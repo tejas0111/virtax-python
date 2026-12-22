@@ -274,11 +274,17 @@ class AsyncMachineOperations(_AsyncGroup):
         """Wait until a machine is in ``phase``, following events then asking."""
         given = ids.machine(machine)
         deadline = None if timeout is None else asyncio.get_running_loop().time() + timeout
-        events = self._client._cluster.Events(
-            cluster_pb2.EventsRequest(machine=given, follow=True),
-            metadata=self._client._metadata,
-            timeout=None,
-        )
+
+        def following(after: int | None):
+            request = cluster_pb2.EventsRequest(machine=given, follow=True)
+            if after is not None:
+                request.after = after
+            return self._client._cluster.Events(
+                request, metadata=self._client._metadata, timeout=None
+            )
+
+        after: int | None = None
+        events = following(after)
         try:
             while True:
                 now = await self.get(given)
@@ -306,11 +312,18 @@ class AsyncMachineOperations(_AsyncGroup):
                             )
                         )
                 try:
-                    await asyncio.wait_for(events.read(), timeout=remaining)
+                    event = await asyncio.wait_for(events.read(), timeout=remaining)
                 except asyncio.TimeoutError:
                     continue
                 except grpc.RpcError as error:
                     raise from_rpc_error(error) from None
+                if not isinstance(event, cluster_pb2.Event):
+                    # The stream ended (aio answers an _EOF sentinel): follow
+                    # again from the last event.
+                    events.cancel()
+                    events = following(after)
+                    continue
+                after = event.at
         finally:
             events.cancel()
 
