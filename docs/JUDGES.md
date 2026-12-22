@@ -485,3 +485,9 @@ Forks, branch runs and speculative runs now remove the point they made once it
 is no longer needed, and a failed waited capture removes its point. This closes
 the unbounded point/disk retention the second audit found. The scorecard is
 unchanged.
+
+## Iteration 65 (bounded memory, complete disk removal)
+
+The event follower now has a bounded buffer with backpressure, and removing a
+machine with disks validates first and tries every disk. Both close gaps an
+audit found. The scorecard is unchanged.

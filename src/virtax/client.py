@@ -538,16 +538,24 @@ class MachineOperations(_Group):
         removes every disk it had. Its disks stay without it.
         """
         given = ids.machine(machine)
+        if disks not in (None, "none", "boot", "all"):
+            raise ValueError("disks is 'boot', 'all' or 'none'")
         answer = self._client._call(
             self._client._machine.Remove, machine_pb2.RemoveRequest(machine=given)
         )
         if disks in (None, "none"):
             return answer
         wanted = list(answer.left)
+        failures: list[VirtaxError] = []
         for index, disk in reversed(list(enumerate(wanted))):
             if disks == "boot" and index != 0:
                 continue
-            self._client.disk.remove(disk)
+            try:
+                self._client.disk.remove(disk)
+            except VirtaxError as error:
+                failures.append(error)
+        if failures:
+            raise failures[0]
         return answer
 
     def _phase(self, method, machine: str) -> cluster_model.Wanted:

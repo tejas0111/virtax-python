@@ -214,3 +214,26 @@ def test_concurrent_creates(client):
         thread.join(30)
     assert len(made) == 8
     assert len(set(made)) == 8, "every call got its own id"
+
+
+def test_the_follower_buffer_is_bounded():
+    class Endless:
+        def __init__(self):
+            self.stop = threading.Event()
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            if self.stop.is_set():
+                raise StopIteration
+            return 1
+
+        def cancel(self):
+            self.stop.set()
+
+    follower = Follower(Endless())
+    time.sleep(0.2)
+    assert follower._queue.qsize() <= follower._queue.maxsize
+    follower.close()
+    assert not follower._thread.is_alive()

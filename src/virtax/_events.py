@@ -10,6 +10,7 @@ from typing import TypeVar
 T = TypeVar("T")
 
 _DONE = object()
+_MAX_BUFFERED = 1024
 
 
 class _NoEvent(TimeoutError):
@@ -36,22 +37,32 @@ class Follower:
 
     def __init__(self, stream: Iterator[T]):
         self._stream = stream
-        self._queue: queue.Queue[object] = queue.Queue()
+        self._queue: queue.Queue[object] = queue.Queue(maxsize=_MAX_BUFFERED)
         self._ended = False
+        self._closed = threading.Event()
         self._thread = threading.Thread(target=self._pump, daemon=True)
         self._thread.start()
+
+    def _offer(self, item: object) -> None:
+        """Put an item, but give up if the follower is closed meanwhile."""
+        while not self._closed.is_set():
+            try:
+                self._queue.put(item, timeout=0.1)
+                return
+            except queue.Full:
+                continue
 
     def _pump(self) -> None:
         try:
             for message in self._stream:
-                self._queue.put(message)
+                self._offer(message)
         except Exception as error:
-            self._queue.put(_Failed(error))
+            self._offer(_Failed(error))
         finally:
             # Whatever ended the pump, a waiting caller must wake. A
             # BaseException (a closed generator, say) has no error item, but
             # still ends the stream.
-            self._queue.put(_DONE)
+            self._offer(_DONE)
 
     def next(self, timeout: float | None = None) -> T | None:
         """The next message, ``None`` when the stream has ended, or raise on error."""
@@ -69,6 +80,7 @@ class Follower:
         return item  # type: ignore[return-value]
 
     def close(self) -> None:
+        self._closed.set()
         cancel = getattr(self._stream, "cancel", None)
         if cancel is not None:
             cancel()

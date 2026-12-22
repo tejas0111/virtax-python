@@ -28,6 +28,9 @@ follows [Semantic Versioning](https://semver.org/).
   waits for its siblings; `arace` ignores a cancelled task instead of aborting.
 - Forks, branch runs and speculative runs remove the point they made once it is
   no longer needed, and a failed waited capture removes its point too.
+- The event follower buffers at most 1024 messages (so a slow consumer applies
+  gRPC backpressure), and removing a machine with disks validates the choice
+  first and tries every disk before raising the first failure.
 
 ## [0.1.0] - 2026-12-21
 

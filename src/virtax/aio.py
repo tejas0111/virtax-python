@@ -456,15 +456,25 @@ class AsyncMachineOperations(_AsyncGroup):
         )
 
     async def remove(self, machine: str, *, disks: str | None = None):
+        if disks not in (None, "none", "boot", "all"):
+            raise ValueError("disks is 'boot', 'all' or 'none'")
         answer = await self._client._call(
             self._client._machine.Remove,
             machine_pb2.RemoveRequest(machine=ids.machine(machine)),
         )
-        if disks == "all":
-            for disk in answer.left:
+        if disks in (None, "none"):
+            return answer
+        wanted = list(answer.left)
+        failures: list[VirtaxError] = []
+        for index, disk in reversed(list(enumerate(wanted))):
+            if disks == "boot" and index != 0:
+                continue
+            try:
                 await self._client.disk.remove(disk)
-        elif disks == "boot" and answer.left:
-            await self._client.disk.remove(answer.left[0])
+            except VirtaxError as error:
+                failures.append(error)
+        if failures:
+            raise failures[0]
         return answer
 
     async def until(

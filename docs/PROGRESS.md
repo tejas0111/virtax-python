@@ -1369,3 +1369,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: the point list is empty after `explore`, after `fork`, and after a
   capture that can never become ready.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (245 passed, 1 skipped).
+
+### 2026-12-22 - cycle 90 (bounded buffers and no half-removed disks)
+
+- **Built, test first**: the event follower's queue is bounded at 1024
+  messages. A slow consumer now applies gRPC backpressure instead of growing
+  memory without bound, and `close()` sets a flag that unblocks a pump waiting
+  to put, then joins a cancelled stream. The test fills the queue with an
+  endless stream and asserts it stays bounded and the thread ends on close.
+- **Built**: `machine.remove(disks=...)` validates the choice before the RPC
+  (an unknown value used to remove the machine and then raise), attempts every
+  disk even if one removal fails, and raises the first failure after. The
+  async form had no `"none"` case and removed only one disk for `"boot"`; it
+  now matches the sync one.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (247 passed, 1 skipped).

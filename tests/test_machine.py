@@ -574,3 +574,9 @@ def test_revoking_an_unknown_key_is_refused(client):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.gateway.revoke(gateway.id, "ssh_nope")
     assert caught.value.failure.class_ == "missing"
+
+
+def test_an_unknown_disks_choice_is_refused_before_removing(client, machine):
+    with pytest.raises(ValueError):
+        client.machine.remove(machine.id, disks="bogus")
+    assert client.machine.get(machine.id).id == machine.id
