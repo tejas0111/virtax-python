@@ -148,7 +148,7 @@ class Control:
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
         self._point_files: dict[str, dict[bytes, bytes]] = {}
-        self._frozen: dict[str, str] = {}
+        self._frozen: dict[str, set[str]] = {}
         self._logs: dict[str, list[tuple[str, str]]] = {}
         self._kept: dict[str, dict[str, list[str]]] = {}
         self._networks: dict[str, model.Network] = {}
@@ -544,8 +544,26 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             found = [m for m in found if m.on == request.on]
         if request.HasField("kind"):
             found = [m for m in found if m.shape.kind == request.kind]
+        if request.HasField("network"):
+            found = [
+                m
+                for m in found
+                if request.network in self.c._machine_nets.get(m.id, {}).values()
+            ]
+        if request.HasField("disk"):
+            found = [m for m in found if self.c._boot.get(m.id) == request.disk]
         if request.matching.HasField("name"):
             found = [m for m in found if m.name == request.matching.name]
+        if request.matching.labels:
+            found = [
+                m
+                for m in found
+                if all(m.labels.get(k) == v for k, v in request.matching.labels.items())
+            ]
+        if request.matching.tags:
+            found = [
+                m for m in found if all(tag in m.tags for tag in request.matching.tags)
+            ]
         answer = machine_pb2.ListAnswer()
         answer.machines.extend(found)
         return answer
@@ -682,6 +700,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         return answer
 
     def Plug(self, request: machine_pb2.PlugRequest, context) -> cluster_model.Placed:
+        self.c._machine_or_fail(context, request.machine)
         if request.device.WhichOneof("kind") == "net":
             with self.c._lock:
                 self.c._machine_nets.setdefault(request.machine, {})[
@@ -787,7 +806,10 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             point.disks.add(name="boot", disk=self.c._boot[placed.id])
             self.c._points[pid] = point
             for each in point.disks:
-                self.c._frozen[each.disk] = pid
+                self.c._frozen.setdefault(each.disk, set()).add(pid)
+                held = self.c._disks.get(each.disk)
+                if held is not None:
+                    held.frozen = True
             self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
             self.c._emit(
                 cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
@@ -821,7 +843,7 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
             self.c._emit(cluster_pb2.Event(disk_created=cluster_pb2.DiskCreated(disk=disk.id)))
             if disk.ready:
                 self.c._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk.id)))
-            else:
+            elif not disk.failed:
                 timer = threading.Timer(self.c.ready_delay, self.c._disk_ready, args=(disk.id,))
                 timer.daemon = True
                 timer.start()
@@ -871,9 +893,10 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
     def Copy(self, request: disk_pb2.CopyRequest, context) -> model.Disk:
         source = self.c._disk_or_fail(context, request.disk)
         with self.c._lock:
-            frozen_by = self.c._frozen.get(source.id)
-            point = self.c._points.get(frozen_by) if frozen_by else None
-            if point is not None and not point.ready:
+            frozen_by = self.c._frozen.get(source.id) or set()
+            points = [self.c._points.get(pid) for pid in frozen_by]
+            point = next((each for each in points if each is not None and not each.ready), None)
+            if point is not None:
                 _fail(
                     context,
                     grpc.StatusCode.FAILED_PRECONDITION,
@@ -946,12 +969,12 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
                     model.DiskInUse(disk=request.disk, machine=holder),
                 )
             frozen_by = self.c._frozen.get(request.disk)
-            if frozen_by is not None:
+            if frozen_by:
                 _fail(
                     context,
                     grpc.StatusCode.FAILED_PRECONDITION,
                     "a point holds the disk",
-                    model.DiskHeld(disk=request.disk, point=frozen_by),
+                    model.DiskHeld(disk=request.disk, point=next(iter(frozen_by))),
                 )
             del self.c._disks[request.disk]
             self.c._emit(
@@ -1013,8 +1036,13 @@ class _PointService(point_pb2_grpc.PointServicer):
         with self.c._lock:
             del self.c._points[request.point]
             self.c._point_files.pop(request.point, None)
-            for disk in [d for d, point in self.c._frozen.items() if point == request.point]:
-                del self.c._frozen[disk]
+            for disk, holders in list(self.c._frozen.items()):
+                holders.discard(request.point)
+                if not holders:
+                    del self.c._frozen[disk]
+                    held = self.c._disks.get(disk)
+                    if held is not None:
+                        held.frozen = False
             self.c._emit(
                 cluster_pb2.Event(point_removed=cluster_pb2.PointRemoved(point=request.point))
             )
@@ -1437,12 +1465,13 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
     ) -> Iterator[cluster_pb2.Event]:
         c = self.c
         c.event_streams += 1
+        after = request.after if request.HasField("after") else c._at
         with c._changed:
-            after = request.after if request.HasField("after") else c._at
             cut = c._cut_after
             c._cut_after = None
-            sent = 0
-            while context.is_active():
+        sent = 0
+        while context.is_active():
+            with c._changed:
                 batch = [
                     event
                     for event in c._events
@@ -1459,11 +1488,12 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
                 else:
                     c._changed.wait(0.5)
                     continue
-                for event in batch:
-                    if cut is not None and sent >= cut:
-                        return
-                    sent += 1
-                    yield event
+            # The lock is released before a caller may read slowly.
+            for event in batch:
+                if cut is not None and sent >= cut:
+                    return
+                sent += 1
+                yield event
 
     def Totals(self, request: cluster_pb2.TotalsRequest, context) -> cluster_pb2.Totals:
         return cluster_pb2.Totals()

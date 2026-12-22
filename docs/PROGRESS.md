@@ -1045,3 +1045,22 @@ behind - both are the user's or the hardware's. Fixed this cycle:
 - **Scores**: unchanged persona averages; this closes a cited flaw.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: another uncovered branch or fidelity rule.
+
+
+### 2026-12-22 - cycle 67 (an independent code review, and what it found)
+
+Two reviewer subagents (no prior context) audited the code. Six real defects,
+all fixed and pinned by tests:
+1. Cluster/Events held the fake's global lock across every yield, so one slow
+   event reader blocked every other RPC. The lock is released before yielding.
+2. speculate caught only VirtaxError: any other exception from a plan killed its
+   thread, so race hung and explore raised KeyError. Every exception is an
+   outcome now.
+3. A failed disk could still be flipped to ready by its readiness timer.
+4. Machine/List silently ignored the network, disk, label and tag filters.
+5. Plugging a net into a missing machine recorded a phantom holder, so the
+   network could never be removed.
+6. A point never set Disk.frozen (now a set of holders, cleared when the last
+   point goes).
+
+Verified: ./scripts/check.sh - ALL CHECKS PASSED.

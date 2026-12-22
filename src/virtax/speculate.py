@@ -32,7 +32,6 @@ from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 
 from . import models
-from .errors import VirtaxError
 
 Plan = Sequence[str] | Callable[[models.Machine], models.ExecResult]
 
@@ -45,7 +44,7 @@ class Outcome:
     branch: models.Machine
     seconds: float
     result: models.ExecResult | None = None
-    error: VirtaxError | None = None
+    error: Exception | None = None
 
     @property
     def ok(self) -> bool:
@@ -79,12 +78,12 @@ class Exploration:
         return next((each for each in self.outcomes if each.plan == plan), None)
 
 
-def _run(client, branch: models.Machine, plan: Plan) -> tuple[models.ExecResult | None, VirtaxError | None]:
+def _run(client, branch: models.Machine, plan: Plan) -> tuple[models.ExecResult | None, Exception | None]:
     try:
         if callable(plan):
             return plan(branch), None
         return client.machine.exec(branch.id, plan), None
-    except VirtaxError as error:
+    except Exception as error:
         return None, error
 
 
@@ -160,7 +159,7 @@ def race(
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
             result: models.ExecResult | None = None
-            error: VirtaxError | None = None
+            error: Exception | None = None
             try:
                 if callable(plan):
                     result = plan(branch)
@@ -184,7 +183,7 @@ def race(
                             else:
                                 signal = written.exited.signal
                     result = models.ExecResult(bytes(output), bytes(errors), code, signal)
-            except VirtaxError as caught:
+            except Exception as caught:
                 error = caught
             answers.put(
                 Outcome(
@@ -249,14 +248,14 @@ async def aexplore(
         async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
             began = time.monotonic()
             result: models.ExecResult | None = None
-            error: VirtaxError | None = None
+            error: Exception | None = None
             try:
                 if callable(plan):
                     outcome = plan(branch)
                     result = await outcome if inspect.isawaitable(outcome) else outcome
                 else:
                     result = await client.machine.exec(branch.id, plan)
-            except VirtaxError as caught:
+            except Exception as caught:
                 error = caught
             return Outcome(
                 plan=label,
@@ -295,14 +294,14 @@ async def arace(
         async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
             began = time.monotonic()
             result: models.ExecResult | None = None
-            error: VirtaxError | None = None
+            error: Exception | None = None
             try:
                 if callable(plan):
                     outcome = plan(branch)
                     result = await outcome if inspect.isawaitable(outcome) else outcome
                 else:
                     result = await client.machine.exec(branch.id, plan)
-            except VirtaxError as caught:
+            except Exception as caught:
                 error = caught
             return Outcome(
                 plan=label,

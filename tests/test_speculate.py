@@ -158,3 +158,24 @@ def test_explore_runs_the_plans_at_once(client, machine):
         assert all(each.ok for each in run.outcomes)
     took = time.monotonic() - began
     assert took < 0.4, f"two 0.2 s plans ran at once ({took:.2f}s)"
+
+
+def test_a_plan_that_raises_anything_is_still_an_outcome(client, machine):
+    def boom(branch):
+        raise ValueError("not a VirtaxError")
+
+    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+        outcome = run.of("boom")
+        assert outcome is not None
+        assert not outcome.ok
+        assert isinstance(outcome.error, ValueError)
+        assert "not a VirtaxError" in outcome.text
+
+
+def test_race_with_a_raising_plan_does_not_hang(client, machine):
+    def boom(branch):
+        raise ValueError("x")
+
+    winner = virtax.race(client, machine.id, {"boom": boom, "ok": ["migrate", "a"]})
+    assert winner is not None
+    assert winner.ok
