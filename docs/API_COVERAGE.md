@@ -47,7 +47,7 @@ fake does not serve it), **-** not implemented.
 | Operation | RPC | Status |
 | - | - | - |
 | version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (version, events, leader; the rest U) |
-| me, create_key, list_keys, revoke_key | Access/* | U (needs a person or key) |
+| me, create_key, list_keys, revoke_key | Access/* | T |
 | create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
 
 ## Inside and files (`Inside`, `Fs`)
@@ -65,9 +65,13 @@ Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/e
 `disk.create/from_image/from_url/copy/grow/get/list/ready/update/remove`,
 `point.get/list/ready/remove`, `network.create/get/list/remove`,
 `port.allocate/get/list/update/allow/point/release`, `range.list`,
-`cluster.version/leader/nodes/totals/pool/events`, `image.oci/point`.
+`cluster.version/leader/nodes/totals/pool/events`, `image.oci/point`, plus
+`machine.spawn/branches/fork_many/resize/move/back/plug/unplug/egress/names`,
+`disk.pin/unpin`, `point.update/pin/unpin`, `network.update`, and the
+`host`, `secret` and `access` groups.
 
-Not yet async: `machine.spawn`, `machine.branches`/`fork_many`, secrets, hosts, access.
+Not yet async: `machine.join/logs/tunnel/call/console`, `port` filters on list,
+`cluster.node/leadership` (the stream is there, the helper is not).
 
 ## What this table means
 

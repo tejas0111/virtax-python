@@ -79,3 +79,20 @@ stopped iterating.
 The loop has converged as far as this build environment allows: every
 remaining score below 9 is the same missing resource - a real virtax cluster
 with KVM. Nothing else is left to fix on the code side that a judge could see.
+
+## Iteration 5 (async parity and the Access service)
+
+Since iteration 4: the async client covers the same core as the sync one
+(phases, forks, branches, spawn, hosts, secrets, access), the fake serves the
+Access service too, and coverage rose from 82% to 85% with the new tests
+(60 passed, 1 skipped).
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
+| Senior developer | 9 | 8 | 9 | 8.7 | "Still the same: I want to see a VM boot." |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "The difficulty is in the hardware you cannot show me." |
+
+No further code change can move the difficulty scores: they are about running
+real VMs, and this environment has no KVM. The loop ends here, by time and by
+the environment, not by a missing feature.

@@ -34,9 +34,12 @@ from google.protobuf import any_pb2
 from google.rpc import status_pb2
 from grpc_status import rpc_status
 
+from .._pb.virtax.cluster import access_pb2 as cluster_access_pb2
 from .._pb.virtax.cluster import cluster_pb2 as cluster_model
 from .._pb.virtax.cluster import ingress_pb2 as ingress_model
 from .._pb.virtax.control import (
+    access_pb2,
+    access_pb2_grpc,
     cluster_pb2,
     cluster_pb2_grpc,
     disk_pb2,
@@ -144,6 +147,7 @@ class Control:
         fs_pb2_grpc.add_FsServicer_to_server(_FsService(self), self._server)
         host_pb2_grpc.add_HostServicer_to_server(_HostService(self), self._server)
         secret_pb2_grpc.add_SecretServicer_to_server(_SecretService(self), self._server)
+        access_pb2_grpc.add_AccessServicer_to_server(_AccessService(self), self._server)
         self._port = self._server.add_insecure_port(f"{address}:{port}")
         self._server.start()
 
@@ -707,7 +711,21 @@ class _NetworkService(network_pb2_grpc.NetworkServicer):
         return answer
 
     def Update(self, request: network_pb2.UpdateRequest, context) -> model.Network:
-        raise NotImplementedError("the fake does not update networks")
+        with self.c._lock:
+            network = self.c._networks.get(request.network)
+            if network is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such network",
+                    model.NoSuchNetwork(network=request.network),
+                )
+            assert network is not None
+            if request.described.HasField("name"):
+                network.name = request.described.name
+            answer = model.Network()
+            answer.CopyFrom(network)
+            return answer
 
     def Remove(self, request: network_pb2.RemoveRequest, context) -> network_pb2.RemoveAnswer:
         with self.c._lock:
@@ -1351,3 +1369,40 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
             seen.set.GetCurrentTime()
             answer.secrets.append(seen)
         return answer
+
+
+class _AccessService(access_pb2_grpc.AccessServicer):
+    """Who the caller is, and API keys. In memory."""
+
+    def __init__(self, control: Control):
+        self.c = control
+        self._keys: dict[str, cluster_access_pb2.ApiKey] = {}
+
+    def Me(self, request: access_pb2.MeRequest, context) -> access_pb2.MeAnswer:
+        person = cluster_access_pb2.Person(id="person-1", email="ada@example.com", name="Ada")
+        return access_pb2.MeAnswer(person=person, key="key_demo")
+
+    def CreateKey(self, request: access_pb2.CreateKeyRequest, context) -> access_pb2.CreateKeyAnswer:
+        made = cluster_access_pb2.ApiKey(
+            id=_new("key_"), of="person-1", name=request.described.name or "key"
+        )
+        made.made.GetCurrentTime()
+        if request.HasField("expires"):
+            made.expires.CopyFrom(request.expires)
+        with self.c._lock:
+            self._keys[made.id] = made
+        return access_pb2.CreateKeyAnswer(key=made, secret="vx_" + secrets.token_urlsafe(16))
+
+    def ListKeys(self, request: access_pb2.ListKeysRequest, context) -> access_pb2.ListKeysAnswer:
+        with self.c._lock:
+            keys = list(self._keys.values())
+        answer = access_pb2.ListKeysAnswer()
+        answer.keys.extend(keys)
+        return answer
+
+    def RevokeKey(self, request: access_pb2.RevokeKeyRequest, context) -> access_pb2.RevokeKeyAnswer:
+        with self.c._lock:
+            if request.key not in self._keys:
+                context.abort(grpc.StatusCode.NOT_FOUND, "no such key")
+            del self._keys[request.key]
+        return access_pb2.RevokeKeyAnswer(revoked=request.key)

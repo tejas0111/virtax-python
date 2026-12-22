@@ -2,19 +2,6 @@
 
 from contextlib import aclosing
 
-import pytest
-
-import virtax
-
-
-@pytest.fixture
-async def aclient(cluster):
-    connected = virtax.AsyncClient(cluster.endpoint, api_key="test")
-    try:
-        yield connected
-    finally:
-        await connected.close()
-
 
 async def test_async_lifecycle_and_exec(aclient):
     network = await aclient.network.create(name="web")

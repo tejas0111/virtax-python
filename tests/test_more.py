@@ -1,0 +1,88 @@
+"""The rest of the surface: access keys, the async host/secret/access groups,
+async spawn and branches."""
+
+
+
+def test_access_keys(client):
+    me = client.access.me()
+    assert me.person.email == "ada@example.com"
+    assert me.person.name == "Ada"
+
+    made = client.access.create_key("ci")
+    assert made.key.id.startswith("key_")
+    assert made.secret.startswith("vx_")
+    assert [each.id for each in client.access.list_keys().keys] == [made.key.id]
+
+    client.access.revoke_key(made.key.id)
+    assert list(client.access.list_keys().keys) == []
+
+
+async def test_async_host_secret_access(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    host = await aclient.host.create("app.example.com", to=(machine.id, 80), name="app")
+    assert (await aclient.host.get(host.id)).hostname == "app.example.com"
+    assert [each.id for each in await aclient.host.list()] == [host.id]
+    assert (await aclient.host.ready(host.id)).ready
+    await aclient.host.remove(host.id)
+
+    store = await aclient.secret.create_store(name="api", secrets={"A": "1"})
+    await aclient.secret.set(store.id, "B", "2")
+    stores = (await aclient.secret.list_stores()).stores
+    assert set(stores[0].secrets) == {"A", "B"}
+    assert aclient.secret.ref(store.id, "A").name == "A"
+
+    me = await aclient.access.me()
+    assert me.person.id
+    key = await aclient.access.create_key("ci")
+    assert (await aclient.access.list_keys()).keys
+    await aclient.access.revoke_key(key.key.id)
+
+
+async def test_async_spawn_and_branches(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    process = await aclient.machine.spawn(machine.id, ["echo", "hi"])
+    await process.end()
+    result = await process.wait()
+    assert result.ok
+    assert result.text == "hi\n"
+
+    async with aclient.machine.branches(machine.id, count=2, name="try") as made:
+        assert len(made) == 2
+        assert {each.id for each in made}.isdisjoint({machine.id})
+
+
+async def test_async_pins_and_updates(aclient):
+    disk = await aclient.disk.create(1024**2, name="d")
+    assert (await aclient.disk.pin(disk.id)).id == disk.id
+    assert (await aclient.disk.unpin(disk.id)).id == disk.id
+
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    point = await aclient.machine.capture(machine.id, wait=True)
+    assert (await aclient.point.update(point.id, name="renamed")).name == "renamed"
+    assert (await aclient.point.pin(point.id)).id == point.id
+    assert (await aclient.point.unpin(point.id)).id == point.id
+
+    network = await aclient.network.create(name="n")
+    assert (await aclient.network.update(network.id, name="renamed")).name == "renamed"
+
+    sized = await aclient.machine.resize(machine.id, cpus=2)
+    assert sized.cpus == 2
+    moved = await aclient.machine.move(machine.id)
+    assert moved.on != machine.on
+    assert (await aclient.machine.back(machine.id)).on == machine.on
+    data = await aclient.disk.create(1024**2)
+    assert (
+        await aclient.machine.plug(
+            machine.id, aclient.machine.device.block("data", data.id)
+        )
+    ).id == machine.id
+    assert (await aclient.machine.unplug(machine.id, "data")).id == machine.id
+    assert (
+        await aclient.machine.egress(machine.id, "eth0", "deny 0.0.0.0/0 tcp 25")
+    ).id == machine.id
+    assert (await aclient.machine.names(machine.id, "eth0", ["api"])).id == machine.id

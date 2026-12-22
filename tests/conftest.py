@@ -23,3 +23,12 @@ def client(cluster):
 def machine(client):
     disk = client.image.oci("docker.io/library/busybox:1.37")
     return client.machine.create(disk.id, args=["sleep", "infinity"], wait=True)
+
+
+@pytest.fixture
+async def aclient(cluster):
+    connected = virtax.AsyncClient(cluster.endpoint, api_key="test")
+    try:
+        yield connected
+    finally:
+        await connected.close()
