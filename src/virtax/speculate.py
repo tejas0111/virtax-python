@@ -144,7 +144,14 @@ def race(
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
-            result, error = _run(client, branch, plan)
+            try:
+                if callable(plan):
+                    result, error = plan(branch), None
+                else:
+                    result = client.machine.exec(branch.id, plan, timeout=timeout)
+                    error = None
+            except VirtaxError as caught:
+                result, error = None, caught
             answers.put(
                 Outcome(
                     plan=label,
@@ -161,8 +168,10 @@ def race(
         ]
         for thread in threads:
             thread.start()
+        # Wait for every command: a branch must never be removed under a
+        # running thread. The timeout is on each command, above.
         for thread in threads:
-            thread.join(timeout)
+            thread.join()
         outcomes: list[Outcome] = []
         while True:
             try:

@@ -422,3 +422,9 @@ An unknown phase, protocol, mode, record kind, architecture or interrupt
 controller is a ValueError naming the allowed values, not an AttributeError
 from protobuf (and no silent x86-64). The scorecard is unchanged; difficulty is
 the only sub-9.
+
+## Iteration 56 (the race's lifetime)
+
+`race` no longer removes a branch while its command may run, and its timeout
+is applied to the command. The scorecard is unchanged; difficulty is the only
+sub-9.

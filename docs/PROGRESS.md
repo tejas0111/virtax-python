@@ -858,3 +858,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 53 (the race's threads)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found by review**: `race` joined its threads with the timeout and then
+  removed the branches - possibly under a command that was still running -
+  and the timeout was never given to the command itself.
+- **Fixed**: the timeout now goes to each `exec`, and the threads are joined
+  before the branches are removed. A test races a slow plan against a fast one
+  with a 0.1 s timeout and checks the fast one wins.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

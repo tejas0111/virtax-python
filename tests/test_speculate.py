@@ -126,3 +126,15 @@ async def test_async_speculate_with_a_callable_and_a_failure(aclient):
     winner = await arace(aclient, machine.id, {"bad": ["migrate", "b"]})
     assert winner is not None
     assert not winner.ok
+
+
+def test_race_times_out_a_slow_plan(client, machine):
+    # c sleeps 0.2 s in the workload; the call gets 0.1 s.
+    winner = virtax.race(
+        client,
+        machine.id,
+        {"slow": ["migrate", "c"], "fast": ["migrate", "a"]},
+        timeout=0.1,
+    )
+    assert winner is not None
+    assert winner.plan == "fast"
