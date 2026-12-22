@@ -937,3 +937,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 59 (a target must exist)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: a public port or a host could point at a machine id that did not exist. The fake now answers NoSuchMachine for both, and the tests check it.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

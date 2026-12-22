@@ -454,3 +454,16 @@ def test_an_efi_machine_takes_nothing_of_virtax(client):
         client.machine.environment(machine.id, env={"A": "b"})
     with pytest.raises(virtax.VirtaxError):
         client.machine.services(machine.id, [("echo", None)])
+
+
+def test_a_port_target_must_exist(client):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.port.allocate("public", "tcp", to=("mch_0000000000000000000", "eth0", 80))
+    assert caught.value.failure.class_ == "missing"
+    assert caught.value.failure.code == "no-such-machine"
+
+
+def test_a_host_target_must_exist(client):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.host.create("x.example.com", to=("mch_0000000000000000000", 80))
+    assert caught.value.failure.code == "no-such-machine"

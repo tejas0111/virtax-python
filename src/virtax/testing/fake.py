@@ -1112,6 +1112,16 @@ class _PortService(port_pb2_grpc.PortServicer):
                 "no such range",
                 ingress_model.NoSuchRange(range=request.range),
             )
+        if request.HasField("to"):
+            with self.c._lock:
+                known = request.to.machine in self.c._machines
+            if not known:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such machine",
+                    machine_model.NoSuchMachine(machine=request.to.machine),
+                )
         address = request.address or span.blocks[0].split("/")[0]
         if request.address:
             try:
@@ -1720,6 +1730,16 @@ class _HostService(host_pb2_grpc.HostServicer):
         return found
 
     def Create(self, request: host_pb2.CreateRequest, context) -> ingress_model.Host:
+        if request.HasField("to") and request.to.machine:
+            with self.c._lock:
+                known = request.to.machine in self.c._machines
+            if not known:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such machine",
+                    machine_model.NoSuchMachine(machine=request.to.machine),
+                )
         made = ingress_model.Host(
             id=_new("hst_"),
             hostname=request.hostname,
