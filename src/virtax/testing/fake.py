@@ -639,6 +639,35 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             answer.CopyFrom(placed)
             return answer
 
+    def Moving(self, request: machine_pb2.MovingRequest, context) -> Iterator[machine_pb2.MoveProgress]:
+        placed = self.c._machine_or_fail(context, request.machine)
+        if not placed.HasField("moving"):
+            return
+        target = placed.moving
+        before = getattr(placed.arriving, "from") or placed.on
+        preparing = machine_pb2.MoveProgress(
+            machine=placed.id, to=target, step=machine_pb2.MoveProgress.Step.STEP_PREPARING
+        )
+        setattr(preparing, "from", before)
+        yield preparing
+        copying = machine_pb2.MoveProgress(
+            machine=placed.id,
+            to=target,
+            step=machine_pb2.MoveProgress.Step.STEP_COPYING_MEMORY,
+            round=0,
+            remaining=1024 * 1024,
+        )
+        setattr(copying, "from", before)
+        yield copying
+        with self.c._changed:
+            while placed.HasField("moving") and context.is_active():
+                self.c._changed.wait(0.05)
+        if not placed.HasField("moving"):
+            yield machine_pb2.MoveProgress(
+                machine=placed.id, to=placed.on, step=machine_pb2.MoveProgress.Step.STEP_DONE,
+                held_still=18,
+            )
+
     def Back(self, request: machine_pb2.BackRequest, context) -> cluster_model.Placed:
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:

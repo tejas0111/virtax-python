@@ -641,3 +641,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 37 (the live-migration progress stream)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `machine.moving()` - the `Machine/Moving` server stream of a live
+  migration's steps (preparing, copying memory with rounds and remaining
+  bytes, done with the held-still time). The fake streams it during a delayed
+  move and waits on the same condition the arrival signals; a test checks the
+  first step, the memory step and the final one.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

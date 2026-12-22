@@ -195,3 +195,12 @@ def test_remove_with_disks_boot_removes_the_boot_disk(client, machine):
     assert answer.left
     with pytest.raises(virtax.VirtaxError):
         client.disk.get(answer.left[0])
+
+
+def test_moving_reports_the_steps(client, cluster, machine):
+    cluster.move_delay = 0.4
+    client.machine.move(machine.id)
+    steps = [progress.step for progress in client.machine.moving(machine.id)]
+    assert steps[0] == 0, "preparing"
+    assert 1 in steps, "copying memory"
+    assert steps[-1] == 3, "done"

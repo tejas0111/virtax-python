@@ -17,6 +17,7 @@ fake does not serve it), **-** not implemented.
 | capture | Capture | T |
 | resize | Resize | U |
 | move, back | Move, Back | T |
+| moving | Moving (stream) | T |
 | plug, unplug, egress, names | Plug, Unplug, Egress, Names | T |
 | until, watch | Cluster/Events + Get | T |
 | fork, fork_many, branches | Capture + Disk/Copy + Create | T |

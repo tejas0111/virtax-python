@@ -585,6 +585,15 @@ class MachineOperations(_Group):
         request = machine_pb2.BackRequest(machine=ids.machine(machine), silent=silent)
         return models.Machine.from_proto(self._client._call(self._client._machine.Back, request))
 
+    def moving(self, machine: str) -> Iterator[machine_pb2.MoveProgress]:
+        """The progress of a live migration, until it is done or fails."""
+        call = self._client._open(
+            self._client._machine.Moving,
+            machine_pb2.MovingRequest(machine=ids.machine(machine)),
+            timeout=None,
+        )
+        yield from self._client._iter(call)
+
     # -- waiting ----------------------------------------------------------
 
     def until(

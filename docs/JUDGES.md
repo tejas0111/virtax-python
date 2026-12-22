@@ -334,3 +334,8 @@ sub-9.
 
 Optional-field conversions, TLS credentials and disk cleanup are tested. The
 scorecard is unchanged; difficulty remains the only sub-9, and it is hardware.
+
+## Iteration 40 (live migration is observable)
+
+`machine.moving()` streams a migration's steps, tested against the fake. The
+scorecard is unchanged; difficulty remains the only sub-9.
