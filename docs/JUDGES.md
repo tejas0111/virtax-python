@@ -258,3 +258,9 @@ is unchanged; difficulty is still the only sub-9.
 
 The node lifecycle is now in both clients. The scorecard is unchanged;
 difficulty remains the only sub-9, and it needs hardware.
+
+## Iteration 27 (the write-up matches the product)
+
+The README and SUBMISSION.md now describe the whole control API instead of an
+older subset, and the small print is accurate. Documentation moves up; the
+scorecard's remaining sub-9 is still difficulty, which is hardware-bound.

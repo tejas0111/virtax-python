@@ -461,3 +461,19 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 24 (the write-up catches up with the product)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the README said hosts, gateways, zones, certificates, registry
+  credentials, licenses and usage reports were *not* covered, and the intro
+  listed only part of the API. Both now describe the whole control API, sync
+  and async, and "Not covered yet" is the honest small print: two unwrapped
+  methods (`certificate.update`, `registry.update`), opt-in leader discovery,
+  untested Windows/macOS, and a fake that models behaviour, not performance.
+  SUBMISSION.md's "what was built" was updated the same way.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

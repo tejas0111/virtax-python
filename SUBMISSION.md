@@ -34,11 +34,14 @@ in-memory control plane that serves the real services over a real socket.
 
 ## What was built
 
-1. **The SDK** (`virtax`, sync, and `virtax.aio`, async): machines and their
-   lifecycle, disks and OCI images, points, forks, branches, networks, public
-   ports, hosts, ranges, secrets, access keys, cluster events, streaming
-   `exec`/`spawn`/`logs`/`join`/`call`/`tunnel`/`console`, and file
-   read/write/stat/list inside machines.
+1. **The SDK** (`virtax`, sync, and `virtax.aio`, async), covering the whole
+   control API: machines and their lifecycle, disks and OCI images, points,
+   forks, branches, networks, public ports, hosts, ranges, SSH gateways, DNS
+   zones, certificates and issuers, registry credentials, secret stores,
+   licenses and usage reports, cluster nodes (join, drain, exclude, leave) and
+   events, streaming `exec`/`spawn`/`logs`/`join`/`call`/`tunnel`/`console`,
+   and file read/write/stat/list inside machines. Every service group has a
+   sync and an async form.
 2. **Typed failures**: `MissingError`, `ConflictError`, `UnavailableError`, …
    with the API's code, fields and message type.
 3. **Production behaviour**: retries with backoff for failures that changed

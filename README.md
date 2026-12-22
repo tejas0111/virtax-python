@@ -10,11 +10,14 @@
 protocol-faithful **fake control plane** so tests and demos run with no KVM, no
 root and no server.
 
-It covers the parts of the API a Python program actually needs: machines and
-their lifecycle, disks and OCI images, points (snapshots with memory), forks,
-networks, public ports, ranges, cluster events, streaming `exec`, and file
-read/write inside machines. Failures are typed, rides are streamed, and waits
-follow the cluster's event stream exactly as the Control API documents.
+It covers the **whole control API**: machines and their lifecycle, disks and
+OCI images, points (snapshots with memory) and forks, networks, public ports,
+hosts, SSH gateways, DNS zones, certificates and issuers, registry credentials,
+secret stores, licenses and usage reports, cluster nodes (join, drain, exclude,
+leave) and events, streaming `exec`/`logs`/`join`/`call`/`tunnel`/`console`, and
+file read/write inside machines - in sync and async forms. Failures are typed,
+streams stay streams, and waits follow the cluster's event stream exactly as
+the Control API documents.
 
 ```python
 import virtax
@@ -341,13 +344,15 @@ site's links, the secret scan).
 | grpc.aio for the async client | Real async I/O, not `to_thread` in disguise |
 | pytest + real gRPC sockets | Tests exercise the wire format, not mocks of it |
 
-## Not covered yet (roadmap)
+## Not covered yet (the honest small print)
 
-- Hosts, SSH gateways, zones, certificates, registry credentials, licenses and
-  usage reports (the protos are vendored; the namespaces are next).
-- `machine.connect`/`join`/`logs`/`tunnel`/`call`/`console` in the sync client.
-- Multipath/cluster discovery beyond "the control node you connect to forwards to the leader".
-- Windows-ARM quirks of `grpc.aio` (tested on Linux x86-64).
+- `certificate.update` and `registry.update`: the only two API methods with no
+  Python wrapper. The protos are vendored, so they are small additions.
+- Automatic leader discovery is opt-in (`follow_leader=True`); by default the
+  client trusts the control node it connects to to forward to the leader.
+- Windows and macOS are untested; the suite runs on Linux x86-64.
+- The fake models the API's behaviour, not a cluster's performance or timing
+  under load.
 
 ## Contributing
 
