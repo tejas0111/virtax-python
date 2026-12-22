@@ -205,7 +205,8 @@ copying a disk 0.052 s, starting from a point 0.087 s, while a cold boot is 0.68
 measurements on their hardware, not ours; see
 [`docs/research/performance.md`](docs/research/performance.md).
 
-Both fixtures come from the package's pytest plugin, and both work against the fake:
+Both fixtures come from the package's pytest plugin, and both work against the fake
+(the plugin registers on install; `-p no:virtax` turns it off for a run):
 
 <!-- test: branches -->
 ```python
@@ -264,9 +265,9 @@ client code, the same protobuf, the same streaming and error paths.
 - `python examples/demo.py` runs the full tour against the fake (shown in the video).
 - `python examples/speculate.py` runs three futures of one machine and routes a port to the winner.
 - The video (86 s, 1080p, narrated and captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
-- The 56-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
+- The 55-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
 - The video is **captioned and narrated by a synthetic voice** (gTTS), made by
-  `scripts/make_narration.py`; the 56-second cut is narrated too. Every line in it
+  `scripts/make_narration.py`; the 55-second cut is narrated too. Every line in it
   is from a real run, and ids are shortened.
 - The landing page: <https://tejas0111.github.io/virtax-python/> (source
   [`site/index.html`](site/index.html)), with docs at

@@ -1,7 +1,7 @@
 # Submission draft
 
-> Stop before submitting. The repo and video still need to be pushed and
-> attached by the submitter.
+> Draft for the submitter. The repository and site are public; the final
+> hand-in is the submitter's.
 
 ## Title
 
@@ -40,8 +40,9 @@ in-memory control plane that serves the real services over a real socket.
    zones, certificates and issuers, registry credentials, secret stores,
    licenses and usage reports, cluster nodes (join, drain, exclude, leave) and
    events, streaming `exec`/`spawn`/`logs`/`join`/`call`/`tunnel`/`console`,
-   and file read/write/stat/list inside machines. Every service group has a
-   sync and an async form.
+   file read/write/stat/list/mkdir/remove/rename/realpath inside machines, and
+   the guest/host service catalogs. Every service group has a sync and an
+   async form.
 2. **Typed failures**: `MissingError`, `ConflictError`, `UnavailableError`, …
    with the API's code, fields and message type.
 3. **Production behaviour**: retries with backoff for failures that changed
@@ -50,8 +51,8 @@ in-memory control plane that serves the real services over a real socket.
 4. **`virtax.testing`**: a fake control plane (machines, disks, points,
    networks, ports, ranges, hosts, secrets, access, events, exec, fs) with
    scheduled readiness, called-off operations and permanent failures; plus a
-   pytest plugin - `virtax_golden` (one machine per session) and
-   `virtax_sandbox` (a warm fork per test).
+   pytest plugin - `virtax_golden` (one machine per session), `virtax_sandbox`
+   (a warm fork per test), and their async forms.
 5. **`virtax.speculate`**: `explore()` forks one machine per plan and collects
    the outcomes; `race()` runs them at once and keeps the fastest success.
    Async forms included.
@@ -106,13 +107,13 @@ the virtax protos themselves (vendored, third-party, under their license).
   The SDK is tested against the fake and the official protos;
   `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to verify it on a
   server.
-- The video is narrated by a synthetic voice (gTTS) and captioned; the short cut has
-  captions only.
-- The public repository and the submission are the submitter's to create;
-  this environment has no GitHub credentials.
+- The video is narrated by a synthetic voice (gTTS) and captioned; the 55 s
+  cut is narrated too.
+- The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
 - Video: `docs/demo/virtax-python.mp4` (86 s)
+- Short cut: `docs/demo/virtax-python-short.mp4` (55 s)
 - Landing page: https://tejas0111.github.io/virtax-python/ (source in `site/`)

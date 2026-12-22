@@ -1716,3 +1716,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   endpoint, and it keeps the configured channel options. Sync and async tests
   capture the endpoint and options.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (279 passed, 1 skipped).
+
+### 2026-12-22 - cycle 117 (the fifth round's first report: 9/9/9)
+
+- **Judge**: the sponsor-engineer subagent of a fifth blind round scored
+  9/9/9 (average 9.0), first of the visible one-entry field. Its worst flaws:
+  the fake is the only oracle, the sync/async duplication, and the pytest
+  plugin registering itself into every project's test run.
+- **Fixed from it**: `SUBMISSION.md` is current (public repo and site, both
+  videos narrated, 55 s cut, async fixtures, no stale "stop before
+  submitting" or "no credentials" text); the plugin's auto-registration is
+  documented with `-p no:virtax` as the off switch; the README's 56 s cut is
+  corrected to 55 s (54.96 s measured).
+- **Not fixed**: the first two flaws are structural (no cluster; two clients).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
