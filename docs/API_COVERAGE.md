@@ -54,6 +54,7 @@ fake does not serve it), **-** not implemented.
 | Operation | RPC | Status |
 | - | - | - |
 | version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (leadership U) |
+| guest_service get, list; host_service get, list | GuestService/*, HostService/* | T |
 | me, create_key, list_keys, revoke_key | Access/* | T |
 | create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
 

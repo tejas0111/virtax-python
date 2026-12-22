@@ -491,3 +491,13 @@ unchanged.
 The event follower now has a bounded buffer with backpressure, and removing a
 machine with disks validates first and tries every disk. Both close gaps an
 audit found. The scorecard is unchanged.
+
+## Iteration 66 (three fresh judges)
+
+Scores: sponsor engineer 9/9/8, veteran judge 9/8/8, skeptical user 9/9/8.
+Average 8.6, all first of a one-entry visible field. The fixes from their
+reports: the crashing speculate example, lint outside the gate's paths,
+placeholder URLs, the fake's authentication note, timing-fragile tests, and
+the remaining async method gaps (fs, moving, efi, guest/host service groups).
+"Built" is the weakest criterion (8.0); no real-cluster evidence is the
+largest remaining objection.

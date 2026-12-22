@@ -63,5 +63,6 @@ EOF
 - Use `timeout=` on image and machine waits: a first image pull is slow.
 - If the cluster's certificate comes from its own CA, set `VIRTAX_CA` to
   `.virtax-state/ca.pem`.
-- The fake (`virtax.testing.control`) is for tests only. It has no
-  authentication and must never be exposed to a network.
+- The fake (`virtax.testing.control`) is for tests only. By default it
+  checks no key; `Control(api_key=...)` makes it check one. Never expose it to
+  a network.

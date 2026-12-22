@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 if [ -d .venv ]; then . .venv/bin/activate; fi
 
 echo "== ruff =="
-ruff check src tests
+ruff check src tests examples
 
 echo "== mypy =="
 mypy src/virtax

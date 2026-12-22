@@ -26,6 +26,15 @@ async def test_async_lifecycle_and_exec(aclient):
     assert await aclient.machine.fs.read_text(machine.id, "/etc/hello") == "world\n"
     entry = await aclient.machine.fs.stat(machine.id, "/etc/hello")
     assert entry.size == 6
+    await aclient.machine.fs.mkdir(machine.id, "/etc/greeting")
+    renamed = await aclient.machine.fs.rename(
+        machine.id, "/etc/hello", "/etc/greeting/hello"
+    )
+    assert renamed.path == b"/etc/greeting/hello"
+    assert await aclient.machine.fs.realpath(machine.id, "/etc/greeting/hello") == (
+        b"/etc/greeting/hello"
+    )
+    await aclient.machine.fs.remove(machine.id, "/etc/greeting", recursive=True)
 
     ranges = await aclient.range.list()
     assert {each.name for each in ranges} == {"public", "web"}

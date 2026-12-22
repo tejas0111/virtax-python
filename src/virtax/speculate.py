@@ -165,6 +165,9 @@ def race(
     The losing branches are cancelled, and their commands are waited for to
     unwind before the branches are removed. A plan that is a command runs
     through ``spawn`` so it can be cancelled; a callable is run as it is.
+    Every branch is removed when it returns, the winner's too: the Outcome
+    keeps what the command wrote and how it ended, not a live machine. Use
+    :func:`explore` when you need the branch machines.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -329,7 +332,10 @@ async def arace(
     name: str | None = None,
     timeout: float | None = None,
 ) -> Outcome | None:
-    """The async form of :func:`race`: every plan at once, the fastest success."""
+    """The async form of :func:`race`: every plan at once, the fastest success.
+
+    As in :func:`race`, every branch is removed before it returns.
+    """
     if not plans:
         raise ValueError("give at least one plan")
     async with client.machine.branches(

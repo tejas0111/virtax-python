@@ -42,6 +42,9 @@ async def test_every_new_group_has_an_async_form(aclient):
     assert (await aclient.certificate.renew(issued.id)).id == issued.id
     await aclient.certificate.remove(issued.id)
     assert (await aclient.cluster.node("worker-1")).member.node.worker.name == "worker-1"
+    assert [each.name for each in await aclient.guest_service.list()] == ["echo"]
+    assert (await aclient.guest_service.get("echo")).name == "echo"
+    assert [each.name for each in await aclient.host_service.list()] == ["metrics"]
     assert (await aclient.issuer.list()).default == "default"
     assert (await aclient.issuer.get("default")).issuer.ca.name == "default"
 

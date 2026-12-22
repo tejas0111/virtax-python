@@ -12,9 +12,10 @@ root and no server.
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
 OCI images, points (snapshots with memory) and forks, networks, public ports,
 hosts, SSH gateways, DNS zones, certificates and issuers, registry credentials,
-secret stores, licenses and usage reports, cluster nodes (join, drain, exclude,
-leave) and events, streaming `exec`/`logs`/`join`/`call`/`tunnel`/`console`, and
-file read/write inside machines - in sync and async forms. Failures are typed,
+secret stores, licenses and usage reports, guest and host service catalogs,
+cluster nodes (join, drain, exclude, leave) and events, streaming
+`exec`/`logs`/`join`/`call`/`tunnel`/`console`, and file operations inside
+machines - in sync and async forms. Failures are typed,
 streams stay streams, and waits follow the cluster's event stream exactly as
 the Control API documents.
 
@@ -70,11 +71,11 @@ have to hand-write gRPC calls from the protos. This is that SDK, done properly:
 ## Quick start (60 seconds)
 
 ```bash
-git clone https://github.com/your-org/virtax-python && cd virtax-python
+git clone <the repository's public URL> && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 250 against the fake, 1 cluster test skipped
+pytest -q                        # 252 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -290,7 +291,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-250 passed, 1 skipped
+252 passed, 1 skipped
 ```
 
 | File | What it covers |

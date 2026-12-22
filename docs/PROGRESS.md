@@ -44,7 +44,7 @@
 
 ## Next (the submitter's steps)
 
-- [ ] Push the repository to a public GitHub URL and replace `your-org` links.
+- [ ] Push the repository to a public GitHub URL.
 - [ ] Run `tests/test_cluster.py` on a server with KVM (the only unproven part).
 - [ ] Register the team on virtax.dev and join the Discord.
 - [ ] Review and submit `SUBMISSION.md` with the video at the form.
@@ -1405,3 +1405,46 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   and `timeout`, and follows/reopens exactly as the sync one does.
 - **Tests**: sync and async resumed event streams both end with `timed-out`.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (250 passed, 1 skipped).
+
+### 2026-12-22 - cycle 93 (the judge's polish findings)
+
+- **Judge**: a fresh veteran-judge subagent, given only the submission and the
+  official criteria, scored 9/8/8 (average 8.3), ranked it first of the field
+  it could see (only this entry), and named three flaws: no real-cluster
+  evidence, verification that is self-referential, and breadth outrunning
+  proof.
+- **Fixed**: `ruff check .` failed on `examples/speculate.py` because the gate
+  linted only `src tests`; the gate now lints `examples` too and the tree is
+  clean. The placeholder GitHub URLs are gone from the README and package
+  metadata (there is no public URL yet). The cluster guide no longer says the
+  fake has no authentication: it checks none by default, or one given with
+  `Control(api_key=...)`.
+- **Not fixable here**: the judge's first two flaws are the missing cluster run
+  and the fake being the only target; the third is mitigated by the coverage
+  table's honest `U` rows.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (250 passed, 1 skipped).
+
+### 2026-12-22 - cycle 94 (three fresh judges, and what they could see)
+
+- **Judge**: three new subagents, each given only the submission and the
+  official criteria. Scores (what it does with virtax / difficulty / built):
+  sponsor engineer 9/9/8, veteran judge 9/8/8, skeptical user 9/9/8. Average
+  8.6; all three ranked it first, but the visible field was only this entry.
+  The weakest criterion is "built" at 8.0; the recurring flaws were no
+  real-cluster evidence, verification against a fake by the same author, and
+  small shipped edges.
+- **Fixed from their evidence**: `examples/speculate.py` crashed because the
+  production machine had no net device for the port; it now makes one.
+  `ruff check .` failed outside the gate's paths, so the gate lints `examples`
+  too. Placeholder GitHub URLs are gone. The cluster guide says what the fake's
+  authentication really is. The speculative tests no longer depend on which
+  parallel branch the scheduler finishes first, and the race timeout test now
+  really exercises a whole-second timeout.
+- **Async parity**: added `fs.mkdir/remove/rename/realpath`, `machine.moving`,
+  `image.efi`, and the guest/host service catalogs to both clients (the fake
+  now serves `GuestService` and `HostService`).
+- **Documented**: `race`/`arace` remove every branch, the winner's included;
+  the Outcome keeps the result, and `explore` is the form for live machines.
+- **Still open**: a real-cluster run and a public repo URL need the user; the
+  fake is still the only target.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (252 passed, 1 skipped).

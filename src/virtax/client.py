@@ -24,6 +24,7 @@ from . import _common, ids, models
 from ._events import Follower, _NoEvent
 from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
+from ._pb.virtax.cluster import services_pb2 as services_model
 from ._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
@@ -37,8 +38,12 @@ from ._pb.virtax.control import (
     fs_pb2_grpc,
     gateway_pb2,
     gateway_pb2_grpc,
+    guest_service_pb2,
+    guest_service_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
+    host_service_pb2,
+    host_service_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
     issuer_pb2,
@@ -119,6 +124,8 @@ class Client:
         self.port = PortOperations(self)
         self.host = HostOperations(self)
         self.cluster = ClusterOperations(self)
+        self.guest_service = GuestServiceOperations(self)
+        self.host_service = HostServiceOperations(self)
         self.access = AccessOperations(self)
         self.secret = SecretOperations(self)
         self.image = ImageOperations(self)
@@ -140,6 +147,8 @@ class Client:
         self._range = range_pb2_grpc.RangeStub(channel)
         self._host = host_pb2_grpc.HostStub(channel)
         self._cluster = cluster_pb2_grpc.ClusterStub(channel)
+        self._guest_service = guest_service_pb2_grpc.GuestServiceStub(channel)
+        self._host_service = host_service_pb2_grpc.HostServiceStub(channel)
         self._access = access_pb2_grpc.AccessStub(channel)
         self._secret = secret_pb2_grpc.SecretStub(channel)
         self._inside = inside_pb2_grpc.InsideStub(channel)
@@ -157,8 +166,9 @@ class Client:
         names: dict = getattr(self, "_method_names", {})
         for stub_name in (
             "_machine", "_disk", "_point", "_network", "_port", "_range", "_host",
-            "_cluster", "_access", "_secret", "_inside", "_fs", "_gateway", "_zone",
-            "_certificate", "_issuer", "_registry", "_license", "_usage",
+            "_cluster", "_guest_service", "_host_service", "_access", "_secret",
+            "_inside", "_fs", "_gateway", "_zone", "_certificate", "_issuer",
+            "_registry", "_license", "_usage",
         ):
             stub = getattr(self, stub_name)
             for attribute in dir(stub):
@@ -2063,6 +2073,36 @@ class ClusterOperations(_Group):
 
     def pool(self) -> cluster_pb2.PoolAnswer:
         return self._client._call(self._client._cluster.Pool, cluster_pb2.PoolRequest())
+
+
+class GuestServiceOperations(_Group):
+    """The guest services the cluster defines."""
+
+    def get(self, service: str) -> services_model.GuestService:
+        return self._client._call(
+            self._client._guest_service.Get, guest_service_pb2.GetRequest(service=service)
+        )
+
+    def list(self) -> list[services_model.GuestService]:
+        answer = self._client._call(
+            self._client._guest_service.List, guest_service_pb2.ListRequest()
+        )
+        return list(answer.guest_services)
+
+
+class HostServiceOperations(_Group):
+    """The host services the cluster defines."""
+
+    def get(self, service: str) -> services_model.HostService:
+        return self._client._call(
+            self._client._host_service.Get, host_service_pb2.GetRequest(service=service)
+        )
+
+    def list(self) -> list[services_model.HostService]:
+        answer = self._client._call(
+            self._client._host_service.List, host_service_pb2.ListRequest()
+        )
+        return list(answer.host_services)
 
 
 class AccessOperations(_Group):

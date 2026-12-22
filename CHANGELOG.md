@@ -37,6 +37,8 @@ follows [Semantic Versioning](https://semver.org/).
 - `cluster.events`'s timeout bounds the whole resumed stream, not each reopen,
   and the async form takes the same `node`/`after`/`follow`/`resume`/`timeout`
   as the sync one.
+- The async client has `fs.mkdir/remove/rename/realpath`, `machine.moving` and
+  `image.efi`, and both clients cover the guest and host service catalogs.
 
 ## [0.1.0] - 2026-12-21
 

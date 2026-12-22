@@ -15,7 +15,7 @@ import virtax
 from virtax.testing import control
 
 
-def workload(command, input_, machine):  # noqa: ANN001, ANN201
+def workload(command, input_, machine):
     """Model a migration workload: b fails, c is slow, a is a fast success."""
     if command[0] != "migrate":
         return {"output": b"", "code": 0}
@@ -29,9 +29,11 @@ def workload(command, input_, machine):  # noqa: ANN001, ANN201
 def main() -> None:
     with control(exec_handler=workload) as cluster:
         client = virtax.connect(cluster.endpoint, api_key="demo")
+        network = client.network.create(name="checkout")
         production = client.machine.create(
             client.image.oci("docker.io/library/busybox:1.37").id,
             name="checkout-1",
+            devices=[client.machine.device.net("eth0", network.id)],
             wait=True,
         )
         port = client.port.allocate(

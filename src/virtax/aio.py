@@ -18,6 +18,7 @@ import grpc
 from . import _common, ids, models
 from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
+from ._pb.virtax.cluster import services_pb2 as services_model
 from ._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
@@ -31,8 +32,12 @@ from ._pb.virtax.control import (
     fs_pb2_grpc,
     gateway_pb2,
     gateway_pb2_grpc,
+    guest_service_pb2,
+    guest_service_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
+    host_service_pb2,
+    host_service_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
     issuer_pb2,
@@ -115,6 +120,8 @@ class AsyncClient:
         self.port = AsyncPortOperations(self)
         self.range = AsyncRangeOperations(self)
         self.cluster = AsyncClusterOperations(self)
+        self.guest_service = AsyncGuestServiceOperations(self)
+        self.host_service = AsyncHostServiceOperations(self)
         self.host = AsyncHostOperations(self)
         self.secret = AsyncSecretOperations(self)
         self.access = AsyncAccessOperations(self)
@@ -141,6 +148,8 @@ class AsyncClient:
         self._port = port_pb2_grpc.PortStub(channel)
         self._range = range_pb2_grpc.RangeStub(channel)
         self._cluster = cluster_pb2_grpc.ClusterStub(channel)
+        self._guest_service = guest_service_pb2_grpc.GuestServiceStub(channel)
+        self._host_service = host_service_pb2_grpc.HostServiceStub(channel)
         self._inside = inside_pb2_grpc.InsideStub(channel)
         self._fs = fs_pb2_grpc.FsStub(channel)
         self._host = host_pb2_grpc.HostStub(channel)
@@ -159,8 +168,9 @@ class AsyncClient:
         names: dict = getattr(self, "_method_names", {})
         for stub_name in (
             "_machine", "_disk", "_point", "_network", "_port", "_range", "_cluster",
-            "_inside", "_fs", "_host", "_secret", "_access", "_gateway", "_zone",
-            "_certificate", "_issuer", "_registry", "_license", "_usage",
+            "_guest_service", "_host_service", "_inside", "_fs", "_host", "_secret",
+            "_access", "_gateway", "_zone", "_certificate", "_issuer", "_registry",
+            "_license", "_usage",
         ):
             stub = getattr(self, stub_name)
             for attribute in dir(stub):
@@ -827,6 +837,14 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         return models.Machine.from_proto(answer)
 
+    async def moving(self, machine: str) -> AsyncIterator[machine_pb2.MoveProgress]:
+        """The progress of a live migration, until it is done or fails."""
+        request = machine_pb2.MovingRequest(machine=ids.machine(machine))
+        async for progress in self._client._stream(
+            self._client._machine.Moving, request, timeout=None
+        ):
+            yield progress
+
     async def plug(self, machine: str, device: model.Device) -> models.Machine:
         answer = await self._client._call(
             self._client._machine.Plug,
@@ -1163,6 +1181,52 @@ class AsyncFsOperations(_AsyncGroup):
     async def list(self, machine: str, path: str) -> list[fs_pb2.Entry]:
         request = fs_pb2.ListRequest(machine=ids.machine(machine), path=path.encode())
         return [entry async for entry in self._client._stream(self._client._fs.List, request, timeout=None)]
+
+    async def mkdir(
+        self, machine: str, path: str, *, mode: int | None = None, user: str | None = None
+    ) -> fs_pb2.Entry:
+        request = fs_pb2.MkdirRequest(machine=ids.machine(machine), path=path.encode())
+        if mode is not None:
+            request.mode = mode
+        if user is not None:
+            request.user = user
+        return await self._client._call(self._client._fs.Mkdir, request)
+
+    async def remove(
+        self, machine: str, path: str, *, recursive: bool = False, user: str | None = None
+    ) -> fs_pb2.RemoveAnswer:
+        request = fs_pb2.RemoveRequest(
+            machine=ids.machine(machine), path=path.encode(), recursive=recursive
+        )
+        if user is not None:
+            request.user = user
+        return await self._client._call(self._client._fs.Remove, request)
+
+    async def rename(
+        self,
+        machine: str,
+        from_: str,
+        to: str,
+        *,
+        overwrite: bool = False,
+        user: str | None = None,
+    ) -> fs_pb2.Entry:
+        request = fs_pb2.RenameRequest(
+            machine=ids.machine(machine), to=to.encode(), overwrite=overwrite
+        )
+        setattr(request, "from", from_.encode())
+        if user is not None:
+            request.user = user
+        return await self._client._call(self._client._fs.Rename, request)
+
+    async def realpath(
+        self, machine: str, path: str, *, user: str | None = None
+    ) -> bytes:
+        request = fs_pb2.RealpathRequest(machine=ids.machine(machine), path=path.encode())
+        if user is not None:
+            request.user = user
+        answer = await self._client._call(self._client._fs.Realpath, request)
+        return answer.path
 
 
 class AsyncDiskOperations(_AsyncGroup):
@@ -1704,6 +1768,32 @@ class AsyncSecretOperations(_AsyncGroup):
         )
 
 
+class AsyncGuestServiceOperations(_AsyncGroup):
+    async def get(self, service: str) -> services_model.GuestService:
+        return await self._client._call(
+            self._client._guest_service.Get, guest_service_pb2.GetRequest(service=service)
+        )
+
+    async def list(self) -> list[services_model.GuestService]:
+        answer = await self._client._call(
+            self._client._guest_service.List, guest_service_pb2.ListRequest()
+        )
+        return list(answer.guest_services)
+
+
+class AsyncHostServiceOperations(_AsyncGroup):
+    async def get(self, service: str) -> services_model.HostService:
+        return await self._client._call(
+            self._client._host_service.Get, host_service_pb2.GetRequest(service=service)
+        )
+
+    async def list(self) -> list[services_model.HostService]:
+        answer = await self._client._call(
+            self._client._host_service.List, host_service_pb2.ListRequest()
+        )
+        return list(answer.host_services)
+
+
 class AsyncAccessOperations(_AsyncGroup):
     """Who you are, and the API keys you make."""
 
@@ -1741,6 +1831,13 @@ class AsyncImageOperations(_AsyncGroup):
             )
         copy = await self._client.disk.copy(boot, name=name or f"boot of {given.id}")
         return await self._client.disk.ready(copy.id, strict=True)
+
+    async def efi(
+        self, url: str, *, name: str | None = None, timeout: float | None = None
+    ) -> models.Disk:
+        """A ready boot disk from a raw image URL, for an ``efi`` machine."""
+        disk = await self._client.disk.from_url(url, name=name)
+        return await self._client.disk.ready(disk.id, timeout=timeout)
 
 
 class AsyncProcess:

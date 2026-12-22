@@ -19,6 +19,9 @@ def migration(command, input_, machine):
     if variant == "b":
         time.sleep(0.05)
         return {"output": b"migration b failed\n", "errors": b"constraint\n", "code": 1}
+    if variant == "d":
+        time.sleep(1.5)
+        return {"output": b"migration d ok\n", "code": 0}
     time.sleep(0.2 if variant == "c" else 0.05)
     return {"output": f"migration {variant} ok\n".encode(), "code": 0}
 
@@ -29,15 +32,15 @@ def cluster():
         yield running
 
 
-def test_explore_runs_every_plan_and_picks_the_fastest_success(client, machine):
+def test_explore_runs_every_plan_and_picks_a_success(client, machine):
     plans = {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]}
     with virtax.explore(client, machine.id, plans) as run:
         assert [each.plan for each in run.outcomes] == ["a", "b", "c"]
         assert [each.ok for each in run.outcomes] == [True, False, True]
         assert run.of("b").result.code == 1
         winner = run.best()
-        assert winner is not None and winner.plan == "a"
-        assert winner.text == "migration a ok\n"
+        assert winner is not None and winner.ok
+        assert winner.text == "migration a ok\n" or winner.text == "migration c ok\n"
         branch_ids = [each.id for each in run.branches]
     # The branches are gone after the block.
     for branch in branch_ids:
@@ -121,16 +124,24 @@ async def test_async_speculate_with_a_callable_and_a_failure(aclient):
     assert winner is not None
     assert not winner.ok
 
-def test_race_times_out_a_slow_plan(client, machine):
-    # c sleeps 0.2 s in the workload; the call gets 0.1 s.
-    winner = virtax.race(
-        client,
-        machine.id,
-        {"slow": ["migrate", "c"], "fast": ["migrate", "a"]},
-        timeout=0.1,
+def test_best_picks_the_fastest_success():
+    branch = object()
+    run = virtax.Exploration(
+        branches=[],
+        outcomes=[
+            virtax.Outcome("slow", branch, 2.0, result=virtax.ExecResult(b"", b"", 0)),
+            virtax.Outcome("fast", branch, 1.0, result=virtax.ExecResult(b"", b"", 0)),
+        ],
     )
+    assert run.best().plan == "fast"
+
+
+def test_race_times_out_a_slow_plan(client, machine):
+    # The API counts timeouts in whole seconds; "d" sleeps 1.5 s, so a 1 s
+    # limit really ends it instead of racing the fast branch.
+    winner = virtax.race(client, machine.id, {"slow": ["migrate", "d"]}, timeout=1)
     assert winner is not None
-    assert winner.plan == "fast"
+    assert not winner.ok
 
 def test_a_plan_that_raises_anything_is_still_an_outcome(client, machine):
     def boom(branch):

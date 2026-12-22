@@ -38,6 +38,7 @@ from grpc_status import rpc_status
 from .._pb.virtax.cluster import access_pb2 as cluster_access_pb2
 from .._pb.virtax.cluster import cluster_pb2 as cluster_model
 from .._pb.virtax.cluster import ingress_pb2 as ingress_model
+from .._pb.virtax.cluster import services_pb2 as services_model
 from .._pb.virtax.control import (
     access_pb2,
     access_pb2_grpc,
@@ -51,8 +52,12 @@ from .._pb.virtax.control import (
     fs_pb2_grpc,
     gateway_pb2,
     gateway_pb2_grpc,
+    guest_service_pb2,
+    guest_service_pb2_grpc,
     host_pb2,
     host_pb2_grpc,
+    host_service_pb2,
+    host_service_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
     issuer_pb2,
@@ -236,6 +241,24 @@ class Control:
             ),
         ]
         self._next_port = 2000
+        self._guest_services = {
+            "echo": services_model.GuestService(
+                name="echo",
+                image="docker.io/library/busybox:1.37",
+                command=["/bin/echo"],
+                hooks=[services_model.HOOK_BEFORE_CAPTURE],
+            )
+        }
+        self._host_services = {
+            "metrics": services_model.HostService(
+                name="metrics",
+                at="worker-1",
+                image="docker.io/library/busybox:1.37",
+                command=["/bin/sh"],
+                args=["-c", "echo metrics"],
+                config="{}",
+            )
+        }
         self._server = grpc.server(
             futures.ThreadPoolExecutor(max_workers=16), interceptors=[_Auth(api_key)]
         )
@@ -246,6 +269,12 @@ class Control:
         range_pb2_grpc.add_RangeServicer_to_server(_RangeService(self), self._server)
         port_pb2_grpc.add_PortServicer_to_server(_PortService(self), self._server)
         cluster_pb2_grpc.add_ClusterServicer_to_server(_ClusterService(self), self._server)
+        guest_service_pb2_grpc.add_GuestServiceServicer_to_server(
+            _GuestServiceService(self), self._server
+        )
+        host_service_pb2_grpc.add_HostServiceServicer_to_server(
+            _HostServiceService(self), self._server
+        )
         inside_pb2_grpc.add_InsideServicer_to_server(_InsideService(self), self._server)
         fs_pb2_grpc.add_FsServicer_to_server(_FsService(self), self._server)
         host_pb2_grpc.add_HostServicer_to_server(_HostService(self), self._server)
@@ -1590,6 +1619,56 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
 
     def Pool(self, request: cluster_pb2.PoolRequest, context) -> cluster_pb2.PoolAnswer:
         return cluster_pb2.PoolAnswer()
+
+
+class _GuestServiceService(guest_service_pb2_grpc.GuestServiceServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Get(self, request: guest_service_pb2.GetRequest, context) -> services_model.GuestService:
+        found = self.c._guest_services.get(request.service)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                f"no such guest service: {request.service}",
+                services_model.NoSuchGuestService(service=request.service),
+            )
+        answer = services_model.GuestService()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(
+        self, request: guest_service_pb2.ListRequest, context
+    ) -> guest_service_pb2.ListAnswer:
+        return guest_service_pb2.ListAnswer(
+            guest_services=list(self.c._guest_services.values())
+        )
+
+
+class _HostServiceService(host_service_pb2_grpc.HostServiceServicer):
+    def __init__(self, control: Control):
+        self.c = control
+
+    def Get(self, request: host_service_pb2.GetRequest, context) -> services_model.HostService:
+        found = self.c._host_services.get(request.service)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                f"no such host service: {request.service}",
+                services_model.NoSuchHostService(service=request.service),
+            )
+        answer = services_model.HostService()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(
+        self, request: host_service_pb2.ListRequest, context
+    ) -> host_service_pb2.ListAnswer:
+        return host_service_pb2.ListAnswer(
+            host_services=list(self.c._host_services.values())
+        )
 
 
 class _InsideService(inside_pb2_grpc.InsideServicer):
