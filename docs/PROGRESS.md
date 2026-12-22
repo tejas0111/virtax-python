@@ -1184,3 +1184,11 @@ The async until/watch resume tests counted server-side event streams, which is
 racy (the server starts each handler in a thread); one run in several failed on
 it. The count assertions are gone: the phase assertions are the proof that the
 reopen happened (without it the wait only spins on Get). The gate is green.
+
+### 2026-12-22 - cycle 76 (a machine goes only on a worker)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, tests first**: `machine.create(on=...)` placed a machine on any
+  string, and `move(to=...)` accepted an ingress node. The fake now refuses an
+  unknown or non-worker node for both, and `Create` honours `on` instead of
+  always using worker-1. Both tests pass; the gate is green.

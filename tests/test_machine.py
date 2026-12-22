@@ -528,3 +528,17 @@ def test_exec_timeout_is_enforced():
             assert client.machine.exec(machine.id, ["sleep"], timeout=5).ok
         finally:
             client.close()
+
+
+def test_a_machine_goes_only_on_a_worker(client):
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.create(client.image.oci("busybox").id, on="nowhere")
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.create(client.image.oci("busybox").id, on="ingress-0")
+    placed = client.machine.create(client.image.oci("busybox").id, on="worker-1", wait=True)
+    assert placed.on == "worker-1"
+
+
+def test_a_move_goes_only_to_a_worker(client, machine):
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.move(machine.id, to="ingress-0")

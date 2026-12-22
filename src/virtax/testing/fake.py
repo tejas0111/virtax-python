@@ -505,11 +505,20 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                     model.NotReady(disk=boot),
                 )
             mid = _new("mch_")
+            on = request.on or "worker-1"
+            member = c._members.get(on)
+            if member is None or member.node.WhichOneof("kind") != "worker":
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    f"no such worker: {on}",
+                    machine_model.NoSuchMachine(machine=on),
+                )
             placed = cluster_model.Placed(
                 id=mid,
                 shape=shape,
                 inside=inside,
-                on="worker-1",
+                on=on,
                 phase=machine_model.Phase.PHASE_RUNNING,
                 wanted=machine_model.Phase.PHASE_RUNNING,
                 name=request.described.name or f"machine-{len(c._machines) + 1}",
@@ -746,8 +755,16 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             before = placed.on
-            if request.to and request.to not in self.c._members:
-                context.abort(grpc.StatusCode.NOT_FOUND, f"no such node: {request.to}")
+            if request.to:
+                member = self.c._members.get(request.to)
+                if member is None:
+                    context.abort(grpc.StatusCode.NOT_FOUND, f"no such node: {request.to}")
+                assert member is not None
+                if member.node.WhichOneof("kind") != "worker":
+                    context.abort(
+                        grpc.StatusCode.FAILED_PRECONDITION,
+                        f"{request.to} is not a worker",
+                    )
             target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
             if request.HasField("held_still_at_most"):
                 placed.held_still_at_most = request.held_still_at_most
