@@ -94,3 +94,15 @@ def test_until_reports_a_called_off_start(client, cluster, machine):
         client.machine.until(machine.id, "running", timeout=5)
     assert caught.value.code == "called-off"
     assert caught.value.failure.fields["doing"] == "start"
+
+
+def test_wake_after_hibernate_waits_for_the_event(client, cluster, machine):
+    cluster.phase_delay = 0.25
+    client.machine.hibernate(machine.id)
+    assert client.machine.until(machine.id, "hibernated", timeout=5).phase == "hibernated"
+
+    client.machine.wake(machine.id)
+    began = time.monotonic()
+    running = client.machine.until(machine.id, "running", timeout=5)
+    assert running.phase == "running"
+    assert time.monotonic() - began >= 0.15, "until waited for the wake event"

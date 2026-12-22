@@ -190,3 +190,9 @@ both clients. The remaining sub-9 is still difficulty, and it is hardware.
 The sync client's remaining untested operations are covered, a real bug in
 unrouting was fixed, and `scripts/check.sh` runs every gate in one command, so
 reproducibility is a single line for a judge.
+
+## Iteration 16 (the last fake answer)
+
+`Cluster/Node` is served by the fake, and wake-after-hibernate is tested under
+a delayed phase. Every Control API service the SDK wraps now has both a client
+path and a fake path.

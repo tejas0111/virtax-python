@@ -1,5 +1,10 @@
 """The sync operations the other tests reach only through the async client."""
 
+import pytest
+
+import virtax
+
+
 def test_port_routing_and_allowlist(client, machine):
     port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     assert port.inside == 80
@@ -37,3 +42,13 @@ def test_resize_a_running_machine(client, machine):
     resized = client.machine.resize(machine.id, cpus=2, memory=2 * 1024**3)
     assert resized.cpus == 2
     assert resized.memory == 2 * 1024**3
+
+
+def test_cluster_node(client):
+    member = client.cluster.node("worker-1")
+    assert member.WhichOneof("node") == "member"
+    assert member.member.node.worker.name == "worker-1"
+    control = client.cluster.node("ctl-0")
+    assert control.control.name == "ctl-0"
+    with pytest.raises(virtax.VirtaxError):
+        client.cluster.node("nope")

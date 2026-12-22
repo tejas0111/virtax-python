@@ -1062,26 +1062,33 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
     def Version(self, request: cluster_pb2.VersionRequest, context) -> cluster_pb2.VersionAnswer:
         return cluster_pb2.VersionAnswer(build="virtax-fake", rules=8)
 
+    def _worker(self) -> cluster_model.Member:
+        return cluster_model.Member(
+            node=cluster_model.Learner(
+                worker=cluster_model.Worker(name="worker-1", at="10.255.255.249")
+            ),
+            membership=cluster_model.Membership.MEMBERSHIP_SERVING,
+            health=cluster_model.Health.HEALTH_ALIVE,
+            build="virtax-fake",
+        )
+
+    def _control(self) -> cluster_model.Control:
+        return cluster_model.Control(name="ctl-0", at="10.255.255.251")
+
     def Nodes(self, request: cluster_pb2.NodesRequest, context) -> cluster_pb2.NodesAnswer:
         return cluster_pb2.NodesAnswer(
-            members=[
-                cluster_model.Member(
-                    node=cluster_model.Learner(
-                        worker=cluster_model.Worker(
-                            name="worker-1", at="10.255.255.249"
-                        )
-                    ),
-                    membership=cluster_model.Membership.MEMBERSHIP_SERVING,
-                    health=cluster_model.Health.HEALTH_ALIVE,
-                    build="virtax-fake",
-                )
-            ],
-            controls=[cluster_model.Control(name="ctl-0", at="10.255.255.251")],
+            members=[self._worker()],
+            controls=[self._control()],
             leader="ctl-0",
         )
 
     def Node(self, request: cluster_pb2.NodeRequest, context) -> cluster_pb2.NodeAnswer:
-        raise NotImplementedError("the fake does not answer Node")
+        if request.node == "worker-1":
+            return cluster_pb2.NodeAnswer(member=self._worker())
+        if request.node == "ctl-0":
+            return cluster_pb2.NodeAnswer(control=self._control())
+        context.abort(grpc.StatusCode.NOT_FOUND, "no such node")
+        raise AssertionError("unreachable")
 
     def Leadership(
         self, request: cluster_pb2.LeadershipRequest, context

@@ -298,3 +298,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; remaining work is the submitter's.
+
+
+### 2026-12-22 - cycle 13 (wake timing, and the last fake Cluster answer)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: a test that a wake after a hibernate waits for the phase event
+  under a delayed fake; `Cluster/Node` in the fake (worker and control nodes,
+  and a typed not-found), tested for both and for the missing case.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging; the remaining steps are the
+  submitter's (push, cluster run, submit).
