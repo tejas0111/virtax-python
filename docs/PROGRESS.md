@@ -196,3 +196,19 @@ ffmpeg, which are.
   Python SDK plus a speculative-execution engine", not another port.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: an async `explore`, and a video scene for it.
+
+
+### 2026-12-22 - cycle 7 (async speculation, a demo scene, a claim-to-test map)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `aexplore`/`arace` (async forms that accept coroutine plans),
+  tested against the fake; a speculative-execution scene in the video
+  (87 s, 12 scenes); a README table mapping every claim to the test that
+  proves it. The video's test scene no longer prints a count, so it cannot go
+  stale - the count lives in the README.
+- **Verified**: full suite exit 0 (89 passed, 1 skipped); ruff and mypy clean.
+- **Scores**: 9.0 / 9.0 / 8.3. Only the product person's difficulty is below 9,
+  and it is about real hardware.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: a dispatch-console style polished write-up, or
+  stronger fake timing for move/hibernate.

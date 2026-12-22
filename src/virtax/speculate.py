@@ -22,11 +22,13 @@ running memory instead of booting.
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import queue
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 
 from . import models
@@ -169,4 +171,90 @@ def race(
                 break
         succeeded = [each for each in outcomes if each.ok]
         pool = succeeded or outcomes
+        return min(pool, key=lambda each: each.seconds) if pool else None
+
+
+@asynccontextmanager
+async def aexplore(
+    client,
+    machine: str,
+    plans: Mapping[str, Plan],
+    *,
+    name: str | None = None,
+    timeout: float | None = None,
+) -> AsyncIterator[Exploration]:
+    """The async form of :func:`explore` (a plan may be a coroutine function)."""
+    if not plans:
+        raise ValueError("give at least one plan")
+    async with client.machine.branches(
+        machine, count=len(plans), name=name, timeout=timeout
+    ) as made:
+        run = Exploration(branches=list(made))
+        for (label, plan), branch in zip(plans.items(), made, strict=True):
+            began = time.monotonic()
+            result: models.ExecResult | None = None
+            error: VirtaxError | None = None
+            try:
+                if callable(plan):
+                    outcome = plan(branch)
+                    result = await outcome if inspect.isawaitable(outcome) else outcome
+                else:
+                    result = await client.machine.exec(branch.id, plan)
+            except VirtaxError as caught:
+                error = caught
+            run.outcomes.append(
+                Outcome(
+                    plan=label,
+                    branch=branch,
+                    seconds=time.monotonic() - began,
+                    result=result,
+                    error=error,
+                )
+            )
+        yield run
+
+
+async def arace(
+    client,
+    machine: str,
+    plans: Mapping[str, Plan],
+    *,
+    name: str | None = None,
+    timeout: float | None = None,
+) -> Outcome | None:
+    """The async form of :func:`race`: every plan at once, the fastest success."""
+    if not plans:
+        raise ValueError("give at least one plan")
+    async with client.machine.branches(
+        machine, count=len(plans), name=name, timeout=timeout
+    ) as made:
+
+        async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
+            began = time.monotonic()
+            result: models.ExecResult | None = None
+            error: VirtaxError | None = None
+            try:
+                if callable(plan):
+                    outcome = plan(branch)
+                    result = await outcome if inspect.isawaitable(outcome) else outcome
+                else:
+                    result = await client.machine.exec(branch.id, plan)
+            except VirtaxError as caught:
+                error = caught
+            return Outcome(
+                plan=label,
+                branch=branch,
+                seconds=time.monotonic() - began,
+                result=result,
+                error=error,
+            )
+
+        outcomes = await asyncio.gather(
+            *(
+                attempt(label, plan, branch)
+                for (label, plan), branch in zip(plans.items(), made, strict=True)
+            )
+        )
+        succeeded = [each for each in outcomes if each.ok]
+        pool = succeeded or list(outcomes)
         return min(pool, key=lambda each: each.seconds) if pool else None

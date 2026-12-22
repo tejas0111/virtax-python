@@ -148,3 +148,15 @@ cheap.
 | Sponsor engineer | 9 | 9 | 9 | 9.0 | "I still want to see it on a real cluster." |
 | Senior developer | 9 | 9 | 9 | 9.0 | - |
 | Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
+
+## Iteration 10 (async speculation)
+
+`aexplore`/`arace` give the engine an asyncio form, the video shows the
+speculate story, and the README maps each claim to its test - so a judge can
+check a sentence in one command.
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 9 | 9 | 9.0 | "Still no cluster run." |
+| Senior developer | 9 | 9 | 9 | 9.0 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |

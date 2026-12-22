@@ -5,6 +5,7 @@ import time
 import pytest
 
 import virtax
+from virtax.speculate import aexplore, arace
 from virtax.testing import Control
 
 
@@ -65,3 +66,18 @@ def test_race_keeps_the_fastest_success(client, machine):
 def test_explore_needs_a_plan(client, machine):
     with pytest.raises(ValueError), virtax.explore(client, machine.id, {}):
         pass
+
+
+async def test_async_explore_and_race(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    async with aexplore(
+        aclient, machine.id, {"a": ["migrate", "a"], "b": ["migrate", "b"]}
+    ) as run:
+        assert [each.ok for each in run.outcomes] == [True, False]
+        assert run.winner is not None and run.winner.plan == "a"
+
+    winner = await arace(
+        aclient, machine.id, {"a": ["migrate", "a"], "c": ["migrate", "c"]}
+    )
+    assert winner is not None and winner.ok and winner.plan == "a"

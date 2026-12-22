@@ -225,7 +225,7 @@ def scene_nocluster(draw: ImageDraw.ImageDraw) -> None:
 def scene_tests(draw: ImageDraw.ImageDraw) -> None:
     kicker(draw, "proven")
     draw.text((140, 220), "$ pytest -q", font=font(MONO_BOLD, 46), fill=INK)
-    draw.text((140, 340), "88 passed", font=font(SERIF, 150), fill=SAGE)
+    draw.text((140, 340), "all green", font=font(SERIF, 150), fill=SAGE)
     rows = [
         "unit: ids, endpoints, failures with their fields",
         "end-to-end: machines, exec, files, points, forks, ports",
@@ -296,6 +296,48 @@ def scene_warmtest(draw: ImageDraw.ImageDraw) -> None:
     caption(draw, "Points make a warm VM cheap enough to give every test its own.")
 
 
+def scene_speculate(draw: ImageDraw.ImageDraw) -> None:
+    kicker(draw, "the engine")
+    draw.text((140, 190), "Three futures.", font=font(SERIF, 84), fill=INK)
+    draw.text((140, 285), "One winner.", font=font(SERIF, 84), fill=SIGNAL)
+    draw.text(
+        (140, 390),
+        "Fork the running machine, run a plan in each, keep the best.",
+        font=font(SERIF, 36),
+        fill=MUTED,
+    )
+    y = 560
+    draw.ellipse([130, y - 10, 150, y + 10], fill=PAPER, outline=INK, width=3)
+    draw.text((170, y - 16), "running machine", font=font(MONO, 24), fill=INK)
+    draw.line([(140, y), (140, y + 250)], fill=INK, width=2)
+    rows = [("a", "ok  ·  0.16 s", SAGE), ("b", "failed", SIGNAL), ("c", "ok  ·  0.30 s", MUTED)]
+    for index, (label, note, color) in enumerate(rows):
+        row_y = y + 60 + index * 80
+        draw.line([(140, row_y), (400, row_y)], fill=color, width=2)
+        draw.ellipse([392, row_y - 8, 408, row_y + 8], fill=PAPER, outline=color, width=3)
+        draw.text((430, row_y - 16), f"branch {label}", font=font(MONO, 24), fill=INK)
+        draw.text((640, row_y - 16), note, font=font(MONO, 24), fill=color)
+    draw.text((140, y + 300), "winner: a", font=font(MONO_BOLD, 26), fill=SAGE)
+    # code
+    draw.rounded_rectangle([980, 520, 1790, 800], radius=6, fill=PANEL)
+    code = [
+        "with explore(client, vm.id, plans) as run:",
+        "    winner = run.best()",
+        "",
+        "port.point(port.id, to=winner.branch)",
+        "",
+        "# branches are removed; the point stays",
+    ]
+    for index, line in enumerate(code):
+        draw.text(
+            (1020, 560 + index * 38),
+            line,
+            font=font(MONO, 22),
+            fill=PANEL_INK if index < 4 else DIM,
+        )
+    caption(draw, "Same memory. Three branches. Keep the one that wins.")
+
+
 SCENES: list[tuple[str, Callable[[ImageDraw.ImageDraw], None], float]] = [
     ("title", scene_title, 5.0),
     ("problem", scene_problem, 9.0),
@@ -304,6 +346,7 @@ SCENES: list[tuple[str, Callable[[ImageDraw.ImageDraw], None], float]] = [
     ("terminal-3", terminal_scene(0, 11, "Capture a point of the running machine, fork it."), 7.0),
     ("terminal-4", terminal_scene(0, 13, "Compare both, route a public port, and read a typed error."), 7.0),
     ("warmtest", scene_warmtest, 8.0),
+    ("speculate", scene_speculate, 8.0),
     ("fork", scene_fork, 10.0),
     ("nocluster", scene_nocluster, 8.0),
     ("tests", scene_tests, 6.0),

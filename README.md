@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 88 tests, all against the fake
+pytest -q                        # 89 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -282,6 +282,28 @@ a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md
 Line coverage of the hand-written client is **85%** (`pytest -p no:virtax --cov=virtax`;
 the plugin's import at startup otherwise hides module-level lines from coverage).
 The vendored stubs are excluded. `ruff` and `mypy` pass in CI.
+
+## Every claim has a test
+
+| Claim | Where it is tested |
+| - | - |
+| A wait follows events, and survives the stream ending | `tests/test_events.py::test_until_waits_for_a_later_phase`, `::test_until_survives_the_event_stream_ending`, `::test_events_resumes_from_the_last_event_without_gaps` |
+| A start that is called off is reported, not hung on | `tests/test_events.py::test_until_reports_a_called_off_start` |
+| A fork is capture, copy and start | `tests/test_machine.py::test_points_and_forking` |
+| Branches are independent and cleaned up | `tests/test_machine.py::test_branches_fork_one_point_many_ways` |
+| Failures are typed with their fields | `tests/test_errors.py::test_a_missing_machine_is_typed` |
+| Retries only what changed nothing | `tests/test_production.py::test_a_retryable_failure_is_retried`, `::test_by_default_a_create_is_not_retried` |
+| Leader fallback reconnects | `tests/test_production.py::test_follow_leader_connects_to_the_named_node`, `::test_a_failed_call_follows_the_leader_once` |
+| Exec streams input, output and the exit code | `tests/test_machine.py::test_exec_and_exit_codes` |
+| Files round trip through the API | `tests/test_machine.py::test_files_round_trip` |
+| A disk or point that can never be ready fails | `tests/test_machine.py::test_a_disk_that_cannot_be_ready_fails_the_wait`, `::test_a_point_that_cannot_be_ready_fails_the_wait` |
+| Logs, join, call, tunnel and console work | `tests/test_streams.py` |
+| A warm fork per test | `tests/test_pytest_plugin.py::test_the_sandbox_is_a_warm_fork` |
+| Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_the_fastest_success`, `::test_race_keeps_the_fastest_success` |
+| The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
+| Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
+
+Run one with `pytest "tests/test_events.py::test_until_waits_for_a_later_phase"`.
 
 ## Stack and why
 
