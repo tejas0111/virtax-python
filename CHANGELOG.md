@@ -65,6 +65,8 @@ follows [Semantic Versioning](https://semver.org/).
   closed with its block.
 - A wait that reopens with no event cursor starts at the present and re-reads
   the state, instead of replaying the cluster's whole event history.
+- `explore` turns a plan that raises a `BaseException` into an error outcome
+  instead of losing the thread's answer and raising `KeyError`.
 
 ## [0.1.0] - 2026-12-21
 

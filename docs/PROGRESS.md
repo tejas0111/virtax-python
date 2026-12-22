@@ -1608,3 +1608,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: after 20 pause/resume pairs, a cut stream and a later stop, `until`
   finishes with fewer than 10 `Get` calls (the replay needed dozens).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (273 passed, 1 skipped).
+
+### 2026-12-22 - cycle 109 (a worker thread always answers)
+
+- **Fixed, test first**: in `explore`, a plan that raised a `BaseException`
+  (`SystemExit`, say) killed its worker before it stored an answer, and the
+  final list raised `KeyError` for that plan. The worker now normalises a
+  non-`Exception` into a `RuntimeError` outcome, so every plan has one.
+- **Test**: a plan raising `SystemExit` is an error outcome whose text names
+  it, not a `KeyError`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (274 passed, 1 skipped).

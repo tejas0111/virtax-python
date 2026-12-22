@@ -380,3 +380,14 @@ def test_a_spawn_that_returns_after_the_winner_is_cancelled(client, machine, mon
     runner.join(5)
     assert not runner.is_alive()
     assert process.canceled, "a process that registers after the winner is cancelled"
+
+
+def test_a_plan_that_raises_a_base_exception_is_an_outcome(client, machine):
+    def boom(branch):
+        raise SystemExit("gone")
+
+    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+        outcome = run.of("boom")
+        assert outcome is not None and not outcome.ok
+        assert isinstance(outcome.error, RuntimeError)
+        assert "SystemExit" in outcome.text

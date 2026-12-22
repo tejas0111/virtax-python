@@ -94,8 +94,10 @@ def _run(
         if callable(plan):
             return plan(branch), None
         return client.machine.exec(branch.id, plan, timeout=timeout), None
-    except Exception as error:
-        return None, error
+    except BaseException as error:
+        if isinstance(error, Exception):
+            return None, error
+        return None, RuntimeError(f"{type(error).__name__}: {error}")
 
 
 async def _run_async(plan: Callable, branch: models.Machine):
