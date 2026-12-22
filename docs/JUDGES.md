@@ -179,3 +179,8 @@ No criterion moved: the only sub-9 is difficulty, which needs a real cluster.
 The site docs and landing page now match the product (engine, test kit,
 production behaviour), with no broken links. The scorecard is unchanged: the
 one sub-9 is difficulty, and it is hardware-bound.
+
+## Iteration 14 (every Inside call has a path)
+
+`machine.environment()` and `machine.services()` close the Inside service in
+both clients. The remaining sub-9 is still difficulty, and it is hardware.

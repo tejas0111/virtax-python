@@ -268,3 +268,16 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; after it, the rest is the
   submitter's.
+
+
+### 2026-12-22 - cycle 11 (the last Inside calls)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `machine.environment()` (variables, secret refs and secret files
+  for what starts from now on) and `machine.services()` (the guest services a
+  machine has), sync and async, served by the fake, with two tests. The
+  `Inside` service now has a Python path for every one of its calls.
+- **Verified**: full suite exit 0 (94 passed, 1 skipped); ruff and mypy clean.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging; the rest is the submitter's.

@@ -78,3 +78,32 @@ async def test_the_async_long_tail(aclient):
         assert await anext(console.read()) == b"serial\n"
     finally:
         console.close()
+
+
+def test_environment_and_services(client, machine):
+    updated = client.machine.environment(
+        machine.id,
+        env={"LOG_LEVEL": "debug", "TOKEN": client.secret.ref("sto_0123456789", "token")},
+        files=[{"path": "/run/token", "secret": client.secret.ref("sto_0123456789", "token"), "mode": 0o600}],
+    )
+    assert updated.id == machine.id
+    environment = updated.raw.inside.environment
+    assert environment.env["LOG_LEVEL"].value == "debug"
+    assert environment.env["TOKEN"].secret.name == "token"
+    assert environment.files[0].mode == 0o600
+
+    served = client.machine.services(machine.id, [("echo", {"greeting": "hi"})])
+    assert served.raw.inside.services[0].service == "echo"
+    assert served.raw.inside.services[0].config == '{"greeting": "hi"}'
+
+    none = client.machine.services(machine.id)
+    assert list(none.raw.inside.services) == []
+
+
+async def test_async_environment_and_services(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    updated = await aclient.machine.environment(machine.id, env={"A": "b"})
+    assert updated.raw.inside.environment.env["A"].value == "b"
+    served = await aclient.machine.services(machine.id, [("echo", None)])
+    assert served.raw.inside.services[0].service == "echo"

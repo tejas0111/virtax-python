@@ -1215,6 +1215,23 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         yield inside_pb2.Written(output=f"joined {start.exec}: {' '.join(command or [])}\n".encode())
         yield inside_pb2.Written(exited=inside_pb2.Exited(code=0))
 
+    def Environment(self, request: inside_pb2.EnvironmentRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            placed.inside.environment.CopyFrom(request.environment)
+            answer = cluster_model.Placed()
+            answer.CopyFrom(placed)
+            return answer
+
+    def Services(self, request: inside_pb2.ServicesRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            del placed.inside.services[:]
+            placed.inside.services.extend(request.services)
+            answer = cluster_model.Placed()
+            answer.CopyFrom(placed)
+            return answer
+
     def Call(
         self, request_iterator: Iterator[inside_pb2.CallRequest], context
     ) -> Iterator[inside_pb2.Chunk]:

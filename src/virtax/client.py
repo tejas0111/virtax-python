@@ -725,6 +725,36 @@ class MachineOperations(_Group):
         call = self._client._bidi(self._client._inside.Exec, feed(), timeout=None)
         return Process(call, outgoing, self._client)
 
+    def environment(
+        self,
+        machine: str,
+        *,
+        env: Mapping[str, Any] | None = None,
+        env_from: Iterable[str] | None = None,
+        files: Iterable[Mapping[str, Any]] | None = None,
+    ) -> models.Machine:
+        """Set the variables and secret files for what starts from now on."""
+        request = inside_pb2.EnvironmentRequest(
+            machine=ids.machine(machine),
+            environment=_common.environment(env, env_from, files),
+        )
+        return models.Machine.from_proto(
+            self._client._call(self._client._inside.Environment, request)
+        )
+
+    def services(
+        self,
+        machine: str,
+        services: Iterable[tuple[str, Mapping[str, Any] | None]] = (),
+    ) -> models.Machine:
+        """Set the guest services a machine has (none when the list is empty)."""
+        request = inside_pb2.ServicesRequest(
+            machine=ids.machine(machine), services=_common.services(services)
+        )
+        return models.Machine.from_proto(
+            self._client._call(self._client._inside.Services, request)
+        )
+
     def logs(
         self, machine: str, *, follow: bool = False, tail: int | None = None
     ) -> Iterator[inside_pb2.Line]:

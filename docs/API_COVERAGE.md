@@ -56,7 +56,7 @@ fake does not serve it), **-** not implemented.
 | - | - | - |
 | exec/spawn (stdin, terminal, signal, resize, keep, as) | Inside/Exec | T (exec, spawn; the rest U) |
 | join, tunnel, logs, call, console | Inside/* | - |
-| environment, services | Inside/Environment, Services | - |
+| environment, services | Inside/Environment, Services | T |
 
 ## Async client (`virtax.aio`)
 
