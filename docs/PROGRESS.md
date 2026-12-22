@@ -1098,3 +1098,29 @@ Six real defects, fixed:
 - the signal colour was 3.8:1 on paper (below AA): it is now #C04014, measured
   4.67:1, and DESIGN.md says so.
 The fake-services reviewer is still running; its findings go in the next entry.
+
+
+### 2026-12-22 - cycle 70 (the third reviewer's six, all in the fake)
+
+Independent review of the fake's newer services found six defects, all fixed:
+- Inside/Logs held the global lock across yields (a slow reader blocked every
+  RPC) - the same defect as Events, fixed the same way;
+- Gateway/Create numbered ports from the count, so a removed gateway's port was
+  reused while still held; it now honours a requested port and takes the lowest
+  free one;
+- Port/Allocate ignored the range's spans and the 65535 limit for spans and
+  automatic allocation, and accepted a hosts-only range; all candidates are
+  constrained now and the range's use is checked (NotForPorts);
+- Machine/Remove left ports, hosts and gateways pointing at the removed id;
+  their targets are cleared;
+- Secret/Remove and RemoveStore deleted values still referred to by machines,
+  certificates or registry credentials, and Get/List never filled used_by;
+  both are refused now (SecretInUse/StoreInUse) and used_by is filled;
+- four List handlers ignored filters the SDK sends (gateway range/name, port
+  name, certificate covering, host certificate) - all applied, with the
+  gateway and host client parameters added.
+The gate also caught a flaky assertion in the async stream-resume test: the
+server starts each stream in a thread, so the check for the reopen now waits
+briefly for the count.
+
+Verified: ./scripts/check.sh - ALL CHECKS PASSED.

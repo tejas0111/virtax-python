@@ -79,3 +79,22 @@ def test_a_disk_only_grows(client):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.disk.grow(disk.id, 1024**2)
     assert caught.value.failure.class_ == "invalid"
+
+
+def test_a_secret_in_use_cannot_be_removed(client):
+    store = client.secret.create_store(name="s", secrets={"pw": "x"})
+    credential = client.registry.create("ghcr.io", "acme", secret=client.secret.ref(store.id, "pw"))
+
+    seen = client.secret.get(store.id, "pw")
+    assert list(seen.used_by) == [credential.id]
+    assert list(client.secret.list(store.id).secrets[0].used_by) == [credential.id]
+
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.secret.remove(store.id, "pw")
+    assert caught.value.failure.code == "secret-in-use"
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.secret.remove_store(store.id)
+    assert caught.value.failure.code == "store-in-use"
+
+    client.registry.remove(credential.id)
+    client.secret.remove_store(store.id)

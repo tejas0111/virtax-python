@@ -132,6 +132,13 @@ async def test_async_until_survives_the_event_stream_ending(aclient, cluster):
     try:
         stopped = await aclient.machine.until(machine.id, "stopped", timeout=5)
         assert stopped.phase == "stopped"
+        # The server starts each stream in a thread: give the reopen a moment.
+        deadline = asyncio.get_running_loop().time() + 2
+        while (
+            cluster.event_streams < streams_before + 2
+            and asyncio.get_running_loop().time() < deadline
+        ):
+            await asyncio.sleep(0.02)
         assert cluster.event_streams >= streams_before + 2, "it reopened the stream"
     finally:
         await task

@@ -1717,10 +1717,14 @@ class HostOperations(_Group):
             self._client._host.Get, host_pb2.GetRequest(host=ids.host(host))
         )
 
-    def list(self, *, machine: str | None = None) -> list[ingress_model.Host]:
+    def list(
+        self, *, machine: str | None = None, certificate: str | None = None
+    ) -> list[ingress_model.Host]:
         request = host_pb2.ListRequest()
         if machine is not None:
             request.machine = ids.machine(machine)
+        if certificate is not None:
+            request.certificate = certificate
         answer = self._client._call(self._client._host.List, request)
         return list(answer.hosts)
 
@@ -2076,9 +2080,13 @@ class GatewayOperations(_Group):
         )
 
     def list(
-        self, *, range: str | None = None, machine: str | None = None
+        self,
+        *,
+        range: str | None = None,
+        machine: str | None = None,
+        name: str | None = None,
     ) -> list[ingress_model.Gateway]:
-        request = gateway_pb2.ListRequest()
+        request = gateway_pb2.ListRequest(matching=_common.matching(name))
         if range is not None:
             request.range = range
         if machine is not None:

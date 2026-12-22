@@ -599,6 +599,16 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             del self.c._machines[placed.id]
             self.c._files.pop(placed.id, None)
             self.c._dirs.pop(placed.id, None)
+            # What pointed at it points at nothing now.
+            for port in self.c._ports.values():
+                if port.HasField("to") and port.to.machine == placed.id:
+                    port.ClearField("to")
+            for host in self.c._hosts.values():
+                if host.HasField("to") and host.to.machine == placed.id:
+                    host.ClearField("to")
+            for gateway in self.c._gateways.values():
+                if gateway.to == placed.id:
+                    gateway.ClearField("to")
             self.c._emit(
                 cluster_pb2.Event(machine_removed=cluster_pb2.MachineRemoved(machine=placed.id))
             )
@@ -1218,14 +1228,37 @@ class _PortService(port_pb2_grpc.PortServicer):
                     "the address is not of this range",
                     ingress_model.NotInRange(address=request.address),
                 )
+        if span.use != ingress_model.RangeUse.RANGE_USE_PORTS:
+            _fail(
+                context,
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "the range does not give out ports",
+                ingress_model.NotForPorts(range=request.range),
+            )
         with self.c._lock:
             taken = {p.port for p in self.c._ports.values() if p.address == address}
+            allowed = (
+                [
+                    each
+                    for given in span.only
+                    for each in range(getattr(given, "from"), given.to + 1)
+                    if 1 <= each <= 65535
+                ]
+                if span.only
+                else list(range(1, 65536))
+            )
+            free = [each for each in allowed if each not in taken]
+            if not free:
+                _fail(
+                    context,
+                    grpc.StatusCode.RESOURCE_EXHAUSTED,
+                    "no free port",
+                    ingress_model.NoFreePort(address=address),
+                )
             asked = request.port if request.HasField("port") else None
             if asked is not None and asked.WhichOneof("port_or_range") == "port":
                 port = asked.port
-                if span.only and not any(
-                    getattr(each, "from") <= port <= each.to for each in span.only
-                ):
+                if port not in allowed:
                     _fail(
                         context,
                         grpc.StatusCode.FAILED_PRECONDITION,
@@ -1241,18 +1274,18 @@ class _PortService(port_pb2_grpc.PortServicer):
                     )
             elif asked is not None:
                 low, high = getattr(asked.ports, "from"), asked.ports.to
-                port = next((each for each in range(low, high + 1) if each not in taken), 0)
-                if not port:
+                inside = [each for each in free if low <= each <= high]
+                if not inside:
                     _fail(
                         context,
                         grpc.StatusCode.RESOURCE_EXHAUSTED,
                         "no free port in that span",
                         ingress_model.NoFreePort(address=address),
                     )
+                port = inside[0]
             else:
-                port = self.c._next_port
-                while port in taken:
-                    port += 1
+                later = [each for each in free if each >= self.c._next_port]
+                port = later[0] if later else free[0]
             self.c._next_port = port + 1
             made = ingress_model.PublicPort(
                 id=_new("prt_"),
@@ -1293,6 +1326,8 @@ class _PortService(port_pb2_grpc.PortServicer):
             found = [p for p in found if p.HasField("to") and p.to.machine == request.machine]
         if request.HasField("range"):
             found = [p for p in found if p.range == request.range]
+        if request.matching.HasField("name"):
+            found = [p for p in found if p.name == request.matching.name]
         answer = port_pb2.ListAnswer()
         answer.ports.extend(found)
         return answer
@@ -1551,22 +1586,20 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
 
     def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
         self.c._inside_machine(context, request.machine)
-        seen = 0
         with self.c._changed:
-            lines = list(self.c._logs.get(request.machine, []))
-            if request.tail:
-                seen = max(0, len(lines) - request.tail)
-                lines = lines[seen:]
-            for stream, line in lines:
-                yield inside_pb2.Line(stream=stream, line=line)
-            seen = len(self.c._logs.get(request.machine, []))
-            while request.follow and context.is_active():
+            everything = list(self.c._logs.get(request.machine, []))
+        seen = len(everything)
+        shown = everything[-request.tail :] if request.tail else everything
+        for stream, line in shown:
+            yield inside_pb2.Line(stream=stream, line=line)
+        while request.follow and context.is_active():
+            with self.c._changed:
                 self.c._changed.wait(0.2)
-                all_lines = self.c._logs.get(request.machine, [])
-                fresh = all_lines[seen:]
-                seen = len(all_lines)
-                for stream, line in fresh:
-                    yield inside_pb2.Line(stream=stream, line=line)
+                fresh = self.c._logs.get(request.machine, [])[seen:]
+                seen += len(fresh)
+            # The lock is released before a caller may read slowly.
+            for stream, line in fresh:
+                yield inside_pb2.Line(stream=stream, line=line)
 
     def Join(
         self, request_iterator: Iterator[inside_pb2.JoinRequest], context
@@ -1857,6 +1890,10 @@ class _HostService(host_pb2_grpc.HostServicer):
             found = list(self.c._hosts.values())
         if request.HasField("machine"):
             found = [h for h in found if h.to.machine == request.machine]
+        if request.HasField("certificate"):
+            found = [h for h in found if h.certificate == request.certificate]
+        if request.matching.HasField("name"):
+            found = [h for h in found if h.name == request.matching.name]
         answer = host_pb2.ListAnswer()
         answer.hosts.extend(found)
         return answer
@@ -1929,6 +1966,33 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
             )
         return found
 
+    def _users(self, store: str, name: str | None = None) -> list[str]:
+        """Who refers to a secret (or any secret of a store), by id."""
+        users: list[str] = []
+
+        def same(given) -> bool:
+            return given.store == store and (name is None or given.name == name)
+
+        for machine in self.c._machines.values():
+            environment = machine.inside.environment
+            if any(
+                same(value.secret)
+                for value in environment.env.values()
+                if value.WhichOneof("env_value") == "secret"
+            ):
+                users.append(machine.id)
+            if any(same(each.secret) for each in environment.files):
+                users.append(machine.id)
+        for certificate in self.c._certificates.values():
+            if certificate.WhichOneof("source") == "secrets" and (
+                same(certificate.secrets.certificate) or same(certificate.secrets.key)
+            ):
+                users.append(certificate.id)
+        for credential in self.c._credentials.values():
+            if credential.HasField("secret") and same(credential.secret):
+                users.append(credential.id)
+        return sorted(set(users))
+
     def CreateStore(self, request: secret_pb2.CreateStoreRequest, context) -> model.SecretStore:
         store = model.SecretStore(id=_new("sto_"), name=request.described.name or "store")
         store.made.GetCurrentTime()
@@ -1991,6 +2055,14 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
 
     def Remove(self, request: secret_pb2.RemoveRequest, context) -> model.SecretStore:
         store = self._store(context, request.secret.store)
+        users = self._users(store.id, request.secret.name)
+        if users:
+            _fail(
+                context,
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "the secret is in use",
+                model.SecretInUse(secret=request.secret),
+            )
         with self.c._lock:
             self.c._secrets.pop((store.id, request.secret.name), None)
             store.secrets[:] = [n for n in store.secrets if n != request.secret.name]
@@ -2000,6 +2072,13 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
 
     def RemoveStore(self, request: secret_pb2.RemoveStoreRequest, context) -> secret_pb2.RemoveStoreAnswer:
         self._store(context, request.store)
+        if self._users(request.store):
+            _fail(
+                context,
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "the store is in use",
+                model.StoreInUse(store=request.store),
+            )
         with self.c._lock:
             del self.c._stores[request.store]
             for key in [k for k in self.c._secrets if k[0] == request.store]:
@@ -2017,6 +2096,7 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
             )
         seen = secret_pb2.SecretSeen(store=request.secret.store, name=request.secret.name)
         seen.set.GetCurrentTime()
+        seen.used_by.extend(self._users(request.secret.store, request.secret.name))
         return seen
 
     def List(self, request: secret_pb2.ListRequest, context) -> secret_pb2.ListAnswer:
@@ -2025,6 +2105,7 @@ class _SecretService(secret_pb2_grpc.SecretServicer):
         for name in store.secrets:
             seen = secret_pb2.SecretSeen(store=store.id, name=name)
             seen.set.GetCurrentTime()
+            seen.used_by.extend(self._users(store.id, name))
             answer.secrets.append(seen)
         return answer
 
@@ -2086,11 +2167,29 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
     def Create(self, request: gateway_pb2.CreateRequest, context) -> ingress_model.Gateway:
         if request.to:
             self.c._machine_named(context, request.to)
+        span = next((r for r in self.c._ranges if r.name == request.range), None)
+        address = request.address or (span.blocks[0].split("/")[0] if span else "198.51.100.0")
+        with self.c._lock:
+            taken = {g.port for g in self.c._gateways.values() if g.address == address}
+            asked = request.port if request.HasField("port") else None
+            if asked is not None and asked.WhichOneof("port_or_range") == "port":
+                port = asked.port
+                if port in taken:
+                    _fail(
+                        context,
+                        grpc.StatusCode.RESOURCE_EXHAUSTED,
+                        "that port is taken",
+                        ingress_model.PortTaken(port=port, address=address),
+                    )
+            else:
+                port = 2200
+                while port in taken:
+                    port += 1
         made = ingress_model.Gateway(
             id=_new("gtw_"),
             range=request.range,
-            address=request.address or "198.51.100.0",
-            port=2200 + len(self.c._gateways),
+            address=address,
+            port=port,
             name=request.described.name or "",
         )
         if request.HasField("to"):
@@ -2126,6 +2225,10 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
             found = list(self.c._gateways.values())
         if request.HasField("machine"):
             found = [g for g in found if g.to == request.machine]
+        if request.HasField("range"):
+            found = [g for g in found if g.range == request.range]
+        if request.matching.HasField("name"):
+            found = [g for g in found if g.name == request.matching.name]
         answer = gateway_pb2.ListAnswer()
         answer.gateways.extend(found)
         return answer
@@ -2335,6 +2438,19 @@ class _CertificateService(certificate_pb2_grpc.CertificateServicer):
             found = list(self.c._certificates.values())
         if request.HasField("issuer"):
             found = [c for c in found if c.issuer.issuer == request.issuer]
+        if request.HasField("covering"):
+            name = request.covering
+
+            def covers(certificate) -> bool:
+                return any(
+                    hostname == name
+                    or (hostname.startswith("*.") and name.endswith(hostname[1:]))
+                    for hostname in certificate.hostnames
+                )
+
+            found = [c for c in found if covers(c)]
+        if request.matching.HasField("name"):
+            found = [c for c in found if c.name == request.matching.name]
         answer = certificate_pb2.ListAnswer()
         answer.certificates.extend(found)
         return answer
