@@ -72,6 +72,11 @@ async def test_the_async_long_tail(aclient):
     assert joined.ok
     assert "joined job" in joined.text
 
+    updated = await aclient.machine.environment(machine.id, env={"A": "b"})
+    assert updated.raw.inside.environment.env["A"].value == "b"
+    served = await aclient.machine.services(machine.id, [("echo", None)])
+    assert served.raw.inside.services[0].service == "echo"
+
     console = await aclient.machine.console(machine.id)
     try:
         await console.write(b"serial\n")

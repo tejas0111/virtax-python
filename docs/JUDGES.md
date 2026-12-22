@@ -282,3 +282,10 @@ hardware-bound.
 docs/REVIEW.md gives a judge a one-minute path to the engineering: run it,
 then read the waits, the error model and the fake, in that order. Nothing in
 the scorecard moved; difficulty is still the only sub-9.
+
+## Iteration 31 (the last Inside calls, verified)
+
+The async `environment` and `services` were already there; they are now
+asserted in the async long-tail test. A duplicate definition was caught by
+ruff and mypy and reverted - the gate doing its job. Difficulty remains the
+only sub-9.

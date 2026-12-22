@@ -520,3 +520,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 28 (the async Inside calls, verified)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found**: async `machine.environment()` and `machine.services()` already
+  existed from an earlier cycle; the new attempt duplicated them, and ruff and
+  mypy caught it (F811, no-redef). Reverted the duplicate.
+- **Built instead**: assertions for both in the async long-tail test (the
+  environment values and the guest services are set and read back), so they
+  are covered rather than assumed.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
