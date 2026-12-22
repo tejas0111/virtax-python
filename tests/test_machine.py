@@ -5,6 +5,7 @@ import time
 import pytest
 
 import virtax
+from virtax.testing import Control
 
 
 def test_the_quickstart_flow(client):
@@ -239,3 +240,27 @@ def test_move_records_the_held_still_span(client, cluster, machine):
     while time.monotonic() < deadline and client.machine.get(machine.id).on == machine.on:
         time.sleep(0.05)
     assert client.machine.get(machine.id).raw.held_still_at_most == 0
+
+
+def test_a_command_that_ends_by_a_signal():
+    def handler(command, input_, machine):
+        return {"signal": "SIGKILL"}
+
+    with Control(exec_handler=handler) as cluster:
+        client = virtax.connect(cluster.endpoint, api_key="test")
+        try:
+            machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+            result = client.machine.exec(machine.id, ["sleep", "999"])
+            assert result.code is None
+            assert result.signal == "SIGKILL"
+            assert not result.ok
+        finally:
+            client.close()
+
+
+def test_a_port_span_that_is_full(client, machine):
+    client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
+    client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
+    with pytest.raises(virtax.ExhaustedError) as caught:
+        client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
+    assert caught.value.code == "no-free-port"

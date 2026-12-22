@@ -1332,8 +1332,10 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             output = answer.get("output", b"")
             errors = answer.get("errors", b"")
             code = answer.get("code", 0)
+            signal = answer.get("signal")
         else:
             output, errors, code = self.c._default_exec(command, bytes(typed_in), machine)
+            signal = None
         if isinstance(output, str):
             output = output.encode()
         if isinstance(errors, str):
@@ -1345,8 +1347,10 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             yield inside_pb2.Written(output=output)
         if errors:
             yield inside_pb2.Written(errors=errors)
-        yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
-
+        if signal:
+            yield inside_pb2.Written(exited=inside_pb2.Exited(signal=signal))
+        else:
+            yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
 
     def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
         self.c._machine_or_fail(context, request.machine)

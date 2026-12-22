@@ -357,3 +357,8 @@ sub-9.
 A port span is allocated correctly, and a move's held-still span is in the
 milliseconds the API counts. The scorecard is unchanged; difficulty is the
 only sub-9.
+
+## Iteration 44 (signals and exhaustion)
+
+A process that ends by a signal and a full port span are now tested branches,
+not assumptions. The scorecard is unchanged; difficulty is the only sub-9.

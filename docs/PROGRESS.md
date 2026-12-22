@@ -699,3 +699,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 41 (a signalled exit, a full port span)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: the fake's exec handler can end a command by a signal, and a test
+  checks the SDK's result (no code, signal set, not ok). A test fills a two-port
+  span and checks the third allocation is an exhausted `no-free-port`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
