@@ -1640,3 +1640,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: a callable returns a dict; `best()` returns it, `ok` is false and
   its text contains the dict's note.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (275 passed, 1 skipped).
+
+### 2026-12-22 - cycle 112 (a fresh clone runs)
+
+- **Verified**: cloned the repository to a clean directory, put only the
+  clone's `src` on `PYTHONPATH` (the editable install's dependencies, not its
+  code), and ran the suite and the demo there: `276 collected, 275 passed, 1
+  skipped` and the demo exited 0. The clone's own `virtax/__init__.py` was the
+  one imported.
+- **No code change**: this is the README-follows-the-clone check, repeated
+  after the last sixteen cycles of fixes.
