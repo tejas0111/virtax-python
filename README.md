@@ -75,7 +75,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 134 tests, all against the fake
+pytest -q                        # 134 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -285,18 +285,24 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-.......................                                            [100%]
-29 passed
+134 passed, 1 skipped
 ```
 
 | File | What it covers |
 | - | - |
-| `tests/test_ids.py` | Typed id checks |
-| `tests/test_endpoint.py` | The two API address forms |
-| `tests/test_errors.py` | Failures parsed from the details trailer, class and fields |
-| `tests/test_machine.py` | End-to-end: quickstart flow, exec, files, points, fork, hibernate/wake, remove |
-| `tests/test_events.py` | Event history, `until` (arrival, timeout), `watch`, leader stream |
-| `tests/test_async.py` | The async client's lifecycle, exec, fs, port and capture |
+| `test_machine.py`, `test_more.py`, `test_sync_gaps.py` | End-to-end: lifecycle, exec, files, points, forks, branches, ports, pins, live move, hotplug |
+| `test_events.py` | Event waits: arrival, timeout, call-off, stream resume, watch, wake after hibernate |
+| `test_streams.py` | Logs, join, call, tunnel, console, environment and services |
+| `test_speculate.py` | The engine: explore, race, preference, failures, async |
+| `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
+| `test_async.py`, `test_async_groups.py` | The async client, group by group |
+| `test_production.py` | Typed errors, retries, leader fallback, config |
+| `test_errors.py`, `test_endpoint.py`, `test_ids.py`, `test_units.py`, `test_common.py`, `test_models.py` | The units under the client |
+| `test_properties.py` | Hypothesis properties for the parsers |
+| `test_pytest_plugin.py` | The fixtures, including the warm fork per test |
+| `test_docs.py`, `test_site.py` | The documentation and site examples, executed |
+| `test_cli.py` | `python -m virtax version` and `doctor` |
+| `test_cluster.py` | The smoke test on a real cluster (skipped without `VIRTAX_API`) |
 
 A pytest plugin registers itself when the package is installed, so tests of code
 built on virtax need no fixture imports:

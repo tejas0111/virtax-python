@@ -655,3 +655,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 38 (the published counts, audited)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found and fixed**: the README's test transcript still said "29 passed",
+  its test table listed six of the twenty-four test files, the quickstart
+  comment said "all against the fake" (one cluster test is skipped), and the
+  changelog said "29 tests". All now say 134 passed, 1 skipped, with the table
+  covering every file. The "37 protos" fact was checked: still 37.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
