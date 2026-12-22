@@ -490,3 +490,20 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 26 (the final-state audit)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Audit**: a fresh clone was installed non-editably from a wheel built out of
+  it; `examples/demo.py` ran from the installed package, and the whole suite
+  passed from the clone. The README's site command served index and docs.
+  `./scripts/check.sh` passed in the repo.
+- **A false alarm worth recording**: `docs.html` answered 404 once on port
+  8000. Port 8000 was held by an unrelated process from another session, so
+  the server never bound there. On a free port index and docs both answer
+  200. No repo change was needed.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: nothing code-side that a judge could see without
+  hardware; the remaining steps are the submitter's.

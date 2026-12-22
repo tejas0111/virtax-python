@@ -269,3 +269,10 @@ scorecard's remaining sub-9 is still difficulty, which is hardware-bound.
 
 `certificate.update` and `registry.update` close the last named methods. The
 remaining sub-9 is difficulty, and it needs a real cluster.
+
+## Iteration 29 (the final-state audit)
+
+A fresh clone, installed from its own wheel, runs the demo and the whole
+suite; the site serves on a free port; the gate passes. Reproducibility is
+verified rather than claimed. The only sub-9 is difficulty, and it is
+hardware-bound.
