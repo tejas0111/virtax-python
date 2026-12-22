@@ -113,6 +113,6 @@ the virtax protos themselves (vendored, third-party, under their license).
 
 ## Links
 
-- Repository: not public yet; the submitter pushes it.
+- Repository: https://github.com/tejas0111/virtax-python
 - Video: `docs/demo/virtax-python.mp4` (86 s)
 - Landing page: `site/index.html` (static; no public URL in this environment)

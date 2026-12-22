@@ -1659,3 +1659,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: a fake call and queue prove cancel cancels the call and queues the
   end marker.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (276 passed, 1 skipped).
+
+### 2026-12-22 - cycle 113 (the repository is public)
+
+- **Published**: the repository is now public at
+  <https://github.com/tejas0111/virtax-python>; `main` is pushed and tracks
+  `origin/main`.
+- **Docs**: the README's quick start clones the real URL, the submission links
+  it, `pyproject.toml` lists it as home and documentation, and both site pages
+  link to it.
+- **Still open**: a live site URL (the site is static), a real KVM/virtax
+  cluster run and the final submission.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

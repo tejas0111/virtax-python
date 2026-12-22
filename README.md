@@ -71,7 +71,7 @@ have to hand-write gRPC calls from the protos. This is that SDK, done properly:
 ## Quick start (60 seconds)
 
 ```bash
-git clone <the repository's public URL> && cd virtax-python
+git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
