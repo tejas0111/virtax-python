@@ -1262,3 +1262,22 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   exhaustion, leader fallback after a failure, direct `follow_leader`, config
   precedence, the user-agent and channel options.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (228 passed, 1 skipped).
+
+### 2026-12-22 - cycle 84 (the async wait's deadline and streams' cleanup)
+
+- **Built, test first**: async `machine.watch` takes the same `timeout` as the
+  sync one and ends when it expires; a new test watches a machine with a
+  0.2 s timeout and proves the iterator ends rather than hanging.
+- **Parity fix**: async `until` and `watch` now open their event streams
+  through `_open`, so retries and leader fallback apply there too, as they do
+  in the sync waits.
+- **Found by a 20-run stress loop**: `grpc.aio` may not start an RPC until its
+  first read, so the server could take its event cursor *after* a change had
+  already happened; `watch` then blocked forever. The read now starts before
+  the snapshot, and both waits re-ask the phase after a 5 s silent spell, which
+  recovers any event that landed before a late-started stream took its cursor.
+  The stress loop passes 20/20 afterwards.
+- **Cleanup**: async `call`/`tunnel`/`join` cancel their bidi calls and convert
+  gRPC failures to `VirtaxError`; `AsyncProcess` and `AsyncConsole` reads do the
+  same. A stream is no longer left open when its consumer stops early.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (229 passed, 1 skipped).

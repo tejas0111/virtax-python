@@ -64,7 +64,7 @@ async def test_async_phase_changes_and_fork(aclient):
     assert fork.phase == "running" and fork.id != machine.id
 
     watched = []
-    async with aclosing(aclient.machine.watch(machine.id)) as changes:
+    async with aclosing(aclient.machine.watch(machine.id, timeout=30)) as changes:
         # Bounded: a missed event fails in 30 s instead of hanging the suite.
         # The bound is generous because a loaded CI box can be slow; a real
         # missed event never arrives, however long the bound is.
@@ -109,6 +109,18 @@ async def test_async_until_times_out(aclient):
     with pytest.raises(virtax.VirtaxError) as caught:
         await aclient.machine.until(machine.id, "hibernated", timeout=0.2)
     assert caught.value.code == "timed-out"
+
+
+async def test_async_watch_honours_its_timeout(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    changes = aclient.machine.watch(machine.id, timeout=0.2)
+    try:
+        assert (await anext(changes)).phase == "running"
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(anext(changes), 5)
+    finally:
+        await changes.aclose()
 
 
 async def test_async_until_reports_a_called_off_start(aclient, cluster):

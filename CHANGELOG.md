@@ -15,6 +15,8 @@ follows [Semantic Versioning](https://semver.org/).
 - The fake serves Access, Host and Secret, and can fail a call on purpose.
 - The async client takes the same retry, leader fallback, config, user-agent,
   channel options and interceptors as the sync client.
+- Async streams cancel when a consumer stops early, and async wait/watch
+  honour the same deadline and event-open path as the sync client.
 
 ## [0.1.0] - 2026-12-21
 

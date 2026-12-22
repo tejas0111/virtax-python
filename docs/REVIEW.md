@@ -26,7 +26,7 @@ python examples/speculate.py   # three futures, one winner
 
 | What | Where | Why it is the hard part |
 | - | - | - |
-| Waits that follow events | `src/virtax/client.py` (`until`, `watch`), `src/virtax/_events.py` | The stream must open before the call, must resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a follower thread does it; the async client uses `asyncio.wait_for`) |
+| Waits that follow events | `src/virtax/client.py` (`until`, `watch`), `src/virtax/_events.py` | The stream must open before the call, must resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a follower thread does it; the async client starts the read early and rechecks after a silent spell) |
 | Typed failures | `src/virtax/errors.py` | A gRPC code is only a class; the `Any` in `grpc-status-details-bin` is the exact failure, with fields |
 | The fake | `src/virtax/testing/fake.py` | It runs the real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, permanent failures, files, and the API's own error messages |
 

@@ -66,6 +66,10 @@ from .endpoint import Endpoint, resolve
 from .errors import Failure, VirtaxError, from_rpc_error
 
 _DEFAULT = object()
+# How long a wait blocks on the event stream before asking the phase again.
+# The stream is meant to wake it first; this only recovers a change that
+# landed before a late-started stream took its cursor.
+_RECHECK = 5.0
 
 
 class AsyncClient:
@@ -470,16 +474,20 @@ class AsyncMachineOperations(_AsyncGroup):
         given = ids.machine(machine)
         deadline = None if timeout is None else asyncio.get_running_loop().time() + timeout
 
-        def following(after: int | None):
+        async def following(after: int | None):
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
-            return self._client._cluster.Events(
-                request, metadata=self._client._metadata, timeout=None
+            return await self._client._open(
+                self._client._cluster.Events, request, timeout=None
             )
 
         after: int | None = None
-        events = following(after)
+        events = await following(after)
+        # grpc.aio may start the RPC only on the first read, and the server
+        # takes its starting cursor then. Start the read before asking the
+        # phase, so a change between the two is still in the stream.
+        pending = asyncio.ensure_future(events.read())
         try:
             while True:
                 now = await self.get(given)
@@ -506,58 +514,100 @@ class AsyncMachineOperations(_AsyncGroup):
                                 {"machine": given, "phase": phase},
                             )
                         )
-                try:
-                    event = await asyncio.wait_for(events.read(), timeout=remaining)
-                except asyncio.TimeoutError:
+                done, _ = await asyncio.wait(
+                    {pending},
+                    timeout=_RECHECK if remaining is None else min(remaining, _RECHECK),
+                )
+                if not done:
                     continue
+                try:
+                    event = pending.result()
                 except grpc.RpcError as error:
                     raise from_rpc_error(error) from None
+                pending = None
                 if not isinstance(event, cluster_pb2.Event):
                     # The stream ended (aio answers an _EOF sentinel): follow
                     # again from the last event.
                     events.cancel()
-                    events = following(after if after is not None else 0)
+                    events = await following(after if after is not None else 0)
+                    pending = asyncio.ensure_future(events.read())
                     continue
                 after = event.at
+                pending = asyncio.ensure_future(events.read())
         finally:
+            if pending is not None:
+                pending.cancel()
+                with suppress(asyncio.CancelledError, grpc.RpcError):
+                    await pending
             events.cancel()
 
-    async def watch(self, machine: str) -> AsyncIterator[models.Machine]:
+    async def watch(
+        self, machine: str, timeout: float | None = None
+    ) -> AsyncIterator[models.Machine]:
         """Follow a machine, yielding it each time it changes.
 
         Close it when you are done, so its event stream is cancelled: use
         ``async with contextlib.aclosing(client.machine.watch(m)) as changes``.
+        With a ``timeout`` it ends when the time is up.
         """
         given = ids.machine(machine)
-        # The stream is open before the first read, so nothing between them is missed.
-        call = self._client._cluster.Events(
-            cluster_pb2.EventsRequest(machine=given, follow=True),
-            metadata=self._client._metadata,
-            timeout=None,
-        )
-        seen = await self.get(given)
-        yield seen
-        after: int | None = None
+
+        async def following(after: int | None):
+            request = cluster_pb2.EventsRequest(machine=given, follow=True)
+            if after is not None:
+                request.after = after
+            return await self._client._open(
+                self._client._cluster.Events, request, timeout=None
+            )
+
+        # The read starts before the first snapshot: grpc.aio may open the RPC
+        # only then, and the server takes its starting cursor at that point.
+        call = await following(None)
+        pending = asyncio.ensure_future(call.read())
         try:
+            seen = await self.get(given)
+            yield seen
+            after: int | None = None
+            deadline = (
+                None if timeout is None else asyncio.get_running_loop().time() + timeout
+            )
             while True:
-                event = await call.read()
-                if not isinstance(event, cluster_pb2.Event):
-                    # grpc.aio answers an _EOF sentinel at the end: reopen.
-                    call.cancel()
-                    request = cluster_pb2.EventsRequest(machine=given, follow=True)
-                    # Replay from the start if nothing was seen yet, so an
-                    # event between the end and the reopen is not lost.
-                    request.after = after if after is not None else 0
-                    call = self._client._cluster.Events(
-                        request, metadata=self._client._metadata, timeout=None
-                    )
-                    continue
-                after = event.at
                 now = await self.get(given)
                 if now != seen:
                     seen = now
                     yield now
+                    continue
+                remaining = None
+                if deadline is not None:
+                    remaining = deadline - asyncio.get_running_loop().time()
+                    if remaining <= 0:
+                        return
+                done, _ = await asyncio.wait(
+                    {pending},
+                    timeout=_RECHECK if remaining is None else min(remaining, _RECHECK),
+                )
+                if not done:
+                    continue
+                try:
+                    event = pending.result()
+                except grpc.RpcError as error:
+                    raise from_rpc_error(error) from None
+                pending = None
+                if not isinstance(event, cluster_pb2.Event):
+                    # grpc.aio answers an _EOF sentinel at the end: reopen.
+                    call.cancel()
+                    # Replay from the start if nothing was seen yet, so an
+                    # event between the end and the reopen is not lost.
+                    call = await following(after if after is not None else 0)
+                    pending = asyncio.ensure_future(call.read())
+                    continue
+                after = event.at
+                pending = asyncio.ensure_future(call.read())
         finally:
+            if pending is not None:
+                pending.cancel()
+                with suppress(asyncio.CancelledError, grpc.RpcError):
+                    await pending
             call.cancel()
 
     async def update(self, machine: str, *, name: str | None = None) -> models.Machine:
@@ -946,8 +996,13 @@ class AsyncMachineOperations(_AsyncGroup):
             requests(), metadata=self._client._metadata, timeout=None
         )
         answer = bytearray()
-        async for chunk in call:
-            answer += chunk.bytes
+        try:
+            async for chunk in call:
+                answer += chunk.bytes
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+        finally:
+            call.cancel()
         return bytes(answer)
 
     async def tunnel(
@@ -974,8 +1029,13 @@ class AsyncMachineOperations(_AsyncGroup):
             requests(), metadata=self._client._metadata, timeout=None
         )
         answer = bytearray()
-        async for chunk in call:
-            answer += chunk.bytes
+        try:
+            async for chunk in call:
+                answer += chunk.bytes
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
+        finally:
+            call.cancel()
         return bytes(answer)
 
     async def console(self, machine: str) -> AsyncConsole:
@@ -1578,7 +1638,10 @@ class AsyncProcess:
         await self._outgoing.put(None)
 
     async def read(self) -> inside_pb2.Written | None:
-        written = await self._call.read()
+        try:
+            written = await self._call.read()
+        except grpc.RpcError as error:
+            raise from_rpc_error(error) from None
         return written if isinstance(written, inside_pb2.Written) else None
 
     async def wait(self) -> models.ExecResult:
@@ -1625,6 +1688,8 @@ async def _read_written(call) -> models.ExecResult:
                     signal = written.exited.signal
     except grpc.RpcError as error:
         raise from_rpc_error(error) from None
+    finally:
+        call.cancel()
     return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
 
@@ -1640,7 +1705,10 @@ class AsyncConsole:
 
     async def read(self) -> AsyncIterator[bytes]:
         while True:
-            chunk = await self._call.read()
+            try:
+                chunk = await self._call.read()
+            except grpc.RpcError as error:
+                raise from_rpc_error(error) from None
             if not isinstance(chunk, machine_pb2.Chunk):
                 return
             if chunk.bytes:

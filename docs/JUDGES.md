@@ -446,3 +446,11 @@ The async client now takes the same retry policy, leader fallback,
 `ClientConfig`, user-agent, channel options and interceptors as the sync one,
 and its streams cancel when a consumer stops early. The scorecard is
 unchanged: the only sub-9 is difficulty, which is hardware-bound.
+
+## Iteration 60 (the async wait cannot miss a late-started stream)
+
+A stress loop caught a real race: `grpc.aio` can defer an RPC until its first
+read, so an event could happen before the server took the stream's cursor and
+`watch` would wait forever. The read now starts before the snapshot, and both
+async waits re-ask the phase after a five-second silent spell. The scorecard is
+unchanged: the only sub-9 is difficulty, which is hardware-bound.

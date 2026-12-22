@@ -69,7 +69,9 @@ flowchart LR
 
 The stream is opened *before* the first `Get`, so no change is missed. A
 background thread reads the stream into a queue, because a gRPC iterator cannot
-be abandoned on a deadline; the async client uses `asyncio.wait_for` instead.
+be abandoned on a deadline. The async client starts the first read before its
+snapshot too, and re-asks the phase after a five-second silent spell, because
+`grpc.aio` may open an RPC only on its first read.
 
 ## Data model (the API's, not ours)
 
