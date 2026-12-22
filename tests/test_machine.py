@@ -374,3 +374,25 @@ def test_a_failed_branch_leaves_nothing(client, cluster, machine):
         pass
     assert {each.id for each in client.machine.list()} == machines_before
     assert {each.id for each in client.disk.list()} == disks_before, "the boot-disk copy was cleaned"
+
+
+def test_bad_enum_values_are_value_errors(client, machine):
+    with pytest.raises(ValueError):
+        client.machine.list(phase="sleeping")
+    with pytest.raises(ValueError):
+        client.machine.list(kind="container")
+    with pytest.raises(ValueError):
+        client.port.allocate("public", "sctp")
+    with pytest.raises(ValueError):
+        client.host.create("x.example.com", mode="carrier-pigeon")
+    with pytest.raises(ValueError):
+        client.disk.from_image("busybox", architecture="mips")
+    zone = client.zone.create("example.com")
+    with pytest.raises(ValueError):
+        client.zone.set(zone.id, "www", "ptr", ["x"])
+
+
+def test_a_machine_from_a_point_cannot_give_a_size(client, machine):
+    point = client.machine.capture(machine.id, wait=True)
+    with pytest.raises(ValueError):
+        client.machine.create(point.id, cpus=4)

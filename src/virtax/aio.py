@@ -206,6 +206,10 @@ class AsyncMachineOperations(_AsyncGroup):
             raise ValueError("give from_ (a disk or point id) or point=")
         if from_ is not None and ids.kind(from_) == "point" and point is None:
             point, from_ = from_, None
+        if point is not None and any(
+            given is not None for given in (cpus, memory)
+        ):
+            raise ValueError("a machine from a point takes the point's size: no cpus or memory")
         if point is not None and from_ is None:
             from_ = point_disk or (await self._client.image.point(point)).id
         if from_ is None:
@@ -238,7 +242,7 @@ class AsyncMachineOperations(_AsyncGroup):
     async def list(self, *, phase: str | None = None) -> list[models.Machine]:
         request = machine_pb2.ListRequest()
         if phase is not None:
-            request.phase = getattr(machine_model.Phase, f"PHASE_{phase.upper()}")
+            request.phase = _common.one_of(machine_model.Phase, "PHASE_", phase, "phase")
         answer = await self._client._call(self._client._machine.List, request)
         return [models.Machine.from_proto(each) for each in answer.machines]
 
@@ -1000,7 +1004,9 @@ class AsyncPortOperations(_AsyncGroup):
     ) -> models.PublicPort:
         request = port_pb2.AllocateRequest(
             range=range,
-            protocol=getattr(ingress_model.Protocol, f"PROTOCOL_{protocol.upper()}"),
+            protocol=_common.one_of(
+                ingress_model.Protocol, "PROTOCOL_", protocol, "protocol"
+            ),
             described=_common.described(name),
         )
         if to is not None:
@@ -1137,7 +1143,7 @@ class AsyncHostOperations(_AsyncGroup):
         name: str | None = None,
     ) -> ingress_model.Host:
         request = host_pb2.CreateRequest(hostname=hostname, described=_common.described(name))
-        request.mode = getattr(ingress_model.Mode, f"MODE_{mode.upper()}")
+        request.mode = _common.one_of(ingress_model.Mode, "MODE_", mode, "mode")
         if to is not None:
             machine, port = to
             request.to.CopyFrom(
@@ -1504,7 +1510,7 @@ class AsyncZoneOperations(_AsyncGroup):
         request = zone_pb2.SetRequest(
             zone=ids.zone(zone),
             name=name,
-            kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            kind=_common.one_of(ingress_model.RecordKind, "RECORD_KIND_", kind, "kind"),
             ttl=ttl,
         )
         request.values.extend(values)
@@ -1516,7 +1522,7 @@ class AsyncZoneOperations(_AsyncGroup):
             zone_pb2.UnsetRequest(
                 zone=ids.zone(zone),
                 name=name,
-                kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+                kind=_common.one_of(ingress_model.RecordKind, "RECORD_KIND_", kind, "kind"),
             ),
         )
 

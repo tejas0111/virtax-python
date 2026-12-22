@@ -841,3 +841,20 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 52 (clear errors for bad arguments)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found by review**: an unknown enum-like argument (a phase, a protocol, a
+  mode, a record kind, an architecture, an interrupt controller) raised
+  AttributeError from deep inside protobuf - and an unknown architecture was
+  silently mapped to x86-64.
+- **Built**: `_common.one_of`, which raises a ValueError naming the allowed
+  values; used for phase, kind, protocol, mode, record kind, architecture and
+  interrupt controller in both clients. A machine from a point refuses a size
+  it would ignore. Tests for each refusal.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

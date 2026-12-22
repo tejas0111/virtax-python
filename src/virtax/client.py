@@ -373,6 +373,10 @@ class MachineOperations(_Group):
             raise ValueError("give from_ (a disk or point id) or point=")
         if from_ is not None and ids.kind(from_) == "point" and point is None:
             point, from_ = from_, None
+        if point is not None and any(
+            given is not None for given in (cpus, memory, most_cpus, most_memory)
+        ):
+            raise ValueError("a machine from a point takes the point's size: no cpus or memory")
         if point is not None and from_ is None:
             # A caller who already copied the point's boot disk keeps that copy.
             from_ = point_disk or self._client.image.point(point).id
@@ -438,9 +442,9 @@ class MachineOperations(_Group):
         if on is not None:
             request.on = on
         if phase is not None:
-            request.phase = getattr(machine_model.Phase, f"PHASE_{phase.upper()}")
+            request.phase = _common.one_of(machine_model.Phase, "PHASE_", phase, "phase")
         if kind is not None:
-            request.kind = getattr(model.Kind, f"KIND_{kind.upper()}")
+            request.kind = _common.one_of(model.Kind, "KIND_", kind, "kind")
         if network is not None:
             request.network = ids.network(network)
         if disk is not None:
@@ -1318,10 +1322,8 @@ class DiskOperations(_Group):
             image=image, described=_common.described(name, labels, tags)
         )
         if architecture is not None:
-            request.architecture = (
-                machine_model.Architecture.ARCHITECTURE_ARM64
-                if architecture == "arm64"
-                else machine_model.Architecture.ARCHITECTURE_X86_64
+            request.architecture = _common.one_of(
+                machine_model.Architecture, "ARCHITECTURE_", architecture, "architecture"
             )
         if credential is not None:
             request.credential = credential
@@ -1590,7 +1592,9 @@ class PortOperations(_Group):
         """Take a free port. ``to=(machine_id, "eth0", 8080)`` forwards to it."""
         request = port_pb2.AllocateRequest(
             range=range,
-            protocol=getattr(ingress_model.Protocol, f"PROTOCOL_{protocol.upper()}"),
+            protocol=_common.one_of(
+                ingress_model.Protocol, "PROTOCOL_", protocol, "protocol"
+            ),
             described=_common.described(name, labels, tags),
         )
         if to is not None:
@@ -1678,7 +1682,7 @@ class HostOperations(_Group):
         name: str | None = None,
     ) -> ingress_model.Host:
         request = host_pb2.CreateRequest(hostname=hostname, described=_common.described(name))
-        request.mode = getattr(ingress_model.Mode, f"MODE_{mode.upper()}")
+        request.mode = _common.one_of(ingress_model.Mode, "MODE_", mode, "mode")
         if to is not None:
             machine, port = to
             request.to.CopyFrom(
@@ -2141,7 +2145,7 @@ class ZoneOperations(_Group):
         request = zone_pb2.SetRequest(
             zone=ids.zone(zone),
             name=name,
-            kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+            kind=_common.one_of(ingress_model.RecordKind, "RECORD_KIND_", kind, "kind"),
             ttl=ttl,
         )
         request.values.extend(values)
@@ -2153,7 +2157,7 @@ class ZoneOperations(_Group):
             zone_pb2.UnsetRequest(
                 zone=ids.zone(zone),
                 name=name,
-                kind=getattr(ingress_model.RecordKind, f"RECORD_KIND_{kind.upper()}"),
+                kind=_common.one_of(ingress_model.RecordKind, "RECORD_KIND_", kind, "kind"),
             ),
         )
 

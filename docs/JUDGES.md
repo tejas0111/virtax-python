@@ -415,3 +415,10 @@ The scorecard is unchanged; difficulty is the only sub-9.
 `point_disk` is honoured (no more double copies per fork), and a failed branch
 cleans up its machines and disks. The scorecard is unchanged; difficulty is the
 only sub-9.
+
+## Iteration 55 (arguments are checked)
+
+An unknown phase, protocol, mode, record kind, architecture or interrupt
+controller is a ValueError naming the allowed values, not an AttributeError
+from protobuf (and no silent x86-64). The scorecard is unchanged; difficulty is
+the only sub-9.

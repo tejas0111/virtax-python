@@ -12,6 +12,19 @@ from ._pb.virtax.machine import model_pb2 as model
 GiB = 1024**3
 MiB = 1024**2
 
+
+def one_of(enum: Any, prefix: str, value: str, what: str) -> Any:
+    """The enum's value for ``value``, or a ValueError naming what is allowed."""
+    try:
+        return getattr(enum, f"{prefix}{value.upper()}")
+    except AttributeError:
+        allowed = sorted(
+            name.removeprefix(prefix).lower()
+            for name in enum.keys()  # noqa: SIM118 - an EnumTypeWrapper is not a dict
+            if name.startswith(prefix)
+        )
+        raise ValueError(f"{what} is one of {', '.join(allowed)}, not {value!r}") from None
+
 _WHEN_IT_ENDS = {
     "stop": model.WhenItEnds.WHEN_IT_ENDS_STOP,
     "restart": model.WhenItEnds.WHEN_IT_ENDS_RESTART,
@@ -172,10 +185,11 @@ def oci_start(
         size=size(cpus, memory, most_cpus, most_memory),
     )
     if interrupt_controller is not None:
-        oci.interrupt_controller = (
-            machine_model.InterruptController.INTERRUPT_CONTROLLER_GIC_V3
-            if interrupt_controller == "gic-v3"
-            else machine_model.InterruptController.INTERRUPT_CONTROLLER_GIC_V2
+        oci.interrupt_controller = one_of(
+            machine_model.InterruptController,
+            "INTERRUPT_CONTROLLER_",
+            interrupt_controller.replace("-", "_"),
+            "interrupt_controller",
         )
     if inside_kwargs:
         oci.inside.CopyFrom(inside(**inside_kwargs))
@@ -190,10 +204,8 @@ def efi_start(
 ) -> model.Start:
     efi = model.FromEfi(disk=disk, size=size(cpus, memory))
     if architecture is not None:
-        efi.architecture = (
-            machine_model.Architecture.ARCHITECTURE_ARM64
-            if architecture == "arm64"
-            else machine_model.Architecture.ARCHITECTURE_X86_64
+        efi.architecture = one_of(
+            machine_model.Architecture, "ARCHITECTURE_", architecture, "architecture"
         )
     return model.Start(efi=efi)
 
