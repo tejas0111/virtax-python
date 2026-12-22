@@ -409,3 +409,9 @@ filter is honoured. The scorecard is unchanged; difficulty is the only sub-9.
 
 A point's disks cannot be copied before the point is ready, as on a cluster.
 The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 54 (a review that found two bugs)
+
+`point_disk` is honoured (no more double copies per fork), and a failed branch
+cleans up its machines and disks. The scorecard is unchanged; difficulty is the
+only sub-9.

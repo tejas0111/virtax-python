@@ -824,3 +824,20 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 51 (two bugs from a code review)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Found by reviewing the fork path, not by adding a feature**:
+  1. `machine.create(point=..., point_disk=...)` accepted `point_disk` and then
+     ignored it, making a second copy of the point's boot disk on every fork.
+     It now uses the copy the caller made.
+  2. `fork_many`/`branches` leaked the machines and disk copies made before a
+     failure. It now cleans them up (both clients).
+- **Test first**: a branch whose machine create fails must leave no machine and
+  no disk - it failed twice, once for the leak and once for the hidden copy.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

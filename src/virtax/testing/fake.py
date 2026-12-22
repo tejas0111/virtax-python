@@ -396,6 +396,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         self.c = control
 
     def Create(self, request: machine_pb2.CreateRequest, context) -> cluster_model.Placed:
+        self.c._maybe_fail(context, "Machine.Create")
         c = self.c
         with c._lock:
             start = request.start

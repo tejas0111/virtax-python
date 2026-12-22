@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 import grpc
@@ -207,8 +207,7 @@ class AsyncMachineOperations(_AsyncGroup):
         if from_ is not None and ids.kind(from_) == "point" and point is None:
             point, from_ = from_, None
         if point is not None and from_ is None:
-            boot = await self._client.image.point(point)
-            from_ = boot.id
+            from_ = point_disk or (await self._client.image.point(point)).id
         if from_ is None:
             raise ValueError("a machine from a point needs the point's boot disk copy")
         if point is not None:
@@ -547,20 +546,32 @@ class AsyncMachineOperations(_AsyncGroup):
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        made = []
-        for index in range(count):
-            copy = await self._client.disk.copy(boot, name=f"{label}-{index}")
-            copy = await self._client.disk.ready(copy.id, timeout=timeout)
-            made.append(
-                await self.create(
-                    point=point.id,
-                    point_disk=copy.id,
-                    devices=devices,
-                    name=f"{label}-{index}",
-                    wait=True,
-                    timeout=timeout,
+        made: list[models.Machine] = []
+        copies: list[str] = []
+        try:
+            for index in range(count):
+                copy = await self._client.disk.copy(boot, name=f"{label}-{index}")
+                copies.append(copy.id)
+                copy = await self._client.disk.ready(copy.id, timeout=timeout)
+                made.append(
+                    await self.create(
+                        point=point.id,
+                        point_disk=copy.id,
+                        devices=devices,
+                        name=f"{label}-{index}",
+                        wait=True,
+                        timeout=timeout,
+                    )
                 )
-            )
+        except VirtaxError:
+            for one in made:
+                with suppress(VirtaxError):
+                    await self.stop(one.id)
+                    await self.remove(one.id, disks="all")
+            for disk in copies:
+                with suppress(VirtaxError):
+                    await self._client.disk.remove(disk)
+            raise
         return made
 
     @asynccontextmanager

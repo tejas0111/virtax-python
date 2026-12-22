@@ -374,7 +374,8 @@ class MachineOperations(_Group):
         if from_ is not None and ids.kind(from_) == "point" and point is None:
             point, from_ = from_, None
         if point is not None and from_ is None:
-            from_ = self._client.image.point(point).id
+            # A caller who already copied the point's boot disk keeps that copy.
+            from_ = point_disk or self._client.image.point(point).id
         if from_ is None:
             raise ValueError("a machine from a point needs the point's boot disk copy")
         assert from_ is not None
@@ -995,25 +996,34 @@ class MachineOperations(_Group):
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        copies = [
-            self._client.disk.ready(
-                self._client.disk.copy(boot, name=f"{label}-{index}").id,
-                timeout=timeout,
-                strict=True,
-            )
-            for index in range(count)
-        ]
-        return [
-            self.create(
-                point=point.id,
-                point_disk=copy.id,
-                devices=devices,
-                name=f"{label}-{index}",
-                wait=wait,
-                timeout=timeout,
-            )
-            for index, copy in enumerate(copies)
-        ]
+        made: list[models.Machine] = []
+        copies: list[str] = []
+        try:
+            for index in range(count):
+                copy = self._client.disk.copy(boot, name=f"{label}-{index}")
+                copies.append(copy.id)
+                copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+                made.append(
+                    self.create(
+                        point=point.id,
+                        point_disk=copy.id,
+                        devices=devices,
+                        name=f"{label}-{index}",
+                        wait=wait,
+                        timeout=timeout,
+                    )
+                )
+        except VirtaxError:
+            # A branch that failed half-way leaves no machine and no disk.
+            for one in made:
+                with suppress(VirtaxError):
+                    self.stop(one.id)
+                    self.remove(one.id, disks="all")
+            for disk in copies:
+                with suppress(VirtaxError):
+                    self._client.disk.remove(disk)
+            raise
+        return made
 
     @contextmanager
     def branches(

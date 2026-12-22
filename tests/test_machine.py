@@ -364,3 +364,13 @@ def test_a_point_disk_cannot_be_copied_before_the_point_is_ready(client, cluster
     client.point.ready(point.id)
     copy = client.disk.copy(point.disks["boot"])
     assert client.disk.ready(copy.id).ready
+
+
+def test_a_failed_branch_leaves_nothing(client, cluster, machine):
+    machines_before = {each.id for each in client.machine.list()}
+    disks_before = {each.id for each in client.disk.list()}
+    cluster.fail_next("Machine.Create")
+    with pytest.raises(virtax.VirtaxError), client.machine.branches(machine.id, count=2):
+        pass
+    assert {each.id for each in client.machine.list()} == machines_before
+    assert {each.id for each in client.disk.list()} == disks_before, "the boot-disk copy was cleaned"
