@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 99 tests, all against the fake
+pytest -q                        # 102 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -170,18 +170,26 @@ A point is a machine at an instant, memory included. `virtax_golden` is a machin
 once per session (override the fixture with the services and data your tests need);
 `virtax_sandbox` is a fork of it, fresh for each test and removed after:
 
+<!-- test: warm -->
 ```python
-def test_checkout(virtax_sandbox):
-    run(virtax_sandbox, "pytest -q")     # a warm machine, not a boot
+def test_checkout(virtax_client, virtax_sandbox):
+    # Your suite runs in a warm fork of the golden machine.
+    answer = virtax_client.machine.exec(virtax_sandbox.id, ["hostname"])
+    assert answer.ok and answer.text.strip() == virtax_sandbox.name
 ```
 
 Both fixtures come from the package's pytest plugin, and both work against the fake:
 
+<!-- test: branches -->
 ```python
+from virtax import connect
+from virtax.testing import control
+
 with control() as cluster:
     client = connect(cluster.endpoint, api_key="test")
+    golden = client.machine.create(client.image.oci("busybox").id, wait=True)
     with client.machine.branches(golden.id, count=2) as (a, b):
-        ...                              # two machines from one instant
+        assert a.id != b.id              # two machines from one instant
 ```
 
 ## Production behaviour

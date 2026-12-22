@@ -311,3 +311,18 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; the remaining steps are the
   submitter's (push, cluster run, submit).
+
+
+### 2026-12-22 - cycle 14 (the documentation audit)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `tests/test_docs.py` runs the docs. A README block marked
+  `<!-- test: name -->` is executed, and the whole TUTORIAL.md is concatenated
+  into one program that must run (and its final test is called). Two README
+  snippets were fixed: the warm-VM example used an undefined `run()`, and the
+  branches example used an undefined `golden`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final packaging; the remaining steps are the
+  submitter's.
