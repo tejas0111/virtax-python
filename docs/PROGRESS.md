@@ -23,6 +23,9 @@
 - Landing page and docs (`site/`), screenshots, a 71 s captioned video and a
   56 s cut (`docs/demo/`).
 - Judge simulation (`docs/JUDGES.md`) and the submission draft (`SUBMISSION.md`).
+- A pytest plugin (`virtax.testing.pytest_plugin`, auto-registered), an API
+  coverage map (`docs/API_COVERAGE.md`) and a worked tutorial
+  (`docs/TUTORIAL.md`, executed end to end before it was written).
 
 ## Next (the submitter's steps)
 

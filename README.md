@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 30 tests, all against the fake
+pytest -q                        # 32 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -209,7 +209,19 @@ $ pytest -q
 | `tests/test_events.py` | Event history, `until` (arrival, timeout), `watch`, leader stream |
 | `tests/test_async.py` | The async client's lifecycle, exec, fs, port and capture |
 
-`ruff check` and `mypy` pass in CI.
+A pytest plugin registers itself when the package is installed, so tests of code
+built on virtax need no fixture imports:
+
+```python
+def test_my_tool(virtax_client):
+    boot = virtax_client.image.oci("docker.io/library/busybox:1.37")
+    machine = virtax_client.machine.create(boot.id, wait=True)
+    assert virtax_client.machine.exec(machine.id, ["hostname"]).ok
+```
+
+What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
+a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
+`ruff` and `mypy` pass in CI.
 
 ## Stack and why
 

@@ -1,0 +1,24 @@
+"""The pytest fixtures, used as a user would."""
+
+import virtax
+
+
+def test_the_cluster_fixture_gives_a_running_fake(virtax_cluster):
+    assert virtax_cluster.endpoint.startswith("127.0.0.1:")
+    client = virtax.connect(virtax_cluster.endpoint, api_key="test")
+    try:
+        assert client.cluster.version().build == "virtax-fake"
+    finally:
+        client.close()
+
+
+def test_the_client_fixture_is_connected(virtax_client):
+    network = virtax_client.network.create(name="from-a-fixture")
+    assert network.id.startswith("net_")
+    boot = virtax_client.image.oci("docker.io/library/busybox:1.37")
+    machine = virtax_client.machine.create(boot.id, wait=True)
+    assert machine.phase == "running"
+
+
+def test_each_test_gets_a_fresh_cluster(virtax_client):
+    assert virtax_client.machine.list() == []

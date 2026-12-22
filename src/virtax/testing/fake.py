@@ -98,6 +98,7 @@ class Control:
         self._boot: dict[str, str] = {}
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
+        self._point_files: dict[str, dict[bytes, bytes]] = {}
         self._networks: dict[str, model.Network] = {}
         self._ports: dict[str, ingress_model.PublicPort] = {}
         self._files: dict[str, dict[bytes, bytes]] = {}
@@ -285,7 +286,11 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             placed.made.GetCurrentTime()
             c._machines[mid] = placed
             c._boot[mid] = boot
-            c._files.setdefault(mid, {})
+            c._files[mid] = (
+                dict(c._point_files.get(start.point.point, {}))
+                if which == "point"
+                else {}
+            )
             c._dirs.setdefault(mid, {b"/"})
             c._emit(cluster_pb2.Event(machine_created=cluster_pb2.MachineCreated(machine=mid)))
             c._emit(
@@ -416,6 +421,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             point.made.GetCurrentTime()
             point.disks.add(name="boot", disk=self.c._boot[placed.id])
             self.c._points[pid] = point
+            self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
             self.c._emit(
                 cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
             )
@@ -579,6 +585,7 @@ class _PointService(point_pb2_grpc.PointServicer):
         self.c._point_or_fail(context, request.point)
         with self.c._lock:
             del self.c._points[request.point]
+            self.c._point_files.pop(request.point, None)
             self.c._emit(
                 cluster_pb2.Event(point_removed=cluster_pb2.PointRemoved(point=request.point))
             )

@@ -265,6 +265,16 @@ class AsyncMachineOperations(_AsyncGroup):
         finally:
             events.cancel()
 
+    async def watch(self, machine: str) -> AsyncIterator[models.Machine]:
+        """Follow a machine, yielding it each time it changes."""
+        seen = await self.get(machine)
+        yield seen
+        async for _event in self._client.cluster.events(machine=machine):
+            now = await self.get(machine)
+            if now != seen:
+                seen = now
+                yield now
+
     async def capture(
         self, machine: str, *, name: str | None = None, wait: bool = False, timeout: float | None = None
     ) -> models.Point:
@@ -437,6 +447,13 @@ class AsyncPointOperations(_AsyncGroup):
             )
         )
 
+    async def list(self, *, of: str | None = None) -> list[models.Point]:
+        request = point_pb2.ListRequest()
+        if of is not None:
+            request.of = ids.machine(of)
+        answer = await self._client._call(self._client._point.List, request)
+        return [models.Point.from_proto(each) for each in answer.points]
+
     async def ready(self, point: str, timeout: float | None = None) -> models.Point:
         return models.Point.from_proto(
             await self._client._call(
@@ -460,6 +477,13 @@ class AsyncNetworkOperations(_AsyncGroup):
         return models.Network.from_proto(
             await self._client._call(self._client._network.Create, request)
         )
+
+    async def get(self, network: str) -> models.Network:
+        answer = await self._client._call(
+            self._client._network.Get,
+            network_pb2.GetRequest(network=ids.network(network)),
+        )
+        return models.Network.from_proto(answer)
 
     async def list(self) -> list[models.Network]:
         answer = await self._client._call(
@@ -518,6 +542,18 @@ class AsyncClusterOperations(_AsyncGroup):
         return await self._client._call(
             self._client._cluster.Version, cluster_pb2.VersionRequest()
         )
+
+    async def leader(self, timeout: float | None = None):
+        """The current leader, from the leadership stream."""
+        call = self._client._cluster.Leadership(
+            cluster_pb2.LeadershipRequest(),
+            metadata=self._client._metadata,
+            timeout=None,
+        )
+        try:
+            return await asyncio.wait_for(call.read(), timeout=timeout)
+        finally:
+            call.cancel()
 
     async def events(self, *, machine: str | None = None) -> AsyncIterator[cluster_pb2.Event]:
         request = cluster_pb2.EventsRequest(follow=True)

@@ -1,0 +1,74 @@
+# API coverage
+
+What the SDK implements, which API service each calls, and what the test suite
+actually exercises. "Tested" means a test in `tests/` calls it against the fake
+control plane; "indirect" means another tested operation depends on it.
+
+Legend: **T** tested, **I** indirect, **U** implemented but untested here (the
+fake does not serve it), **-** not implemented.
+
+## Machine (`client.machine`, `virtax.control.machine.Machine`)
+
+| Operation | RPC | Status |
+| - | - | - |
+| create (oci, efi, from point) | Machine/Create | T |
+| get, list, update, remove | Get, List, Update, Remove | T |
+| start, stop (grace, force), pause, resume, hibernate, wake | Start, Stop, Pause, Resume, Hibernate, Wake | T |
+| capture | Capture | T |
+| resize | Resize | U |
+| move | Move | U |
+| until, watch | Cluster/Events + Get | T |
+| fork, fork_many, branches | Capture + Disk/Copy + Create | T |
+| exec, spawn | Inside/Exec | T |
+| fs read/write/stat/list/mkdir/remove/rename/realpath | Fs/* | T |
+| device.net / device.block | (request builders) | T |
+
+## Disk, point, network (`Disk`, `Point`, `Network`)
+
+| Operation | RPC | Status |
+| - | - | - |
+| disk create, from_image, from_url, copy, grow, get, list, update, ready, remove | Disk/* | T (from_url U) |
+| disk pin, unpin | Disk/Pin, Unpin | U |
+| point get, list, update, ready, remove, pin, unpin | Point/* | T (update/pin U) |
+| network create, get, list, update, remove | Network/* | T (update U) |
+
+## Ports, hosts, ranges (`Port`, `Host`, `Range`)
+
+| Operation | RPC | Status |
+| - | - | - |
+| port allocate, get, list, update, point, allow, release | Port/* | T (update, point, allow: U in the sync suite) |
+| host create, get, list, ready, remove | Host/* | U (the fake serves no Host) |
+| range list, get | Range/Get, List | T (get I) |
+
+## Cluster, access, secrets (`Cluster`, `Access`, `Secret`)
+
+| Operation | RPC | Status |
+| - | - | - |
+| version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (version, events, leader; the rest U) |
+| me, create_key, list_keys, revoke_key | Access/* | U (needs a person or key) |
+| create_store, list_stores, set, ref | Secret/* | U (ref is a builder) |
+
+## Inside and files (`Inside`, `Fs`)
+
+| Operation | RPC | Status |
+| - | - | - |
+| exec/spawn (stdin, terminal, signal, resize, keep, as) | Inside/Exec | T (exec, spawn; the rest U) |
+| join, tunnel, logs, call, console | Inside/* | - |
+| environment, services | Inside/Environment, Services | - |
+
+## Async client (`virtax.aio`)
+
+Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/exec/watch`,
+`fs.read/read_text/write/stat/list`, `disk.create/from_image/copy/get/list/ready/remove`,
+`point.get/list/ready/remove`, `network.create/get/list/remove`, `port.allocate/list/allow/point/release`,
+`range.list`, `cluster.version/leader/events`, `image.oci/point`.
+
+The rest of the sync surface is not yet async.
+
+## What this table means
+
+The core lifecycle, streaming, points/forks, files and errors are covered end
+to end. The long tail (hosts, gateways, zones, certificates, registry
+credentials, licenses, usage reports, console/tunnel/join) is deliberately out
+of scope for v1, and the README says so. The protos for all of it are
+vendored, so each is a small, mechanical addition.
