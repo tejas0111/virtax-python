@@ -548,3 +548,9 @@ def test_a_gateway_needs_a_real_range(client):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.gateway.create("nowhere")
     assert caught.value.failure.class_ == "missing"
+
+
+def test_a_certificate_needs_a_real_issuer(client):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.certificate.issue(["app.example.com"], "nowhere")
+    assert caught.value.failure.class_ == "missing"

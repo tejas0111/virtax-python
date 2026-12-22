@@ -2465,6 +2465,13 @@ class _CertificateService(certificate_pb2_grpc.CertificateServicer):
         return self._keep(made)
 
     def Issue(self, request: certificate_pb2.IssueRequest, context) -> ingress_model.Certificate:
+        if request.issuer and request.issuer != "default":
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such issuer",
+                ingress_model.NoSuchIssuer(issuer=request.issuer),
+            )
         made = ingress_model.Certificate(
             id=_new("crt_"),
             hostnames=request.hostnames,

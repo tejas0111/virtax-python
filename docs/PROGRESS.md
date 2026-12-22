@@ -1199,3 +1199,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Built, test first**: `gateway.create("nowhere")` was accepted. The fake now
   answers NoSuchRange for a range that does not exist. The test and the gate
   are green.
+
+### 2026-12-22 - cycle 78 (a certificate needs a real issuer)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: `certificate.issue(hosts, "nowhere")` was accepted.
+  The fake now answers NoSuchIssuer; the test and the gate are green.
