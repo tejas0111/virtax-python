@@ -394,3 +394,8 @@ difficulty is the only sub-9.
 
 The README and site docs describe the doctor, interceptors and async speculate.
 The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 51 (concurrency is tested)
+
+A watch keeps up with another thread's changes, and simultaneous creates each
+get their own id. The scorecard is unchanged; difficulty is the only sub-9.

@@ -117,3 +117,46 @@ def test_waiting_says_why_the_phase_is_not_there(client, cluster, machine):
     running = client.machine.until(machine.id, "running", timeout=5)
     assert running.phase == "running"
     assert running.waiting is None
+
+
+def test_a_watch_keeps_up_with_changes_from_another_thread(client, machine):
+    history = list(client.cluster.events(machine=machine.id, after=0, follow=False))
+    after = history[-1].at
+
+    def change():
+        for _ in range(3):
+            client.machine.pause(machine.id)
+            client.machine.resume(machine.id)
+
+    producer = threading.Thread(target=change)
+    producer.start()
+    seen = []
+    try:
+        for event in client.cluster.events(
+            machine=machine.id, after=after, follow=True, resume=True
+        ):
+            seen.append(event.at)
+            if len(seen) == 6:
+                break
+    finally:
+        producer.join(10)
+    assert seen == sorted(seen), "events arrive in order"
+    assert len(set(seen)) == 6, "and once each"
+
+
+def test_concurrent_creates(client):
+    made = []
+    lock = threading.Lock()
+
+    def create():
+        value = client.network.create(name="many").id
+        with lock:
+            made.append(value)
+
+    threads = [threading.Thread(target=create) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert len(made) == 8
+    assert len(set(made)) == 8, "every call got its own id"

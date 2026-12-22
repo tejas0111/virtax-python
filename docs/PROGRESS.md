@@ -784,3 +784,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 48 (concurrency)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: a watch that follows six changes made from another thread (all
+  arrive, in order, once each), and eight simultaneous network creates on the
+  same client (eight distinct ids). These exercise the follower thread and the
+  fake's locks rather than one more wrapper.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
