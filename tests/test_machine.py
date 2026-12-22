@@ -423,3 +423,19 @@ def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
 
     client.point.remove(point.id)
     client.disk.remove(boot)
+
+
+def test_a_network_in_use_cannot_be_removed(client):
+    network = client.network.create(name="tenant")
+    machine = client.machine.create(
+        client.image.oci("busybox").id,
+        devices=[client.machine.device.net("eth0", network.id)],
+        wait=True,
+    )
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.network.remove(network.id)
+    assert caught.value.failure.code == "network-in-use"
+
+    client.machine.stop(machine.id)
+    client.machine.remove(machine.id)
+    client.network.remove(network.id)

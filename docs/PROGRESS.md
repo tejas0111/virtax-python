@@ -917,3 +917,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 57 (a network in use)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake deleted a network even while a machine had a net on it. It now tracks each machine's net devices (through create, plug, unplug and remove) and refuses with NetworkInUse. The test removes the machine and then the network.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

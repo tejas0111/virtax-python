@@ -132,6 +132,7 @@ class Control:
         self._zones: dict[str, ingress_model.Zone] = {}
         self._certificates: dict[str, ingress_model.Certificate] = {}
         self._credentials: dict[str, model.RegistryCredential] = {}
+        self._machine_nets: dict[str, dict[str, str]] = {}
         self._members: dict[str, cluster_model.Member] = {
             "worker-1": cluster_model.Member(
                 node=cluster_model.Learner(
@@ -444,6 +445,11 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             placed.made.GetCurrentTime()
             c._machines[mid] = placed
             c._boot[mid] = boot
+            c._machine_nets[mid] = {
+                device.net.name: device.net.network
+                for device in request.devices
+                if device.WhichOneof("kind") == "net"
+            }
             c._files[mid] = (
                 dict(c._point_files.get(start.point.point, {}))
                 if which == "point"
@@ -512,6 +518,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             )
         with self.c._lock:
             boot = self.c._boot.pop(placed.id, "")
+            self.c._machine_nets.pop(placed.id, None)
             del self.c._machines[placed.id]
             self.c._files.pop(placed.id, None)
             self.c._dirs.pop(placed.id, None)
@@ -616,9 +623,16 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         return answer
 
     def Plug(self, request: machine_pb2.PlugRequest, context) -> cluster_model.Placed:
+        if request.device.WhichOneof("kind") == "net":
+            with self.c._lock:
+                self.c._machine_nets.setdefault(request.machine, {})[
+                    request.device.net.name
+                ] = request.device.net.network
         return self._same(context, request.machine)
 
     def Unplug(self, request: machine_pb2.UnplugRequest, context) -> cluster_model.Placed:
+        with self.c._lock:
+            self.c._machine_nets.get(request.machine, {}).pop(request.name, None)
         return self._same(context, request.machine)
 
     def Egress(self, request: machine_pb2.EgressRequest, context) -> cluster_model.Placed:
@@ -1022,6 +1036,21 @@ class _NetworkService(network_pb2_grpc.NetworkServicer):
 
     def Remove(self, request: network_pb2.RemoveRequest, context) -> network_pb2.RemoveAnswer:
         with self.c._lock:
+            holder = next(
+                (
+                    machine
+                    for machine, nets in self.c._machine_nets.items()
+                    if request.network in nets.values()
+                ),
+                None,
+            )
+            if holder is not None:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "a machine has a net on the network",
+                    model.NetworkInUse(network=request.network),
+                )
             if request.network not in self.c._networks:
                 _fail(
                     context,
