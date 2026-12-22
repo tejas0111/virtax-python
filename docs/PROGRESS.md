@@ -1682,3 +1682,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Next**: check the URL once the build finishes; if it fails, read the Pages
   build error and fix the branch.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-22 - cycle 115 (the live site answers)
+
+- **Verified**: <https://tejas0111.github.io/virtax-python/> answers 200, its
+  title is "virtax-python - the Python SDK for virtax", and `docs.html` and
+  `style.css` also answer 200.
+- **Docs**: the README, submission draft and review now give the live URL
+  instead of saying there is no public address.
+- **Verified locally**: `./scripts/check.sh` - ALL CHECKS PASSED.

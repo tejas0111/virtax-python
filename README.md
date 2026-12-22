@@ -268,12 +268,13 @@ client code, the same protobuf, the same streaming and error paths.
 - The video is **captioned and narrated by a synthetic voice** (gTTS), made by
   `scripts/make_narration.py`; the 56-second cut is narrated too. Every line in it
   is from a real run, and ids are shortened.
-- The landing page: [`site/index.html`](site/index.html) (`python -m http.server -d site`),
-  with docs at [`site/docs.html`](site/docs.html).
+- The landing page: <https://tejas0111.github.io/virtax-python/> (source
+  [`site/index.html`](site/index.html)), with docs at
+  <https://tejas0111.github.io/virtax-python/docs.html>.
 
-**Live site:** none deployed; the hackathon build environment has no public address
-or deploy credentials. The site is static and deploys anywhere in one command
-(`docker compose up site`).
+**Live site:** <https://tejas0111.github.io/virtax-python/>, served by GitHub
+Pages from the `gh-pages` branch. It is static, so it also runs locally
+(`python -m http.server -d site`) or in the container (`docker compose up site`).
 
 ## What is new (hackathon entry)
 

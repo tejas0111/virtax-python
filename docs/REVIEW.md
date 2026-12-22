@@ -43,7 +43,8 @@ hermetic: it never needs a server, root or KVM.
 
 - No run on a real virtax cluster is claimed: this build environment has no
   `/dev/kvm`. `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to do it.
-- No live site is claimed: the static site is `site/` and deploys anywhere.
+- The site is published at <https://tejas0111.github.io/virtax-python/>; it is
+  static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance.
 
 ## 6. What is new
