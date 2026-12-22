@@ -77,3 +77,25 @@ None installed. The session's skills were followed in spirit (planning, tests,
 verification before claiming done); no skill marketplace was reachable and no
 new skill was needed. Remotion is not installed: the video uses Pillow and
 ffmpeg, which are.
+
+## Cycle log
+
+### 2026-12-22 - cycle 1 (rules check + waits under real timing)
+
+- **Rules check**: re-fetched the hackathon page. No change: same dates
+  (21 Dec - 2 Jan, 23:59 CET), prizes ($10k/$3k/$2k), judging (technology, not
+  presentation) and ideas. `docs/challenge-brief.md` needs no update.
+- **Weakest area from the scorecard**: difficulty/build - the wait algorithm
+  was only tested against instant transitions.
+- **Built**: the fake now schedules phase changes over time (`phase_delay`),
+  records `called_off` when a second request supersedes a pending one, and
+  emits `MachineCalledOff`. `machine.until` raises `called-off` when the phase
+  it waits for is no longer what the cluster wants. Two new tests: a start
+  that really waits for its event, and a start called off by a stop.
+- **Verified**: full suite exit 0 (69 passed, 1 skipped); coverage 86% of the
+  hand-written client; ruff and mypy clean.
+- **Scores**: unchanged personas, 8.7 / 8.7 / 8.3 (averages). Difficulty stays
+  the lowest, for the same reason: no KVM here.
+- **Top open risk**: the entry has still never run on a real virtax cluster.
+- **Next cycle target**: the demo and the write-up (the only axis left that
+  code can move), then property-based tests of the parsers.

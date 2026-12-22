@@ -248,7 +248,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 now = await self.get(given)
                 if now.phase == phase:
                     return now
-                if now.called_off is not None and now.wanted != now.phase:
+                if now.called_off is not None and now.wanted != phase:
                     raise VirtaxError(
                         Failure(
                             "conflict",

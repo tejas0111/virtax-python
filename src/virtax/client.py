@@ -586,7 +586,9 @@ class MachineOperations(_Group):
                 now = self.get(given)
                 if now.phase == phase:
                     return now
-                if now.called_off is not None and now.wanted != now.phase:
+                if now.called_off is not None and now.wanted != phase:
+                    # The phase we wait for is not what the cluster wants, and
+                    # an operation toward it was called off.
                     raise VirtaxError(
                         Failure(
                             "conflict",

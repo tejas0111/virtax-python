@@ -1,4 +1,5 @@
 import threading
+import time
 
 import pytest
 
@@ -72,3 +73,24 @@ def test_events_resumes_from_the_last_event_without_gaps(client, cluster, machin
         stream.close()
     assert seen == sorted(set(seen)), "events must arrive once, in order"
     assert seen[0] < seen[1]
+
+
+def test_until_waits_through_a_scheduled_start(client, cluster, machine):
+    client.machine.stop(machine.id)
+    cluster.phase_delay = 0.3
+    client.machine.start(machine.id)
+    began = time.monotonic()
+    running = client.machine.until(machine.id, "running", timeout=5)
+    assert running.phase == "running"
+    assert time.monotonic() - began >= 0.2, "it really waited for the event"
+
+
+def test_until_reports_a_called_off_start(client, cluster, machine):
+    client.machine.stop(machine.id)
+    cluster.phase_delay = 2.0
+    client.machine.start(machine.id)
+    client.machine.stop(machine.id)          # calls the start off
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.until(machine.id, "running", timeout=5)
+    assert caught.value.code == "called-off"
+    assert caught.value.failure.fields["doing"] == "start"

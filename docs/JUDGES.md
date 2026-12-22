@@ -96,3 +96,17 @@ Access service too, and coverage rose from 82% to 85% with the new tests
 No further code change can move the difficulty scores: they are about running
 real VMs, and this environment has no KVM. The loop ends here, by time and by
 the environment, not by a missing feature.
+
+## Iteration 6 (waits under real timing)
+
+The fake can now delay phase changes and call off a superseded operation, so
+`until` is tested for what it exists to do: block until the event arrives, and
+report a call-off instead of hanging. Coverage reached 86%.
+
+| Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
+| - | - | - | - | - | - |
+| Sponsor engineer | 9 | 8 | 9 | 8.7 | "Still no cluster run." |
+| Senior developer | 9 | 9 | 9 | 9.0 | - |
+| Skeptical product person | 9 | 7 | 9 | 8.3 | "I cannot watch a real VM boot." |
+
+The difficulty scores that remain below 9 are all about real hardware.

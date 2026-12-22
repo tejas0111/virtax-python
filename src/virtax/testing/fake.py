@@ -119,6 +119,7 @@ class Control:
         self._cut_after: int | None = None
         self._failures: dict[str, tuple[grpc.StatusCode, int]] = {}
         self.leader_at: str | None = None
+        self.phase_delay: float = 0.0
         self._exec_handler = exec_handler
         self._ranges = [
             ingress_model.Range(
@@ -205,6 +206,25 @@ class Control:
             event.time.GetCurrentTime()
             self._events.append(event)
             self._changed.notify_all()
+
+    def _settle_locked(self, placed: cluster_model.Placed, phase: machine_model.Phase) -> None:
+        before = placed.phase
+        placed.phase = phase
+        if before != phase:
+            self._emit(
+                cluster_pb2.Event(
+                    machine_phase=cluster_pb2.MachinePhase(
+                        machine=placed.id, to=phase, **{"from": before}
+                    )
+                )
+            )
+
+    def _settle(self, machine: str, phase: machine_model.Phase) -> None:
+        with self._changed:
+            placed = self._machines.get(machine)
+            if placed is None or placed.wanted != phase:
+                return
+            self._settle_locked(placed, phase)
 
     def _machine(self, machine: str) -> cluster_model.Placed | None:
         with self._lock:
@@ -397,19 +417,44 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
     def _wanted(
         self, machine: str, phase: machine_model.Phase
     ) -> cluster_model.Wanted:
-        with self.c._lock:
-            placed = self.c._machines[machine]
-            before = placed.phase
-            placed.wanted = phase
-            placed.phase = phase
-            if before != phase:
-                self.c._emit(
+        c = self.c
+        with c._changed:
+            placed = c._machines[machine]
+            if placed.wanted != placed.phase:
+                # A second request while the first is still under way: the
+                # cluster calls the first off.
+                starting = placed.wanted == machine_model.Phase.PHASE_RUNNING
+                doing = (
+                    cluster_model.Doing.DOING_START
+                    if starting
+                    else cluster_model.Doing.DOING_HIBERNATION
+                )
+                why = (
+                    f"a {machine_model.Phase.Name(phase)} came while it was still "
+                    f"{machine_model.Phase.Name(placed.wanted)}"
+                )
+                placed.called_off.CopyFrom(cluster_model.LastCalledOff(doing=doing, why=why))
+                placed.called_off.at.GetCurrentTime()
+                c._emit(
                     cluster_pb2.Event(
-                        machine_phase=cluster_pb2.MachinePhase(
-                            machine=machine, to=phase, **{"from": before}
+                        machine_called_off=cluster_pb2.MachineCalledOff(
+                            machine=machine,
+                            doing=(
+                                cluster_pb2.MachineCalledOff.DOING_START
+                                if starting
+                                else cluster_pb2.MachineCalledOff.DOING_HIBERNATION
+                            ),
+                            why=why,
                         )
                     )
                 )
+            placed.wanted = phase
+            if c.phase_delay:
+                timer = threading.Timer(c.phase_delay, c._settle, args=(machine, phase))
+                timer.daemon = True
+                timer.start()
+            else:
+                c._settle_locked(placed, phase)
             return cluster_model.Wanted(machine=machine, wanted=phase)
 
     def Start(self, request: machine_pb2.StartRequest, context) -> cluster_model.Wanted:
