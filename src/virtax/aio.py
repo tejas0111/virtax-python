@@ -275,6 +275,62 @@ class AsyncMachineOperations(_AsyncGroup):
                 seen = now
                 yield now
 
+    async def update(self, machine: str, *, name: str | None = None) -> models.Machine:
+        answer = await self._client._call(
+            self._client._machine.Update,
+            machine_pb2.UpdateRequest(
+                machine=ids.machine(machine), described=_common.described(name)
+            ),
+        )
+        return models.Machine.from_proto(answer)
+
+    async def _wanted(self, method, request, machine: str):
+        return await self._client._call(method, request(machine=ids.machine(machine)))
+
+    async def pause(self, machine: str):
+        return await self._wanted(self._client._machine.Pause, machine_pb2.PauseRequest, machine)
+
+    async def resume(self, machine: str):
+        return await self._wanted(self._client._machine.Resume, machine_pb2.ResumeRequest, machine)
+
+    async def hibernate(self, machine: str):
+        return await self._wanted(
+            self._client._machine.Hibernate, machine_pb2.HibernateRequest, machine
+        )
+
+    async def wake(self, machine: str):
+        return await self._wanted(self._client._machine.Wake, machine_pb2.WakeRequest, machine)
+
+    async def fork(
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        devices: Iterable[model.Device] | None = None,
+        wait: bool = True,
+        timeout: float | None = None,
+    ) -> models.Machine:
+        """A copy of a running machine, memory included: capture, copy, start."""
+        source = await self.get(machine)
+        point = await self.capture(
+            source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout
+        )
+        boot = point.disks.get("boot")
+        if boot is None:
+            raise VirtaxError(
+                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+            )
+        copy = await self._client.disk.copy(boot, name=f"{name or source.name}-boot")
+        copy = await self._client.disk.ready(copy.id, timeout=timeout)
+        return await self.create(
+            point=point.id,
+            point_disk=copy.id,
+            devices=devices,
+            name=name or f"{source.name}-fork",
+            wait=wait,
+            timeout=timeout,
+        )
+
     async def capture(
         self, machine: str, *, name: str | None = None, wait: bool = False, timeout: float | None = None
     ) -> models.Point:
@@ -424,6 +480,29 @@ class AsyncDiskOperations(_AsyncGroup):
         answer = await self._client._call(self._client._disk.List, disk_pb2.ListRequest())
         return [models.Disk.from_proto(each) for each in answer.disks]
 
+    async def from_url(self, url: str, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.FromUrl,
+                disk_pb2.FromUrlRequest(url=url, described=_common.described(name)),
+            )
+        )
+
+    async def grow(self, disk: str, size: int) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Grow, disk_pb2.GrowRequest(disk=ids.disk(disk), size=size)
+            )
+        )
+
+    async def update(self, disk: str, *, name: str | None = None) -> models.Disk:
+        return models.Disk.from_proto(
+            await self._client._call(
+                self._client._disk.Update,
+                disk_pb2.UpdateRequest(disk=ids.disk(disk), described=_common.described(name)),
+            )
+        )
+
     async def ready(self, disk: str, timeout: float | None = None) -> models.Disk:
         return models.Disk.from_proto(
             await self._client._call(
@@ -527,6 +606,19 @@ class AsyncPortOperations(_AsyncGroup):
             await self._client._call(self._client._port.Allocate, request)
         )
 
+    async def get(self, port: str) -> models.PublicPort:
+        answer = await self._client._call(
+            self._client._port.Get, port_pb2.GetRequest(port=ids.port(port))
+        )
+        return models.PublicPort.from_proto(answer)
+
+    async def update(self, port: str, *, name: str | None = None) -> models.PublicPort:
+        answer = await self._client._call(
+            self._client._port.Update,
+            port_pb2.UpdateRequest(port=ids.port(port), described=_common.described(name)),
+        )
+        return models.PublicPort.from_proto(answer)
+
     async def list(self) -> list[models.PublicPort]:
         answer = await self._client._call(self._client._port.List, port_pb2.ListRequest())
         return [models.PublicPort.from_proto(each) for each in answer.ports]
@@ -554,6 +646,15 @@ class AsyncClusterOperations(_AsyncGroup):
             return await asyncio.wait_for(call.read(), timeout=timeout)
         finally:
             call.cancel()
+
+    async def nodes(self):
+        return await self._client._call(self._client._cluster.Nodes, cluster_pb2.NodesRequest())
+
+    async def totals(self):
+        return await self._client._call(self._client._cluster.Totals, cluster_pb2.TotalsRequest())
+
+    async def pool(self):
+        return await self._client._call(self._client._cluster.Pool, cluster_pb2.PoolRequest())
 
     async def events(self, *, machine: str | None = None) -> AsyncIterator[cluster_pb2.Event]:
         request = cluster_pb2.EventsRequest(follow=True)

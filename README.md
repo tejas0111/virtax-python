@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 34 tests, all against the fake
+pytest -q                        # 37 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -139,6 +139,26 @@ except virtax.VirtaxError as error:
     assert error.failure.class_ == "missing"
     assert error.code == "no-such-machine"
     assert error.failure.type == "virtax.machine.NoSuchMachine"
+```
+
+## Warm VMs for tests
+
+A point is a machine at an instant, memory included. `virtax_golden` is a machine you prepare
+once (override the fixture with the services and data your tests need); `virtax_sandbox` is a
+fork of it, fresh for each test and removed after:
+
+```python
+def test_checkout(virtax_sandbox):
+    run(virtax_sandbox, "pytest -q")     # a warm machine, not a boot
+```
+
+Both fixtures come from the package's pytest plugin, and both work against the fake:
+
+```python
+with control() as cluster:
+    client = connect(cluster.endpoint, api_key="test")
+    with client.machine.branches(golden.id, count=2) as (a, b):
+        ...                              # two machines from one instant
 ```
 
 ## The fake control plane

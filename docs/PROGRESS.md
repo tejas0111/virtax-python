@@ -23,6 +23,8 @@
 - Landing page and docs (`site/`), screenshots, a 71 s captioned video and a
   56 s cut (`docs/demo/`).
 - Judge simulation (`docs/JUDGES.md`) and the submission draft (`SUBMISSION.md`).
+- Warm-VM test kit: `virtax_golden` and `virtax_sandbox` fixtures (a fork per test),
+  and the async client now covers the phase changes, forks, disk/port/cluster groups.
 - Event waits survive a stream ending: `until` and `watch` reopen from the last
   event, `cluster.events(resume=True)` does the same, and the fake can cut a
   stream once to test it.

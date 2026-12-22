@@ -22,3 +22,19 @@ def test_the_client_fixture_is_connected(virtax_client):
 
 def test_each_test_gets_a_fresh_cluster(virtax_client):
     assert virtax_client.machine.list() == []
+
+
+def test_the_sandbox_is_a_warm_fork(virtax_client, virtax_golden, virtax_sandbox):
+    assert virtax_sandbox.id != virtax_golden.id
+    assert virtax_sandbox.phase == "running"
+    virtax_client.machine.fs.write(virtax_sandbox.id, "/scratch", "mine")
+    assert virtax_client.machine.fs.read_text(virtax_sandbox.id, "/scratch") == "mine"
+    # The golden machine never saw the sandbox's write.
+    assert [each.path for each in virtax_client.machine.fs.list(virtax_golden.id, "/")] == []
+
+
+def test_a_sandbox_has_the_golden_state(virtax_client, virtax_golden, virtax_sandbox):
+    virtax_client.machine.fs.write(virtax_golden.id, "/golden", "kept")
+    with virtax_client.machine.branches(virtax_golden.id, count=1) as (second,):
+        assert virtax_client.machine.fs.read_text(second.id, "/golden") == "kept"
+    assert virtax_sandbox.id != virtax_golden.id

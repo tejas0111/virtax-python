@@ -59,11 +59,13 @@ fake does not serve it), **-** not implemented.
 ## Async client (`virtax.aio`)
 
 Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/exec/watch`,
-`fs.read/read_text/write/stat/list`, `disk.create/from_image/copy/get/list/ready/remove`,
-`point.get/list/ready/remove`, `network.create/get/list/remove`, `port.allocate/list/allow/point/release`,
-`range.list`, `cluster.version/leader/events`, `image.oci/point`.
+`machine.pause/resume/hibernate/wake/update/fork`, `fs.read/read_text/write/stat/list`,
+`disk.create/from_image/from_url/copy/grow/get/list/ready/update/remove`,
+`point.get/list/ready/remove`, `network.create/get/list/remove`,
+`port.allocate/get/list/update/allow/point/release`, `range.list`,
+`cluster.version/leader/nodes/totals/pool/events`, `image.oci/point`.
 
-The rest of the sync surface is not yet async.
+Not yet async: `machine.spawn`, `machine.branches`/`fork_many`, secrets, hosts, access.
 
 ## What this table means
 
