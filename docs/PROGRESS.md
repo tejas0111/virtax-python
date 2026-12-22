@@ -947,3 +947,13 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 60 (no dangling targets, everywhere)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, tests first**: pointing a host at a missing machine, creating a gateway for one, and moving a machine to a node that is not a member are all refused now, as a cluster refuses them.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

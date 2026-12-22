@@ -467,3 +467,21 @@ def test_a_host_target_must_exist(client):
     with pytest.raises(virtax.VirtaxError) as caught:
         client.host.create("x.example.com", to=("mch_0000000000000000000", 80))
     assert caught.value.failure.code == "no-such-machine"
+
+
+def test_a_host_cannot_be_pointed_at_a_missing_machine(client, machine):
+    host = client.host.create("x.example.com", to=(machine.id, 80))
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.host.point(host.id, to=("mch_0000000000000000000", 80))
+    assert caught.value.failure.code == "no-such-machine"
+
+
+def test_a_gateway_target_must_exist(client):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.gateway.create("public", to="mch_0000000000000000000")
+    assert caught.value.failure.code == "no-such-machine"
+
+
+def test_move_to_a_missing_node_is_refused(client, machine):
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.move(machine.id, to="nowhere")

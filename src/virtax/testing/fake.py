@@ -339,6 +339,17 @@ class Control:
             )
         return found
 
+    def _machine_named(self, context: grpc.ServicerContext, machine: str) -> None:
+        with self._lock:
+            known = machine in self._machines
+        if not known:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such machine",
+                machine_model.NoSuchMachine(machine=machine),
+            )
+
     def _inside_machine(self, context: grpc.ServicerContext, machine: str) -> cluster_model.Placed:
         placed = self._machine_or_fail(context, machine)
         if placed.shape.kind == model.Kind.KIND_EFI:
@@ -655,6 +666,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             before = placed.on
+            if request.to and request.to not in self.c._members:
+                context.abort(grpc.StatusCode.NOT_FOUND, f"no such node: {request.to}")
             target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
             if request.HasField("held_still_at_most"):
                 placed.held_still_at_most = request.held_still_at_most
@@ -1789,6 +1802,8 @@ class _HostService(host_pb2_grpc.HostServicer):
 
     def Point(self, request: host_pb2.PointRequest, context) -> ingress_model.Host:
         host = self._get(context, request.host)
+        if request.to.machine:
+            self.c._machine_named(context, request.to.machine)
         host.to.CopyFrom(request.to)
         answer = ingress_model.Host()
         answer.CopyFrom(host)
@@ -2000,6 +2015,8 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
         return found
 
     def Create(self, request: gateway_pb2.CreateRequest, context) -> ingress_model.Gateway:
+        if request.to:
+            self.c._machine_named(context, request.to)
         made = ingress_model.Gateway(
             id=_new("gtw_"),
             range=request.range,
@@ -2055,6 +2072,7 @@ class _GatewayService(gateway_pb2_grpc.GatewayServicer):
     def Point(self, request: gateway_pb2.PointRequest, context) -> ingress_model.Gateway:
         gateway = self._get(context, request.gateway)
         if request.HasField("to"):
+            self.c._machine_named(context, request.to)
             gateway.to = request.to
         else:
             gateway.ClearField("to")
