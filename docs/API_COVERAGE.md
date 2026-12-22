@@ -16,7 +16,7 @@ fake does not serve it), **-** not implemented.
 | start, stop (grace, force), pause, resume, hibernate, wake | Start, Stop, Pause, Resume, Hibernate, Wake | T |
 | capture | Capture | T |
 | resize | Resize | U |
-| move | Move | U |
+| move, back | Move, Back | T |
 | until, watch | Cluster/Events + Get | T |
 | fork, fork_many, branches | Capture + Disk/Copy + Create | T |
 | exec, spawn | Inside/Exec | T |
@@ -37,7 +37,7 @@ fake does not serve it), **-** not implemented.
 | Operation | RPC | Status |
 | - | - | - |
 | port allocate, get, list, update, point, allow, release | Port/* | T (update, point, allow: U in the sync suite) |
-| host create, get, list, ready, remove | Host/* | U (the fake serves no Host) |
+| host create, get, list, update, point, allow, certify, proxy_protocol, ready, remove | Host/* | T |
 | range list, get | Range/Get, List | T (get I) |
 
 ## Cluster, access, secrets (`Cluster`, `Access`, `Secret`)
@@ -46,7 +46,7 @@ fake does not serve it), **-** not implemented.
 | - | - | - |
 | version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (version, events, leader; the rest U) |
 | me, create_key, list_keys, revoke_key | Access/* | U (needs a person or key) |
-| create_store, list_stores, set, ref | Secret/* | U (ref is a builder) |
+| create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
 
 ## Inside and files (`Inside`, `Fs`)
 

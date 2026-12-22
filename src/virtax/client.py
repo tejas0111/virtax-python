@@ -412,6 +412,11 @@ class MachineOperations(_Group):
             request.held_still_at_most = int(held_still_at_most * 1000)
         return models.Machine.from_proto(self._client._call(self._client._machine.Move, request))
 
+    def back(self, machine: str, *, silent: bool = False) -> models.Machine:
+        """Bring a moved machine back to the worker it came from."""
+        request = machine_pb2.BackRequest(machine=ids.machine(machine), silent=silent)
+        return models.Machine.from_proto(self._client._call(self._client._machine.Back, request))
+
     # -- waiting ----------------------------------------------------------
 
     def until(
@@ -477,8 +482,6 @@ class MachineOperations(_Group):
     def watch(self, machine: str, timeout: float | None = None) -> Iterator[models.Machine]:
         """Follow a machine, yielding it each time it changes."""
         given = ids.machine(machine)
-        seen = self.get(given)
-        yield seen
 
         def following(after: int | None) -> Follower:
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
@@ -487,8 +490,11 @@ class MachineOperations(_Group):
             call = self._client._open(self._client._cluster.Events, request, timeout=None)
             return Follower(call)
 
+        # The stream is open before the first read, so nothing between them is missed.
         after: int | None = None
         follower = following(after)
+        seen = self.get(given)
+        yield seen
         deadline = None if timeout is None else time.monotonic() + timeout
         try:
             while True:
@@ -1323,6 +1329,39 @@ class HostOperations(_Group):
         answer = self._client._call(self._client._host.List, request)
         return list(answer.hosts)
 
+    def update(self, host: str, *, name: str | None = None) -> ingress_model.Host:
+        return self._client._call(
+            self._client._host.Update,
+            host_pb2.UpdateRequest(host=ids.host(host), described=_common.described(name)),
+        )
+
+    def point(self, host: str, *, to: tuple[str, int] | None = None) -> ingress_model.Host:
+        request = host_pb2.PointRequest(host=ids.host(host))
+        if to is not None:
+            machine, port = to
+            request.to.CopyFrom(
+                ingress_model.HostTarget(machine=ids.machine(machine), port=port)
+            )
+        return self._client._call(self._client._host.Point, request)
+
+    def allow(self, host: str, from_: Iterable[str] | None = None) -> ingress_model.Host:
+        request = host_pb2.AllowRequest(host=ids.host(host))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return self._client._call(self._client._host.Allow, request)
+
+    def certify(self, host: str, *, issuer: str | None = None) -> ingress_model.Host:
+        request = host_pb2.CertifyRequest(host=ids.host(host))
+        if issuer is not None:
+            request.certificate.issuer = issuer
+        return self._client._call(self._client._host.Certify, request)
+
+    def proxy_protocol(self, host: str, on: bool = True) -> ingress_model.Host:
+        return self._client._call(
+            self._client._host.ProxyProtocol,
+            host_pb2.ProxyProtocolRequest(host=ids.host(host), on=on),
+        )
+
     def ready(self, host: str, timeout: float | None = None) -> ingress_model.Host:
         return self._client._call(
             self._client._host.Ready, host_pb2.ReadyRequest(host=ids.host(host)), timeout=timeout
@@ -1460,6 +1499,51 @@ class SecretOperations(_Group):
         for key, value in (secrets or {}).items():
             request.secrets[key] = value.encode()
         return self._client._call(self._client._secret.CreateStore, request)
+
+    def get_store(self, store: str) -> Any:
+        return self._client._call(
+            self._client._secret.GetStore,
+            secret_pb2.GetStoreRequest(store=ids.secret_store(store)),
+        )
+
+    def update_store(self, store: str, *, name: str | None = None) -> Any:
+        return self._client._call(
+            self._client._secret.UpdateStore,
+            secret_pb2.UpdateStoreRequest(
+                store=ids.secret_store(store), described=_common.described(name)
+            ),
+        )
+
+    def remove_store(self, store: str) -> Any:
+        return self._client._call(
+            self._client._secret.RemoveStore,
+            secret_pb2.RemoveStoreRequest(store=ids.secret_store(store)),
+        )
+
+    def set_all(self, store: str, secrets: Mapping[str, str]) -> Any:
+        return self._client._call(
+            self._client._secret.SetAll,
+            secret_pb2.SetAllRequest(
+                store=ids.secret_store(store),
+                secrets={name: value.encode() for name, value in secrets.items()},
+            ),
+        )
+
+    def remove(self, store: str, name: str) -> Any:
+        return self._client._call(
+            self._client._secret.Remove,
+            secret_pb2.RemoveRequest(secret=self.ref(store, name)),
+        )
+
+    def get(self, store: str, name: str) -> Any:
+        return self._client._call(
+            self._client._secret.Get, secret_pb2.GetRequest(secret=self.ref(store, name))
+        )
+
+    def list(self, store: str) -> Any:
+        return self._client._call(
+            self._client._secret.List, secret_pb2.ListRequest(store=ids.secret_store(store))
+        )
 
     def list_stores(self) -> Any:
         return self._client._call(self._client._secret.ListStores, secret_pb2.ListStoresRequest())

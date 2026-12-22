@@ -43,6 +43,8 @@ from .._pb.virtax.control import (
     disk_pb2_grpc,
     fs_pb2,
     fs_pb2_grpc,
+    host_pb2,
+    host_pb2_grpc,
     inside_pb2,
     inside_pb2_grpc,
     machine_pb2,
@@ -55,6 +57,8 @@ from .._pb.virtax.control import (
     port_pb2_grpc,
     range_pb2,
     range_pb2_grpc,
+    secret_pb2,
+    secret_pb2_grpc,
 )
 from .._pb.virtax.machine import machine_pb2 as machine_model
 from .._pb.virtax.machine import model_pb2 as model
@@ -101,6 +105,9 @@ class Control:
         self._point_files: dict[str, dict[bytes, bytes]] = {}
         self._networks: dict[str, model.Network] = {}
         self._ports: dict[str, ingress_model.PublicPort] = {}
+        self._hosts: dict[str, ingress_model.Host] = {}
+        self._stores: dict[str, model.SecretStore] = {}
+        self._secrets: dict[tuple[str, str], bytes] = {}
         self._files: dict[str, dict[bytes, bytes]] = {}
         self._modes: dict[str, dict[bytes, int]] = {}
         self._dirs: dict[str, set[bytes]] = {}
@@ -135,6 +142,8 @@ class Control:
         cluster_pb2_grpc.add_ClusterServicer_to_server(_ClusterService(self), self._server)
         inside_pb2_grpc.add_InsideServicer_to_server(_InsideService(self), self._server)
         fs_pb2_grpc.add_FsServicer_to_server(_FsService(self), self._server)
+        host_pb2_grpc.add_HostServicer_to_server(_HostService(self), self._server)
+        secret_pb2_grpc.add_SecretServicer_to_server(_SecretService(self), self._server)
         self._port = self._server.add_insecure_port(f"{address}:{port}")
         self._server.start()
 
@@ -411,6 +420,31 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         answer = cluster_model.Placed()
         answer.CopyFrom(placed)
         return answer
+
+    def Move(self, request: machine_pb2.MoveRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            before = placed.on
+            target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
+            placed.on = target
+            self.c._emit(
+                cluster_pb2.Event(
+                    machine_moved=cluster_pb2.MachineMoved(
+                        machine=placed.id, to=target, **{"from": before}
+                    )
+                )
+            )
+            answer = cluster_model.Placed()
+            answer.CopyFrom(placed)
+            return answer
+
+    def Back(self, request: machine_pb2.BackRequest, context) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, request.machine)
+        with self.c._lock:
+            placed.on = "worker-1"
+            answer = cluster_model.Placed()
+            answer.CopyFrom(placed)
+            return answer
 
     def Capture(self, request: machine_pb2.CaptureRequest, context) -> model.Point:
         placed = self.c._machine_or_fail(context, request.machine)
@@ -758,7 +792,21 @@ class _PortService(port_pb2_grpc.PortServicer):
         return answer
 
     def Update(self, request: port_pb2.UpdateRequest, context) -> ingress_model.PublicPort:
-        raise NotImplementedError("the fake does not update ports")
+        with self.c._lock:
+            port = self.c._ports.get(request.port)
+            if port is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such port",
+                    ingress_model.NoSuchPort(port=request.port),
+                )
+            assert port is not None
+            if request.described.HasField("name"):
+                port.name = request.described.name
+            answer = ingress_model.PublicPort()
+            answer.CopyFrom(port)
+            return answer
 
     def Point(self, request: port_pb2.PointRequest, context) -> ingress_model.PublicPort:
         with self.c._lock:
@@ -1070,3 +1118,218 @@ def control(
         yield cluster
     finally:
         cluster.close()
+
+
+class _HostService(host_pb2_grpc.HostServicer):
+    """Hosts: a domain with TLS, routed to a machine. In memory."""
+
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _get(self, context, host: str) -> ingress_model.Host:
+        found = self.c._hosts.get(host)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such host",
+                ingress_model.NoSuchHost(host=host),
+            )
+        return found
+
+    def Create(self, request: host_pb2.CreateRequest, context) -> ingress_model.Host:
+        made = ingress_model.Host(
+            id=_new("hst_"),
+            hostname=request.hostname,
+            mode=request.mode,
+            ready=True,
+            name=request.described.name or request.hostname,
+            resolves=True,
+        )
+        made.to.CopyFrom(request.to)
+        if request.HasField("proxy_protocol"):
+            made.proxy_protocol = request.proxy_protocol
+        if request.HasField("wakes"):
+            made.wakes = request.wakes
+        getattr(made, "from").extend(getattr(request, "from").blocks)
+        made.cluster.zone = "example.com"
+        made.made.GetCurrentTime()
+        with self.c._lock:
+            self.c._hosts[made.id] = made
+        answer = ingress_model.Host()
+        answer.CopyFrom(made)
+        return answer
+
+    def Get(self, request: host_pb2.GetRequest, context) -> ingress_model.Host:
+        found = self._get(context, request.host)
+        answer = ingress_model.Host()
+        answer.CopyFrom(found)
+        return answer
+
+    def List(self, request: host_pb2.ListRequest, context) -> host_pb2.ListAnswer:
+        with self.c._lock:
+            found = list(self.c._hosts.values())
+        if request.HasField("machine"):
+            found = [h for h in found if h.to.machine == request.machine]
+        answer = host_pb2.ListAnswer()
+        answer.hosts.extend(found)
+        return answer
+
+    def Update(self, request: host_pb2.UpdateRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        if request.described.HasField("name"):
+            host.name = request.described.name
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def Point(self, request: host_pb2.PointRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        host.to.CopyFrom(request.to)
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def Allow(self, request: host_pb2.AllowRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        getattr(host, "from")[:] = list(getattr(request, "from").blocks)
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def Certify(self, request: host_pb2.CertifyRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        host.certificate = "crt_demo"
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def ProxyProtocol(self, request: host_pb2.ProxyProtocolRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        host.proxy_protocol = request.on
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def Ready(self, request: host_pb2.ReadyRequest, context) -> ingress_model.Host:
+        host = self._get(context, request.host)
+        answer = ingress_model.Host()
+        answer.CopyFrom(host)
+        return answer
+
+    def Remove(self, request: host_pb2.RemoveRequest, context) -> host_pb2.RemoveAnswer:
+        self._get(context, request.host)
+        with self.c._lock:
+            del self.c._hosts[request.host]
+        return host_pb2.RemoveAnswer(removed=request.host)
+
+
+class _SecretService(secret_pb2_grpc.SecretServicer):
+    """Secret stores. Values go in and never come back out, as on a cluster."""
+
+    def __init__(self, control: Control):
+        self.c = control
+
+    def _store(self, context, store: str) -> model.SecretStore:
+        found = self.c._stores.get(store)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such secret store",
+                model.NoSuchStore(store=store),
+            )
+        return found
+
+    def CreateStore(self, request: secret_pb2.CreateStoreRequest, context) -> model.SecretStore:
+        store = model.SecretStore(id=_new("sto_"), name=request.described.name or "store")
+        store.made.GetCurrentTime()
+        with self.c._lock:
+            for name, value in request.secrets.items():
+                self.c._secrets[(store.id, name)] = value
+                store.secrets.append(name)
+            self.c._stores[store.id] = store
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def GetStore(self, request: secret_pb2.GetStoreRequest, context) -> model.SecretStore:
+        store = self._store(context, request.store)
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def ListStores(self, request: secret_pb2.ListStoresRequest, context) -> secret_pb2.ListStoresAnswer:
+        with self.c._lock:
+            found = list(self.c._stores.values())
+        answer = secret_pb2.ListStoresAnswer()
+        answer.stores.extend(found)
+        return answer
+
+    def UpdateStore(self, request: secret_pb2.UpdateStoreRequest, context) -> model.SecretStore:
+        store = self._store(context, request.store)
+        if request.described.HasField("name"):
+            store.name = request.described.name
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def _set(self, store: model.SecretStore, name: str, value: bytes) -> None:
+        with self.c._lock:
+            if name not in store.secrets:
+                store.secrets.append(name)
+            self.c._secrets[(store.id, name)] = value
+
+    def Set(self, request: secret_pb2.SetRequest, context) -> model.SecretStore:
+        store = self._store(context, request.secret.store)
+        self._set(store, request.secret.name, request.value)
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def SetAll(self, request: secret_pb2.SetAllRequest, context) -> model.SecretStore:
+        store = self._store(context, request.store)
+        for name, value in request.secrets.items():
+            self._set(store, name, value)
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def Remove(self, request: secret_pb2.RemoveRequest, context) -> model.SecretStore:
+        store = self._store(context, request.secret.store)
+        with self.c._lock:
+            self.c._secrets.pop((store.id, request.secret.name), None)
+            store.secrets[:] = [n for n in store.secrets if n != request.secret.name]
+        answer = model.SecretStore()
+        answer.CopyFrom(store)
+        return answer
+
+    def RemoveStore(self, request: secret_pb2.RemoveStoreRequest, context) -> secret_pb2.RemoveStoreAnswer:
+        self._store(context, request.store)
+        with self.c._lock:
+            del self.c._stores[request.store]
+            for key in [k for k in self.c._secrets if k[0] == request.store]:
+                del self.c._secrets[key]
+        return secret_pb2.RemoveStoreAnswer(removed=request.store)
+
+    def Get(self, request: secret_pb2.GetRequest, context) -> secret_pb2.SecretSeen:
+        self._store(context, request.secret.store)
+        if (request.secret.store, request.secret.name) not in self.c._secrets:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such secret",
+                model.NoSuchSecret(secret=request.secret),
+            )
+        seen = secret_pb2.SecretSeen(store=request.secret.store, name=request.secret.name)
+        seen.set.GetCurrentTime()
+        return seen
+
+    def List(self, request: secret_pb2.ListRequest, context) -> secret_pb2.ListAnswer:
+        store = self._store(context, request.store)
+        answer = secret_pb2.ListAnswer()
+        for name in store.secrets:
+            seen = secret_pb2.SecretSeen(store=store.id, name=name)
+            seen.set.GetCurrentTime()
+            answer.secrets.append(seen)
+        return answer

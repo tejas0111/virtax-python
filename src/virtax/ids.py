@@ -82,6 +82,21 @@ def key(value: str) -> str:
     return _check(value, "key")
 
 
+def zone(value: str) -> str:
+    """Check that ``value`` is a DNS zone id (``zon_...``)."""
+    return _check(value, "zone")
+
+
+def certificate(value: str) -> str:
+    """Check that ``value`` is a certificate id (``crt_...``)."""
+    return _check(value, "certificate")
+
+
+def registry_credential(value: str) -> str:
+    """Check that ``value`` is a registry credential id (``rgc_...``)."""
+    return _check(value, "registry_credential")
+
+
 def kind(value: str) -> str:
     """The resource a prefixed id names, or raise :class:`InvalidId`."""
     for name, prefix in PREFIXES.items():
@@ -102,6 +117,9 @@ class _Id:
     gateway = staticmethod(gateway)
     secret_store = staticmethod(secret_store)
     key = staticmethod(key)
+    zone = staticmethod(zone)
+    certificate = staticmethod(certificate)
+    registry_credential = staticmethod(registry_credential)
     kind = staticmethod(kind)
 
 

@@ -1,5 +1,7 @@
 """The async client against the same fake control plane."""
 
+from contextlib import aclosing
+
 import pytest
 
 import virtax
@@ -49,3 +51,57 @@ async def test_async_capture_and_point_disk(aclient):
     fork = await aclient.machine.create(point=point.id, point_disk=copy.id, wait=True)
     assert fork.phase == "running"
     assert fork.id != machine.id
+
+
+async def test_async_phase_changes_and_fork(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    await aclient.machine.pause(machine.id)
+    assert (await aclient.machine.get(machine.id)).phase == "paused"
+    await aclient.machine.resume(machine.id)
+    assert (await aclient.machine.get(machine.id)).phase == "running"
+    await aclient.machine.hibernate(machine.id)
+    assert (await aclient.machine.get(machine.id)).phase == "hibernated"
+    await aclient.machine.wake(machine.id)
+    assert (await aclient.machine.get(machine.id)).phase == "running"
+
+    renamed = await aclient.machine.update(machine.id, name="renamed")
+    assert renamed.name == "renamed"
+    fork = await aclient.machine.fork(machine.id, name="fork")
+    assert fork.phase == "running" and fork.id != machine.id
+
+    watched = []
+    async with aclosing(aclient.machine.watch(machine.id)) as changes:
+        async for now in changes:
+            watched.append(now.phase)
+            if now.phase == "running":
+                await aclient.machine.stop(machine.id)
+            elif now.phase == "stopped":
+                break
+    assert watched == ["running", "stopped"]
+
+
+async def test_async_disk_port_cluster(aclient):
+    raw = await aclient.disk.from_url("https://example.com/debian.raw", name="raw")
+    assert raw.id.startswith("dsk_")
+    grown = await aclient.disk.grow(raw.id, 20 * 1024**3)
+    assert grown.size == 20 * 1024**3
+    renamed = await aclient.disk.update(raw.id, name="renamed")
+    assert renamed.name == "renamed"
+
+    network = await aclient.network.create(name="n")
+    assert (await aclient.network.get(network.id)).id == network.id
+
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    port = await aclient.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
+    assert (await aclient.port.get(port.id)).id == port.id
+    assert (await aclient.port.update(port.id, name="renamed")).name == "renamed"
+    point = await aclient.machine.capture(machine.id, wait=True)
+    assert [each.id for each in await aclient.point.list(of=machine.id)] == [point.id]
+
+    assert (await aclient.cluster.nodes()).members
+    assert await aclient.cluster.totals() is not None
+    assert await aclient.cluster.pool() is not None
+    assert (await aclient.cluster.leader()).leader.name

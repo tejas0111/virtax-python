@@ -69,3 +69,6 @@ warn_unused_ignores = false
 [[tool.mypy.overrides]]
 module = "virtax._pb.*"
 ignore_errors = true
+
+[tool.coverage.run]
+omit = ["src/virtax/_pb/*"]

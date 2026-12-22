@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 37 tests, all against the fake
+pytest -q                        # 55 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -241,7 +241,9 @@ def test_my_tool(virtax_client):
 
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
-`ruff` and `mypy` pass in CI.
+Line coverage of the hand-written client is **82%** (`pytest -p no:virtax --cov=virtax`;
+the plugin's import at startup otherwise hides module-level lines from coverage).
+The vendored stubs are excluded. `ruff` and `mypy` pass in CI.
 
 ## Stack and why
 

@@ -266,14 +266,29 @@ class AsyncMachineOperations(_AsyncGroup):
             events.cancel()
 
     async def watch(self, machine: str) -> AsyncIterator[models.Machine]:
-        """Follow a machine, yielding it each time it changes."""
-        seen = await self.get(machine)
+        """Follow a machine, yielding it each time it changes.
+
+        Close it when you are done, so its event stream is cancelled: use
+        ``async with contextlib.aclosing(client.machine.watch(m)) as changes``.
+        """
+        given = ids.machine(machine)
+        # The stream is open before the first read, so nothing between them is missed.
+        call = self._client._cluster.Events(
+            cluster_pb2.EventsRequest(machine=given, follow=True),
+            metadata=self._client._metadata,
+            timeout=None,
+        )
+        seen = await self.get(given)
         yield seen
-        async for _event in self._client.cluster.events(machine=machine):
-            now = await self.get(machine)
-            if now != seen:
-                seen = now
-                yield now
+        try:
+            while True:
+                await call.read()
+                now = await self.get(given)
+                if now != seen:
+                    seen = now
+                    yield now
+        finally:
+            call.cancel()
 
     async def update(self, machine: str, *, name: str | None = None) -> models.Machine:
         answer = await self._client._call(
