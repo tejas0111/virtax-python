@@ -25,3 +25,9 @@ def test_a_path_is_refused():
 def test_an_unknown_scheme_is_refused():
     with pytest.raises(BadEndpoint):
         Endpoint.parse("ftp://api.example.com")
+
+
+def test_credentials_only_with_tls():
+    assert Endpoint("api:7400", False).credentials() is None
+    assert Endpoint("api:443", True).credentials() is not None
+    assert Endpoint("api:443", True).credentials(b"a certificate") is not None

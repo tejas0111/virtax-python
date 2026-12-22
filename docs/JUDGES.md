@@ -329,3 +329,8 @@ difficulty remains the only sub-9.
 The speculate engine's failure and preference semantics are now tested, as is
 retry exhaustion. The scorecard is unchanged; difficulty remains the only
 sub-9.
+
+## Iteration 39 (the views and the cleanup path)
+
+Optional-field conversions, TLS credentials and disk cleanup are tested. The
+scorecard is unchanged; difficulty remains the only sub-9, and it is hardware.

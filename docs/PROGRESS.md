@@ -628,3 +628,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 36 (the views, TLS credentials, disk cleanup)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: unit tests for the model views with every optional field
+  (arriving, called off, waiting, made, architecture, failed, unrouted port, a
+  range span, an exec result with a signal); the TLS credentials path; and
+  `machine.remove(disks="boot")` actually removing the boot disk.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED; 90% total coverage.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

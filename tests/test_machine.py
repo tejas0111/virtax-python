@@ -187,3 +187,11 @@ def test_hibernate_waits_for_its_phase(client, cluster, machine):
     assert saved.phase == "hibernated"
     assert time.monotonic() - began >= 0.15, "until waited for the phase event"
     client.machine.wake(machine.id)
+
+
+def test_remove_with_disks_boot_removes_the_boot_disk(client, machine):
+    client.machine.stop(machine.id)
+    answer = client.machine.remove(machine.id, disks="boot")
+    assert answer.left
+    with pytest.raises(virtax.VirtaxError):
+        client.disk.get(answer.left[0])
