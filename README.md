@@ -75,7 +75,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 166 against the fake, 1 cluster test skipped
+pytest -q                        # 167 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -288,7 +288,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-166 passed, 1 skipped
+167 passed, 1 skipped
 ```
 
 | File | What it covers |

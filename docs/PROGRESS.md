@@ -811,3 +811,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 50 (a point's disks are frozen until it is ready)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: the fake refused nothing when copying a point's disk
+  while the point was still being made. It now tracks which point froze each
+  disk and refuses a copy with `NotReady` until that point is ready; the test
+  checks the refusal, then copies after `point.ready()`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

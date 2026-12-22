@@ -351,3 +351,16 @@ def test_port_list_filters_by_range(client, machine):
     port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     assert [each.id for each in client.port.list(range="public")] == [port.id]
     assert client.port.list(range="web") == []
+
+
+def test_a_point_disk_cannot_be_copied_before_the_point_is_ready(client, cluster, machine):
+    cluster.ready_delay = 0.3
+    point = client.machine.capture(machine.id, name="not ready yet")
+    assert not point.ready
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.disk.copy(point.disks["boot"])
+    assert caught.value.code == "not-ready"
+
+    client.point.ready(point.id)
+    copy = client.disk.copy(point.disks["boot"])
+    assert client.disk.ready(copy.id).ready

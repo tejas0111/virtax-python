@@ -120,6 +120,7 @@ class Control:
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
         self._point_files: dict[str, dict[bytes, bytes]] = {}
+        self._frozen: dict[str, str] = {}
         self._logs: dict[str, list[tuple[str, str]]] = {}
         self._kept: dict[str, dict[str, list[str]]] = {}
         self._networks: dict[str, model.Network] = {}
@@ -698,6 +699,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             point.made.GetCurrentTime()
             point.disks.add(name="boot", disk=self.c._boot[placed.id])
             self.c._points[pid] = point
+            for each in point.disks:
+                self.c._frozen[each.disk] = pid
             self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
             self.c._emit(
                 cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
@@ -780,6 +783,16 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
 
     def Copy(self, request: disk_pb2.CopyRequest, context) -> model.Disk:
         source = self.c._disk_or_fail(context, request.disk)
+        with self.c._lock:
+            frozen_by = self.c._frozen.get(source.id)
+            point = self.c._points.get(frozen_by) if frozen_by else None
+            if point is not None and not point.ready:
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "the point is not ready",
+                    model.NotReady(point=point.id),
+                )
         disk = model.Disk(
             id=_new("dsk_"),
             size=source.size,
@@ -892,6 +905,8 @@ class _PointService(point_pb2_grpc.PointServicer):
         with self.c._lock:
             del self.c._points[request.point]
             self.c._point_files.pop(request.point, None)
+            for disk in [d for d, point in self.c._frozen.items() if point == request.point]:
+                del self.c._frozen[disk]
             self.c._emit(
                 cluster_pb2.Event(point_removed=cluster_pb2.PointRemoved(point=request.point))
             )

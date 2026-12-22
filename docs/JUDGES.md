@@ -404,3 +404,8 @@ get their own id. The scorecard is unchanged; difficulty is the only sub-9.
 
 Every gRPC code's class is asserted, IPv6 literals parse, and the port list
 filter is honoured. The scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 53 (the frozen-disk rule)
+
+A point's disks cannot be copied before the point is ready, as on a cluster.
+The scorecard is unchanged; difficulty is the only sub-9.
