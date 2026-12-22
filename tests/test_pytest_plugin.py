@@ -20,8 +20,9 @@ def test_the_client_fixture_is_connected(virtax_client):
     assert machine.phase == "running"
 
 
-def test_each_test_gets_a_fresh_cluster(virtax_client):
-    assert virtax_client.machine.list() == []
+def test_the_golden_machine_is_one_for_the_session(virtax_client, virtax_golden):
+    # Session scope: the same machine for every test, not a boot per test.
+    assert virtax_client.machine.get(virtax_golden.id).id == virtax_golden.id
 
 
 def test_the_sandbox_is_a_warm_fork(virtax_client, virtax_golden, virtax_sandbox):

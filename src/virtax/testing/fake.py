@@ -421,6 +421,24 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         answer.CopyFrom(placed)
         return answer
 
+    def _same(self, context, machine: str) -> cluster_model.Placed:
+        placed = self.c._machine_or_fail(context, machine)
+        answer = cluster_model.Placed()
+        answer.CopyFrom(placed)
+        return answer
+
+    def Plug(self, request: machine_pb2.PlugRequest, context) -> cluster_model.Placed:
+        return self._same(context, request.machine)
+
+    def Unplug(self, request: machine_pb2.UnplugRequest, context) -> cluster_model.Placed:
+        return self._same(context, request.machine)
+
+    def Egress(self, request: machine_pb2.EgressRequest, context) -> cluster_model.Placed:
+        return self._same(context, request.machine)
+
+    def Names(self, request: machine_pb2.NamesRequest, context) -> cluster_model.Placed:
+        return self._same(context, request.machine)
+
     def Move(self, request: machine_pb2.MoveRequest, context) -> cluster_model.Placed:
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:

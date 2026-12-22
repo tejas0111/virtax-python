@@ -23,6 +23,7 @@
 - Landing page and docs (`site/`), screenshots, a 71 s captioned video and a
   56 s cut (`docs/demo/`).
 - Judge simulation (`docs/JUDGES.md`) and the submission draft (`SUBMISSION.md`).
+- Device hotplug, egress rules and net names in the client and the fake, tested.
 - Host and secret stores served by the fake, with the SDK's host and secret
   operations tested; machine move/back tested. Coverage measured: 82% of the
   hand-written client (ids 100%, models 98%, errors 88%).

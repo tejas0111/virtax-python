@@ -412,6 +412,42 @@ class MachineOperations(_Group):
             request.held_still_at_most = int(held_still_at_most * 1000)
         return models.Machine.from_proto(self._client._call(self._client._machine.Move, request))
 
+    def plug(self, machine: str, device: model.Device) -> models.Machine:
+        """Attach a block or net device while the machine runs."""
+        answer = self._client._call(
+            self._client._machine.Plug,
+            machine_pb2.PlugRequest(machine=ids.machine(machine), device=device),
+        )
+        return models.Machine.from_proto(answer)
+
+    def unplug(self, machine: str, name: str) -> models.Machine:
+        """Detach a device by name. Its disk stays."""
+        answer = self._client._call(
+            self._client._machine.Unplug,
+            machine_pb2.UnplugRequest(machine=ids.machine(machine), name=name),
+        )
+        return models.Machine.from_proto(answer)
+
+    def egress(
+        self, machine: str, net: str, rules: str | model.Egress
+    ) -> models.Machine:
+        """Set a net device's egress rules: ``all``, ``none`` or ``allow ...``."""
+        answer = self._client._call(
+            self._client._machine.Egress,
+            machine_pb2.EgressRequest(
+                machine=ids.machine(machine), net=net, egress=_common.parse_egress(rules)
+            ),
+        )
+        return models.Machine.from_proto(answer)
+
+    def names(self, machine: str, net: str, names: Iterable[str]) -> models.Machine:
+        """The names other machines on the network find this net by."""
+        answer = self._client._call(
+            self._client._machine.Names,
+            machine_pb2.NamesRequest(machine=ids.machine(machine), net=net, names=list(names)),
+        )
+        return models.Machine.from_proto(answer)
+
     def back(self, machine: str, *, silent: bool = False) -> models.Machine:
         """Bring a moved machine back to the worker it came from."""
         request = machine_pb2.BackRequest(machine=ids.machine(machine), silent=silent)

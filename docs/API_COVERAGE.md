@@ -17,11 +17,13 @@ fake does not serve it), **-** not implemented.
 | capture | Capture | T |
 | resize | Resize | U |
 | move, back | Move, Back | T |
+| plug, unplug, egress, names | Plug, Unplug, Egress, Names | T |
 | until, watch | Cluster/Events + Get | T |
 | fork, fork_many, branches | Capture + Disk/Copy + Create | T |
 | exec, spawn | Inside/Exec | T |
 | fs read/write/stat/list/mkdir/remove/rename/realpath | Fs/* | T |
 | device.net / device.block | (request builders) | T |
+| console, join, logs, tunnel, call | Console, Join, Logs, Tunnel, Call | - |
 
 ## Disk, point, network (`Disk`, `Point`, `Network`)
 

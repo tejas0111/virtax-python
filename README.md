@@ -57,7 +57,7 @@ git clone https://github.com/your-org/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 55 tests, all against the fake
+pytest -q                        # 56 tests, all against the fake
 ```
 
 Against a real cluster:
@@ -143,9 +143,9 @@ except virtax.VirtaxError as error:
 
 ## Warm VMs for tests
 
-A point is a machine at an instant, memory included. `virtax_golden` is a machine you prepare
-once (override the fixture with the services and data your tests need); `virtax_sandbox` is a
-fork of it, fresh for each test and removed after:
+A point is a machine at an instant, memory included. `virtax_golden` is a machine prepared
+once per session (override the fixture with the services and data your tests need);
+`virtax_sandbox` is a fork of it, fresh for each test and removed after:
 
 ```python
 def test_checkout(virtax_sandbox):

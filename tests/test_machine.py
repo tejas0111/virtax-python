@@ -116,3 +116,14 @@ def test_branches_fork_one_point_many_ways(client, machine):
     for one in branches:
         with pytest.raises(virtax.VirtaxError):
             client.machine.get(one.id)
+
+
+def test_hotplug_egress_and_names(client, machine):
+    data = client.disk.create(1024**3, name="data", wait=True)
+    plugged = client.machine.plug(
+        machine.id, client.machine.device.block("data", data.id, mount_at="/data")
+    )
+    assert plugged.id == machine.id
+    assert client.machine.unplug(machine.id, "data").id == machine.id
+    assert client.machine.egress(machine.id, "eth0", "deny 0.0.0.0/0 tcp 25").id == machine.id
+    assert client.machine.names(machine.id, "eth0", ["api", "web"]).id == machine.id
