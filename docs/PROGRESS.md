@@ -614,3 +614,17 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 35 (the engine's edge cases, and retry exhaustion)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: tests for the decision semantics that were untested: a success
+  beats a faster failure; a plan that raises becomes an Outcome with its typed
+  error; a race with no success returns the fastest failure; the async engine
+  with a coroutine plan and a failing plan; and a retry that stops after its
+  attempts and raises.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

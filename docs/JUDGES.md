@@ -323,3 +323,9 @@ unchanged; difficulty remains the only sub-9.
 The last async gaps (`certificate.update`, `registry.update`) are filled and
 tested, and `cluster.node` was confirmed. The scorecard is unchanged;
 difficulty remains the only sub-9.
+
+## Iteration 38 (the engine's edge cases)
+
+The speculate engine's failure and preference semantics are now tested, as is
+retry exhaustion. The scorecard is unchanged; difficulty remains the only
+sub-9.

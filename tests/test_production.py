@@ -93,3 +93,17 @@ def test_the_user_agent_is_sent_and_changeable(cluster):
         assert client._metadata[0] == ("authorization", "Bearer test")
     finally:
         client.close()
+
+
+def test_retries_stop_after_the_attempts(cluster):
+    cluster.fail_next("Network.Create", grpc.StatusCode.UNAVAILABLE, times=3)
+    client = virtax.connect(
+        cluster.endpoint,
+        api_key="test",
+        retry=virtax.Retry(attempts=2, base=0.01, retry_on=frozenset({"unavailable"})),
+    )
+    try:
+        with pytest.raises(virtax.UnavailableError):
+            client.network.create(name="never")
+    finally:
+        client.close()

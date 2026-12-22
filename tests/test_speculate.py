@@ -81,3 +81,48 @@ async def test_async_explore_and_race(aclient):
         aclient, machine.id, {"a": ["migrate", "a"], "c": ["migrate", "c"]}
     )
     assert winner is not None and winner.ok and winner.plan == "a"
+
+
+def test_a_success_beats_a_faster_failure(client, machine):
+    # b fails fast; c succeeds slowly. A judge of "best" must pick c.
+    with virtax.explore(client, machine.id, {"bad": ["migrate", "b"], "good": ["migrate", "c"]}) as run:
+        winner = run.best()
+        assert winner is not None
+        assert winner.plan == "good"
+
+
+def test_a_plan_that_raises_is_an_outcome(client, machine):
+    def plan(branch):
+        raise virtax.ConflictError(
+            virtax.Failure("conflict", "wrong-phase", "not now", {"machine": branch.id})
+        )
+
+    with virtax.explore(client, machine.id, {"boom": plan}) as run:
+        outcome = run.of("boom")
+        assert outcome is not None
+        assert not outcome.ok
+        assert outcome.error is not None
+        assert outcome.error.code == "wrong-phase"
+        assert "wrong-phase" in outcome.text
+
+
+def test_race_with_only_failures_returns_the_fastest(client, machine):
+    winner = virtax.race(client, machine.id, {"bad": ["migrate", "b"]})
+    assert winner is not None
+    assert not winner.ok
+
+
+async def test_async_speculate_with_a_callable_and_a_failure(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    async def plan(branch):
+        return await aclient.machine.exec(branch.id, ["migrate", "a"])
+
+    async with aexplore(aclient, machine.id, {"one": plan, "bad": ["migrate", "b"]}) as run:
+        assert run.of("one").ok
+        assert not run.of("bad").ok
+
+    winner = await arace(aclient, machine.id, {"bad": ["migrate", "b"]})
+    assert winner is not None
+    assert not winner.ok
