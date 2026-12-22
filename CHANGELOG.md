@@ -45,6 +45,8 @@ follows [Semantic Versioning](https://semver.org/).
   before the cluster settles cannot drop a change.
 - `race` cancels a command whose `spawn` returns after the winner was already
   found, instead of waiting for it to finish on its own.
+- `Process.wait()` ends the command's input by itself, and `end()` is
+  idempotent, so a spawned command cannot deadlock on an open stdin.
 
 ## [0.1.0] - 2026-12-21
 

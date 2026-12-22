@@ -86,3 +86,12 @@ async def test_async_pins_and_updates(aclient):
         await aclient.machine.egress(machine.id, "eth0", "deny 0.0.0.0/0 tcp 25")
     ).id == machine.id
     assert (await aclient.machine.names(machine.id, "eth0", ["api"])).id == machine.id
+
+
+async def test_async_wait_ends_the_command_input_by_itself(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    process = await aclient.machine.spawn(machine.id, ["echo", "hi"])
+    result = await process.wait()
+    assert result.ok
+    assert result.text == "hi\n"

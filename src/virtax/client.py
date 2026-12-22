@@ -1252,6 +1252,7 @@ class Process:
         self._outgoing = outgoing
         self._client = client
         self._exited: models.ExecResult | None = None
+        self._ended = False
 
     def _send(self, request: inside_pb2.ExecRequest) -> None:
         self._outgoing.put(request)
@@ -1262,7 +1263,10 @@ class Process:
         self._send(inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data)))
 
     def end(self) -> None:
-        """Close the command's standard input."""
+        """Close the command's standard input (once)."""
+        if self._ended:
+            return
+        self._ended = True
         self._send(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
         self._outgoing.put(None)
 
@@ -1284,7 +1288,7 @@ class Process:
         """What the command writes, until it ends.
 
         The command may wait for its standard input to close before it ends;
-        call :meth:`end` first when it does.
+        call :meth:`end` first when it does. :meth:`wait` does that for you.
         """
         for written in self._client._iter(self._call):
             which = written.WhichOneof("written")
@@ -1298,7 +1302,8 @@ class Process:
             yield written
 
     def wait(self) -> models.ExecResult:
-        """Read the rest of the output and answer how the command ended."""
+        """End the command's input, read the rest of its output, answer how it ended."""
+        self.end()
         output, errors = bytearray(), bytearray()
         for written in self.read():
             which = written.WhichOneof("written")
@@ -1312,6 +1317,7 @@ class Process:
     def cancel(self) -> None:
         # Unblock the request feeder before cancelling, or its thread waits on
         # the queue forever.
+        self._ended = True
         self._outgoing.put(None)
         self._call.cancel()
 

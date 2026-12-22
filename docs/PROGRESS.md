@@ -1491,3 +1491,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   blocked joining its worker; releasing it must cancel the process. Ten runs
   pass.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (256 passed, 1 skipped).
+
+### 2026-12-22 - cycle 98 (wait ends the input it will not use again)
+
+- **Fixed, test first**: `Process.read()`/`wait()` could deadlock when the
+  command waited for its standard input to close and the caller had not called
+  `end()`. `wait()` now ends the input itself, and `end()` is idempotent, so a
+  second call (or a call after `cancel`) is harmless. `read()` still keeps the
+  input open for interactive use, and says so.
+- **Tests**: sync and async spawn followed directly by `wait()` return the
+  command's output.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (258 passed, 1 skipped).

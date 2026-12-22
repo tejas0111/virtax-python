@@ -580,3 +580,10 @@ def test_an_unknown_disks_choice_is_refused_before_removing(client, machine):
     with pytest.raises(ValueError):
         client.machine.remove(machine.id, disks="bogus")
     assert client.machine.get(machine.id).id == machine.id
+
+
+def test_wait_ends_the_command_input_by_itself(client, machine):
+    process = client.machine.spawn(machine.id, ["echo", "hi"])
+    result = process.wait()
+    assert result.ok
+    assert result.text == "hi\n"

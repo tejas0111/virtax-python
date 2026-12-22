@@ -1846,6 +1846,7 @@ class AsyncProcess:
     def __init__(self, call, outgoing: asyncio.Queue):
         self._call = call
         self._outgoing = outgoing
+        self._ended = False
 
     async def write(self, data: bytes | str) -> None:
         if isinstance(data, str):
@@ -1855,7 +1856,10 @@ class AsyncProcess:
         )
 
     async def end(self) -> None:
-        """Close the command's standard input."""
+        """Close the command's standard input (once)."""
+        if self._ended:
+            return
+        self._ended = True
         await self._outgoing.put(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
         await self._outgoing.put(None)
 
@@ -1867,7 +1871,8 @@ class AsyncProcess:
         return written if isinstance(written, inside_pb2.Written) else None
 
     async def wait(self) -> models.ExecResult:
-        """Read the rest of the output and answer how the command ended."""
+        """End the command's input, read the rest of its output, answer how it ended."""
+        await self.end()
         output, errors = bytearray(), bytearray()
         code: int | None = None
         signal: str | None = None
@@ -1889,6 +1894,7 @@ class AsyncProcess:
         return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
     def cancel(self) -> None:
+        self._ended = True
         self._call.cancel()
 
 
