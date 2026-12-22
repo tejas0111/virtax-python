@@ -45,3 +45,4 @@ class ClientConfig:
     follow_leader: bool = False
     user_agent: str | None = None
     channel_options: tuple[tuple[str, str], ...] = ()
+    interceptors: tuple = ()

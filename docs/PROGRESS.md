@@ -761,3 +761,16 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 46 (interceptors)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `interceptors=` on the sync and async clients and in
+  `ClientConfig` - the standard hook for tracing, auth and metrics. The sync
+  client reapplies them when it follows a leader to a new channel. Three tests
+  count calls through a unary interceptor on each client and through a config.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

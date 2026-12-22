@@ -383,3 +383,9 @@ scorecard is unchanged; difficulty is the only sub-9.
 
 The async `until` is tested for its timeout and called-off branches, matching
 the sync one. The scorecard is unchanged; difficulty remains the only sub-9.
+
+## Iteration 49 (interceptors)
+
+A production caller can now install gRPC interceptors (sync, async, or through
+the config), and the leader reconnect keeps them. The scorecard is unchanged;
+difficulty is the only sub-9.

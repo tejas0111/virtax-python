@@ -76,14 +76,18 @@ class AsyncClient:
         *,
         channel: grpc.aio.Channel | None = None,
         timeout: float | None = 60.0,
+        interceptors: Sequence[grpc.aio.ClientInterceptor] = (),
     ):
         self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
         if channel is None:
             credentials = self._endpoint.credentials(ca_bytes)
+            given = list(interceptors) or None
             if credentials is None:
-                channel = grpc.aio.insecure_channel(self._endpoint.target)
+                channel = grpc.aio.insecure_channel(self._endpoint.target, interceptors=given)
             else:
-                channel = grpc.aio.secure_channel(self._endpoint.target, credentials)
+                channel = grpc.aio.secure_channel(
+                    self._endpoint.target, credentials, interceptors=given
+                )
         self._channel = channel
         self._metadata: tuple[tuple[str, str], ...] = (
             (("authorization", f"Bearer {key}"),) if key else ()

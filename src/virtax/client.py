@@ -90,6 +90,7 @@ class Client:
         follow_leader: bool = False,
         user_agent: str | None = None,
         channel_options: Iterable[tuple[str, str]] = (),
+        interceptors: Sequence[grpc.ClientInterceptor] = (),
     ):
         self._endpoint, key, ca_bytes = resolve(endpoint, api_key, ca)
         self._ca = ca_bytes
@@ -98,9 +99,12 @@ class Client:
         self._user_agent = user_agent or f"virtax-python/{__version__}"
         self._log = logging.getLogger("virtax")
         self._lock = threading.Lock()
+        self._interceptors = tuple(interceptors)
         self._older: list[grpc.Channel] = []
         if channel is None:
             channel = _make_channel(self._endpoint, ca_bytes, channel_options)
+            if self._interceptors:
+                channel = grpc.intercept_channel(channel, *self._interceptors)
         self._channel = channel
         self._metadata: tuple[tuple[str, str], ...] = (("user-agent", self._user_agent),)
         if key:
@@ -241,6 +245,8 @@ class Client:
             if target != self._endpoint.target:
                 endpoint = Endpoint(target, self._endpoint.secure, self._endpoint.authority)
                 channel = _make_channel(endpoint, self._ca, ())
+                if self._interceptors:
+                    channel = grpc.intercept_channel(channel, *self._interceptors)
                 self._older.append(self._channel)
                 self._channel = channel
                 self._endpoint = endpoint
@@ -284,6 +290,7 @@ def connect(
     retry: Retry | None = None,
     follow_leader: bool = False,
     user_agent: str | None = None,
+    interceptors: Sequence[grpc.ClientInterceptor] = (),
     config: ClientConfig | None = None,
 ) -> Client:
     """A client for the cluster at ``endpoint`` (or ``VIRTAX_API``).
@@ -299,6 +306,7 @@ def connect(
         retry = retry or config.retry
         follow_leader = follow_leader or config.follow_leader
         user_agent = user_agent or config.user_agent
+        interceptors = interceptors or config.interceptors
     return Client(
         endpoint,
         api_key,
@@ -307,6 +315,7 @@ def connect(
         retry=retry,
         follow_leader=follow_leader,
         user_agent=user_agent,
+        interceptors=interceptors,
     )
 
 
