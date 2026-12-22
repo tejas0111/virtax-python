@@ -274,6 +274,7 @@ class Control:
                 return
             placed.on = target
             placed.ClearField("moving")
+            placed.ClearField("arriving")
             self._emit(
                 cluster_pb2.Event(
                     machine_moved=cluster_pb2.MachineMoved(
@@ -619,6 +620,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
             if self.c.move_delay:
                 placed.moving = target
+                setattr(placed.arriving, "from", before)
                 timer = threading.Timer(
                     self.c.move_delay, self.c._arrive, args=(placed.id, target, before)
                 )

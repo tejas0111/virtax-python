@@ -44,6 +44,7 @@ class Machine:
     command: tuple[str, ...] = ()
     args: tuple[str, ...] = ()
     waiting: str | None = None
+    arriving: str | None = None
     called_off: str | None = None
     made: datetime | None = None
     raw: cluster_model.Placed = field(repr=False, default=None)  # type: ignore[assignment]
@@ -65,6 +66,9 @@ class Machine:
             command=tuple(run.command) if run else (),
             args=tuple(run.args) if run else (),
             waiting=placed.waiting or None,
+            arriving=(
+                getattr(placed.arriving, "from") if placed.HasField("arriving") else None
+            ),
             called_off=_enum(called, cluster_model.Doing, "DOING_") if called is not None else None,
             made=_when(placed.made),
             raw=placed,

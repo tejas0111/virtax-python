@@ -295,3 +295,9 @@ only sub-9.
 The demo video now has a synthetic voiceover that fits its scenes, with the
 timing derived from the scene list. The product persona's objection is still
 difficulty (no real VM boot), not the presentation.
+
+## Iteration 33 (move state is explainable)
+
+A moving machine now says which worker it is arriving from, and stops saying
+it once it has arrived. The scorecard is unchanged; difficulty remains the
+only sub-9.

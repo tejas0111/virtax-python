@@ -553,3 +553,15 @@ ffmpeg, which are.
   asks.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 30 (where a moving machine is arriving from)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `Machine.arriving` (the worker it came from while a move is under
+  way) is exposed, set by the fake during a delayed move and cleared when the
+  move lands. The move test checks both ends.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

@@ -166,6 +166,7 @@ def test_move_takes_time_and_arrives(client, cluster, machine):
     moved = client.machine.move(machine.id)
     assert moved.on == machine.on
     assert moved.raw.moving, "the move is under way, not done"
+    assert moved.arriving == machine.on, "it says where it is arriving from"
     deadline = time.monotonic() + 5
     now = moved
     while time.monotonic() < deadline:
@@ -175,6 +176,7 @@ def test_move_takes_time_and_arrives(client, cluster, machine):
         time.sleep(0.05)
     assert now.on != machine.on
     assert not now.raw.moving
+    assert now.arriving is None
 
 
 def test_hibernate_waits_for_its_phase(client, cluster, machine):
