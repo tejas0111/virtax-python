@@ -780,6 +780,7 @@ class MachineOperations(_Group):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     follower.close()
+                    time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after if after is not None else 0)
                     continue
                 if event is None:
@@ -789,6 +790,7 @@ class MachineOperations(_Group):
                     # Nothing consumed yet means an event may have gone by
                     # between the stream ending and this reopen: replay from
                     # the start rather than miss it.
+                    time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after if after is not None else 0)
                     continue
                 after = event.at
@@ -836,6 +838,7 @@ class MachineOperations(_Group):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     follower.close()
+                    time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after if after is not None else 0)
                     continue
                 if event is None:
@@ -844,6 +847,7 @@ class MachineOperations(_Group):
                     # Nothing consumed yet means an event may have gone by
                     # between the stream ending and this reopen: replay from
                     # the start rather than miss it.
+                    time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after if after is not None else 0)
                     continue
                 after = event.at

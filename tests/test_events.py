@@ -328,3 +328,18 @@ def test_a_called_off_for_another_phase_does_not_abort_a_wait(client, cluster, m
 
     # That called-off was about running; waiting for stopped is not it.
     assert client.machine.until(machine.id, "stopped", timeout=5).phase == "stopped"
+
+
+def test_an_always_ending_stream_does_not_spin(client, machine, monkeypatch):
+    opens = 0
+
+    def empty(*args, **options):
+        nonlocal opens
+        opens += 1
+        return iter(())
+
+    monkeypatch.setattr(client._cluster, "Events", empty)
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.until(machine.id, "hibernated", timeout=0.3)
+    assert caught.value.code == "timed-out"
+    assert opens < 20, "a flapping stream is reopened with a pause, not in a hot loop"

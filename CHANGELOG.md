@@ -49,6 +49,8 @@ follows [Semantic Versioning](https://semver.org/).
   idempotent, so a spawned command cannot deadlock on an open stdin.
 - `until` only reports a called-off operation that was toward the phase it
   waits for, so a called-off start no longer aborts a later wait for stopped.
+- A wait that keeps reopening an immediately-ending event stream pauses
+  between reopens, so a flapping control node cannot spin a CPU.
 
 ## [0.1.0] - 2026-12-21
 

@@ -1527,3 +1527,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   the gate, 259 passed and 1 skipped, the last blind scores (average 8.6), what
   changed since checkpoint 1, and the three structural weaknesses.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (259 passed, 1 skipped).
+
+### 2026-12-22 - cycle 101 (a flapping stream is not a hot loop)
+
+- **Fixed, test first**: when an event stream ended immediately, `until` and
+  `watch` reopened it with no pause, so a flapping control node could spin a
+  CPU and flood `Get` (an audit measured 131 calls in 0.5 s). Both clients now
+  pause 50 ms before a reopen, for an ended stream and for an unavailable one.
+- **Test**: `Events` is replaced by an always-empty stream; a 0.3 s wait times
+  out after fewer than 20 opens instead of hundreds.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (260 passed, 1 skipped).

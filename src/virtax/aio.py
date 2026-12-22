@@ -547,6 +547,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     events.cancel()
+                    await asyncio.sleep(_common.REOPEN_PAUSE)
                     events = await following(after if after is not None else 0)
                     pending = asyncio.ensure_future(events.read())
                     continue
@@ -555,6 +556,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     # The stream ended (aio answers an _EOF sentinel): follow
                     # again from the last event.
                     events.cancel()
+                    await asyncio.sleep(_common.REOPEN_PAUSE)
                     events = await following(after if after is not None else 0)
                     pending = asyncio.ensure_future(events.read())
                     continue
@@ -626,6 +628,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     call.cancel()
+                    await asyncio.sleep(_common.REOPEN_PAUSE)
                     call = await following(after if after is not None else 0)
                     pending = asyncio.ensure_future(call.read())
                     continue
@@ -635,6 +638,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     call.cancel()
                     # Replay from the start if nothing was seen yet, so an
                     # event between the end and the reopen is not lost.
+                    await asyncio.sleep(_common.REOPEN_PAUSE)
                     call = await following(after if after is not None else 0)
                     pending = asyncio.ensure_future(call.read())
                     continue
