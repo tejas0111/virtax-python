@@ -1064,3 +1064,21 @@ all fixed and pinned by tests:
    point goes).
 
 Verified: ./scripts/check.sh - ALL CHECKS PASSED.
+
+
+### 2026-12-22 - cycle 68 (the second reviewer's six, and a race it exposed)
+
+Fixed from the independent review of the clients:
+- the async watch treated grpc.aio's _EOF sentinel as a message (busy-polling Get);
+  AsyncProcess.wait and AsyncConsole.read did the same. They now treat it as the end.
+- Process.cancel() left the request-feeder thread blocked forever; it unblocks it first.
+- the async waits dropped the strict check: a point that can never be ready was returned as
+  if it succeeded. They raise point-failed/disk-failed now, like the sync ones.
+- async join/call/tunnel leaked raw AioRpcError; they convert to VirtaxError.
+- async fork leaked its disk copy and point on failure; it cleans up like fork_many.
+- a URL-form IPv6 host lost its brackets.
+Then a deeper race surfaced while testing the watch fix: if the event stream ends between an
+event being emitted and the client reopening, reopening "from now" loses it. Every reopen
+path now replays from 0 when nothing has been consumed yet (sync and async).
+
+Verified: ./scripts/check.sh - ALL CHECKS PASSED.

@@ -36,3 +36,8 @@ def test_credentials_only_with_tls():
 def test_an_ipv6_address_keeps_its_brackets():
     assert Endpoint.parse("[::1]:7400") == Endpoint("[::1]:7400", False)
     assert Endpoint.parse("[2001:db8::1]") == Endpoint("[2001:db8::1]:7400", False)
+
+
+def test_ipv6_in_a_url_keeps_its_brackets():
+    assert Endpoint.parse("https://[::1]") == Endpoint("[::1]:443", True)
+    assert Endpoint.parse("https://[2001:db8::1]:8443") == Endpoint("[2001:db8::1]:8443", True)

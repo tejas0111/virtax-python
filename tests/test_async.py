@@ -135,3 +135,37 @@ async def test_async_until_survives_the_event_stream_ending(aclient, cluster):
         assert cluster.event_streams >= streams_before + 2, "it reopened the stream"
     finally:
         await task
+
+
+async def test_async_watch_survives_the_event_stream_ending(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    cluster.cut_events_once(0)
+    streams_before = cluster.event_streams
+
+    async def change():
+        await asyncio.sleep(0.2)
+        await aclient.machine.pause(machine.id)
+
+    task = asyncio.create_task(change())
+    seen = []
+    async with aclosing(aclient.machine.watch(machine.id)) as changes:
+        seen.append((await asyncio.wait_for(anext(changes), 5)).phase)
+        seen.append((await asyncio.wait_for(anext(changes), 5)).phase)
+    await task
+    assert seen == ["running", "paused"]
+    assert cluster.event_streams >= streams_before + 2, "it reopened the stream"
+
+
+async def test_async_capture_reports_a_failed_point(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    cluster.fail_next_point("no room in the pool")
+    with pytest.raises(virtax.VirtaxError) as caught:
+        await aclient.machine.capture(machine.id, wait=True)
+    assert caught.value.code == "point-failed"
+
+
+async def test_async_join_converts_rpc_errors(aclient):
+    with pytest.raises(virtax.VirtaxError):
+        await aclient.machine.join("mch_0000000000000000000", "job")

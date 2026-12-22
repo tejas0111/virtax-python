@@ -321,7 +321,7 @@ class AsyncMachineOperations(_AsyncGroup):
                     # The stream ended (aio answers an _EOF sentinel): follow
                     # again from the last event.
                     events.cancel()
-                    events = following(after)
+                    events = following(after if after is not None else 0)
                     continue
                 after = event.at
         finally:
@@ -342,9 +342,22 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         seen = await self.get(given)
         yield seen
+        after: int | None = None
         try:
             while True:
-                await call.read()
+                event = await call.read()
+                if not isinstance(event, cluster_pb2.Event):
+                    # grpc.aio answers an _EOF sentinel at the end: reopen.
+                    call.cancel()
+                    request = cluster_pb2.EventsRequest(machine=given, follow=True)
+                    # Replay from the start if nothing was seen yet, so an
+                    # event between the end and the reopen is not lost.
+                    request.after = after if after is not None else 0
+                    call = self._client._cluster.Events(
+                        request, metadata=self._client._metadata, timeout=None
+                    )
+                    continue
+                after = event.at
                 now = await self.get(given)
                 if now != seen:
                     seen = now
@@ -397,16 +410,25 @@ class AsyncMachineOperations(_AsyncGroup):
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        copy = await self._client.disk.copy(boot, name=f"{name or source.name}-boot")
-        copy = await self._client.disk.ready(copy.id, timeout=timeout)
-        return await self.create(
-            point=point.id,
-            point_disk=copy.id,
-            devices=devices,
-            name=name or f"{source.name}-fork",
-            wait=wait,
-            timeout=timeout,
-        )
+        copy = None
+        try:
+            copy = await self._client.disk.copy(boot, name=f"{name or source.name}-boot")
+            copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+            return await self.create(
+                point=point.id,
+                point_disk=copy.id,
+                devices=devices,
+                name=name or f"{source.name}-fork",
+                wait=wait,
+                timeout=timeout,
+            )
+        except VirtaxError:
+            if copy is not None:
+                with suppress(VirtaxError):
+                    await self._client.disk.remove(copy.id)
+            with suppress(VirtaxError):
+                await self._client.point.remove(point.id)
+            raise
 
     async def capture(
         self, machine: str, *, name: str | None = None, wait: bool = False, timeout: float | None = None
@@ -420,7 +442,7 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         point = models.Point.from_proto(answer)
         if wait:
-            return await self._client.point.ready(point.id, timeout=timeout)
+            return await self._client.point.ready(point.id, timeout=timeout, strict=True)
         return point
 
     async def exec(
@@ -569,7 +591,7 @@ class AsyncMachineOperations(_AsyncGroup):
             for index in range(count):
                 copy = await self._client.disk.copy(boot, name=f"{label}-{index}")
                 copies.append(copy.id)
-                copy = await self._client.disk.ready(copy.id, timeout=timeout)
+                copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
                 made.append(
                     await self.create(
                         point=point.id,
@@ -883,14 +905,21 @@ class AsyncDiskOperations(_AsyncGroup):
             )
         )
 
-    async def ready(self, disk: str, timeout: float | None = None) -> models.Disk:
-        return models.Disk.from_proto(
+    async def ready(
+        self, disk: str, timeout: float | None = None, *, strict: bool = False
+    ) -> models.Disk:
+        answer = models.Disk.from_proto(
             await self._client._call(
                 self._client._disk.Ready,
                 disk_pb2.ReadyRequest(disk=ids.disk(disk)),
                 timeout=timeout,
             )
         )
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "disk-failed", answer.failed, {"disk": answer.id})
+            )
+        return answer
 
     async def remove(self, disk: str):
         return await self._client._call(
@@ -925,14 +954,21 @@ class AsyncPointOperations(_AsyncGroup):
         answer = await self._client._call(self._client._point.List, request)
         return [models.Point.from_proto(each) for each in answer.points]
 
-    async def ready(self, point: str, timeout: float | None = None) -> models.Point:
-        return models.Point.from_proto(
+    async def ready(
+        self, point: str, timeout: float | None = None, *, strict: bool = False
+    ) -> models.Point:
+        answer = models.Point.from_proto(
             await self._client._call(
                 self._client._point.Ready,
                 point_pb2.ReadyRequest(point=ids.point(point)),
                 timeout=timeout,
             )
         )
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "point-failed", answer.failed, {"point": answer.id})
+            )
+        return answer
 
     async def remove(self, point: str):
         return await self._client._call(
@@ -1314,17 +1350,17 @@ class AsyncAccessOperations(_AsyncGroup):
 class AsyncImageOperations(_AsyncGroup):
     async def oci(self, image: str, *, name: str | None = None, timeout: float | None = None) -> models.Disk:
         disk = await self._client.disk.from_image(image, name=name)
-        return await self._client.disk.ready(disk.id, timeout=timeout)
+        return await self._client.disk.ready(disk.id, timeout=timeout, strict=True)
 
     async def point(self, point: str, *, name: str | None = None) -> models.Disk:
-        given = await self._client.point.ready(point)
+        given = await self._client.point.ready(point, strict=True)
         boot = given.disks.get("boot")
         if boot is None:
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": given.id})
             )
         copy = await self._client.disk.copy(boot, name=name or f"boot of {given.id}")
-        return await self._client.disk.ready(copy.id)
+        return await self._client.disk.ready(copy.id, strict=True)
 
 
 class AsyncProcess:
@@ -1346,8 +1382,9 @@ class AsyncProcess:
         await self._outgoing.put(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
         await self._outgoing.put(None)
 
-    async def read(self) -> inside_pb2.Written:
-        return await self._call.read()
+    async def read(self) -> inside_pb2.Written | None:
+        written = await self._call.read()
+        return written if isinstance(written, inside_pb2.Written) else None
 
     async def wait(self) -> models.ExecResult:
         """Read the rest of the output and answer how the command ended."""
@@ -1379,17 +1416,20 @@ async def _read_written(call) -> models.ExecResult:
     output, errors = bytearray(), bytearray()
     code: int | None = None
     signal: str | None = None
-    async for written in call:
-        which = written.WhichOneof("written")
-        if which == "output":
-            output += written.output
-        elif which == "errors":
-            errors += written.errors
-        elif which == "exited":
-            if written.exited.WhichOneof("exited") == "code":
-                code = written.exited.code
-            else:
-                signal = written.exited.signal
+    try:
+        async for written in call:
+            which = written.WhichOneof("written")
+            if which == "output":
+                output += written.output
+            elif which == "errors":
+                errors += written.errors
+            elif which == "exited":
+                if written.exited.WhichOneof("exited") == "code":
+                    code = written.exited.code
+                else:
+                    signal = written.exited.signal
+    except grpc.RpcError as error:
+        raise from_rpc_error(error) from None
     return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
 
@@ -1406,7 +1446,7 @@ class AsyncConsole:
     async def read(self) -> AsyncIterator[bytes]:
         while True:
             chunk = await self._call.read()
-            if chunk is None:
+            if not isinstance(chunk, machine_pb2.Chunk):
                 return
             if chunk.bytes:
                 yield chunk.bytes

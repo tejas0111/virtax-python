@@ -499,3 +499,15 @@ def test_a_machine_cannot_start_from_a_disk_that_is_not_ready(client, cluster):
 
     client.disk.ready(disk.id)
     assert client.machine.create(disk.id, wait=True).phase == "running"
+
+
+def test_a_failed_fork_cleans_up(client, cluster, machine):
+    machines_before = {each.id for each in client.machine.list()}
+    disks_before = {each.id for each in client.disk.list()}
+    points_before = {each.id for each in client.point.list()}
+    cluster.fail_next("Machine.Create")
+    with pytest.raises(virtax.VirtaxError):
+        client.machine.fork(machine.id, name="doomed")
+    assert {each.id for each in client.machine.list()} == machines_before
+    assert {each.id for each in client.disk.list()} == disks_before
+    assert {each.id for each in client.point.list()} == points_before

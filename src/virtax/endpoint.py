@@ -44,7 +44,10 @@ class Endpoint:
                 raise BadEndpoint(f"the API address has no host: {text!r}")
             secure = parts.scheme == "https"
             port = parts.port or (443 if secure else 7400)
-            return cls(f"{parts.hostname}:{port}", secure)
+            host = parts.hostname or ""
+            if ":" in host:
+                host = f"[{host}]"
+            return cls(f"{host}:{port}", secure)
         if any(c in text for c in (" ", "\t", "\n")):
             raise BadEndpoint(f"the API address has spaces: {text!r}")
         # A bare name, or name:port, goes straight to the control nodes.

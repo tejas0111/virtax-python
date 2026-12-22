@@ -676,7 +676,10 @@ class MachineOperations(_Group):
                     # The stream ended (a control node restarted, say): follow
                     # again from the last event, so nothing is missed.
                     follower.close()
-                    follower = following(after)
+                    # Nothing consumed yet means an event may have gone by
+                    # between the stream ending and this reopen: replay from
+                    # the start rather than miss it.
+                    follower = following(after if after is not None else 0)
                     continue
                 after = event.at
         finally:
@@ -711,7 +714,10 @@ class MachineOperations(_Group):
                 if event is None:
                     # Reopen from the last event rather than give up.
                     follower.close()
-                    follower = following(after)
+                    # Nothing consumed yet means an event may have gone by
+                    # between the stream ending and this reopen: replay from
+                    # the start rather than miss it.
+                    follower = following(after if after is not None else 0)
                     continue
                 after = event.at
                 try:
@@ -1078,16 +1084,25 @@ class MachineOperations(_Group):
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
-        copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
-        return self.create(
-            point=point.id,
-            point_disk=copy.id,
-            devices=devices,
-            name=name or f"{source.name}-fork",
-            wait=wait,
-            timeout=timeout,
-        )
+        copy = None
+        try:
+            copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
+            copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+            return self.create(
+                point=point.id,
+                point_disk=copy.id,
+                devices=devices,
+                name=name or f"{source.name}-fork",
+                wait=wait,
+                timeout=timeout,
+            )
+        except VirtaxError:
+            if copy is not None:
+                with suppress(VirtaxError):
+                    self._client.disk.remove(copy.id)
+            with suppress(VirtaxError):
+                self._client.point.remove(point.id)
+            raise
 
 
 class Process:
@@ -1152,6 +1167,9 @@ class Process:
         return models.ExecResult(bytes(output), bytes(errors), exited.code, exited.signal)
 
     def cancel(self) -> None:
+        # Unblock the request feeder before cancelling, or its thread waits on
+        # the queue forever.
+        self._outgoing.put(None)
         self._call.cancel()
 
 
@@ -1848,6 +1866,7 @@ class ClusterOperations(_Group):
         control node restarting does not end the watch.
         """
         position = after
+        first = True
         while True:
             request = cluster_pb2.EventsRequest(follow=follow)
             if machine is not None:
@@ -1856,6 +1875,10 @@ class ClusterOperations(_Group):
                 request.node = node
             if position is not None:
                 request.after = position
+            elif not first:
+                # A reopen with nothing consumed yet replays from the start.
+                request.after = 0
+            first = False
             try:
                 call = self._client._open(
                     self._client._cluster.Events, request, timeout=timeout
