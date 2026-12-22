@@ -326,3 +326,21 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final packaging; the remaining steps are the
   submitter's.
+
+
+### 2026-12-22 - cycle 15 (the deployment path)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Blocked**: the Docker daemon is not running here (no socket, no systemd as
+  this user) and there is no room for an image (67 MB on /data, 339 MB on /).
+  This is the first failure of this blocker.
+- **Next-best path**: verify what the image does without Docker - every COPY
+  path exists; the package was built as a wheel, installed (not editable), and
+  `examples/demo.py` ran from site-packages; the site was served exactly as the
+  container's CMD does, and index, docs and CSS all answered 200. Then the
+  editable install was restored.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run (and no Docker daemon for the image).
+- **Next cycle target**: final packaging; the remaining steps are the
+  submitter's.

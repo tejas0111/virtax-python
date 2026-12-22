@@ -202,3 +202,10 @@ path and a fake path.
 The tutorial and the marked README examples are executed by the suite, so a
 judge can trust the docs or see them fail. Two snippets that did not run were
 fixed. The scorecard is unchanged: difficulty is the only sub-9.
+
+## Iteration 18 (the deployment path, as far as it can run)
+
+Docker cannot run in this sandbox, so the image was verified by its contents:
+the wheel installs and the demo runs from site-packages, and the site serves as
+the container's command does (200 for index, docs and CSS). The scorecard is
+unchanged; the remaining sub-9 is difficulty.
