@@ -90,3 +90,12 @@ async def test_async_host_and_secret_updates(aclient):
     await aclient.secret.remove(store.id, "B")
     assert (await aclient.secret.get_store(store.id)).id == store.id
     await aclient.secret.remove_store(store.id)
+
+
+async def test_async_leadership_stream_names_a_leader(aclient):
+    stream = aclient.cluster.leadership()
+    try:
+        first = await anext(stream)
+    finally:
+        await stream.aclose()
+    assert first.leader.name

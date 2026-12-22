@@ -763,6 +763,7 @@ class AsyncMachineOperations(_AsyncGroup):
         cwd: str | None = None,
         env: Mapping[str, str] | None = None,
         user: str | None = None,
+        terminal: tuple[int, int] | None = None,
         timeout: float | None = None,
         keep: bool = False,
         as_name: str | None = None,
@@ -775,6 +776,10 @@ class AsyncMachineOperations(_AsyncGroup):
             started.env.update(env)
         if user is not None:
             started.user = user
+        if terminal is not None:
+            started.terminal.CopyFrom(
+                inside_pb2.Terminal(columns=terminal[0], rows=terminal[1])
+            )
         if timeout is not None:
             # Whole seconds on the wire: round up, never down to "no limit".
             started.timeout = _common.whole_seconds(timeout)
@@ -1866,6 +1871,22 @@ class AsyncProcess:
         self._ended = True
         await self._outgoing.put(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
         await self._outgoing.put(None)
+
+    async def resize(self, columns: int, rows: int) -> None:
+        await self._outgoing.put(
+            inside_pb2.ExecRequest(
+                typed=inside_pb2.Typed(resize=inside_pb2.Resize(columns=columns, rows=rows))
+            )
+        )
+
+    async def signal(self, name: str = "TERM") -> None:
+        await self._outgoing.put(
+            inside_pb2.ExecRequest(
+                typed=inside_pb2.Typed(
+                    signal=getattr(inside_pb2.Signal, f"SIGNAL_{name.upper()}")
+                )
+            )
+        )
 
     async def read(self) -> inside_pb2.Written | None:
         try:

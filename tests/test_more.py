@@ -45,6 +45,8 @@ async def test_async_spawn_and_branches(aclient):
     machine = await aclient.machine.create(boot.id, wait=True)
 
     process = await aclient.machine.spawn(machine.id, ["echo", "hi"])
+    await process.resize(80, 24)
+    await process.signal("TERM")
     await process.end()
     result = await process.wait()
     assert result.ok

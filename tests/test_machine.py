@@ -587,3 +587,27 @@ def test_wait_ends_the_command_input_by_itself(client, machine):
     result = process.wait()
     assert result.ok
     assert result.text == "hi\n"
+
+
+def test_a_disk_from_a_url_is_ready(client):
+    disk = client.disk.from_url("https://example.com/debian.raw", name="raw")
+    assert disk.id.startswith("dsk_")
+    assert disk.ready
+    assert disk.name == "raw"
+
+
+def test_a_terminal_size_reaches_the_start_request(client, machine):
+    start = client.machine._exec_start(
+        machine.id, ["/bin/sh"], None, None, None, (80, 24), None, False, None
+    )
+    assert start.exec.terminal.columns == 80
+    assert start.exec.terminal.rows == 24
+
+
+def test_process_resize_and_signal(client, machine):
+    process = client.machine.spawn(machine.id, ["echo", "hi"])
+    process.resize(80, 24)
+    process.signal("TERM")
+    result = process.wait()
+    assert result.ok
+    assert result.text == "hi\n"

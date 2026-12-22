@@ -30,7 +30,7 @@ fake does not serve it), **-** not implemented.
 
 | Operation | RPC | Status |
 | - | - | - |
-| disk create, from_image, from_url, copy, grow, get, list, update, ready, remove | Disk/* | T (from_url U) |
+| disk create, from_image, from_url, copy, grow, get, list, update, ready, remove | Disk/* | T |
 | disk pin, unpin | Disk/Pin, Unpin | T |
 | point get, list, update, ready, remove, pin, unpin | Point/* | T |
 | network create, get, list, update, remove | Network/* | T |
@@ -53,7 +53,7 @@ fake does not serve it), **-** not implemented.
 
 | Operation | RPC | Status |
 | - | - | - |
-| version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T (leadership U) |
+| version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T |
 | guest_service get, list; host_service get, list | GuestService/*, HostService/* | T |
 | me, create_key, list_keys, revoke_key | Access/* | T |
 | create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
@@ -62,7 +62,7 @@ fake does not serve it), **-** not implemented.
 
 | Operation | RPC | Status |
 | - | - | - |
-| exec/spawn (stdin, terminal, signal, resize, keep, as) | Inside/Exec | T (exec, spawn; the rest U) |
+| exec/spawn (stdin, terminal, signal, resize, keep, as) | Inside/Exec | T |
 | join, tunnel, logs, call, console | Inside/* | T |
 | environment, services | Inside/Environment, Services | T |
 

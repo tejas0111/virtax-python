@@ -1537,3 +1537,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: `Events` is replaced by an always-empty stream; a 0.3 s wait times
   out after fewer than 20 opens instead of hundreds.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (260 passed, 1 skipped).
+
+### 2026-12-22 - cycle 102 (the U rows get tests, and async gets the missing knobs)
+
+- **Built, test first**: async `machine.exec` takes `terminal=(columns, rows)`
+  like the sync one, and `AsyncProcess` has `resize`/`signal` like `Process`.
+- **Tested what was implemented but unproven**: `disk.from_url`, the
+  `leadership` stream (sync and async), the terminal fields of an exec start,
+  and process resize/signal. The coverage table's three remaining `U` rows are
+  now `T`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (265 passed, 1 skipped).

@@ -51,6 +51,9 @@ follows [Semantic Versioning](https://semver.org/).
   waits for, so a called-off start no longer aborts a later wait for stopped.
 - A wait that keeps reopening an immediately-ending event stream pauses
   between reopens, so a flapping control node cannot spin a CPU.
+- The async client has `terminal=` on exec and `resize`/`signal` on its process,
+  and the remaining `U` rows (disk from a URL, leadership, exec terminal and
+  process controls) now have tests against the fake.
 
 ## [0.1.0] - 2026-12-21
 

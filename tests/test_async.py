@@ -18,7 +18,7 @@ async def test_async_lifecycle_and_exec(aclient):
         wait=True,
     )
     assert machine.phase == "running"
-    result = await aclient.machine.exec(machine.id, ["hostname"])
+    result = await aclient.machine.exec(machine.id, ["hostname"], terminal=(80, 24))
     assert result.ok
     assert result.text.strip() == machine.name
 

@@ -113,3 +113,12 @@ def test_the_guest_and_host_service_catalog(client):
     assert client.host_service.get("metrics").at
     with pytest.raises(virtax.VirtaxError):
         client.host_service.get("missing")
+
+
+def test_the_leadership_stream_names_a_leader(client):
+    stream = client.cluster.leadership()
+    try:
+        first = next(stream)
+    finally:
+        stream.close()
+    assert first.leader.name
