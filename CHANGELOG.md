@@ -34,6 +34,9 @@ follows [Semantic Versioning](https://semver.org/).
 - `Exploration.best(key=...)` applies the key only to successes; with none it
   returns the fastest failure instead of calling the key on a missing result.
   `Process.read` says that a command waiting on stdin needs `end()` first.
+- `cluster.events`'s timeout bounds the whole resumed stream, not each reopen,
+  and the async form takes the same `node`/`after`/`follow`/`resume`/`timeout`
+  as the sync one.
 
 ## [0.1.0] - 2026-12-21
 

@@ -1447,14 +1447,64 @@ class AsyncClusterOperations(_AsyncGroup):
     async def pool(self):
         return await self._client._call(self._client._cluster.Pool, cluster_pb2.PoolRequest())
 
-    async def events(self, *, machine: str | None = None) -> AsyncIterator[cluster_pb2.Event]:
-        request = cluster_pb2.EventsRequest(follow=True)
-        if machine is not None:
-            request.machine = ids.machine(machine)
-        async for event in self._client._stream(
-            self._client._cluster.Events, request, timeout=None
-        ):
-            yield event
+    async def events(
+        self,
+        *,
+        machine: str | None = None,
+        node: str | None = None,
+        after: int | None = None,
+        follow: bool = True,
+        resume: bool = False,
+        timeout: float | None = None,
+    ) -> AsyncIterator[cluster_pb2.Event]:
+        """What happens in the cluster, as it happens; the async form of events()."""
+        position = after
+        first = True
+        loop = asyncio.get_running_loop()
+        deadline = None if timeout is None else loop.time() + timeout
+        while True:
+            request = cluster_pb2.EventsRequest(follow=follow)
+            if machine is not None:
+                request.machine = ids.machine(machine)
+            if node is not None:
+                request.node = node
+            if position is not None:
+                request.after = position
+            elif not first:
+                request.after = 0
+            first = False
+            remaining = None if deadline is None else deadline - loop.time()
+            if remaining is not None and remaining <= 0:
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        f"the events did not end within {timeout}s",
+                    )
+                )
+            try:
+                async for event in self._client._stream(
+                    self._client._cluster.Events, request, timeout=remaining
+                ):
+                    position = event.at
+                    yield event
+            except VirtaxError as error:
+                expired = deadline is not None and loop.time() >= deadline
+                if expired and error.failure.class_ == "unavailable":
+                    raise VirtaxError(
+                        Failure(
+                            "unavailable",
+                            "timed-out",
+                            f"the events did not end within {timeout}s",
+                        )
+                    ) from None
+                if not (resume and follow and error.failure.class_ == "unavailable"):
+                    raise
+                await asyncio.sleep(0.1)
+                continue
+            if not (resume and follow):
+                return
+            await asyncio.sleep(0.1)
 
 
     async def node(self, name: str):

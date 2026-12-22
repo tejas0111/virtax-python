@@ -237,3 +237,23 @@ def test_the_follower_buffer_is_bounded():
     assert follower._queue.qsize() <= follower._queue.maxsize
     follower.close()
     assert not follower._thread.is_alive()
+
+
+def test_events_timeout_bounds_the_resume(client, machine):
+    with pytest.raises(virtax.VirtaxError) as caught:
+        list(
+            client.cluster.events(
+                machine=machine.id, follow=True, resume=True, timeout=0.3
+            )
+        )
+    assert caught.value.code == "timed-out"
+
+
+async def test_async_events_timeout_bounds_the_resume(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    with pytest.raises(virtax.VirtaxError) as caught:
+        [event async for event in aclient.cluster.events(
+            machine=machine.id, follow=True, resume=True, timeout=0.3
+        )]
+    assert caught.value.code == "timed-out"

@@ -1394,3 +1394,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Documented**: `Process.read` now says that a command waiting for its input
   to close needs `end()` first.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (248 passed, 1 skipped).
+
+### 2026-12-22 - cycle 92 (the event timeout is the call's, and async has the same knobs)
+
+- **Built, test first**: `cluster.events(resume=True, timeout=...)` gave every
+  reopen a fresh deadline, so a stream that kept failing with DEADLINE_EXCEEDED
+  reconnected forever. The timeout now bounds the whole call; an expired
+  resume raises `VirtaxError(unavailable, timed-out)`.
+- **Parity**: async `cluster.events` takes `node`, `after`, `follow`, `resume`
+  and `timeout`, and follows/reopens exactly as the sync one does.
+- **Tests**: sync and async resumed event streams both end with `timed-out`.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (250 passed, 1 skipped).

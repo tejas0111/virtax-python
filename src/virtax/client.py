@@ -2006,10 +2006,12 @@ class ClusterOperations(_Group):
 
         With ``resume=True`` and ``follow=True``, a stream that ends or fails
         with ``unavailable`` is opened again from the last event seen, so a
-        control node restarting does not end the watch.
+        control node restarting does not end the watch. ``timeout`` bounds the
+        whole call, reopens included.
         """
         position = after
         first = True
+        deadline = None if timeout is None else time.monotonic() + timeout
         while True:
             request = cluster_pb2.EventsRequest(follow=follow)
             if machine is not None:
@@ -2022,14 +2024,32 @@ class ClusterOperations(_Group):
                 # A reopen with nothing consumed yet replays from the start.
                 request.after = 0
             first = False
+            remaining = None if deadline is None else deadline - time.monotonic()
+            if remaining is not None and remaining <= 0:
+                raise VirtaxError(
+                    Failure(
+                        "unavailable",
+                        "timed-out",
+                        f"the events did not end within {timeout}s",
+                    )
+                )
             try:
                 call = self._client._open(
-                    self._client._cluster.Events, request, timeout=timeout
+                    self._client._cluster.Events, request, timeout=remaining
                 )
                 for event in self._client._iter(call):
                     position = event.at
                     yield event
             except VirtaxError as error:
+                expired = deadline is not None and time.monotonic() >= deadline
+                if expired and error.failure.class_ == "unavailable":
+                    raise VirtaxError(
+                        Failure(
+                            "unavailable",
+                            "timed-out",
+                            f"the events did not end within {timeout}s",
+                        )
+                    ) from None
                 if not (resume and follow and error.failure.class_ == "unavailable"):
                     raise
                 time.sleep(0.1)
