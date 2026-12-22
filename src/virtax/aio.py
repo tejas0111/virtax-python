@@ -664,6 +664,8 @@ class AsyncMachineOperations(_AsyncGroup):
     ) -> models.Machine:
         """A copy of a running machine, memory included: capture, copy, start."""
         source = await self.get(machine)
+        if devices is not None:
+            devices = list(devices)
         point = await self.capture(
             source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout
         )
@@ -673,18 +675,29 @@ class AsyncMachineOperations(_AsyncGroup):
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
         copy = None
+        forked = None
         try:
             copy = await self._client.disk.copy(boot, name=f"{name or source.name}-boot")
             copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
-            return await self.create(
+            forked = await self.create(
                 point=point.id,
                 point_disk=copy.id,
                 devices=devices,
                 name=name or f"{source.name}-fork",
-                wait=wait,
+                wait=False,
                 timeout=timeout,
             )
-        except VirtaxError:
+            if wait:
+                return await self.until(forked.id, "running", timeout=timeout)
+            return forked
+        except BaseException:
+            if forked is not None:
+                with suppress(VirtaxError):
+                    await self.stop(forked.id)
+                with suppress(VirtaxError):
+                    await self.until(forked.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
+                    await self.remove(forked.id, disks="all")
             if copy is not None:
                 with suppress(VirtaxError):
                     await self._client.disk.remove(copy.id)
@@ -729,7 +742,8 @@ class AsyncMachineOperations(_AsyncGroup):
         if user is not None:
             started.user = user
         if timeout is not None:
-            started.timeout = int(timeout)
+            # Whole seconds on the wire: round up, never down to "no limit".
+            started.timeout = _common.whole_seconds(timeout)
         if keep:
             started.keep = keep
         if as_name is not None:
@@ -837,6 +851,8 @@ class AsyncMachineOperations(_AsyncGroup):
         """Fork one point into ``count`` machines that share its memory."""
         if count < 1:
             raise ValueError("count is at least 1")
+        if devices is not None:
+            devices = list(devices)
         source = await self.get(machine)
         label = name or source.name or source.id
         point = await self.capture(
@@ -854,20 +870,23 @@ class AsyncMachineOperations(_AsyncGroup):
                 copy = await self._client.disk.copy(boot, name=f"{label}-{index}")
                 copies.append(copy.id)
                 copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
-                made.append(
-                    await self.create(
-                        point=point.id,
-                        point_disk=copy.id,
-                        devices=devices,
-                        name=f"{label}-{index}",
-                        wait=True,
-                        timeout=timeout,
-                    )
+                placed = await self.create(
+                    point=point.id,
+                    point_disk=copy.id,
+                    devices=devices,
+                    name=f"{label}-{index}",
+                    wait=False,
+                    timeout=timeout,
                 )
-        except VirtaxError:
+                made.append(placed)
+                await self.until(placed.id, "running", timeout=timeout)
+        except BaseException:
             for one in made:
                 with suppress(VirtaxError):
                     await self.stop(one.id)
+                with suppress(VirtaxError):
+                    await self.until(one.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
             for disk in copies:
                 with suppress(VirtaxError):
@@ -893,11 +912,12 @@ class AsyncMachineOperations(_AsyncGroup):
             yield made
         finally:
             for one in made:
-                try:
+                with suppress(VirtaxError):
                     await self.stop(one.id)
+                with suppress(VirtaxError):
+                    await self.until(one.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
-                except VirtaxError:
-                    pass
 
     async def spawn(
         self,

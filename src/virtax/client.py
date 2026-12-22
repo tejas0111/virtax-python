@@ -1027,7 +1027,9 @@ class MachineOperations(_Group):
         if terminal is not None:
             started.terminal.CopyFrom(inside_pb2.Terminal(columns=terminal[0], rows=terminal[1]))
         if timeout is not None:
-            started.timeout = int(timeout)
+            # The API's field is whole seconds; round up so 0.5 s is not 0,
+            # which the cluster reads as no limit at all.
+            started.timeout = _common.whole_seconds(timeout)
         if keep:
             started.keep = keep
         if as_name is not None:
@@ -1084,6 +1086,8 @@ class MachineOperations(_Group):
         """
         if count < 1:
             raise ValueError("count is at least 1")
+        if devices is not None:
+            devices = list(devices)
         source = self.get(machine)
         label = name or source.name or source.id
         point = self.capture(source.id, name=f"branches of {label}", wait=True, timeout=timeout)
@@ -1099,21 +1103,25 @@ class MachineOperations(_Group):
                 copy = self._client.disk.copy(boot, name=f"{label}-{index}")
                 copies.append(copy.id)
                 copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
-                made.append(
-                    self.create(
-                        point=point.id,
-                        point_disk=copy.id,
-                        devices=devices,
-                        name=f"{label}-{index}",
-                        wait=wait,
-                        timeout=timeout,
-                    )
+                placed = self.create(
+                    point=point.id,
+                    point_disk=copy.id,
+                    devices=devices,
+                    name=f"{label}-{index}",
+                    wait=False,
+                    timeout=timeout,
                 )
-        except VirtaxError:
+                made.append(placed)
+                if wait:
+                    self.until(placed.id, "running", timeout=timeout)
+        except BaseException:
             # A branch that failed half-way leaves no machine and no disk.
             for one in made:
                 with suppress(VirtaxError):
                     self.stop(one.id)
+                with suppress(VirtaxError):
+                    self.until(one.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
                     self.remove(one.id, disks="all")
             for disk in copies:
                 with suppress(VirtaxError):
@@ -1142,11 +1150,12 @@ class MachineOperations(_Group):
             yield made
         finally:
             for one in made:
-                try:
+                with suppress(VirtaxError):
                     self.stop(one.id)
+                with suppress(VirtaxError):
+                    self.until(one.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
                     self.remove(one.id, disks="all")
-                except VirtaxError:
-                    pass
 
     def fork(
         self,
@@ -1164,6 +1173,8 @@ class MachineOperations(_Group):
         copy.
         """
         source = self.get(machine)
+        if devices is not None:
+            devices = list(devices)
         point = self.capture(source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout)
         boot = point.disks.get("boot")
         if boot is None:
@@ -1171,18 +1182,29 @@ class MachineOperations(_Group):
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
         copy = None
+        forked = None
         try:
             copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
             copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
-            return self.create(
+            forked = self.create(
                 point=point.id,
                 point_disk=copy.id,
                 devices=devices,
                 name=name or f"{source.name}-fork",
-                wait=wait,
+                wait=False,
                 timeout=timeout,
             )
-        except VirtaxError:
+            if wait:
+                return self.until(forked.id, "running", timeout=timeout)
+            return forked
+        except BaseException:
+            if forked is not None:
+                with suppress(VirtaxError):
+                    self.stop(forked.id)
+                with suppress(VirtaxError):
+                    self.until(forked.id, "stopped", timeout=5)
+                with suppress(VirtaxError):
+                    self.remove(forked.id, disks="all")
             if copy is not None:
                 with suppress(VirtaxError):
                     self._client.disk.remove(copy.id)

@@ -49,7 +49,7 @@ from .models import (
     PublicPort,
     Range,
 )
-from .speculate import Exploration, Outcome, explore, race
+from .speculate import Exploration, Outcome, aexplore, arace, explore, race
 
 __all__ = [
     "AsyncClient",
@@ -79,6 +79,8 @@ __all__ = [
     "VirtaxError",
     "__version__",
     "aconnect",
+    "aexplore",
+    "arace",
     "connect",
     "explore",
     "id",

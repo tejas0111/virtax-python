@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
@@ -11,6 +12,11 @@ from ._pb.virtax.machine import model_pb2 as model
 
 GiB = 1024**3
 MiB = 1024**2
+
+
+def whole_seconds(timeout: float) -> int:
+    """A timeout in the API's whole seconds, rounded up (and never 0)."""
+    return max(1, math.ceil(timeout))
 
 
 def one_of(enum: Any, prefix: str, value: str, what: str) -> Any:

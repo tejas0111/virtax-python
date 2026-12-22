@@ -27,6 +27,12 @@ def test_ids_reject_empty_bodies():
         ids.kind("not-an-id")
 
 
+def test_whole_seconds_rounds_up():
+    assert _common.whole_seconds(0.1) == 1
+    assert _common.whole_seconds(1.0) == 1
+    assert _common.whole_seconds(1.1) == 2
+
+
 def test_endpoint_forms():
     assert Endpoint.parse("https://api.example.com").secure
     assert Endpoint.parse("https://api.example.com").target == "api.example.com:443"

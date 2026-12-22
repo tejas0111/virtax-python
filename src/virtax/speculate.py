@@ -52,7 +52,10 @@ class Outcome:
 
     @property
     def text(self) -> str:
-        return self.result.text if self.result is not None else str(self.error)
+        if self.result is None:
+            return str(self.error)
+        parts = (self.result.text, self.result.error_text)
+        return "\n".join(part for part in parts if part)
 
 
 @dataclass
@@ -78,13 +81,23 @@ class Exploration:
         return next((each for each in self.outcomes if each.plan == plan), None)
 
 
-def _run(client, branch: models.Machine, plan: Plan) -> tuple[models.ExecResult | None, Exception | None]:
+def _run(
+    client, branch: models.Machine, plan: Plan, timeout: float | None
+) -> tuple[models.ExecResult | None, Exception | None]:
     try:
         if callable(plan):
             return plan(branch), None
-        return client.machine.exec(branch.id, plan), None
+        return client.machine.exec(branch.id, plan, timeout=timeout), None
     except Exception as error:
         return None, error
+
+
+async def _run_async(plan: Callable, branch: models.Machine):
+    """Run a callable plan without blocking the event loop when it is sync."""
+    if inspect.iscoroutinefunction(plan):
+        return await plan(branch)
+    outcome = await asyncio.to_thread(plan, branch)
+    return await outcome if inspect.isawaitable(outcome) else outcome
 
 
 @contextmanager
@@ -112,7 +125,7 @@ def explore(
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
-            result, error = _run(client, branch, plan)
+            result, error = _run(client, branch, plan, timeout)
             with lock:
                 answers[label] = Outcome(
                     plan=label,
@@ -184,8 +197,13 @@ def race(
                             else:
                                 signal = written.exited.signal
                     result = models.ExecResult(bytes(output), bytes(errors), code, signal)
-            except Exception as caught:
-                error = caught
+            except BaseException as caught:
+                # A worker must always answer, or race waits for it forever.
+                error = (
+                    caught
+                    if isinstance(caught, Exception)
+                    else RuntimeError(f"{type(caught).__name__}: {caught}")
+                )
             answers.put(
                 Outcome(
                     plan=label,
@@ -205,23 +223,24 @@ def race(
 
         winner: Outcome | None = None
         outcomes: list[Outcome] = []
-        while winner is None and len(outcomes) < len(threads):
-            try:
-                outcome = answers.get(timeout=0.1)
-            except queue.Empty:
-                continue
-            if outcome.ok:
-                winner = outcome
-            else:
-                outcomes.append(outcome)
-
-        # Stop the branches that lost, then wait for their threads before the
-        # machines are removed.
-        with lock:
-            for process in running.values():
-                process.cancel()  # type: ignore[attr-defined]
-        for thread in threads:
-            thread.join()
+        try:
+            while winner is None and len(outcomes) < len(threads):
+                try:
+                    outcome = answers.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                if outcome.ok:
+                    winner = outcome
+                else:
+                    outcomes.append(outcome)
+        finally:
+            # Stop the branches that lost, then wait for their threads before
+            # the machines are removed - even if the loop above raised.
+            with lock:
+                for process in running.values():
+                    process.cancel()  # type: ignore[attr-defined]
+            for thread in threads:
+                thread.join()
         if winner is not None:
             return winner
         succeeded = [each for each in outcomes if each.ok]
@@ -252,8 +271,7 @@ async def aexplore(
             error: Exception | None = None
             try:
                 if callable(plan):
-                    outcome = plan(branch)
-                    result = await outcome if inspect.isawaitable(outcome) else outcome
+                    result = await _run_async(plan, branch)
                 else:
                     result = await client.machine.exec(branch.id, plan)
             except Exception as caught:
@@ -298,8 +316,7 @@ async def arace(
             error: Exception | None = None
             try:
                 if callable(plan):
-                    outcome = plan(branch)
-                    result = await outcome if inspect.isawaitable(outcome) else outcome
+                    result = await _run_async(plan, branch)
                 else:
                     result = await client.machine.exec(branch.id, plan)
             except Exception as caught:
@@ -324,9 +341,13 @@ async def arace(
                     tasks, return_when=asyncio.FIRST_COMPLETED
                 )
                 for task in done:
+                    if task.cancelled():
+                        continue
                     outcome = task.result()
-                    if outcome.ok and winner is None:
-                        winner = outcome
+                    if outcome.ok:
+                        # Several may finish in one batch: keep the fastest.
+                        if winner is None or outcome.seconds < winner.seconds:
+                            winner = outcome
                     else:
                         finished.append(outcome)
         finally:

@@ -1316,3 +1316,28 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   after the end, and close-join; a watch test that closes after the first
   state and asserts the stream is closed.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (233 passed, 1 skipped).
+
+### 2026-12-22 - cycle 87 (the speculative run keeps its promises)
+
+- **Review**: the second independent auditor read `speculate.py` and its fork
+  paths and returned 23 suspects. The confirmed ones fixed here:
+- **Timeouts**: `Exec.timeout` is whole seconds, and `int(0.5)` made it 0,
+  which the cluster reads as no limit. `_common.whole_seconds` rounds up, and
+  `explore` now passes its timeout to the command as `race` already did.
+- **Fork cleanup**: `fork_many`/`branches` waited only for placement, so a
+  timed-out `create(wait=True)` left an untracked machine. They now create,
+  record, then wait; cleanup runs for any failure (not only `VirtaxError`) and
+  waits for a stop before removing. `fork` cleans up its machine too.
+  A `devices` generator is materialised once, so every branch gets it.
+- **The engine**: a sync callable plan runs with `asyncio.to_thread` in the
+  async forms, `arace` keeps the fastest success in a done batch rather than
+  an arbitrary one, a race worker always answers even after a
+  `BaseException`, the race loop cancels and joins in a `finally`, and an
+  `Outcome`'s text includes stderr. `virtax.aexplore`/`virtax.arace` are
+  exported as the README already named them.
+- **Tests**: timeout forwarding, generator devices, timed cleanup, loop
+  liveness, stderr text, exports and whole-second rounding.
+- **Still on the backlog** from the audit: point ownership (a captured point is
+  not returned or removed), callable plans that cannot be interrupted, and the
+  unbounded event queue.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (240 passed, 1 skipped).

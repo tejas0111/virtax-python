@@ -2,11 +2,12 @@
 
 import asyncio
 import time
+from contextlib import suppress
 
 import pytest
 
 import virtax
-from virtax.speculate import aexplore, arace
+from virtax.speculate import Outcome, aexplore, arace
 from virtax.testing import Control
 
 
@@ -166,3 +167,81 @@ async def test_arace_cancels_the_losers(aclient):
     assert winner is not None
     assert winner.plan == "fast"
     assert cancelled, "the losing branch was cancelled"
+
+
+def test_the_documented_async_forms_are_exported():
+    assert virtax.aexplore is aexplore
+    assert virtax.arace is arace
+
+
+def test_an_outcome_text_includes_stderr(machine):
+    outcome = Outcome(
+        plan="bad",
+        branch=machine,
+        seconds=0.0,
+        result=virtax.ExecResult(b"out\n", b"constraint failed\n", 1),
+    )
+    assert "out" in outcome.text
+    assert "constraint failed" in outcome.text
+
+
+def test_explore_gives_the_command_its_timeout(client, machine, monkeypatch):
+    seen = []
+    real = client.machine.exec
+
+    def spy(machine_id, command, **options):
+        seen.append(options.get("timeout"))
+        return real(machine_id, command, **options)
+
+    monkeypatch.setattr(client.machine, "exec", spy)
+    with virtax.explore(client, machine.id, {"one": ["hostname"]}, timeout=5) as run:
+        assert run.winner is not None and run.winner.ok
+    assert seen == [5]
+
+
+def test_a_generator_of_devices_reaches_every_branch(client, machine):
+    network = client.network.create(name="generator-net")
+    devices = (client.machine.device.net("eth0", network.id) for _ in range(1))
+    with client.machine.branches(machine.id, count=2, devices=devices) as made:
+        assert len(made) == 2
+        for branch in made:
+            # A port needs the net device; the second branch would have none
+            # if the generator had been consumed by the first create.
+            client.port.allocate("public", "tcp", to=(branch.id, "eth0", 80))
+
+
+def test_branches_are_removed_even_when_stopping_takes_time(client, machine, cluster):
+    cluster.phase_delay = 0.2
+    with client.machine.branches(machine.id, count=1) as made:
+        ids = [branch.id for branch in made]
+    for branch in ids:
+        with pytest.raises(virtax.VirtaxError):
+            client.machine.get(branch)
+
+
+async def test_a_sync_callable_does_not_block_the_event_loop(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    state = {"running": False, "ticks": 0}
+
+    def blocking(branch):
+        state["running"] = True
+        time.sleep(0.2)
+        state["running"] = False
+        return virtax.ExecResult(b"", b"", 0)
+
+    async def ticker():
+        while True:
+            if state["running"]:
+                state["ticks"] += 1
+            await asyncio.sleep(0.01)
+
+    ticking = asyncio.create_task(ticker())
+    try:
+        winner = await arace(aclient, machine.id, {"block": blocking})
+    finally:
+        ticking.cancel()
+        with suppress(asyncio.CancelledError):
+            await ticking
+    assert winner is not None and winner.ok
+    assert state["ticks"] >= 3, "the loop kept turning while the callable ran"

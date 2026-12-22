@@ -20,6 +20,10 @@ follows [Semantic Versioning](https://semver.org/).
 - Event followers keep a stream error apart from a caller deadline, always
   wake their reader, and join a cancelled stream; `until`/`watch` recover from
   an unavailable event stream, and their `Get` honours the wait's deadline.
+- Speculative runs pass their timeout to the command, round a fractional exec
+  timeout up instead of dropping it to "no limit", and pick the fastest success
+  in a batch; sync callable plans run off the event loop. Branch cleanup waits
+  for a stop before removing, and materialises devices for every branch.
 
 ## [0.1.0] - 2026-12-21
 

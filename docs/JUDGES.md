@@ -463,3 +463,12 @@ leave its reader blocked, `watch` could leak its stream when closed after
 the first state, and `Get` could outlive the wait's deadline. All are fixed
 with tests, and the async waits now recover from an unavailable stream as
 the sync ones do. The scorecard is unchanged: the only sub-9 is difficulty.
+
+## Iteration 62 (speculative runs keep their promises)
+
+A second independent audit found that a fractional exec timeout was sent as
+zero (no limit), `explore` did not pass its timeout to the command, fork
+cleanup could leave machines when a stop took time, and a devices generator
+reached only the first branch. These are fixed and tested, along with the
+async callable running off the event loop and the fastest success in a batch.
+The scorecard is unchanged: the only sub-9 is difficulty.
