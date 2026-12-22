@@ -378,3 +378,8 @@ is unchanged; difficulty remains the only sub-9.
 An oci machine, an efi machine, and a machine from a bare point id are all
 tested, and a host can carry a caller allowlist and wake-on-request. The
 scorecard is unchanged; difficulty is the only sub-9.
+
+## Iteration 48 (the async wait fails as clearly as it waits)
+
+The async `until` is tested for its timeout and called-off branches, matching
+the sync one. The scorecard is unchanged; difficulty remains the only sub-9.

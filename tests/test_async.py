@@ -2,6 +2,10 @@
 
 from contextlib import aclosing
 
+import pytest
+
+import virtax
+
 
 async def test_async_lifecycle_and_exec(aclient):
     network = await aclient.network.create(name="web")
@@ -92,3 +96,24 @@ async def test_async_disk_port_cluster(aclient):
     assert await aclient.cluster.totals() is not None
     assert await aclient.cluster.pool() is not None
     assert (await aclient.cluster.leader()).leader.name
+
+
+async def test_async_until_times_out(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    with pytest.raises(virtax.VirtaxError) as caught:
+        await aclient.machine.until(machine.id, "hibernated", timeout=0.2)
+    assert caught.value.code == "timed-out"
+
+
+async def test_async_until_reports_a_called_off_start(aclient, cluster):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    await aclient.machine.stop(machine.id)
+    cluster.phase_delay = 2.0
+    await aclient.machine.start(machine.id)
+    await aclient.machine.stop(machine.id)      # calls the start off
+    with pytest.raises(virtax.VirtaxError) as caught:
+        await aclient.machine.until(machine.id, "running", timeout=5)
+    assert caught.value.code == "called-off"
+    assert caught.value.failure.fields["doing"] == "start"

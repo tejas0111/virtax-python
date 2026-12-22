@@ -749,3 +749,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 45 (the async wait's error paths)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: tests for the async `until` branches that were uncovered - a wait
+  that times out (`timed-out`) and a start that is called off by a stop
+  (`called-off`, with the doing field).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.
