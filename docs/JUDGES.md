@@ -301,3 +301,8 @@ difficulty (no real VM boot), not the presentation.
 A moving machine now says which worker it is arriving from, and stops saying
 it once it has arrived. The scorecard is unchanged; difficulty remains the
 only sub-9.
+
+## Iteration 34 (both cuts narrate)
+
+The 56-second cut now speaks too, from the same clips as the long one. The
+scorecard is unchanged; difficulty is the only sub-9.

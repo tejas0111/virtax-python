@@ -565,3 +565,15 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 31 (the short cut speaks too)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: `scripts/make_narration.py --short` reuses the per-scene clips to
+  narrate the 56-second cut; the narration function now takes the scene list
+  and the video paths, so one script does both cuts.
+- **Verified**: the short cut is h264 + aac, 54.96 s, max volume -5.2 dB.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

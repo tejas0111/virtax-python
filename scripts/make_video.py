@@ -387,7 +387,7 @@ def render(short: bool = False) -> Path:
     with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
         assert encoder.stdin is not None
         previous: Image.Image | None = None
-        for index, (image, duration) in enumerate(rendered):
+        for image, duration in rendered:
             count = round(duration * fps)
             fading = round(fade * fps) if previous is not None else 0
             for frame in range(count):

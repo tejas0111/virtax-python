@@ -18,12 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).parent))
 
-from make_video import SCENES  # noqa: E402
+from make_video import SCENES, SHORT  # noqa: E402
 
-VIDEO = ROOT / "docs" / "demo" / "virtax-python.mp4"
-SILENT = ROOT / "docs" / "demo" / "virtax-python-silent.mp4"
 VOICE = ROOT / "docs" / "demo" / "voice"
-OUTPUT = ROOT / "docs" / "demo" / "virtax-python.mp4"
 
 NARRATION: dict[str, str] = {
     "title": "virtax python: the Python SDK for virtax.",
@@ -41,21 +38,23 @@ NARRATION: dict[str, str] = {
 }
 
 
-def main() -> None:
+def narrate(scenes, video: Path, silent: Path, output: Path) -> None:
     from gtts import gTTS
 
-    if not VIDEO.exists():
-        raise SystemExit("render the video first: python scripts/make_video.py")
+    if not video.exists():
+        raise SystemExit(f"render {video.name} first: python scripts/make_video.py")
     VOICE.mkdir(parents=True, exist_ok=True)
 
     starts: dict[str, float] = {}
     at = 0.0
-    for name, _draw, duration in SCENES:
+    for name, _draw, duration in scenes:
         starts[name] = at
         at += duration
 
     clips: list[tuple[Path, float, float]] = []
     for name, text in NARRATION.items():
+        if name not in starts:
+            continue
         target = VOICE / f"{name}.mp3"
         if not target.exists():
             gTTS(text).save(str(target))
@@ -67,7 +66,7 @@ def main() -> None:
             ).stdout
         )
         start = starts[name]
-        scene = next(d for n, _d, d in SCENES if n == name)
+        scene = next(d for n, _d, d in scenes if n == name)
         if length > scene + 1.5:
             print(f"warning: {name} speaks for {length:.1f}s in a {scene:.0f}s scene")
         clips.append((target, start, length))
@@ -84,27 +83,51 @@ def main() -> None:
         "".join(labels)
         + f"amix=inputs={len(labels)}:normalize=0:duration=longest,volume=0.9[aout]"
     )
-    if not SILENT.exists():
-        SILENT.write_bytes(VIDEO.read_bytes())
-    mixed = VOICE / "narration.m4a"
+    if not silent.exists():
+        silent.write_bytes(video.read_bytes())
+    mixed = VOICE / f"{output.stem}-narration.m4a"
     # Two passes: the 12-way mix alone, then a stream copy of the video.
     # One graph that decodes the video and 12 audio inputs together ran out
     # of something and ffmpeg exited 234.
     first = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
         *inputs,
-        "-filter_complex", ";".join(filters + [mix]),
+        "-filter_complex", ";".join([*filters, mix]),
         "-map", "[aout]", "-c:a", "aac", "-b:a", "128k", str(mixed),
     ]
     subprocess.run(first, check=True)
     second = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
-        "-i", str(SILENT), "-i", str(mixed),
+        "-i", str(silent), "-i", str(mixed),
         "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy",
-        "-movflags", "+faststart", "-shortest", str(OUTPUT),
+        "-movflags", "+faststart", "-shortest", str(output),
     ]
     subprocess.run(second, check=True)
-    print(f"{OUTPUT}  ({len(clips)} narrated scenes, {at:.1f}s)")
+    print(f"{output}  ({len(clips)} narrated scenes, {at:.1f}s)")
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--short", action="store_true", help="narrate the 56-second cut")
+    args = parser.parse_args()
+    demo = ROOT / "docs" / "demo"
+    if args.short:
+        scenes = [scene for scene in SCENES if scene[0] in SHORT]
+        narrate(
+            scenes,
+            demo / "virtax-python-short.mp4",
+            demo / "virtax-python-short-silent.mp4",
+            demo / "virtax-python-short.mp4",
+        )
+    else:
+        narrate(
+            SCENES,
+            demo / "virtax-python.mp4",
+            demo / "virtax-python-silent.mp4",
+            demo / "virtax-python.mp4",
+        )
 
 
 if __name__ == "__main__":

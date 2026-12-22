@@ -256,7 +256,7 @@ client code, the same protobuf, the same streaming and error paths.
 - The video (71 s, 1080p, captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
 - The 56-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
 - The video is **captioned and narrated by a synthetic voice** (gTTS), made by
-  `scripts/make_narration.py`; the 56-second cut is captioned only. Every line in it
+  `scripts/make_narration.py`; the 56-second cut is narrated too. Every line in it
   is from a real run, and ids are shortened.
 - The landing page: [`site/index.html`](site/index.html) (`python -m http.server -d site`),
   with docs at [`site/docs.html`](site/docs.html).
