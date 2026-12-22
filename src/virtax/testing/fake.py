@@ -275,6 +275,7 @@ class Control:
             placed.on = target
             placed.ClearField("moving")
             placed.ClearField("arriving")
+            placed.ClearField("held_still_at_most")
             self._emit(
                 cluster_pb2.Event(
                     machine_moved=cluster_pb2.MachineMoved(
@@ -618,6 +619,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         with self.c._lock:
             before = placed.on
             target = request.to or ("worker-2" if before != "worker-2" else "worker-1")
+            if request.HasField("held_still_at_most"):
+                placed.held_still_at_most = request.held_still_at_most
             if self.c.move_delay:
                 placed.moving = target
                 setattr(placed.arriving, "from", before)

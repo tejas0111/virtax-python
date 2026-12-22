@@ -213,3 +213,29 @@ def test_allocate_a_specific_port(client, machine):
     assert port.port == 25565
     with pytest.raises(virtax.VirtaxError):
         client.port.allocate("public", "tcp", to=(machine.id, "eth0", 8080), port=25565)
+
+
+def test_allocate_a_port_span(client, machine):
+    first = client.port.allocate(
+        "public", "tcp", to=(machine.id, "eth0", 80), port=(30000, 30010)
+    )
+    second = client.port.allocate(
+        "public", "tcp", to=(machine.id, "eth0", 80), port=(30000, 30010)
+    )
+    assert 30000 <= first.port <= 30010
+    assert 30000 <= second.port <= 30010
+    assert first.port != second.port
+
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80), port=1)
+    assert caught.value.failure.class_ == "conflict"
+
+
+def test_move_records_the_held_still_span(client, cluster, machine):
+    cluster.move_delay = 0.3
+    moved = client.machine.move(machine.id, held_still_at_most=50)
+    assert moved.raw.held_still_at_most == 50
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and client.machine.get(machine.id).on == machine.on:
+        time.sleep(0.05)
+    assert client.machine.get(machine.id).raw.held_still_at_most == 0

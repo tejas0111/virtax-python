@@ -684,3 +684,18 @@ ffmpeg, which are.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: final polishing.
+
+
+### 2026-12-22 - cycle 40 (a port span, and a held-still span)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built, test first**: allocation of a port span (two ports from one span,
+  distinct; an out-of-range port refused as conflict), and a delayed move's
+  `held_still_at_most`, which the fake now records and clears on arrival.
+- **Bug found by the test**: the client multiplied `held_still_at_most` by
+  1000, but the API field is already milliseconds (as the TypeScript SDK
+  counts it). Fixed in both clients.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+- **Scores**: 9.0 / 9.0 / 8.3.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polishing.

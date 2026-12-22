@@ -541,7 +541,8 @@ class MachineOperations(_Group):
         if to is not None:
             request.to = to
         if held_still_at_most is not None:
-            request.held_still_at_most = int(held_still_at_most * 1000)
+            # Milliseconds, as the API field (and the TypeScript SDK) counts it.
+            request.held_still_at_most = int(held_still_at_most)
         return models.Machine.from_proto(self._client._call(self._client._machine.Move, request))
 
     def plug(self, machine: str, device: model.Device) -> models.Machine:

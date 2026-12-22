@@ -351,3 +351,9 @@ difficulty remains the only sub-9.
 The fake now allocates the port you ask for (or says why it cannot), instead of
 silently choosing another. The scorecard is unchanged; difficulty is the only
 sub-9.
+
+## Iteration 43 (units and spans)
+
+A port span is allocated correctly, and a move's held-still span is in the
+milliseconds the API counts. The scorecard is unchanged; difficulty is the
+only sub-9.
