@@ -501,3 +501,11 @@ placeholder URLs, the fake's authentication note, timing-fragile tests, and
 the remaining async method gaps (fs, moving, efi, guest/host service groups).
 "Built" is the weakest criterion (8.0); no real-cluster evidence is the
 largest remaining objection.
+
+## Iteration 67 (second blind round)
+
+Scores: sponsor engineer 9/9/9, veteran judge 9/9/8, skeptical user 8/8/8.
+Average 8.6, criterion averages 8.7/8.7/8.3. The veteran found a real sync
+`watch` race (a stale `Get` after an event), now fixed with a regression test
+and 30 stress runs. The recurring objections are no real-cluster evidence,
+sync/async duplication, and the fake as the only oracle.

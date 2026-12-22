@@ -1462,3 +1462,20 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   wake RPC, so a slow RPC could make the wait look too short. It starts before
   the call now.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (254 passed, 1 skipped).
+
+### 2026-12-22 - cycle 96 (the second blind round, and a real watch race)
+
+- **Judge**: three new subagents, again given only the submission and the
+  official criteria. Scores (what it does with virtax / difficulty / built):
+  sponsor engineer 9/9/9, veteran judge 9/9/8, skeptical user 8/8/8. Average
+  8.6; all ranked it first of a one-entry visible field. Criterion averages:
+  virtax 8.7, difficulty 8.7, built 8.3.
+- **Found and fixed**: the veteran reproduced a sync `watch` race (1 of 18
+  runs): after an event, one `Get` could land before the cluster settled, and
+  the change was dropped because the event had already been consumed. `watch`
+  now asks the state at the top of every loop, as the async one does. A
+  regression test makes the first read after the event stale; 30 stress runs
+  pass.
+- **Still open**: the same three structural objections - no real-cluster
+  evidence, sync/async duplication, and the fake as the only oracle.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (255 passed, 1 skipped).

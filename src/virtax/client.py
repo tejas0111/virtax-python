@@ -808,6 +808,15 @@ class MachineOperations(_Group):
             yield seen
             deadline = None if timeout is None else time.monotonic() + timeout
             while True:
+                try:
+                    now = self.get(given)
+                except VirtaxError as error:
+                    if error.code == "no-such-machine":
+                        return
+                    raise
+                if now != seen:
+                    seen = now
+                    yield now
                 remaining = None if deadline is None else deadline - time.monotonic()
                 if remaining is not None and remaining <= 0:
                     return
@@ -831,15 +840,6 @@ class MachineOperations(_Group):
                     follower = following(after if after is not None else 0)
                     continue
                 after = event.at
-                try:
-                    now = self.get(given)
-                except VirtaxError as error:
-                    if error.code == "no-such-machine":
-                        return
-                    raise
-                if now != seen:
-                    seen = now
-                    yield now
         finally:
             if follower is not None:
                 follower.close()

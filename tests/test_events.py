@@ -275,3 +275,23 @@ def test_closing_the_leadership_stream_cancels_it(client, monkeypatch):
     next(stream)
     stream.close()
     assert call.canceled
+
+
+def test_watch_does_not_drop_a_change_when_get_is_stale(client, machine, monkeypatch):
+    changes = client.machine.watch(machine.id, timeout=1)
+    try:
+        running = next(changes)
+        real = client.machine.get
+        calls = 0
+
+        def stale_once(machine_id):
+            nonlocal calls
+            calls += 1
+            return running if calls == 1 else real(machine_id)
+
+        # The next read after the event is stale; the loop must ask again.
+        monkeypatch.setattr(client.machine, "get", stale_once)
+        client.machine.pause(machine.id)
+        assert next(changes).phase == "paused"
+    finally:
+        changes.close()

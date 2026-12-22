@@ -41,6 +41,8 @@ follows [Semantic Versioning](https://semver.org/).
   `image.efi`, and both clients cover the guest and host service catalogs.
 - Closing a leadership, moving or events stream early cancels the gRPC call. A
   command passed as one string is refused instead of running its letters.
+- Sync `watch` re-asks the machine's state each loop, so a state read that lands
+  before the cluster settles cannot drop a change.
 
 ## [0.1.0] - 2026-12-21
 
