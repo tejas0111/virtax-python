@@ -230,3 +230,19 @@ ffmpeg, which are.
 - **Top open risk**: no real-cluster run.
 - **Next cycle target**: the async long tail (logs/join/call/tunnel/console),
   or a final fresh-clone + secret scan pass.
+
+
+### 2026-12-22 - cycle 9 (async long tail + the final verification pass)
+
+- **Rules check**: page hash unchanged (259a4ad4...).
+- **Built**: async `logs`, `join`, `call`, `tunnel` and `console` (with an
+  `AsyncConsole` handle), and `keep`/`as_name` on async `exec`; one test
+  covers them all.
+- **Verified**: full suite exit 0 (92 passed, 1 skipped); a fresh clone runs
+  `examples/demo.py` and the suite; the secret scan finds nothing and no key
+  files are tracked; ruff and mypy clean.
+- **Scores**: 9.0 / 9.0 / 8.3. The async surface now matches the sync one for
+  everything the SDK covers.
+- **Top open risk**: no real-cluster run.
+- **Next cycle target**: final polish of the submission package; the remaining
+  work after that is the submitter's (push, cluster check, submit).

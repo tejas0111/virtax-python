@@ -167,3 +167,9 @@ A move now takes time in the fake (with `moving` set until it arrives), a
 hibernate wait is tested under a delayed phase, and the submission write-up
 was rewritten around the four-part story. No criterion moved: the remaining
 sub-9 is difficulty, and it is about real hardware.
+
+## Iteration 12 (async long tail and verification)
+
+The async client now covers the long-tail streams too, and the cycle closed
+with a fresh-clone run of the demo and the suite plus a clean secret scan.
+No criterion moved: the only sub-9 is difficulty, which needs a real cluster.

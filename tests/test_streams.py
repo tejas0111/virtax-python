@@ -54,3 +54,27 @@ def test_console_round_trip(client, machine):
         assert next(iter(console.read())) == b"hello serial\n"
     finally:
         console.close()
+
+
+async def test_the_async_long_tail(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    await aclient.machine.exec(machine.id, ["echo", "async hello"])
+    lines = [line.line async for line in aclient.machine.logs(machine.id)]
+    assert "async hello" in lines
+
+    assert await aclient.machine.call(machine.id, "echo", "/virtax.echo.Echo/Say", b"hi") == b"hi"
+    assert await aclient.machine.tunnel(machine.id, port=5432, input=b"ping") == b"ping"
+
+    await aclient.machine.exec(machine.id, ["sleep", "60"], keep=True, as_name="job")
+    joined = await aclient.machine.join(machine.id, "job")
+    assert joined.ok
+    assert "joined job" in joined.text
+
+    console = await aclient.machine.console(machine.id)
+    try:
+        await console.write(b"serial\n")
+        assert await anext(console.read()) == b"serial\n"
+    finally:
+        console.close()

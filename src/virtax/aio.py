@@ -384,6 +384,8 @@ class AsyncMachineOperations(_AsyncGroup):
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         timeout: float | None = None,
+        keep: bool = False,
+        as_name: str | None = None,
     ) -> models.ExecResult:
         """Run a command in an ``oci`` machine and collect what it wrote."""
         started = inside_pb2.Exec(command=list(command))
@@ -395,6 +397,10 @@ class AsyncMachineOperations(_AsyncGroup):
             started.user = user
         if timeout is not None:
             started.timeout = int(timeout)
+        if keep:
+            started.keep = keep
+        if as_name is not None:
+            setattr(started, "as", as_name)
 
         async def requests() -> AsyncIterator[inside_pb2.ExecRequest]:
             yield inside_pb2.ExecRequest(
@@ -580,6 +586,108 @@ class AsyncMachineOperations(_AsyncGroup):
             feed(), metadata=self._client._metadata, timeout=None
         )
         return AsyncProcess(call, outgoing)
+
+    async def logs(
+        self, machine: str, *, follow: bool = False, tail: int | None = None
+    ) -> AsyncIterator[inside_pb2.Line]:
+        """What the machine's command wrote, as lines (optionally following)."""
+        request = inside_pb2.LogsRequest(machine=ids.machine(machine), follow=follow)
+        if tail is not None:
+            request.tail = tail
+        async for line in self._client._stream(
+            self._client._inside.Logs, request, timeout=None
+        ):
+            yield line
+
+    async def join(
+        self,
+        machine: str,
+        exec_name: str,
+        *,
+        input: bytes | None = None,
+    ) -> models.ExecResult:
+        """Join a command kept by spawn(keep=True, as_name="...")."""
+
+        async def requests() -> AsyncIterator[inside_pb2.JoinRequest]:
+            yield inside_pb2.JoinRequest(
+                start=inside_pb2.JoinStart(machine=ids.machine(machine), exec=exec_name)
+            )
+            for piece in _common.chunks(input or b""):
+                yield inside_pb2.JoinRequest(typed=inside_pb2.Typed(bytes=piece))
+            yield inside_pb2.JoinRequest(typed=inside_pb2.Typed(end=True))
+
+        call = self._client._inside.Join(
+            requests(), metadata=self._client._metadata, timeout=None
+        )
+        return await _read_written(call)
+
+    async def call(
+        self, machine: str, service: str, method: str, request: bytes = b""
+    ) -> bytes:
+        """Call a guest service's method and answer what it wrote."""
+
+        async def requests() -> AsyncIterator[inside_pb2.CallRequest]:
+            yield inside_pb2.CallRequest(
+                start=inside_pb2.CallStart(
+                    machine=ids.machine(machine), service=service, method=method
+                )
+            )
+            if request:
+                yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
+
+        call = self._client._inside.Call(
+            requests(), metadata=self._client._metadata, timeout=None
+        )
+        answer = bytearray()
+        async for chunk in call:
+            answer += chunk.bytes
+        return bytes(answer)
+
+    async def tunnel(
+        self,
+        machine: str,
+        *,
+        port: int | None = None,
+        socket: str | None = None,
+        input: bytes | None = None,
+    ) -> bytes:
+        """Open a tunnel to a port or socket inside the machine, send bytes, answer bytes."""
+        start = inside_pb2.TunnelStart(machine=ids.machine(machine))
+        if port is not None:
+            start.port.port = port
+        else:
+            start.socket = socket or ""
+
+        async def requests() -> AsyncIterator[inside_pb2.TunnelRequest]:
+            yield inside_pb2.TunnelRequest(start=start)
+            for piece in _common.chunks(input or b""):
+                yield inside_pb2.TunnelRequest(chunk=inside_pb2.Chunk(bytes=piece))
+
+        call = self._client._inside.Tunnel(
+            requests(), metadata=self._client._metadata, timeout=None
+        )
+        answer = bytearray()
+        async for chunk in call:
+            answer += chunk.bytes
+        return bytes(answer)
+
+    async def console(self, machine: str) -> AsyncConsole:
+        """The serial console: write input, read output, close when done."""
+        outgoing: asyncio.Queue[bytes | None] = asyncio.Queue()
+
+        async def feed() -> AsyncIterator[machine_pb2.ConsoleRequest]:
+            yield machine_pb2.ConsoleRequest(machine=ids.machine(machine))
+            while True:
+                item = await outgoing.get()
+                if item is None:
+                    return
+                yield machine_pb2.ConsoleRequest(typed=machine_pb2.Chunk(bytes=item))
+
+        call = self._client._machine.Console(
+            feed(), metadata=self._client._metadata, timeout=None
+        )
+        return AsyncConsole(call, outgoing)
+
 
 class AsyncFsOperations(_AsyncGroup):
     async def read(self, machine: str, path: str) -> bytes:
@@ -1054,4 +1162,45 @@ class AsyncProcess:
         return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
     def cancel(self) -> None:
+        self._call.cancel()
+
+
+async def _read_written(call) -> models.ExecResult:
+    output, errors = bytearray(), bytearray()
+    code: int | None = None
+    signal: str | None = None
+    async for written in call:
+        which = written.WhichOneof("written")
+        if which == "output":
+            output += written.output
+        elif which == "errors":
+            errors += written.errors
+        elif which == "exited":
+            if written.exited.WhichOneof("exited") == "code":
+                code = written.exited.code
+            else:
+                signal = written.exited.signal
+    return models.ExecResult(bytes(output), bytes(errors), code, signal)
+
+
+class AsyncConsole:
+    """A serial console kept open in an asyncio program."""
+
+    def __init__(self, call, outgoing: asyncio.Queue):
+        self._call = call
+        self._outgoing = outgoing
+
+    async def write(self, data: bytes | str) -> None:
+        await self._outgoing.put(data.encode() if isinstance(data, str) else data)
+
+    async def read(self) -> AsyncIterator[bytes]:
+        while True:
+            chunk = await self._call.read()
+            if chunk is None:
+                return
+            if chunk.bytes:
+                yield chunk.bytes
+
+    def close(self) -> None:
+        self._outgoing.put_nowait(None)
         self._call.cancel()
