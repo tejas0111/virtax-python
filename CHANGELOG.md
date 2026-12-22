@@ -67,6 +67,8 @@ follows [Semantic Versioning](https://semver.org/).
   the state, instead of replaying the cluster's whole event history.
 - `explore` turns a plan that raises a `BaseException` into an error outcome
   instead of losing the thread's answer and raising `KeyError`.
+- The internal event follower signals the end with `StopIteration`, so a
+  stream whose message type is `None` or an exception value is still carried.
 
 ## [0.1.0] - 2026-12-21
 

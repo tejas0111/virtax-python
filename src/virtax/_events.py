@@ -5,7 +5,7 @@ from __future__ import annotations
 import queue
 import threading
 from collections.abc import Iterator
-from typing import TypeVar
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -26,7 +26,7 @@ class _Failed:
         self.error = error
 
 
-class Follower:
+class Follower(Generic[T]):
     """Reads a stream in a thread and hands out its messages with a timeout.
 
     ``machine.until`` follows the cluster's events while it also asks the
@@ -64,17 +64,17 @@ class Follower:
             # still ends the stream.
             self._offer(_DONE)
 
-    def next(self, timeout: float | None = None) -> T | None:
-        """The next message, ``None`` when the stream has ended, or raise on error."""
+    def next(self, timeout: float | None = None) -> T:
+        """The next message, or raise ``StopIteration`` when the stream has ended."""
         if self._ended:
-            return None
+            raise StopIteration
         try:
             item = self._queue.get(timeout=timeout)
         except queue.Empty:
             raise _NoEvent("no event before the deadline") from None
         if item is _DONE:
             self._ended = True
-            return None
+            raise StopIteration
         if isinstance(item, _Failed):
             raise item.error
         return item  # type: ignore[return-value]

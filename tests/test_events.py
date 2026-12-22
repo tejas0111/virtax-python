@@ -17,14 +17,17 @@ def test_a_stream_timeout_is_not_the_caller_deadline():
     with pytest.raises(TimeoutError) as caught:
         follower.next(timeout=1)
     assert type(caught.value) is TimeoutError, "not the follower's own deadline"
-    assert follower.next(timeout=0.1) is None
+    with pytest.raises(StopIteration):
+        follower.next(timeout=0.1)
 
 
-def test_next_after_the_end_returns_none():
+def test_next_after_the_end_raises_stop_iteration():
     follower = Follower(iter([1]))
     assert follower.next(timeout=1) == 1
-    assert follower.next(timeout=1) is None
-    assert follower.next(timeout=0.1) is None
+    with pytest.raises(StopIteration):
+        follower.next(timeout=1)
+    with pytest.raises(StopIteration):
+        follower.next(timeout=0.1)
 
 
 def test_close_joins_a_cancelled_stream():

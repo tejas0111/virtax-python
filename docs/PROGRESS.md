@@ -1618,3 +1618,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Test**: a plan raising `SystemExit` is an error outcome whose text names
   it, not a `KeyError`.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (274 passed, 1 skipped).
+
+### 2026-12-22 - cycle 110 (the end of a stream is not a None message)
+
+- **Fixed**: `Follower.next` returned `None` for the end of a stream, so a
+  stream whose message type is `None` (or an exception value) could not be
+  carried. It now raises `StopIteration`, is `Generic[T]`, and keeps stream
+  errors in a separate wrapper. The waits catch `StopIteration` to reopen,
+  and `leader` turns it into `no-leader`.
+- **Tests**: the follower tests assert `StopIteration` after the end, and the
+  sync/async wait suites pass.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (274 passed, 1 skipped).

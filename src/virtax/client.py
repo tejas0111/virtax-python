@@ -737,7 +737,7 @@ class MachineOperations(_Group):
                 )
             return remaining
 
-        def following(after: int | None) -> Follower:
+        def following(after: int | None) -> Follower[cluster_pb2.Event]:
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
@@ -775,21 +775,21 @@ class MachineOperations(_Group):
                     event = follower.next(timeout=remaining)
                 except _NoEvent:
                     continue
-                except grpc.RpcError as error:
-                    failure = from_rpc_error(error)
-                    if failure.failure.class_ != "unavailable":
-                        raise failure from None
-                    follower.close()
-                    time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after)
-                    continue
-                if event is None:
+                except StopIteration:
                     # The stream ended (a control node restarted, say): follow
                     # again from the last event, so nothing is missed.
                     follower.close()
                     # Nothing consumed yet means an event may have gone by
                     # between the stream ending and this reopen: the loop's
                     # next state read covers it, without scanning history.
+                    time.sleep(_common.REOPEN_PAUSE)
+                    follower = following(after)
+                    continue
+                except grpc.RpcError as error:
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    follower.close()
                     time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after)
                     continue
@@ -801,7 +801,7 @@ class MachineOperations(_Group):
         """Follow a machine, yielding it each time it changes."""
         given = ids.machine(machine)
 
-        def following(after: int | None) -> Follower:
+        def following(after: int | None) -> Follower[cluster_pb2.Event]:
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
@@ -843,20 +843,20 @@ class MachineOperations(_Group):
                     event = follower.next(timeout=remaining)
                 except _NoEvent:
                     continue
-                except grpc.RpcError as error:
-                    failure = from_rpc_error(error)
-                    if failure.failure.class_ != "unavailable":
-                        raise failure from None
-                    follower.close()
-                    time.sleep(_common.REOPEN_PAUSE)
-                    follower = following(after)
-                    continue
-                if event is None:
+                except StopIteration:
                     # Reopen from the last event rather than give up.
                     follower.close()
                     # Nothing consumed yet means an event may have gone by
                     # between the stream ending and this reopen: the loop's
                     # next state read covers it, without scanning history.
+                    time.sleep(_common.REOPEN_PAUSE)
+                    follower = following(after)
+                    continue
+                except grpc.RpcError as error:
+                    failure = from_rpc_error(error)
+                    if failure.failure.class_ != "unavailable":
+                        raise failure from None
+                    follower.close()
                     time.sleep(_common.REOPEN_PAUSE)
                     follower = following(after)
                     continue
@@ -2021,7 +2021,7 @@ class ClusterOperations(_Group):
 
     def leader(self, timeout: float | None = None) -> cluster_pb2.LeadershipAnswer:
         """The current leader, read from the stream of leader changes."""
-        follower = Follower(
+        follower: Follower[cluster_pb2.LeadershipAnswer] = Follower(
             self._client._open(
                 self._client._cluster.Leadership,
                 cluster_pb2.LeadershipRequest(),
@@ -2030,7 +2030,7 @@ class ClusterOperations(_Group):
         )
         try:
             try:
-                first = follower.next(timeout=timeout)
+                first: cluster_pb2.LeadershipAnswer = follower.next(timeout=timeout)
             except _NoEvent:
                 raise VirtaxError(
                     Failure(
@@ -2039,10 +2039,10 @@ class ClusterOperations(_Group):
                         f"no leader answer within {timeout}s",
                     )
                 ) from None
-            if first is None:
+            except StopIteration:
                 raise VirtaxError(
                     Failure("unavailable", "no-leader", "the leadership stream ended")
-                )
+                ) from None
             return first
         finally:
             follower.close()
