@@ -279,9 +279,9 @@ Everything in this repository was written during the hackathon:
 - The Python SDK (sync + async), its models, typed errors, endpoint handling,
   event waits and streaming exec/fs.
 - The in-memory control plane for testing, built on the same protos.
-- The vendored proto tree, taken from `virtax@0.1.16` on npm, with the three
-  rpc/return name collisions `protoc` cannot read fixed (documented in
-  `proto/README.md`).
+- The vendored proto tree, taken from `virtax@0.1.16` on npm and checked
+  against `0.1.18` (no schema change), with the three rpc/return name
+  collisions `protoc` cannot read fixed (documented in `proto/README.md`).
 - The docs, the landing page and the demo.
 
 No virtax source was changed; the SDK is built on the API as the hackathon asks.

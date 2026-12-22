@@ -1281,3 +1281,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   gRPC failures to `VirtaxError`; `AsyncProcess` and `AsyncConsole` reads do the
   same. A stream is no longer left open when its consumer stops early.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (229 passed, 1 skipped).
+
+### 2026-12-22 - cycle 85 (the API at 0.1.18 is the API we built against)
+
+- **Research**: `npm view virtax version` is `0.1.18` (released today). The
+  0.1.18 package's `proto/` tree was compared with the vendored one: the
+  schema is unchanged; the only differences are the three rpc/return name
+  spellings this repo already documents and fixes. The 0.1.17 notes also say a
+  wait now asks for its operation only once its events have started, which is
+  the same late-started-stream race fixed in cycle 84.
+- **Docs**: the proto README records the 0.1.18 check, and the coverage,
+  README and submission text no longer imply 0.1.16 is the latest.
+- **Still open**: the docs' SDK list is TypeScript and Rust, so the Python gap
+  this entry fills is unchanged.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.

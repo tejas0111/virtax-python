@@ -2,7 +2,9 @@
 
 These are the protos of virtax `0.1.16`, taken from the npm package `virtax`
 (`npm pack virtax@0.1.16`, then `package/proto`). The Control API docs recommend
-exactly this way of getting them.
+exactly this way of getting them. They were checked against `0.1.18` on
+2026-12-22: the schema is unchanged; the only differences are the three
+return-type spellings below, which this tree fixes and upstream does not.
 
 Three rpc methods return a message with the same name as the method, which
 `protoc` reads as the method and stops. The docs name two of them; the third is

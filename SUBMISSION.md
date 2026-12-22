@@ -64,8 +64,8 @@ steps - `Machine/Capture`, `Point/Ready`, `Disk/Copy`, `Machine/Create` from
 the point. Waits use `Cluster/Events` plus `Machine/Get`, reopening the stream
 from the last event if it ends. `exec` is the bidirectional `Inside/Exec`;
 files are `Fs/Read` and `Fs/Write`. The protos are the official ones from
-`virtax@0.1.16`, with three documented rpc/return name fixes so `protoc` can
-read them.
+`virtax` (vendored at `0.1.16`, checked unchanged against `0.1.18`), with three
+documented rpc/return name fixes so `protoc` can read them.
 
 ## The surprise: many futures, one winner
 

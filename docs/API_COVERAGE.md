@@ -88,7 +88,7 @@ user-agent and interceptors.
 Every service of the control API has a client path, sync and async, and
 `certificate.update` and `registry.update` are wrapped too. Nothing the SDK
 wraps is unimplemented: the `U` rows above are implemented but not exercised
-against the fake. What is left is any method added to the API after 0.1.16.
+against the fake. What is left is any method added to the API after 0.1.18.
 
 ## What this table means
 
