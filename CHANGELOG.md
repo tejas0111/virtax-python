@@ -47,6 +47,8 @@ follows [Semantic Versioning](https://semver.org/).
   found, instead of waiting for it to finish on its own.
 - `Process.wait()` ends the command's input by itself, and `end()` is
   idempotent, so a spawned command cannot deadlock on an open stdin.
+- `until` only reports a called-off operation that was toward the phase it
+  waits for, so a called-off start no longer aborts a later wait for stopped.
 
 ## [0.1.0] - 2026-12-21
 

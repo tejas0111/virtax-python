@@ -752,9 +752,16 @@ class MachineOperations(_Group):
                 now = self.get(given) if remaining is None else self._get(given, timeout=remaining)
                 if now.phase == phase:
                     return now
-                if now.called_off is not None and now.wanted != phase:
-                    # The phase we wait for is not what the cluster wants, and
-                    # an operation toward it was called off.
+                toward = None
+                if now.called_off is not None:
+                    toward = {
+                        "start": "running",
+                        "hibernation": "hibernated",
+                        "move": "running",
+                    }.get(now.called_off)
+                if toward == phase and now.wanted != phase:
+                    # The cluster called off an operation toward the phase we
+                    # wait for. A called-off for another phase is history.
                     raise VirtaxError(
                         Failure(
                             "conflict",

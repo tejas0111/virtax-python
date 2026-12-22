@@ -295,3 +295,16 @@ def test_watch_does_not_drop_a_change_when_get_is_stale(client, machine, monkeyp
         assert next(changes).phase == "paused"
     finally:
         changes.close()
+
+
+def test_a_called_off_for_another_phase_does_not_abort_a_wait(client, cluster, machine):
+    client.machine.stop(machine.id)
+    cluster.phase_delay = 0.3
+    client.machine.start(machine.id)
+    client.machine.stop(machine.id)          # calls the start off
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.until(machine.id, "running", timeout=2)
+    assert caught.value.code == "called-off"
+
+    # That called-off was about running; waiting for stopped is not it.
+    assert client.machine.until(machine.id, "stopped", timeout=5).phase == "stopped"

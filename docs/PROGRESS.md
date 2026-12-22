@@ -1502,3 +1502,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: sync and async spawn followed directly by `wait()` return the
   command's output.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (258 passed, 1 skipped).
+
+### 2026-12-22 - cycle 99 (a called-off for another phase is history)
+
+- **Fixed, test first**: `until` aborted on any `called_off` record when the
+  machine's wanted phase differed from the one waited for. That record is the
+  *last* called-off operation and is never cleared, so after a called-off
+  start, every later wait for another phase (hibernated, say) failed at once.
+  It now aborts only when the called-off operation was toward the waited
+  phase: start or move for running, hibernation for hibernated.
+- **Test**: a called-off start is still reported when waiting for running, and
+  a following wait for stopped succeeds.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (259 passed, 1 skipped).
