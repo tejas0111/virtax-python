@@ -1816,3 +1816,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: the six renamed types, a deadline, a cancellation and an
   unimplemented call.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).
+
+### 2026-12-23 - cycle 124 (the official wait's two clocks)
+
+- **Research**: the TypeScript SDK's machine waits use `guardEvery = 3_000` ms
+  (read the machine again even if the stream is silent) and
+  `followAgainAfter = 250` ms (a pause before reopening an ended stream).
+- **Built**: `_common` now holds `RECHECK = 3.0` and `REOPEN_PAUSE = 0.25`,
+  used by both clients. The sync `until`/`watch` now cap their blocking read at
+  the recheck too, so a silent or missed stream cannot hold them forever; the
+  async waits already did.
+- **Tests**: the event and async suites pass.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).

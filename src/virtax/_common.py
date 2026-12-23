@@ -13,8 +13,11 @@ from ._pb.virtax.machine import model_pb2 as model
 GiB = 1024**3
 MiB = 1024**2
 # A pause before reopening an ended event stream, so a flapping control node
-# cannot turn a wait into a tight loop.
-REOPEN_PAUSE = 0.05
+# cannot turn a wait into a tight loop (the official SDK uses 250 ms).
+REOPEN_PAUSE = 0.25
+# A wait reads the machine again this often even when the event stream is
+# silent, in case an event was lost (the official SDK uses 3 s).
+RECHECK = 3.0
 
 
 def whole_seconds(timeout: float) -> int:

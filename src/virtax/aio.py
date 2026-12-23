@@ -71,10 +71,8 @@ from .endpoint import Endpoint, resolve
 from .errors import Failure, VirtaxError, from_rpc_error
 
 _DEFAULT = object()
-# How long a wait blocks on the event stream before asking the phase again.
-# The stream is meant to wake it first; this only recovers a change that
-# landed before a late-started stream took its cursor.
-_RECHECK = 5.0
+# How long a wait blocks on the event stream before asking the phase again
+# lives in _common.RECHECK, shared with the sync client.
 
 
 async def _started(call) -> None:
@@ -591,7 +589,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 remaining = left()
                 done, _ = await asyncio.wait(
                     {pending},
-                    timeout=_RECHECK if remaining is None else min(remaining, _RECHECK),
+                    timeout=_common.RECHECK if remaining is None else min(remaining, _common.RECHECK),
                 )
                 if not done:
                     continue
@@ -684,7 +682,7 @@ class AsyncMachineOperations(_AsyncGroup):
                         return
                 done, _ = await asyncio.wait(
                     {pending},
-                    timeout=_RECHECK if remaining is None else min(remaining, _RECHECK),
+                    timeout=_common.RECHECK if remaining is None else min(remaining, _common.RECHECK),
                 )
                 if not done:
                     continue

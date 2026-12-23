@@ -795,7 +795,13 @@ class MachineOperations(_Group):
                     )
                 remaining = left()
                 try:
-                    event = follower.next(timeout=remaining)
+                    event = follower.next(
+                        timeout=(
+                            _common.RECHECK
+                            if remaining is None
+                            else min(remaining, _common.RECHECK)
+                        )
+                    )
                 except _NoEvent:
                     continue
                 except StopIteration:
@@ -873,7 +879,13 @@ class MachineOperations(_Group):
                 if remaining is not None and remaining <= 0:
                     return
                 try:
-                    event = follower.next(timeout=remaining)
+                    event = follower.next(
+                        timeout=(
+                            _common.RECHECK
+                            if remaining is None
+                            else min(remaining, _common.RECHECK)
+                        )
+                    )
                 except _NoEvent:
                     continue
                 except StopIteration:

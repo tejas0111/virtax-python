@@ -91,6 +91,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Failure codes now use the official SDKs' names for six renamed types, and
   map gRPC `DEADLINE_EXCEEDED` to `timed-out`, `CANCELLED` to `cancelled` and
   an empty `UNIMPLEMENTED` to `not-in-api`.
+- Waits use the official SDK's clocks: a 3 s state recheck and a 250 ms pause
+  before reopening an ended event stream, in both clients.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

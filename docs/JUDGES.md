@@ -535,3 +535,8 @@ doubled `-q` that hid pytest's summary, and a race worker that turned every
 `BaseException` into an outcome (ordinary exceptions still do; non-Exceptions
 are recorded and then released). The reported one-off wait hang did not
 reproduce in twenty stress runs.
+
+## Iteration 71 (the official SDK's clocks)
+
+The waits now use the official TypeScript SDK's 3 s state recheck and 250 ms
+reopen pause, shared by sync and async. The scorecard is unchanged.
