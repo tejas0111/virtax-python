@@ -16,6 +16,7 @@ from typing import Any, cast
 import grpc
 
 from . import _common, ids, models
+from ._pb.virtax.cluster import access_pb2 as cluster_access_model
 from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.cluster import services_pb2 as services_model
@@ -1949,6 +1950,68 @@ class AsyncAccessOperations(_AsyncGroup):
 
     async def me(self):
         return await self._client._call(self._client._access.Me, access_pb2.MeRequest())
+
+    async def provider(self):
+        return await self._client._call(
+            self._client._access.Provider, access_pb2.ProviderRequest()
+        )
+
+    async def begin(self):
+        return await self._client._call(
+            self._client._access.Begin, access_pb2.BeginRequest()
+        )
+
+    async def finish(self, attempt: str, answer: str):
+        return await self._client._call(
+            self._client._access.Finish,
+            access_pb2.FinishRequest(attempt=attempt, answer=answer),
+        )
+
+    async def pair(self, what: str | None = None):
+        request = access_pb2.PairRequest()
+        if what is not None:
+            request.what = what
+        return await self._client._call(self._client._access.Pair, request)
+
+    async def pairing(self, code: str):
+        return await self._client._call(
+            self._client._access.Pairing, access_pb2.PairingRequest(code=code)
+        )
+
+    async def approve(self, code: str):
+        return await self._client._call(
+            self._client._access.Approve, access_pb2.ApproveRequest(code=code)
+        )
+
+    async def paired(self, pairing: str):
+        return await self._client._call(
+            self._client._access.Paired, access_pb2.PairedRequest(pairing=pairing)
+        )
+
+    async def sign_out(self):
+        return await self._client._call(
+            self._client._access.SignOut, access_pb2.SignOutRequest()
+        )
+
+    async def get_key(self, key: str) -> cluster_access_model.ApiKey:
+        return await self._client._call(
+            self._client._access.GetKey, access_pb2.GetKeyRequest(key=ids.key(key))
+        )
+
+    async def update_key(
+        self,
+        key: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> cluster_access_model.ApiKey:
+        return await self._client._call(
+            self._client._access.UpdateKey,
+            access_pb2.UpdateKeyRequest(
+                key=ids.key(key), described=_common.described(name, labels, tags)
+            ),
+        )
 
     async def create_key(self, name: str | None = None):
         request = access_pb2.CreateKeyRequest()

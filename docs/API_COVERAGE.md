@@ -55,7 +55,7 @@ operation.
 | - | - | - |
 | version, nodes, node, leadership, leader, events, totals, pool | Cluster/* | T |
 | guest_service get, list; host_service get, list | GuestService/*, HostService/* | T |
-| me, create_key, list_keys, revoke_key | Access/* | T |
+| provider, begin, finish, pair, pairing, approve, paired, me, sign_out, create_key, get_key, list_keys, update_key, revoke_key | Access/* | T |
 | create_store, get_store, list_stores, update_store, remove_store, set, set_all, remove, get, list, ref | Secret/* | T (ref is a builder) |
 
 ## Inside and files (`Inside`, `Fs`)

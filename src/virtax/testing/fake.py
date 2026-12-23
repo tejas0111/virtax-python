@@ -2298,10 +2298,119 @@ class _AccessService(access_pb2_grpc.AccessServicer):
     def __init__(self, control: Control):
         self.c = control
         self._keys: dict[str, cluster_access_pb2.ApiKey] = {}
+        self._attempts: set[str] = set()
+        self._pairings: dict[str, tuple[str, str, Any]] = {}
+        self._by_pairing: dict[str, str] = {}
+
+    def _person(self) -> cluster_access_pb2.Person:
+        return cluster_access_pb2.Person(
+            id="person-1", email="ada@example.com", name="Ada"
+        )
+
+    def _session(self) -> access_pb2.Session:
+        return access_pb2.Session(token="session-demo", person=self._person())
 
     def Me(self, request: access_pb2.MeRequest, context) -> access_pb2.MeAnswer:
-        person = cluster_access_pb2.Person(id="person-1", email="ada@example.com", name="Ada")
-        return access_pb2.MeAnswer(person=person, key="key_demo")
+        return access_pb2.MeAnswer(person=self._person(), key="key_demo")
+
+    def Provider(self, request: access_pb2.ProviderRequest, context) -> access_pb2.ProviderAnswer:
+        return access_pb2.ProviderAnswer(issuer="fake")
+
+    def Begin(self, request: access_pb2.BeginRequest, context) -> access_pb2.BeginAnswer:
+        attempt = _new("att_")
+        self._attempts.add(attempt)
+        return access_pb2.BeginAnswer(attempt=attempt, at="127.0.0.1:7400")
+
+    def Finish(self, request: access_pb2.FinishRequest, context) -> access_pb2.Session:
+        if request.attempt not in self._attempts:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such attempt",
+                access_pb2.NoSuchAttempt(),
+            )
+        self._attempts.discard(request.attempt)
+        return self._session()
+
+    def Pair(self, request: access_pb2.PairRequest, context) -> access_pb2.PairAnswer:
+        pairing = _new("pr_")
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        what = request.what or "cli"
+        since = access_pb2.PairingAnswer()
+        since.since.GetCurrentTime()
+        self._pairings[code] = (pairing, what, since.since)
+        self._by_pairing[pairing] = code
+        return access_pb2.PairAnswer(pairing=pairing, code=code, at="127.0.0.1:7400")
+
+    def Pairing(self, request: access_pb2.PairingRequest, context) -> access_pb2.PairingAnswer:
+        found = self._pairings.get(request.code)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such pairing",
+                access_pb2.NoSuchPairing(),
+            )
+        assert found is not None
+        return access_pb2.PairingAnswer(what=found[1], since=found[2])
+
+    def Approve(self, request: access_pb2.ApproveRequest, context) -> access_pb2.ApproveAnswer:
+        if request.code not in self._pairings:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such pairing",
+                access_pb2.NoSuchPairing(),
+            )
+        return access_pb2.ApproveAnswer(approved=request.code)
+
+    def Paired(self, request: access_pb2.PairedRequest, context) -> access_pb2.Session:
+        if request.pairing not in self._by_pairing:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such pairing",
+                access_pb2.NoSuchPairing(),
+            )
+        return self._session()
+
+    def SignOut(self, request: access_pb2.SignOutRequest, context) -> access_pb2.SignOutAnswer:
+        return access_pb2.SignOutAnswer(signed_out="session")
+
+    def GetKey(self, request: access_pb2.GetKeyRequest, context) -> cluster_access_pb2.ApiKey:
+        with self.c._lock:
+            found = self._keys.get(request.key)
+        if found is None:
+            _fail(
+                context,
+                grpc.StatusCode.NOT_FOUND,
+                "no such key",
+                access_pb2.NoSuchKey(key=request.key),
+            )
+        answer = cluster_access_pb2.ApiKey()
+        answer.CopyFrom(found)
+        return answer
+
+    def UpdateKey(
+        self, request: access_pb2.UpdateKeyRequest, context
+    ) -> cluster_access_pb2.ApiKey:
+        with self.c._lock:
+            found = self._keys.get(request.key)
+            if found is None:
+                _fail(
+                    context,
+                    grpc.StatusCode.NOT_FOUND,
+                    "no such key",
+                    access_pb2.NoSuchKey(key=request.key),
+                )
+            assert found is not None
+            if request.described.HasField("name"):
+                found.name = request.described.name
+            found.labels.update(request.described.labels.labels)
+            found.tags.extend(request.described.tags.tags)
+            answer = cluster_access_pb2.ApiKey()
+            answer.CopyFrom(found)
+            return answer
 
     def CreateKey(self, request: access_pb2.CreateKeyRequest, context) -> access_pb2.CreateKeyAnswer:
         made = cluster_access_pb2.ApiKey(

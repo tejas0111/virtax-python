@@ -555,3 +555,10 @@ Criterion averages 8.0/8.3/8.0, overall 8.1. Fixed from the reports: the input
 feeder now stops when its command exits. The leader-fallback plaintext
 channel is documented as the control-node rule it follows. The structural
 objections (no cluster, self-authored oracle, duplicated clients) remain.
+
+## Iteration 74 (the ninth blind round)
+
+Scores: 9/9/8, 8/9/7, 8/8/8. Criterion averages 8.3/8.7/7.7, overall 8.2.
+Fixed from the reports: the ten missing `Access` methods (provider, session
+begin/finish, pairing, sign-out, key get/update) in both clients and the
+fake. The structural objections remain.

@@ -1892,3 +1892,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   trusted network or use the https ingress, and that the fake's auth is
   optional.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).
+
+### 2026-12-23 - cycle 130 (the Access service is whole)
+
+- **Judge**: round nine scores (what it does with virtax / difficulty /
+  built): 9/9/8, 8/9/7, 8/8/8. Averages 8.3 / 8.7 / 7.7, overall **8.2**.
+- **Fixed from the reports**: `Access` was missing `Provider`, `Begin`,
+  `Finish`, `Pair`, `Pairing`, `Approve`, `Paired`, `SignOut`, `GetKey` and
+  `UpdateKey`, though the coverage table said nothing was left. All ten are
+  wrapped in both clients, the fake serves them (attempts, pairing codes,
+  sessions, key get/update), and the sync and async access tests exercise the
+  key lookup/update and the pairing flow.
+- **Not fixed**: the remaining objections are the structural ones (no real
+  cluster, fake as oracle, duplicated clients) and the fake's small exec shell.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).

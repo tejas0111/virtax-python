@@ -22,6 +22,7 @@ import grpc
 
 from . import _common, ids, models
 from ._events import Follower, _NoEvent
+from ._pb.virtax.cluster import access_pb2 as cluster_access_model
 from ._pb.virtax.cluster import cluster_pb2 as cluster_model
 from ._pb.virtax.cluster import ingress_pb2 as ingress_model
 from ._pb.virtax.cluster import services_pb2 as services_model
@@ -2217,6 +2218,66 @@ class AccessOperations(_Group):
 
     def me(self) -> access_pb2.MeAnswer:
         return self._client._call(self._client._access.Me, access_pb2.MeRequest())
+
+    def provider(self) -> access_pb2.ProviderAnswer:
+        return self._client._call(
+            self._client._access.Provider, access_pb2.ProviderRequest()
+        )
+
+    def begin(self) -> access_pb2.BeginAnswer:
+        return self._client._call(self._client._access.Begin, access_pb2.BeginRequest())
+
+    def finish(self, attempt: str, answer: str) -> access_pb2.Session:
+        return self._client._call(
+            self._client._access.Finish,
+            access_pb2.FinishRequest(attempt=attempt, answer=answer),
+        )
+
+    def pair(self, what: str | None = None) -> access_pb2.PairAnswer:
+        request = access_pb2.PairRequest()
+        if what is not None:
+            request.what = what
+        return self._client._call(self._client._access.Pair, request)
+
+    def pairing(self, code: str) -> access_pb2.PairingAnswer:
+        return self._client._call(
+            self._client._access.Pairing, access_pb2.PairingRequest(code=code)
+        )
+
+    def approve(self, code: str) -> access_pb2.ApproveAnswer:
+        return self._client._call(
+            self._client._access.Approve, access_pb2.ApproveRequest(code=code)
+        )
+
+    def paired(self, pairing: str) -> access_pb2.Session:
+        return self._client._call(
+            self._client._access.Paired, access_pb2.PairedRequest(pairing=pairing)
+        )
+
+    def sign_out(self) -> access_pb2.SignOutAnswer:
+        return self._client._call(
+            self._client._access.SignOut, access_pb2.SignOutRequest()
+        )
+
+    def get_key(self, key: str) -> cluster_access_model.ApiKey:
+        return self._client._call(
+            self._client._access.GetKey, access_pb2.GetKeyRequest(key=ids.key(key))
+        )
+
+    def update_key(
+        self,
+        key: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> cluster_access_model.ApiKey:
+        return self._client._call(
+            self._client._access.UpdateKey,
+            access_pb2.UpdateKeyRequest(
+                key=ids.key(key), described=_common.described(name, labels, tags)
+            ),
+        )
 
     def create_key(
         self, name: str | None = None, *, expires: datetime | None = None

@@ -12,6 +12,17 @@ def test_access_keys(client):
     assert made.key.id.startswith("key_")
     assert made.secret.startswith("vx_")
     assert [each.id for each in client.access.list_keys().keys] == [made.key.id]
+    assert client.access.get_key(made.key.id).name == "ci"
+    assert client.access.update_key(made.key.id, name="renamed").name == "renamed"
+
+    assert client.access.provider().issuer
+    attempt = client.access.begin()
+    assert client.access.finish(attempt.attempt, "yes").token
+    pair = client.access.pair("cli")
+    assert client.access.pairing(pair.code).what == "cli"
+    assert client.access.approve(pair.code).approved == pair.code
+    assert client.access.paired(pair.pairing).token
+    assert client.access.sign_out().signed_out
 
     client.access.revoke_key(made.key.id)
     assert list(client.access.list_keys().keys) == []
@@ -37,6 +48,9 @@ async def test_async_host_secret_access(aclient):
     assert me.person.id
     key = await aclient.access.create_key("ci")
     assert (await aclient.access.list_keys()).keys
+    assert (await aclient.access.get_key(key.key.id)).name == "ci"
+    assert (await aclient.access.update_key(key.key.id, name="renamed")).name == "renamed"
+    assert (await aclient.access.provider()).issuer
     await aclient.access.revoke_key(key.key.id)
 
 
