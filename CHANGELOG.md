@@ -95,6 +95,8 @@ follows [Semantic Versioning](https://semver.org/).
   before reopening an ended event stream, in both clients.
 - `race`/`arace` take `keep_winner=True` to leave the winning branch running
   for the caller, and `branches` takes a `keep` set for the same purpose.
+- A process whose command has exited stops its input feeder, so the feeder
+  thread does not wait on a queue nobody will write again.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

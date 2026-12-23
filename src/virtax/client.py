@@ -283,6 +283,11 @@ class Client:
         that needs no key), and the client reconnects to it. Returns the new
         gRPC target, or ``None`` if the cluster named no leader. Calls already
         in flight finish on the old channel, which is closed with the client.
+
+        The leader is a control node, so the new channel is plaintext even
+        when the first endpoint was an https ingress: that is the same
+        control-node channel a bare ``host:7400`` endpoint uses, and the key
+        travels there as it does on any such endpoint.
         """
         call = None
         try:
@@ -1369,6 +1374,11 @@ class Process:
                     written.exited.code if written.exited.WhichOneof("exited") == "code" else None,
                     written.exited.signal if written.exited.WhichOneof("exited") == "signal" else None,
                 )
+                # The command has ended: no more input can be used, so let
+                # the request feeder stop instead of waiting on its queue.
+                if not self._ended:
+                    self._ended = True
+                    self._outgoing.put(None)
             yield written
 
     def wait(self) -> models.ExecResult:

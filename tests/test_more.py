@@ -134,3 +134,20 @@ async def test_async_process_cancel_unblocks_its_request_feeder():
     process.cancel()
     assert call.canceled
     assert outgoing.get_nowait() is None
+
+
+async def test_an_async_finished_command_stops_its_input_feeder():
+    import asyncio
+
+    from virtax._pb.virtax.control import inside_pb2
+    from virtax.aio import AsyncProcess
+
+    class Call:
+        async def read(self):
+            return inside_pb2.Written(exited=inside_pb2.Exited(code=0))
+
+    outgoing: asyncio.Queue = asyncio.Queue()
+    process = AsyncProcess(Call(), outgoing)
+    assert await process.read() is not None
+    assert process._ended
+    assert outgoing.get_nowait() is None

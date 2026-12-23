@@ -1863,3 +1863,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   caller instead of being removed before the Outcome is returned. The caller
   owns that machine. Sync and async tests get it and remove it.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (287 passed, 1 skipped).
+
+### 2026-12-23 - cycle 128 (the eighth round: a uniform 8)
+
+- **Judge**: round eight scores (what it does with virtax / difficulty /
+  built): sponsor engineer 8/8/8, veteran judge 8/8/8, skeptical user 8/9/8.
+  Averages 8.0 / 8.3 / 8.0, overall **8.1**; all first of the visible field.
+- **Fixed from the reports**: a process whose command has exited now stops
+  its input feeder, so the feeder thread is not left waiting on a queue that
+  will never be written again. Sync and async unit tests cover it.
+- **Documented**: `follow_leader` now says plainly that a leader is a control
+  node, so its channel is plaintext even from an https ingress endpoint, and
+  the key travels as on any bare control-node endpoint.
+- **Not fixed**: the round's structural objections (no real cluster, fake as
+  oracle, sync/async duplication, best-effort cancellation of callables).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).

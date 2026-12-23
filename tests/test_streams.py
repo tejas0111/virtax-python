@@ -1,10 +1,13 @@
 """The long-tail streams: logs, join, call, tunnel and console."""
 
+import queue
 import threading
 
 import pytest
 
 import virtax
+from virtax._pb.virtax.control import inside_pb2
+from virtax.client import Process
 
 
 def test_logs_show_what_the_command_wrote(client, machine):
@@ -107,3 +110,15 @@ async def test_async_environment_and_services(aclient):
     assert updated.raw.inside.environment.env["A"].value == "b"
     served = await aclient.machine.services(machine.id, [("echo", None)])
     assert served.raw.inside.services[0].service == "echo"
+
+
+def test_a_finished_command_stops_its_input_feeder(client):
+    class Call:
+        def __iter__(self):
+            yield inside_pb2.Written(exited=inside_pb2.Exited(code=0))
+
+    outgoing: queue.Queue = queue.Queue()
+    process = Process(Call(), outgoing, client)
+    assert len(list(process.read())) == 1
+    assert process._ended
+    assert outgoing.get_nowait() is None

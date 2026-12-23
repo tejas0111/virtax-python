@@ -547,3 +547,11 @@ Scores: sponsor engineer 9/9/9, veteran judge 8/8/8, skeptical user 9/9/8.
 Criterion averages 8.7/8.7/8.3, overall 8.6. Fixed from the reports: the async
 client's missing `port.allow`/`port.point`/`range.get`/`machine.connect`, its
 short `port.allocate`, and `spawn` without `terminal=`.
+
+## Iteration 73 (the eighth blind round)
+
+Scores: sponsor engineer 8/8/8, veteran judge 8/8/8, skeptical user 8/9/8.
+Criterion averages 8.0/8.3/8.0, overall 8.1. Fixed from the reports: the input
+feeder now stops when its command exits. The leader-fallback plaintext
+channel is documented as the control-node rule it follows. The structural
+objections (no cluster, self-authored oracle, duplicated clients) remain.

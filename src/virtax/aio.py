@@ -290,6 +290,11 @@ class AsyncClient:
         The leader's address is read from ``Cluster/Leadership`` (a stream
         that needs no key), and the client reconnects to it. Returns the new
         gRPC target, or ``None`` if the cluster named no leader.
+
+        The leader is a control node, so the new channel is plaintext even
+        when the first endpoint was an https ingress: that is the same
+        control-node channel a bare ``host:7400`` endpoint uses, and the key
+        travels there as it does on any such endpoint.
         """
         call = None
         try:
@@ -2029,7 +2034,15 @@ class AsyncProcess:
             written = await self._call.read()
         except grpc.RpcError as error:
             raise from_rpc_error(error) from None
-        return written if isinstance(written, inside_pb2.Written) else None
+        if not isinstance(written, inside_pb2.Written):
+            if not self._ended:
+                self._ended = True
+                await self._outgoing.put(None)
+            return None
+        if written.WhichOneof("written") == "exited" and not self._ended:
+            self._ended = True
+            await self._outgoing.put(None)
+        return written
 
     async def wait(self) -> models.ExecResult:
         """End the command's input, read the rest of its output, answer how it ended."""
