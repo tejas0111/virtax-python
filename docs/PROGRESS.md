@@ -1980,3 +1980,20 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   point id, and leaves it so the failure can be restarted warm. The helper is
   tested.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (294 passed, 1 skipped).
+
+### 2026-12-23 - cycle 136 (24 entries, and a real door for the cluster run)
+
+- **Research**: a researcher subagent found 24 public hackathon entries besides
+  ours (record: `docs/research/competition/hackathon-entries.md`). The
+  most-crowded idea is PostgreSQL branching on points; about 14 entries have
+  live-cluster evidence. In the Python-SDK lane, Branchbox is the strong
+  competitor and revan997's is thin. Our largest gap is the live-cluster run,
+  not the code.
+- **Built**: `.github/workflows/cluster.yml`, an on-demand workflow that runs
+  `tests/test_cluster.py` with `VIRTAX_API` and `VIRTAX_API_KEY` repository
+  secrets. It refuses to run if either is missing, so a skipped test cannot
+  look like a pass. `docs/RUNNING_ON_A_CLUSTER.md` says how to add the secrets
+  and when a self-hosted runner is needed.
+- **Still blocked**: this sandbox has no KVM, so the workflow has to run where
+  the user's cluster is reachable.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (294 passed, 1 skipped).

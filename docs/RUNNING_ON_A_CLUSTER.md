@@ -39,6 +39,14 @@ It makes a network, a boot disk from busybox, a machine, runs `hostname`,
 writes and reads a file, captures a point, and removes everything it made.
 Expected: `1 passed`.
 
+## Run it from GitHub Actions
+
+`.github/workflows/cluster.yml` runs the same smoke test on demand. Add
+`VIRTAX_API` and `VIRTAX_API_KEY` as repository secrets, then run the
+**cluster** workflow from the Actions tab (or `gh workflow run cluster.yml`).
+It refuses to run when either secret is missing. If the cluster is not
+reachable from GitHub's runners, use a self-hosted runner inside its network.
+
 ## 4. Run the quickstart by hand
 
 ```bash

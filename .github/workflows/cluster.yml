@@ -1,0 +1,31 @@
+name: cluster
+
+# The real-cluster smoke test, on demand. Add VIRTAX_API and VIRTAX_API_KEY as
+# repository secrets (and run on a self-hosted runner if the cluster is not
+# publicly reachable). This workflow never pretends a fake is a cluster: it
+# refuses to run without both secrets.
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: The cluster secrets are present
+        env:
+          VIRTAX_API: ${{ secrets.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
+        run: |
+          test -n "$VIRTAX_API" || { echo "VIRTAX_API secret is missing"; exit 1; }
+          test -n "$VIRTAX_API_KEY" || { echo "VIRTAX_API_KEY secret is missing"; exit 1; }
+      - name: Machine lifecycle, exec, files, point and fork
+        env:
+          VIRTAX_API: ${{ secrets.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
+        run: pytest tests/test_cluster.py -v

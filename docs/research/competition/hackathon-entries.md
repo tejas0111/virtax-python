@@ -29,9 +29,9 @@ repos that are not entries.
 
 ## The field at a glance
 
-- **Most entries build on points and forks.** 20 of 24 use memory snapshots,
-  forks or restores as the central primitive; the exceptions are installers and
-  a few WIP repos.
+- **Most entries build on points and forks.** Almost all of them use memory
+  snapshots, forks or restores as the central primitive; the exceptions are a
+  couple of WIP app repos where the virtax part is not visible yet.
 - **PostgreSQL branching is the most crowded idea:** four entries
   (`vxpg`, `WarmBranch`, `pgvx`, `BranchDB`) put branchable Postgres on virtax.
 - **Only three entries are Python SDKs:** `branchbox` (SDK + sandbox app),
@@ -79,7 +79,7 @@ unverified claim.
 
 | Entry | URL | What it does | Depth evidence |
 |---|---|---|---|
-| **Ramify** (JahanzaibMohsin9) | <https://github.com/JahanzaibMohsin9/ramify> | Forks a whole running cluster at one instant with TCP connections intact, then explores futures with faults, walks back to when a failure became certain, and blames the fault. | **●●● Deep.** 10 commits. Group points checked packet by packet: 48/48 forks kept every connection, 0.7-0.8 s median standstill vs 2.0-2.3 s for the safest alternative. Found a real virtax control-node bug (boxd-sh/virtax#1903), plus etcd 3.5.1/3.5.5 and PostgreSQL 14.18 bugs. Full result logs, two-server tests, 16-core GCP host. |
+| **Ramify** (JahanzaibMohsin9) | <https://github.com/JahanzaibMohsin9/ramify> | Forks a whole running cluster at one instant with TCP connections intact, then explores futures with faults, walks back to when a failure became certain, and blames the fault. | **●●● Deep.** 10 commits. Group points checked packet by packet: 48/48 forks kept every connection, 0.7-0.8 s median standstill vs 2.0-2.3 s for the safest alternative. Found a real virtax control-node bug (boxd-sh/virtax#1903), reproduced known etcd 3.5.1/3.5.5 bugs and a PostgreSQL 14.18 replica issue. Full result logs, two-server tests, 16-core GCP host. |
 | **Multiverse** (rhedwan/Virtax) | <https://github.com/rhedwan/Virtax> | Isolated copies of a running virtax cluster, each branch keeping its TCP connections open through eBPF address translation; TUI dashboard for fork/isolate/loss/kill/rewind. | **●●● Deep.** 24 commits. 68 Rust tests, 11 Python tests, TCX namespace tests, Clippy, ShellCheck. 25/25 five KV scenarios with a 6 s lease; Postgres 16 + Valkey 8 demo 5/5; recovery 32/32. Full timing table (fork to ready 2.07 s median, checkpoint 1.88 s). |
 | **stackfork** (abstradeapi) | <https://github.com/abstradeapi/Stackfork> | Treats a multi-machine application stack as one unit: ordered pause/capture/resume, fork onto a new isolated network with fresh machine ids, crash journal and recover, save/restore. | **●● Medium.** 1 commit. 10 tests against the SDK fake control plane plus typecheck; covers pause order, isolation, identity, rollback, recover, save/restore. No live-cluster results yet; README lists the limits (no single cluster-wide instant, in-flight connections break by design). |
 | **XØRATH v8 PARADOX** (zalana28) | <https://github.com/zalana28/xorath> | `vmfork(8)`: one Python call resumes an in-flight transaction in eight virtax VMs from one point; each branch returns a different index, only one gets the original TCP port. | **●●● Deep.** 20 commits. Live runs on private Boxd machines; eight-branch evidence JSON, signed provenance, offline judge/replay and a 2:17 demo. Also 100 restored writers with zero stale debits. Explicitly reuses earlier XØRATH editions for the lifecycle helper and assets; v8 work is the continuation API, port handoff, journal and fault drills. |
