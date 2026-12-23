@@ -1842,3 +1842,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Not fixed**: the three recurring structural points (no real cluster, the
   fake as oracle, sync/async duplication).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).
+
+### 2026-12-23 - cycle 126 (the README shows where it lives)
+
+- **Docs**: the README now carries the CI badge and a live-site badge beside
+  the license and Python ones.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
