@@ -166,20 +166,22 @@ def race(
     *,
     name: str | None = None,
     timeout: float | None = None,
+    keep_winner: bool = False,
 ) -> Outcome | None:
     """Run every plan at once and answer the first success.
 
     The losing branches are cancelled, and their commands are waited for to
     unwind before the branches are removed. A plan that is a command runs
     through ``spawn`` so it can be cancelled; a callable is run as it is.
-    Every branch is removed when it returns, the winner's too: the Outcome
-    keeps what the command wrote and how it ended, not a live machine. Use
-    :func:`explore` when you need the branch machines.
+    Every branch is removed when it returns, the winner's too, unless
+    ``keep_winner`` is true: then the caller owns the winning machine and must
+    remove it.
     """
     if not plans:
         raise ValueError("give at least one plan")
+    keep: set[str] = set()
     with client.machine.branches(
-        machine, count=len(plans), name=name, timeout=timeout
+        machine, count=len(plans), name=name, timeout=timeout, keep=keep
     ) as made:
         answers: queue.Queue[Outcome] = queue.Queue()
         running: dict[str, object] = {}
@@ -267,11 +269,14 @@ def race(
                     process.cancel()  # type: ignore[attr-defined]
             for thread in threads:
                 thread.join()
-        if winner is not None:
-            return winner
-        succeeded = [each for each in outcomes if each.ok]
-        pool = succeeded or outcomes
-        return min(pool, key=lambda each: each.seconds) if pool else None
+        answer: Outcome | None = winner
+        if answer is None:
+            succeeded = [each for each in outcomes if each.ok]
+            pool = succeeded or outcomes
+            answer = min(pool, key=lambda each: each.seconds) if pool else None
+        if answer is not None and keep_winner:
+            keep.add(answer.branch.id)
+        return answer
 
 
 @asynccontextmanager
@@ -349,15 +354,18 @@ async def arace(
     *,
     name: str | None = None,
     timeout: float | None = None,
+    keep_winner: bool = False,
 ) -> Outcome | None:
     """The async form of :func:`race`: every plan at once, the fastest success.
 
-    As in :func:`race`, every branch is removed before it returns.
+    As in :func:`race`, every branch is removed before it returns unless
+    ``keep_winner`` is true: then the caller owns the winning machine.
     """
     if not plans:
         raise ValueError("give at least one plan")
+    keep: set[str] = set()
     async with client.machine.branches(
-        machine, count=len(plans), name=name, timeout=timeout
+        machine, count=len(plans), name=name, timeout=timeout, keep=keep
     ) as made:
 
         async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
@@ -404,8 +412,11 @@ async def arace(
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-        if winner is not None:
-            return winner
-        succeeded = [each for each in finished if each.ok]
-        pool = succeeded or finished
-        return min(pool, key=lambda each: each.seconds) if pool else None
+        answer: Outcome | None = winner
+        if answer is None:
+            succeeded = [each for each in finished if each.ok]
+            pool = succeeded or finished
+            answer = min(pool, key=lambda each: each.seconds) if pool else None
+        if answer is not None and keep_winner:
+            keep.add(answer.branch.id)
+        return answer

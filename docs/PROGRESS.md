@@ -1848,3 +1848,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Docs**: the README now carries the CI badge and a live-site badge beside
   the license and Python ones.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
+
+### 2026-12-23 - cycle 127 (the crowded lane, and keeping the winner)
+
+- **Research**: there is another Python SDK entry,
+  <https://github.com/revan997/virtax-python-sdk>. Its README claims the same
+  namespaces and error classes, but 8 unit tests, a fake transport and no
+  streaming exec, async, points/forks, speculative execution or warm-VM
+  fixtures. `docs/research/competitors.md` is corrected: the plain Python
+  client slot is taken, so the edge has to be depth and the virtax-native
+  workflows.
+- **Built, test first**: `race`/`arace` take `keep_winner=True`, and
+  `branches` takes a `keep` set, so the winning branch can stay alive for the
+  caller instead of being removed before the Outcome is returned. The caller
+  owns that machine. Sync and async tests get it and remove it.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (287 passed, 1 skipped).

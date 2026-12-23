@@ -27,6 +27,18 @@ judge would notice.
 - Pricing: free.
 - Gap: not the language of data/automation/ML glue.
 
+**3b. `revan997/virtax-python-sdk`** - another Python SDK entry
+(<https://github.com/revan997/virtax-python-sdk>, read 2026-12-23).
+- User: Python developers who want the control API without `vx`.
+- Workflow: generated stubs, `connect()`, namespaces named as the TS SDK,
+  endpoint rules, error classes, a `FakeTransport` for tests.
+- Time to value: clone, generate stubs, write a script.
+- Wow: it already fills the plain "Python client" slot.
+- Gap: it is a thin client - its README says "8 tests", and it does not have
+  streaming exec, async, points/forks, a fake control plane over a real
+  socket, speculative execution or warm-VM test fixtures. This entry's edge
+  is depth and the virtax-native workflows, not being the only Python SDK.
+
 ## Virtualization and sandbox products
 
 **4. libvirt + `virsh`** - the classic Linux VM layer.
@@ -95,8 +107,10 @@ judge would notice.
 
 ## The gap that matters for this entry
 
-Python teams have `vx` (subprocess + JSON), or they hand-write gRPC from the
-protos. The TS and Rust SDKs show what a good client looks like. Nobody offers
-a Python client with the same error model, event waits and streaming, and
-nobody offers a *Python* fake control plane to test against without KVM.
-That is the gap this entry fills.
+Python teams have `vx` (subprocess + JSON), a thin community Python client, or
+they hand-write gRPC from the protos. The TS and Rust SDKs show what a good
+client looks like. What is still missing is a Python client with the same
+error model, event waits, streaming and async surface - and a *Python* fake
+control plane to test against without KVM, plus workflows that use virtax's
+points and forks rather than treating it as generic VM CRUD. That is the gap
+this entry fills.

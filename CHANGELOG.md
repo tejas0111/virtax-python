@@ -93,6 +93,8 @@ follows [Semantic Versioning](https://semver.org/).
   an empty `UNIMPLEMENTED` to `not-in-api`.
 - Waits use the official SDK's clocks: a 3 s state recheck and a 250 ms pause
   before reopening an ended event stream, in both clients.
+- `race`/`arace` take `keep_winner=True` to leave the winning branch running
+  for the caller, and `branches` takes a `keep` set for the same purpose.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

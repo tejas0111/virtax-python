@@ -1019,10 +1019,12 @@ class AsyncMachineOperations(_AsyncGroup):
         name: str | None = None,
         devices: Iterable[model.Device] | None = None,
         timeout: float | None = None,
+        keep: set[str] | None = None,
     ) -> AsyncIterator[Sequence[models.Machine]]:
         """Fork, hand the branches to the block, and remove them after it.
 
-        The point made for them is removed too.
+        The point made for them is removed too. Ids in ``keep`` are left
+        running for the caller to remove.
         """
         made = await self.fork_many(
             machine, count, name=name, devices=devices, timeout=timeout
@@ -1031,6 +1033,8 @@ class AsyncMachineOperations(_AsyncGroup):
             yield made
         finally:
             for one in made:
+                if keep and one.id in keep:
+                    continue
                 with suppress(VirtaxError):
                     await self.stop(one.id)
                 with suppress(VirtaxError):

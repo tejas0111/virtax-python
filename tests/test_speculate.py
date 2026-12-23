@@ -402,3 +402,27 @@ def test_a_callable_that_returns_something_else_does_not_crash_the_run(client, m
         assert winner is not None
         assert not winner.ok
         assert "not an ExecResult" in winner.text
+
+
+def test_race_can_keep_the_winner(client, machine):
+    winner = virtax.race(client, machine.id, {"one": ["hostname"]}, keep_winner=True)
+    assert winner is not None and winner.ok
+    try:
+        assert client.machine.get(winner.branch.id).id == winner.branch.id
+    finally:
+        client.machine.stop(winner.branch.id)
+        client.machine.remove(winner.branch.id, disks="all")
+
+
+async def test_arace_can_keep_the_winner(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    winner = await arace(
+        aclient, machine.id, {"one": ["hostname"]}, keep_winner=True
+    )
+    assert winner is not None and winner.ok
+    try:
+        assert (await aclient.machine.get(winner.branch.id)).id == winner.branch.id
+    finally:
+        await aclient.machine.stop(winner.branch.id)
+        await aclient.machine.remove(winner.branch.id, disks="all")
