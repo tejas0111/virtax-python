@@ -78,7 +78,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 289 against the fake, 1 cluster test skipped
+pytest -q                        # 290 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -300,7 +300,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-289 passed, 1 skipped
+290 passed, 1 skipped
 ```
 
 | File | What it covers |
@@ -331,9 +331,12 @@ def test_my_tool(virtax_client):
 
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
-Line coverage moves with the suite, so it is not quoted here: measure it with
-`./scripts/check.sh --coverage`. The vendored stubs are excluded. `ruff` and
-`mypy` pass in CI.
+At cycle 100, `./scripts/check.sh --coverage` measured **92%** line coverage
+(5,306 statements, vendored stubs excluded). Measure it that way, not with
+`pytest --cov`: the package's own pytest plugin imports `virtax` before
+pytest-cov starts, so `--cov` misses module-level lines and reports a much
+lower number. Coverage moves with the suite, so the number is dated. `ruff`
+and `mypy` pass in CI.
 
 ## Every claim has a test
 

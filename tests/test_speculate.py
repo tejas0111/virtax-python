@@ -426,3 +426,19 @@ async def test_arace_can_keep_the_winner(aclient):
     finally:
         await aclient.machine.stop(winner.branch.id)
         await aclient.machine.remove(winner.branch.id, disks="all")
+
+
+async def test_aexplore_gives_the_command_its_timeout(aclient, monkeypatch):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    seen = []
+    real = aclient.machine.exec
+
+    async def spy(machine_id, command, **options):
+        seen.append(options.get("timeout"))
+        return await real(machine_id, command, **options)
+
+    monkeypatch.setattr(aclient.machine, "exec", spy)
+    async with aexplore(aclient, machine.id, {"one": ["hostname"]}, timeout=5) as run:
+        assert run.winner is not None and run.winner.ok
+    assert seen == [5]

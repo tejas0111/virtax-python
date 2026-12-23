@@ -562,3 +562,9 @@ Scores: 9/9/8, 8/9/7, 8/8/8. Criterion averages 8.3/8.7/7.7, overall 8.2.
 Fixed from the reports: the ten missing `Access` methods (provider, session
 begin/finish, pairing, sign-out, key get/update) in both clients and the
 fake. The structural objections remain.
+
+## Iteration 75 (the tenth blind round, partial)
+
+Two reports so far: 9/9/8 and 9/9/8. Fixed from them: `aexplore` now passes its
+timeout to `exec`, and the README states the 92% coverage figure with the
+correct measurement method.

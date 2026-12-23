@@ -304,7 +304,7 @@ async def aexplore(
                 if callable(plan):
                     result = await _run_async(plan, branch)
                 else:
-                    result = await client.machine.exec(branch.id, plan)
+                    result = await client.machine.exec(branch.id, plan, timeout=timeout)
             except Exception as caught:
                 error = caught
             return Outcome(
@@ -376,7 +376,7 @@ async def arace(
                 if callable(plan):
                     result = await _run_async(plan, branch)
                 else:
-                    result = await client.machine.exec(branch.id, plan)
+                    result = await client.machine.exec(branch.id, plan, timeout=timeout)
             except Exception as caught:
                 error = caught
             return Outcome(

@@ -1919,3 +1919,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Docs**: the README's first line and paragraph, and the site hero, say the
   same thing.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).
+
+### 2026-12-23 - cycle 132 (the async timeout, and how coverage is measured)
+
+- **Judge**: the first two reports of a tenth blind round scored 9/9/8 each.
+- **Fixed, test first**: `aexplore` passed no timeout to `machine.exec` while
+  the sync `explore` did. Both async forms now forward it; an async test spies
+  on the call and asserts the timeout.
+- **Docs**: the README now gives the coverage number and the way to measure it
+  (92% at cycle 100, with `./scripts/check.sh --coverage`) and says why
+  `pytest --cov` reports a much lower number for this package. The number is
+  dated because it moves.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (290 passed, 1 skipped).
