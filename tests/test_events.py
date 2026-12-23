@@ -396,3 +396,26 @@ def test_a_reopen_without_a_cursor_does_not_scan_history(
     threading.Timer(0.2, lambda: client.machine.stop(machine.id)).start()
     assert client.machine.until(machine.id, "stopped", timeout=5).phase == "stopped"
     assert len(calls) < 10, "the reopen starts now; it does not replay the log"
+
+
+def test_watch_timeout_bounds_a_later_state_read(client, machine, monkeypatch):
+    calls = 0
+    real = client.machine._get
+
+    def slow(machine_id, timeout=None):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise virtax.VirtaxError(
+                virtax.Failure("unavailable", "timed-out", "too late")
+            )
+        return real(machine_id, timeout=timeout)
+
+    monkeypatch.setattr(client.machine, "_get", slow)
+    changes = client.machine.watch(machine.id, timeout=5)
+    try:
+        assert next(changes).phase == "running"
+        assert next(changes, None) is None
+    finally:
+        changes.close()
+    assert calls == 2, "the later read was bounded by the same deadline"

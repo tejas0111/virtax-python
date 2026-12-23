@@ -1931,3 +1931,34 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   `pytest --cov` reports a much lower number for this package. The number is
   dated because it moves.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (290 passed, 1 skipped).
+
+### 2026-12-23 - cycle 133 (a third differentiator: compare two futures)
+
+- **Judge**: round eleven scores (what it does with virtax / difficulty /
+  built): 9/9/8, 9/9/8, 8/9/8. Averages 8.7 / 9.0 / 8.0, overall **8.6**.
+- **Built, test first**: `virtax.compare` / `virtax.acompare` walk two
+  machines' file trees and return a `Difference` (only left, only right,
+  changed, same). It is the third branch-native differentiator beside
+  speculative execution and the warm-VM kit; sync and async tests compare two
+  forks after writing different files.
+- **Fixed**: the loop's later `Get` in `watch` was not bounded by the watch
+  deadline (only the first one was). Both clients now pass what is left to it,
+  and a test makes the second read hit the deadline.
+- **Open**: a ninth-round judge noted that waiting for the event stream's
+  metadata is capped at 10 s independent of a shorter caller timeout. That is
+  logged, not fixed.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (293 passed, 1 skipped).
+
+### 2026-12-23 - cycle 134 (the sandbox field, researched)
+
+- **Research**: a researcher subagent surveyed nine adjacent sandbox/microVM
+  products with sources in `docs/research/competition/sandbox-apis.md`.
+- **What it found**: memory-included branching is now common (E2B, Daytona,
+  Mitos, Morph, microsandbox locally), but mostly on rented fleets. Mitos is
+  the sharpest competitor (Firecracker CoW forks, Python-first, self-hostable
+  on Kubernetes). Only the local/self-hosted projects share virtax's ownership
+  model, and none has virtax's cluster control plane or in-process fake.
+- **Where we lead**: own hardware plus a cluster API, the fake control plane,
+  pytest warm forks and `speculate`. **Where they lead**: hosted scale, docs,
+  N-way fork benchmarks, OS/GPU breadth and ecosystem.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (293 passed, 1 skipped).

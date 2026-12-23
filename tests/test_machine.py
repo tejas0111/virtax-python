@@ -638,3 +638,21 @@ def test_fork_many_answers_what_the_wait_saw(client, machine, monkeypatch):
     monkeypatch.setattr(client.machine, "create", lambda *args, **options: placed)
     monkeypatch.setattr(client.machine, "until", lambda *args, **options: running)
     assert client.machine.fork_many(machine.id, count=1) == [running]
+
+
+def test_compare_shows_what_two_forks_changed(client, machine):
+    with client.machine.branches(machine.id, count=2) as (left, right):
+        client.machine.fs.write(left.id, "/same", "x")
+        client.machine.fs.write(right.id, "/same", "x")
+        client.machine.fs.write(left.id, "/left-only", "l")
+        client.machine.fs.write(right.id, "/right-only", "r")
+        client.machine.fs.write(left.id, "/changed", "one")
+        client.machine.fs.write(right.id, "/changed", "two")
+
+        seen = virtax.compare(client, left.id, right.id)
+        assert seen.different
+        assert "/left-only" in seen.only_left
+        assert "/right-only" in seen.only_right
+        assert "/changed" in seen.changed
+        assert "/same" not in seen.changed
+        assert seen.same >= 1

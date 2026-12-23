@@ -568,3 +568,10 @@ fake. The structural objections remain.
 Two reports so far: 9/9/8 and 9/9/8. Fixed from them: `aexplore` now passes its
 timeout to `exec`, and the README states the 92% coverage figure with the
 correct measurement method.
+
+## Iteration 76 (the eleventh blind round)
+
+Scores: 9/9/8, 9/9/8, 8/9/8. Criterion averages 8.7/9.0/8.0, overall 8.6.
+Fixed from the reports: `watch`'s later state reads honour its deadline, and
+the new `compare`/`acompare` branch diff is tested. The stream-metadata wait
+still has a fixed 10 s cap, logged as open.

@@ -78,7 +78,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 290 against the fake, 1 cluster test skipped
+pytest -q                        # 293 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -183,7 +183,9 @@ winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
 ```
 
 The branches and the point they came from are removed when the block ends.
-The async forms are `aexplore` and `arace`.
+The async forms are `aexplore` and `arace`; `race(..., keep_winner=True)`
+leaves the winning branch alive. `compare(client, left, right)` shows which
+files two branches changed.
 `examples/speculate.py` runs it with no cluster.
 
 ## Warm VMs for tests
@@ -300,7 +302,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-290 passed, 1 skipped
+293 passed, 1 skipped
 ```
 
 | File | What it covers |

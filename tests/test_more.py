@@ -1,6 +1,7 @@
 """The rest of the surface: access keys, the async host/secret/access groups,
 async spawn and branches."""
 
+import virtax
 
 
 def test_access_keys(client):
@@ -165,3 +166,13 @@ async def test_an_async_finished_command_stops_its_input_feeder():
     assert await process.read() is not None
     assert process._ended
     assert outgoing.get_nowait() is None
+
+
+async def test_acompare_shows_what_two_async_forks_changed(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    async with aclient.machine.branches(machine.id, count=2) as (left, right):
+        await aclient.machine.fs.write(left.id, "/only", "left")
+        await aclient.machine.fs.write(right.id, "/only", "right")
+        seen = await virtax.acompare(aclient, left.id, right.id)
+        assert seen.changed == ("/only",)

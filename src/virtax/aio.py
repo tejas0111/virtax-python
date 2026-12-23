@@ -665,16 +665,31 @@ class AsyncMachineOperations(_AsyncGroup):
                     else await self._get(given, timeout=remaining)
                 )
             except VirtaxError as error:
-                if remaining is not None and error.code == "deadline-exceeded":
+                if remaining is not None and error.code in (
+                    "deadline-exceeded",
+                    "timed-out",
+                ):
                     return
                 raise
             yield seen
             after: int | None = None
             while True:
+                remaining = None if deadline is None else deadline - asyncio.get_running_loop().time()
+                if remaining is not None and remaining <= 0:
+                    return
                 try:
-                    now = await self.get(given)
+                    now = (
+                        await self.get(given)
+                        if remaining is None
+                        else await self._get(given, timeout=remaining)
+                    )
                 except VirtaxError as error:
                     if error.code == "no-such-machine":
+                        return
+                    if remaining is not None and error.code in (
+                        "deadline-exceeded",
+                        "timed-out",
+                    ):
                         return
                     raise
                 if now != seen:

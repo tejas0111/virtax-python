@@ -867,15 +867,30 @@ class MachineOperations(_Group):
                     given, timeout=remaining
                 )
             except VirtaxError as error:
-                if remaining is not None and error.code == "deadline-exceeded":
+                if remaining is not None and error.code in (
+                    "deadline-exceeded",
+                    "timed-out",
+                ):
                     return
                 raise
             yield seen
             while True:
+                remaining = None if deadline is None else deadline - time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    return
                 try:
-                    now = self.get(given)
+                    now = (
+                        self.get(given)
+                        if remaining is None
+                        else self._get(given, timeout=remaining)
+                    )
                 except VirtaxError as error:
                     if error.code == "no-such-machine":
+                        return
+                    if remaining is not None and error.code in (
+                        "deadline-exceeded",
+                        "timed-out",
+                    ):
                         return
                     raise
                 if now != seen:

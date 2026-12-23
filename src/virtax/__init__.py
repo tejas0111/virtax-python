@@ -28,6 +28,7 @@ from ._version import __version__
 from .aio import AsyncClient
 from .aio import connect as aconnect
 from .client import Client, Process, connect
+from .compare import Difference, acompare, compare
 from .config import ClientConfig, Retry
 from .errors import (
     ConflictError,
@@ -56,6 +57,7 @@ __all__ = [
     "Client",
     "ClientConfig",
     "ConflictError",
+    "Difference",
     "Disk",
     "ExecResult",
     "ExhaustedError",
@@ -78,9 +80,11 @@ __all__ = [
     "UnavailableError",
     "VirtaxError",
     "__version__",
+    "acompare",
     "aconnect",
     "aexplore",
     "arace",
+    "compare",
     "connect",
     "explore",
     "id",
