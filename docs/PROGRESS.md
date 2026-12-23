@@ -1906,3 +1906,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Not fixed**: the remaining objections are the structural ones (no real
   cluster, fake as oracle, duplicated clients) and the fake's small exec shell.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).
+
+### 2026-12-23 - cycle 131 (the pitch leads with what only virtax makes cheap)
+
+- **Strategy**: a plain Python SDK is a crowded lane (another entry exists), so
+  the opening now leads with speculative execution on forks and warm-VM tests,
+  not with "a client".
+- **Built**: `examples/speculate.py` now shows both halves - `explore` to compare
+  the branches, then `race(..., keep_winner=True)` to promote the winner, route
+  the public port to it, route back and remove it. Its run prints
+  `best a`, `promoted ... -> promote-0`, `back ... -> checkout-1`.
+- **Docs**: the README's first line and paragraph, and the site hero, say the
+  same thing.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).

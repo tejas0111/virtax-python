@@ -46,13 +46,23 @@ def main() -> None:
             for outcome in run.outcomes:
                 state = "ok" if outcome.ok else f"failed ({outcome.result.code})"
                 print(f"  branch {outcome.plan}: {state} in {outcome.seconds:.2f}s")
-            winner = run.best()
-            assert winner is not None
-            print(f"winner      {winner.plan} in {winner.seconds:.2f}s")
-            client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
-            print(f"routed      {port.url} -> {winner.branch.name}")
+            best = run.best()
+            assert best is not None
+            print(f"best        {best.plan} in {best.seconds:.2f}s")
 
-        client.port.point(port.id, to=(production.id, "eth0", 8080))
+        # Race them again and keep the winner alive: the branch is the new
+        # production candidate until we route back and remove it.
+        winner = virtax.race(
+            client, production.id, plans, name="promote", keep_winner=True
+        )
+        assert winner is not None and winner.ok
+        try:
+            client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
+            print(f"promoted    {port.url} -> {winner.branch.name}")
+        finally:
+            client.port.point(port.id, to=(production.id, "eth0", 8080))
+            client.machine.stop(winner.branch.id)
+            client.machine.remove(winner.branch.id, disks="all")
         print(f"back        {port.url} -> {production.name}")
         client.close()
 

@@ -1,15 +1,16 @@
 # virtax-python
 
-**The Python SDK for [virtax](https://virtax.dev) — typed, streaming, and testable without a cluster.**
+**A Python SDK for [virtax](https://virtax.dev) - with speculative execution and warm-VM tests.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
 
-`virtax-python` is a Python client for the virtax control API, plus a
-protocol-faithful **fake control plane** so tests and demos run with no KVM, no
-root and no server.
+`virtax-python` is a Python client for the virtax control API that goes where
+the API's points make possible: fork one running machine into many futures and
+keep the winner, give every test a warm fork, and run all of it against a
+protocol-faithful **fake control plane** with no KVM, no root and no server.
 
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
 OCI images, points (snapshots with memory) and forks, networks, public ports,
