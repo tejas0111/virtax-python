@@ -38,9 +38,17 @@ async def test_async_lifecycle_and_exec(aclient):
 
     ranges = await aclient.range.list()
     assert {each.name for each in ranges} == {"public", "web"}
+    assert (await aclient.range.get("public")).name == "public"
     port = await aclient.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     assert port.to == machine.id
+    allowed = await aclient.port.allow(port.id, ["10.0.0.0/8"])
+    assert list(getattr(allowed.raw, "from")) == ["10.0.0.0/8"]
+    pointed = await aclient.port.point(port.id, to=(machine.id, "eth0", 8080))
+    assert pointed.inside == 8080
     await aclient.port.release(port.id)
+
+    connected = await aclient.machine.connect(machine.id, command=["echo", "hi"])
+    assert (await connected.wait()).text == "hi\n"
 
 
 async def test_async_capture_and_point_disk(aclient):

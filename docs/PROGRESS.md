@@ -1828,3 +1828,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   async waits already did.
 - **Tests**: the event and async suites pass.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).
+
+### 2026-12-23 - cycle 125 (the seventh round: the async gaps it could see)
+
+- **Judge**: round seven scores (what it does with virtax / difficulty /
+  built): sponsor engineer 9/9/9, veteran judge 8/8/8, skeptical user 9/9/8.
+  Averages 8.7 / 8.7 / 8.3, overall **8.6**; all first of the visible field.
+- **Fixed from the skeptical report**: the async client lacked
+  `port.allow`, `port.point`, `range.get` and `machine.connect`, and its
+  `port.allocate` took fewer options than the sync one. All are there now,
+  and `spawn` takes `terminal=`. The async lifecycle test exercises the full
+  allocate, allow, point, release, range get and an interactive `connect`.
+- **Not fixed**: the three recurring structural points (no real cluster, the
+  fake as oracle, sync/async duplication).
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).

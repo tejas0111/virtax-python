@@ -540,3 +540,10 @@ reproduce in twenty stress runs.
 
 The waits now use the official TypeScript SDK's 3 s state recheck and 250 ms
 reopen pause, shared by sync and async. The scorecard is unchanged.
+
+## Iteration 72 (the seventh blind round)
+
+Scores: sponsor engineer 9/9/9, veteran judge 8/8/8, skeptical user 9/9/8.
+Criterion averages 8.7/8.7/8.3, overall 8.6. Fixed from the reports: the async
+client's missing `port.allow`/`port.point`/`range.get`/`machine.connect`, its
+short `port.allocate`, and `spawn` without `terminal=`.

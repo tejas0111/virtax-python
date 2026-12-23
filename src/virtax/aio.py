@@ -1046,6 +1046,7 @@ class AsyncMachineOperations(_AsyncGroup):
         cwd: str | None = None,
         env: Mapping[str, str] | None = None,
         user: str | None = None,
+        terminal: tuple[int, int] | None = None,
     ) -> AsyncProcess:
         """Start a command and keep the stream open to write and read it."""
         started = inside_pb2.Exec(command=_common.command_words(command))
@@ -1055,6 +1056,10 @@ class AsyncMachineOperations(_AsyncGroup):
             started.env.update(env)
         if user is not None:
             started.user = user
+        if terminal is not None:
+            started.terminal.CopyFrom(
+                inside_pb2.Terminal(columns=terminal[0], rows=terminal[1])
+            )
         outgoing: asyncio.Queue[inside_pb2.ExecRequest | None] = asyncio.Queue()
 
         async def feed() -> AsyncIterator[inside_pb2.ExecRequest]:
@@ -1210,6 +1215,20 @@ class AsyncMachineOperations(_AsyncGroup):
             feed(), metadata=self._client._metadata, timeout=None
         )
         return AsyncConsole(call, outgoing)
+
+
+    async def connect(
+        self,
+        machine: str,
+        *,
+        command: Sequence[str] | None = None,
+        columns: int = 80,
+        rows: int = 24,
+    ) -> AsyncProcess:
+        """An interactive shell in a machine: a spawn with a terminal."""
+        return await self.spawn(
+            machine, command or ["/bin/sh"], terminal=(columns, rows)
+        )
 
 
 class AsyncFsOperations(_AsyncGroup):
@@ -1498,6 +1517,13 @@ class AsyncRangeOperations(_AsyncGroup):
         answer = await self._client._call(self._client._range.List, range_pb2.ListRequest())
         return [models.Range.from_proto(each) for each in answer.ranges]
 
+    async def get(self, range: str) -> models.Range:
+        return models.Range.from_proto(
+            await self._client._call(
+                self._client._range.Get, range_pb2.GetRequest(range=range)
+            )
+        )
+
 
 class AsyncPortOperations(_AsyncGroup):
     async def allocate(
@@ -1506,20 +1532,38 @@ class AsyncPortOperations(_AsyncGroup):
         protocol: str = "tcp",
         *,
         to: tuple[str, str, int] | None = None,
+        address: str | None = None,
+        port: int | tuple[int, int] | None = None,
+        from_: Iterable[str] | None = None,
         name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
     ) -> models.PublicPort:
         request = port_pb2.AllocateRequest(
             range=range,
             protocol=_common.one_of(
                 ingress_model.Protocol, "PROTOCOL_", protocol, "protocol"
             ),
-            described=_common.described(name),
+            described=_common.described(name, labels, tags),
         )
         if to is not None:
             machine, net, inside = to
             request.to.CopyFrom(
                 ingress_model.Target(machine=ids.machine(machine), net=net, port=inside)
             )
+        if address is not None:
+            request.address = address
+        if port is not None:
+            if isinstance(port, tuple):
+                request.port.CopyFrom(
+                    model.PortOrRange(
+                        ports=model.PortRange(**{"from": port[0], "to": port[1]})
+                    )
+                )
+            else:
+                request.port.CopyFrom(model.PortOrRange(port=port))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
         return models.PublicPort.from_proto(
             await self._client._call(self._client._port.Allocate, request)
         )
@@ -1540,6 +1584,29 @@ class AsyncPortOperations(_AsyncGroup):
     async def list(self) -> list[models.PublicPort]:
         answer = await self._client._call(self._client._port.List, port_pb2.ListRequest())
         return [models.PublicPort.from_proto(each) for each in answer.ports]
+
+    async def point(self, port: str, *, to: tuple[str, str, int] | None = None) -> models.PublicPort:
+        """Route the port to a machine, or drop its traffic with no target."""
+        request = port_pb2.PointRequest(port=ids.port(port))
+        if to is not None:
+            machine, net, inside = to
+            request.to.CopyFrom(
+                ingress_model.Target(machine=ids.machine(machine), net=net, port=inside)
+            )
+        return models.PublicPort.from_proto(
+            await self._client._call(self._client._port.Point, request)
+        )
+
+    async def allow(
+        self, port: str, from_: Iterable[str] | None = None
+    ) -> models.PublicPort:
+        """Restrict callers to these blocks; with none, allow everyone."""
+        request = port_pb2.AllowRequest(port=ids.port(port))
+        if from_:
+            getattr(request, "from").blocks.extend(from_)
+        return models.PublicPort.from_proto(
+            await self._client._call(self._client._port.Allow, request)
+        )
 
     async def release(self, port: str):
         return await self._client._call(
