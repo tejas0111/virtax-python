@@ -76,15 +76,14 @@ port      198.51.100.0:2000  ->  mch_8542&hellip;:eth0:8080
   <section id="why" class="split">
     <div>
       <p class="kicker">Why</p>
-      <h2>Python had no client.</h2>
+      <h2>A client is the floor.</h2>
     </div>
     <div class="prose">
-      <p>virtax speaks one gRPC API. <code>vx</code>, the console, the TypeScript SDK and
-        the Rust SDK are all clients of it. The <a href="https://virtax.dev/roadmap/">roadmap</a>
-        lists a <strong>Python SDK</strong> as the next one.</p>
-      <p>Until now a Python program had two options: shell out to <code>vx</code> and parse
-        JSON, or hand-write gRPC from the protos. Neither gives you typed failures,
-        streaming helpers, event waits or a test double.</p>
+      <p>virtax speaks one gRPC API. <code>vx</code>, the console, TypeScript, Rust and
+        since December 2026 the official Python SDK are clients of it.</p>
+      <p>What a client does not give you is a way to use points as a decision:
+        fork one running machine into many futures and keep the winner, give every
+        test a warm fork, and run the whole thing in CI without KVM.</p>
       <p class="facts"><span>37</span> protos &middot; <span>2</span> clients (sync, async) &middot; <span>0</span> KVM needed</p>
     </div>
   </section>

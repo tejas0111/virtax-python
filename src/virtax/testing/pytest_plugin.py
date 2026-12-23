@@ -37,7 +37,50 @@ from collections.abc import Iterator
 
 import pytest
 
+from ..errors import VirtaxError
 from .fake import Control
+
+_SANDBOX = pytest.StashKey[tuple]()
+
+
+def pytest_addoption(parser) -> None:
+    parser.addoption(
+        "--virtax-keep-failed",
+        action="store_true",
+        default=False,
+        help="keep a point of a failed virtax_sandbox test and print its id",
+    )
+
+
+def keep_failed(client, machine, name: str):
+    """Capture a point of a failed sandbox, so the failure can be restarted."""
+    return client.machine.capture(machine.id, name=f"failed {name}"[:60], wait=True)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if report.when != "call" or not report.failed:
+        return
+    if not item.config.getoption("--virtax-keep-failed"):
+        return
+    found = item.stash.get(_SANDBOX, None)
+    if found is None:
+        return
+    client, machine = found
+    try:
+        point = keep_failed(client, machine, item.name)
+    except VirtaxError as error:
+        report.sections.append(("virtax", f"could not keep the sandbox: {error}"))
+        return
+    report.sections.append(
+        (
+            "virtax",
+            f"kept point {point.id} from {machine.id}; start a machine from it "
+            "with client.image.point(point) and client.machine.create(...)",
+        )
+    )
 
 
 @pytest.fixture(scope="session")
@@ -78,18 +121,16 @@ def virtax_golden(virtax_client):
 
 
 @pytest.fixture
-def virtax_sandbox(virtax_client, virtax_golden):
+def virtax_sandbox(request, virtax_client, virtax_golden):
     """A fresh fork of ``virtax_golden`` for this test, removed after it.
 
     It resumes from the golden machine's running memory, so a test starts
-    with a warm VM instead of booting one.
+    with a warm VM instead of booting one. With ``--virtax-keep-failed``, a
+    failed test's sandbox is captured as a point before it is removed.
     """
-    before = {each.id for each in virtax_client.point.list(of=virtax_golden.id)}
     with virtax_client.machine.branches(virtax_golden.id, count=1) as made:
+        request.node.stash[_SANDBOX] = (virtax_client, made[0])
         yield made[0]
-    after = {each.id for each in virtax_client.point.list(of=virtax_golden.id)}
-    for point in after - before:
-        virtax_client.point.remove(point)
 
 
 @pytest.fixture
@@ -105,7 +146,8 @@ async def avirtax_client(virtax_cluster):
 
 
 @pytest.fixture
-async def avirtax_sandbox(avirtax_client, virtax_golden):
+async def avirtax_sandbox(request, avirtax_client, virtax_golden):
     """The async form of ``virtax_sandbox``: a warm fork, removed after the test."""
     async with avirtax_client.machine.branches(virtax_golden.id, count=1) as made:
+        request.node.stash[_SANDBOX] = (avirtax_client, made[0])
         yield made[0]

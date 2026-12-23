@@ -103,6 +103,8 @@ follows [Semantic Versioning](https://semver.org/).
   thread does not wait on a queue nobody will write again.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
+- The pytest plugin's `--virtax-keep-failed` captures a point of a failed
+  `virtax_sandbox` test, prints its id, and leaves it for a warm restart.
 
 ## [0.1.0] - 2026-12-21
 

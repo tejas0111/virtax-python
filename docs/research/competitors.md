@@ -27,17 +27,29 @@ judge would notice.
 - Pricing: free.
 - Gap: not the language of data/automation/ML glue.
 
-**3b. `revan997/virtax-python-sdk`** - another Python SDK entry
+**3b. Official Python SDK (`virtax` on PyPI)** - the reference Python client
+(<https://docs.virtax.dev/reference/python-sdk.md>).
+- User: Python developers on a cluster.
+- Workflow: `virtax.Client()` / `AsyncClient`, namespaces in snake case, typed
+  failures, waits, streams.
+- Wow: it is the sponsor's own client, with the full documented surface.
+- Gap: it is a client. There is no speculative-futures layer, no warm-VM pytest
+  kit and no in-process fake control plane in its docs.
+
+**3c. Branchbox** (`stellarlumens29/branchbox`, read 2026-12-23) - a
+fork/checkpoint SDK with `keep_winner`, rollback, 129 tests, an in-memory fake
+and real-cluster CI. The closest direct competitor to the speculative part.
+
+**3d. `revan997/virtax-python-sdk`** - a thin Python SDK entry
 (<https://github.com/revan997/virtax-python-sdk>, read 2026-12-23).
 - User: Python developers who want the control API without `vx`.
 - Workflow: generated stubs, `connect()`, namespaces named as the TS SDK,
   endpoint rules, error classes, a `FakeTransport` for tests.
 - Time to value: clone, generate stubs, write a script.
-- Wow: it already fills the plain "Python client" slot.
-- Gap: it is a thin client - its README says "8 tests", and it does not have
-  streaming exec, async, points/forks, a fake control plane over a real
-  socket, speculative execution or warm-VM test fixtures. This entry's edge
-  is depth and the virtax-native workflows, not being the only Python SDK.
+- Wow: it filled the plain "Python client" slot early.
+- Gap: its README says "8 tests", and it does not have streaming exec, async,
+  points/forks, a fake control plane over a real socket, speculative execution
+  or warm-VM test fixtures.
 
 ## Virtualization and sandbox products
 
@@ -107,10 +119,8 @@ judge would notice.
 
 ## The gap that matters for this entry
 
-Python teams have `vx` (subprocess + JSON), a thin community Python client, or
+Python teams have `vx`, the official Python SDK, thin community clients, or
 they hand-write gRPC from the protos. The TS and Rust SDKs show what a good
-client looks like. What is still missing is a Python client with the same
-error model, event waits, streaming and async surface - and a *Python* fake
-control plane to test against without KVM, plus workflows that use virtax's
-points and forks rather than treating it as generic VM CRUD. That is the gap
-this entry fills.
+client looks like. What is still missing is the workflow layer: a Python fake
+control plane to test against without KVM, speculative execution over points
+and forks, and a warm-VM test kit. That is the gap this entry fills.

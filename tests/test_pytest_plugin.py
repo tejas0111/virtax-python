@@ -54,3 +54,13 @@ async def test_the_async_sandbox_is_a_warm_fork(
     assert b"/scratch" not in [
         each.path for each in await avirtax_client.machine.fs.list(virtax_golden.id, "/")
     ]
+
+
+def test_a_failed_sandbox_can_be_kept(virtax_client, virtax_sandbox):
+    from virtax.testing.pytest_plugin import keep_failed
+
+    point = keep_failed(virtax_client, virtax_sandbox, "a failing test")
+    try:
+        assert point.of == virtax_sandbox.id
+    finally:
+        virtax_client.point.remove(point.id)

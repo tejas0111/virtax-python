@@ -5,24 +5,22 @@
 
 ## Title
 
-**virtax-python: the Python SDK virtax asked for - with speculative execution, warm-VM tests and a cluster you can run in CI**
+**virtax-python: many futures from one running machine - speculative execution and warm-VM tests for virtax**
 
 ## Hook
 
-Python teams running virtax had two options: shell out to `vx` and parse
-JSON, or hand-write gRPC from the protos. This is the third: a typed,
-streaming Python client. And because a client alone is the crowded lane, it
-comes with the two things only virtax's primitives make possible: a
-protocol-faithful fake control plane for tests, and speculative execution -
-one running machine, many futures, keep the winner.
+The official Python SDK now covers the API. This entry covers the workflow a
+client does not: fork one running machine into many futures, keep the winner,
+give every test a warm fork, and run all of it in CI against a
+protocol-faithful fake control plane.
 
 ## Problem
 
-The virtax roadmap lists a Python SDK as the next client, and Python is where
-the automation, data and agent code around a virtualization platform lives.
-Without a client, every Python integration re-implements the same plumbing:
-endpoint rules, auth, waits for phases, streaming exec, and parsing failure
-details out of a trailer. And nobody can test any of it without a server.
+Python teams can now call virtax through the official SDK. But trying several
+migrations, configurations or fixes from one running state still means booting
+copies or doing them one after another; a test still needs a cluster or a cold
+boot; and CI has nothing to talk to. The hard part is not another client - it
+is making futures cheap and testable.
 
 ## Approach
 

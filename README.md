@@ -54,10 +54,17 @@ Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 
 ## Why
 
-virtax ships `vx`, a console, a TypeScript SDK and a Rust SDK. Its roadmap lists
-**a Python SDK** as the next client. Python is where the automation, data and
-ML-adjacent code around a virtualization platform lives, and today those teams
-have to hand-write gRPC calls from the protos. This is that SDK, done properly:
+virtax ships `vx`, a console, TypeScript and Rust SDKs, and since December 2026
+an official Python SDK (`virtax` on PyPI). This entry is not a replacement for
+that client; it is the workflow layer a client does not give you:
+
+- **speculative execution** over points and forks: one running machine, many
+  futures, keep the winner;
+- **warm-VM tests**: a golden machine once per session and a fork per test;
+- **a fake control plane** that speaks the real protobuf services over a real
+  gRPC socket, so all of it runs in CI with no KVM.
+
+Under that it is also a complete sync and async client:
 
 - the same endpoint rules as `vx` (`https://name` → ingress on 443, bare name →
   control nodes on 7400, `VIRTAX_API` / `VIRTAX_API_KEY` from the environment);
@@ -67,9 +74,7 @@ have to hand-write gRPC calls from the protos. This is that SDK, done properly:
   of sleep-polling;
 - real streaming for `exec` (stdin, stdout, stderr, exit code) and for file
   reads/writes;
-- a sync **and** an async client;
-- a fake control plane that speaks the real protobuf services over a real gRPC
-  socket, so you can test your integration in CI with no virtualization.
+- a sync **and** an async client.
 
 ## Quick start (60 seconds)
 
@@ -78,7 +83,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 293 against the fake, 1 cluster test skipped
+pytest -q                        # 294 against the fake, 1 cluster test skipped
 ```
 
 Against a real cluster:
@@ -302,7 +307,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-293 passed, 1 skipped
+294 passed, 1 skipped
 ```
 
 | File | What it covers |
@@ -368,7 +373,7 @@ site's links, the secret scan).
 
 | Choice | Why |
 | - | - |
-| Python 3.10+ | `match`-free but modern typing (`X | None`), asyncio, the language of the roadmap gap |
+| Python 3.10+ | `match`-free but modern typing (`X | None`), asyncio, the language of automation and agent glue |
 | grpcio + generated stubs | The API is gRPC; using the official protos keeps every message and field the cluster has |
 | dataclass views with `.raw` | Pythonic access without hiding anything the API can do |
 | threading + queue for waits | A gRPC iterator cannot be abandoned on a deadline; a follower thread can |

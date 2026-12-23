@@ -1962,3 +1962,21 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   pytest warm forks and `speculate`. **Where they lead**: hosted scale, docs,
   N-way fork benchmarks, OS/GPU breadth and ecosystem.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (293 passed, 1 skipped).
+
+### 2026-12-23 - cycle 135 (the Python lane is official now: pivot to the workflow layer)
+
+- **Research**: the official Python SDK `virtax` is on PyPI (docs at
+  docs.virtax.dev/reference/python-sdk.md) and covers the control API with
+  blocking and asyncio clients. Branchbox is a direct competitor with
+  checkpoint/fork/`keep_winner`/rollback. The differentiator audit finds the
+  warm-VM pytest kit unique, speculative execution and the fake shared, and
+  the plain Python surface table stakes.
+- **Pivot**: the README, site and submission no longer say Python has no
+  client or that this fills the roadmap gap. They lead with the workflow
+  layer - speculative futures, warm forks and a fake control plane - over the
+  official client.
+- **Built, test first**: `--virtax-keep-failed` on the pytest plugin. When a
+  `virtax_sandbox` test fails, it captures a point of the sandbox, prints the
+  point id, and leaves it so the failure can be restarted warm. The helper is
+  tested.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (294 passed, 1 skipped).
