@@ -1878,3 +1878,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Not fixed**: the round's structural objections (no real cluster, fake as
   oracle, sync/async duplication, best-effort cancellation of callables).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).
+
+### 2026-12-23 - cycle 129 (plaintext control nodes, said plainly)
+
+- **Judge**: the first report of a ninth blind round scored 9/9/8. Its
+  concrete security objection is that `follow_leader` moves from an https
+  endpoint to a plaintext control node while still sending the key.
+- **Checked, not changed**: the official TypeScript SDK also uses
+  `grpc.credentials.createInsecure()` for control-node channels and sends the
+  same Bearer metadata. The behaviour follows virtax's endpoint rule, so the
+  fix is disclosure: `SECURITY.md` now has a Transport section saying the key
+  is a bearer token on the plaintext control-node channel, to run it on a
+  trusted network or use the https ingress, and that the fake's auth is
+  optional.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (289 passed, 1 skipped).
