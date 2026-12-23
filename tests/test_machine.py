@@ -421,7 +421,7 @@ def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
     client.machine.remove(machine.id)          # the boot disk stays
     with pytest.raises(virtax.VirtaxError) as caught:
         client.disk.remove(boot)
-    assert caught.value.failure.code == "disk-held"
+    assert caught.value.failure.code == "disk-held-by-point"
 
     client.point.remove(point.id)
     client.disk.remove(boot)

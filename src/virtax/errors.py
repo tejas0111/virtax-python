@@ -35,11 +35,22 @@ CLASSES: dict[grpc.StatusCode, str] = {
 
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
+# The names the official SDKs give these failure types. The proto message name
+# alone would say "disk-held" or "mismatch".
+_RENAMED = {
+    "DiskHeld": "disk-held-by-point",
+    "Mismatch": "devices-do-not-line-up",
+    "NotDrained": "node-not-drained",
+    "NoInit": "no-init-inside",
+    "NotWorker": "not-a-worker",
+    "Unneeded": "unneeded-certificate",
+}
+
 
 def code_of(type_name: str) -> str:
     """``virtax.machine.NoSuchMachine`` becomes ``no-such-machine``."""
     short = type_name.rsplit(".", 1)[-1]
-    return _CAMEL.sub("-", short).lower()
+    return _RENAMED.get(short, _CAMEL.sub("-", short).lower())
 
 
 def _plain(value: Any, field: FieldDescriptor | None = None) -> Any:
@@ -144,18 +155,35 @@ def _from_grpc_details(error: grpc.RpcError) -> Failure:
     code = error.code() or grpc.StatusCode.UNKNOWN
     kind = CLASSES.get(code, "unavailable")
     message = error.details() or code.name.lower().replace("_", " ")
+    detail = None
     if status is not None and status.details:
         detail = status.details[0]
-        if isinstance(detail, any_pb2.Any):
-            type_name = detail.TypeName()
-            try:
-                unpacked = symbol_database.Default().GetSymbol(type_name)()
-                detail.Unpack(unpacked)
-                detail = unpacked
-            except Exception:
-                return Failure(kind, code_of(type_name), message)
-        type_name = detail.DESCRIPTOR.full_name
+    type_name = None
+    fields = {}
+    if isinstance(detail, any_pb2.Any):
+        type_name = detail.TypeName()
+        try:
+            unpacked = symbol_database.Default().GetSymbol(type_name)()
+            detail.Unpack(unpacked)
+            detail = unpacked
+        except Exception:
+            detail = None
+    if detail is not None:
+        type_name = type_name or detail.DESCRIPTOR.full_name
         fields = {f.name: _plain(v, f) for f, v in detail.ListFields()}
+    short = type_name.rsplit(".", 1)[-1] if type_name else None
+    if short == "OutcomeUnknown":
+        # Never retried: the change may already have happened.
+        return Failure("unavailable", "outcome-unknown", message, fields, type_name)
+    if code == grpc.StatusCode.DEADLINE_EXCEEDED:
+        return Failure("unavailable", "timed-out", message)
+    if code == grpc.StatusCode.UNIMPLEMENTED and message in ("", "Not yet implemented"):
+        return Failure(
+            "unavailable", "not-in-api", "the API does not do this yet"
+        )
+    if code == grpc.StatusCode.CANCELLED:
+        return Failure("unavailable", "cancelled", message)
+    if type_name is not None:
         return Failure(kind, code_of(type_name), message, fields, type_name)
     return Failure(kind, code.name.lower().replace("_", "-"), message)
 

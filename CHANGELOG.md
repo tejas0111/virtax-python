@@ -88,6 +88,9 @@ follows [Semantic Versioning](https://semver.org/).
   is fixed before anything is asked, matching the official TypeScript SDK.
 - A race worker records a non-`Exception` outcome and then lets it go, instead
   of swallowing a `KeyboardInterrupt` or `SystemExit`.
+- Failure codes now use the official SDKs' names for six renamed types, and
+  map gRPC `DEADLINE_EXCEEDED` to `timed-out`, `CANCELLED` to `cancelled` and
+  an empty `UNIMPLEMENTED` to `not-in-api`.
 - `AsyncProcess.cancel()` also unblocks its request feeder, as the sync one
   already did.
 

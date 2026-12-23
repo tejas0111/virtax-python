@@ -1802,3 +1802,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tested**: the metadata probe resolves against the fake; the event and async
   suites pass.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (281 passed, 1 skipped).
+
+### 2026-12-23 - cycle 123 (the official SDK's failure names)
+
+- **Research**: `virtax@0.1.18`'s TypeScript SDK (`internal/failures.ts`,
+  `internal/wire.ts`) renames six detail types (DiskHeld is
+  `disk-held-by-point`, Mismatch is `devices-do-not-line-up`, and so on),
+  maps `DEADLINE_EXCEEDED` to `timed-out`, `CANCELLED` to `cancelled`, and an
+  empty `UNIMPLEMENTED` to `not-in-api`.
+- **Built, test first**: `errors.code_of` uses the same rename table, and
+  `_from_grpc_details` applies the same gRPC-code rules, with
+  `OutcomeUnknown` still checked first.
+- **Tests**: the six renamed types, a deadline, a cancellation and an
+  unimplemented call.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (285 passed, 1 skipped).

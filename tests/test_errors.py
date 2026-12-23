@@ -28,14 +28,15 @@ def test_a_wrong_id_fails_before_the_call(client):
 
 
 class _Rpc(grpc.RpcError):
-    def __init__(self, code):
+    def __init__(self, code, details="boom"):
         self._code = code
+        self._details = details
 
     def code(self):
         return self._code
 
     def details(self):
-        return "boom"
+        return self._details
 
 
 @pytest.mark.parametrize(
@@ -55,3 +56,28 @@ class _Rpc(grpc.RpcError):
 )
 def test_every_grpc_code_maps_to_a_class(code, expected):
     assert isinstance(virtax.errors.from_rpc_error(_Rpc(code)), expected)
+
+
+def test_the_codes_match_the_official_sdk_names():
+    for type_name, code in (
+        ("virtax.machine.DiskHeld", "disk-held-by-point"),
+        ("virtax.machine.Mismatch", "devices-do-not-line-up"),
+        ("virtax.cluster.NotDrained", "node-not-drained"),
+        ("virtax.machine.NoInit", "no-init-inside"),
+        ("virtax.cluster.NotWorker", "not-a-worker"),
+        ("virtax.ingress.Unneeded", "unneeded-certificate"),
+    ):
+        assert virtax.errors.code_of(type_name) == code
+
+
+def test_a_grpc_deadline_is_timed_out():
+    assert virtax.errors.from_rpc_error(_Rpc(grpc.StatusCode.DEADLINE_EXCEEDED)).code == "timed-out"
+
+
+def test_a_cancelled_call_is_named_cancelled():
+    assert virtax.errors.from_rpc_error(_Rpc(grpc.StatusCode.CANCELLED)).code == "cancelled"
+
+
+def test_an_unimplemented_call_says_not_in_api():
+    error = _Rpc(grpc.StatusCode.UNIMPLEMENTED, "Not yet implemented")
+    assert virtax.errors.from_rpc_error(error).code == "not-in-api"
