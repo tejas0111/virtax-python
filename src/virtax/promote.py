@@ -16,6 +16,7 @@ from __future__ import annotations
 import queue
 import threading
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -41,11 +42,14 @@ class Promotion:
 
     def rollback(self) -> None:
         """Point the port back to production and remove the winning branch."""
-        self.client.port.point(
-            self.port, to=(self.production.id, self.net, self.inside)
-        )
-        self.client.machine.stop(self.branch.id)
-        self.client.machine.remove(self.branch.id, disks="all")
+        with suppress(VirtaxError):
+            self.client.port.point(
+                self.port, to=(self.production.id, self.net, self.inside)
+            )
+        with suppress(VirtaxError):
+            self.client.machine.stop(self.branch.id)
+        with suppress(VirtaxError):
+            self.client.machine.remove(self.branch.id, disks="all")
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine."""
@@ -122,8 +126,8 @@ def canary(
         winner = min(successes, key=lambda each: each.seconds)
         keep.add(winner.branch.id)
 
-    client.port.point(port, to=(winner.branch.id, target_net, target_inside))
     try:
+        client.port.point(port, to=(winner.branch.id, target_net, target_inside))
         passed = probe(given.url)
     except Exception as error:
         passed = False
@@ -131,9 +135,15 @@ def canary(
     else:
         reason = "the probe rejected the branch"
     if not passed:
-        client.port.point(port, to=(production.id, target_net, target_inside))
-        client.machine.stop(winner.branch.id)
-        client.machine.remove(winner.branch.id, disks="all")
+        Promotion(
+            client=client,
+            production=production,
+            branch=winner.branch,
+            port=port,
+            net=target_net,
+            inside=target_inside,
+            url=given.url,
+        ).rollback()
         raise VirtaxError(Failure("conflict", "canary-rejected", reason))
     return Promotion(
         client=client,

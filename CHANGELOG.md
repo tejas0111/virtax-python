@@ -110,6 +110,12 @@ follows [Semantic Versioning](https://semver.org/).
 - `virtax.canary` forks, tries plans, routes the winner to a public port
   behind a probe, and rolls back on rejection; `Promotion.commit()` retires
   the old machine.
+- `fork`/`fork_many` copy every point disk, not only boot, and pass the
+  extra blocks to `Machine/Create`.
+- `compare` skips pseudo-filesystems (`/proc`, `/sys`, `/dev`, `/run`),
+  bounds the walk and never streams oversized files.
+- `canary` rolls back on routing failures too; `arace` uses cancellable
+  `spawn` for command plans; async `list` accepts the sync filters.
 
 ## [0.1.0] - 2026-12-21
 

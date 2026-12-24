@@ -656,3 +656,74 @@ def test_compare_shows_what_two_forks_changed(client, machine):
         assert "/changed" in seen.changed
         assert "/same" not in seen.changed
         assert seen.same >= 1
+
+
+def test_compare_skips_pseudo_filesystems(client, machine, monkeypatch):
+    from virtax._pb.virtax.control import fs_pb2
+
+    seen = []
+
+    def listing(self, machine_id, path, **options):
+        seen.append(path)
+        if path == "/":
+            return iter([
+                fs_pb2.Entry(
+                    path=b"/proc",
+                    name=b"proc",
+                    type=fs_pb2.ENTRY_TYPE_DIRECTORY,
+                ),
+                fs_pb2.Entry(path=b"/etc/hosts", name=b"hosts", type=fs_pb2.ENTRY_TYPE_FILE),
+            ])
+        return iter(())
+
+    with client.machine.branches(machine.id, count=2) as (left, right):
+        client.machine.fs.write(left.id, "/etc/hosts", "127.0.0.1 localhost\n")
+        client.machine.fs.write(right.id, "/etc/hosts", "127.0.0.1 localhost\n")
+        monkeypatch.setattr(virtax.client.FsOperations, "list", listing)
+        seen_diff = virtax.compare(client, left.id, right.id)
+        assert "/" in seen
+        assert b"/proc" not in seen, "pseudo-filesystems are not walked"
+        assert seen_diff.skipped >= 2
+
+
+def test_compare_does_not_read_oversized_files(client, machine, monkeypatch):
+    with client.machine.branches(machine.id, count=2) as (left, right):
+        client.machine.fs.write(left.id, "/big", b"x" * 100)
+        read = client.machine.fs.read
+
+        def guarded(self, machine_id, path, **options):
+            assert path != "/big", "oversized files must not be streamed over gRPC"
+            return read(machine_id, path, **options)
+
+        monkeypatch.setattr(virtax.client.FsOperations, "read", guarded)
+        seen = virtax.compare(client, left.id, right.id, max_bytes=10)
+        assert "/big" not in seen.only_left
+        assert seen.skipped >= 1
+
+
+def test_fork_copies_every_point_disk(client, machine, monkeypatch):
+    import dataclasses
+
+    data = client.disk.create(1024**3, name="fork-data")
+    point = client.machine.capture(machine.id, wait=True)
+    multi = dataclasses.replace(point, disks={**point.disks, "data": data.id})
+    monkeypatch.setattr(client.machine, "capture", lambda *a, **k: multi)
+    copies, creations = [], []
+
+    real_copy = client.disk.copy
+    real_create = client.machine.create
+
+    def spy_copy(disk, **options):
+        copies.append(disk)
+        return real_copy(disk, **options)
+
+    def spy_create(*args, **options):
+        creations.append(options.get("point_disks"))
+        return real_create(*args, **options)
+
+    monkeypatch.setattr(client.disk, "copy", spy_copy)
+    monkeypatch.setattr(client.machine, "create", spy_create)
+    client.machine.fork(machine.id)
+    assert len(copies) == len(multi.disks) and set(copies) == set(multi.disks.values())
+    assert len(creations) == 1 and set(creations[0]) == {"data"}
+    assert creations[0]["data"].startswith("dsk_") and creations[0]["data"] != data.id

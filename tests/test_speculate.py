@@ -442,3 +442,23 @@ async def test_aexplore_gives_the_command_its_timeout(aclient, monkeypatch):
     async with aexplore(aclient, machine.id, {"one": ["hostname"]}, timeout=5) as run:
         assert run.winner is not None and run.winner.ok
     assert seen == [5]
+
+
+async def test_arace_cancels_a_losing_command_process(aclient, monkeypatch):
+    from virtax.aio import AsyncProcess
+
+    canceled = []
+    real = AsyncProcess.cancel
+
+    def counted(self):
+        canceled.append(True)
+        real(self)
+
+    monkeypatch.setattr(AsyncProcess, "cancel", counted)
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    winner = await arace(
+        aclient, machine.id, {"fast": ["hostname"], "slow": ["migrate", "c"]}
+    )
+    assert winner is not None and winner.ok
+    assert canceled, "the losing command's process was cancelled"

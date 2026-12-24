@@ -368,6 +368,9 @@ async def arace(
         machine, count=len(plans), name=name, timeout=timeout, keep=keep
     ) as made:
 
+        running: dict[str, object] = {}
+        stopping = False
+
         async def attempt(label: str, plan: Plan, branch: models.Machine) -> Outcome:
             began = time.monotonic()
             result: models.ExecResult | None = None
@@ -376,7 +379,29 @@ async def arace(
                 if callable(plan):
                     result = await _run_async(plan, branch)
                 else:
-                    result = await client.machine.exec(branch.id, plan, timeout=timeout)
+                    process = await client.machine.spawn(branch.id, plan, timeout=timeout)
+                    running[branch.id] = process
+                    if stopping:
+                        process.cancel()
+                    await process.end()
+                    output, errors = bytearray(), bytearray()
+                    code: int | None = None
+                    signal: str | None = None
+                    while True:
+                        written = await process.read()
+                        if written is None:
+                            break
+                        which = written.WhichOneof("written")
+                        if which == "output":
+                            output += written.output
+                        elif which == "errors":
+                            errors += written.errors
+                        elif which == "exited":
+                            if written.exited.WhichOneof("exited") == "code":
+                                code = written.exited.code
+                            else:
+                                signal = written.exited.signal
+                    result = models.ExecResult(bytes(output), bytes(errors), code, signal)
             except Exception as caught:
                 error = caught
             return Outcome(
@@ -409,6 +434,9 @@ async def arace(
                     else:
                         finished.append(outcome)
         finally:
+            stopping = True
+            for process in running.values():
+                process.cancel()  # type: ignore[attr-defined]
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)

@@ -582,3 +582,11 @@ To close the "fake is the only oracle" objection: `virtax.conformance` runs 13
 named semantic checks against any endpoint, with a JSON report and a real-cluster
 workflow. To make the fork-based story a deploy primitive rather than a demo:
 `virtax.canary` promotes a winning branch behind a probe, with rollback.
+
+## Iteration 78 (the twelfth blind round: harsher, concrete findings)
+
+Scores: 6/6/7, 8/8/8, 7/6/7; average 7.0, ranked outside the prizes against
+the 24-entry field survey. Fixed the concrete defects: dead `deadline-exceeded`
+branch, unbounded `compare`, canary routing rollback, boot-only fork copies,
+non-cancellable `arace`, and async list filters. The strategic gap (live-cluster
+evidence) remains in the user's hands.

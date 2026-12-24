@@ -235,3 +235,22 @@ async def test_async_a_called_off_for_another_phase_does_not_abort(aclient, clus
     assert (
         await aclient.machine.until(machine.id, "stopped", timeout=5)
     ).phase == "stopped"
+
+
+async def test_async_list_filters(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    network = await aclient.network.create(name="filtered")
+    machine = await aclient.machine.create(
+        boot.id,
+        devices=[aclient.machine.device.net("eth0", network.id)],
+        name="filtered-1",
+        wait=True,
+    )
+    assert [each.id for each in await aclient.machine.list(name="filtered-1")] == [machine.id]
+    assert await aclient.machine.list(phase="paused") == []
+    assert [each.id for each in await aclient.machine.list(network=network.id)] == [machine.id]
+    assert [each.id for each in await aclient.machine.list(disk=boot.id)] == [machine.id]
+    assert [each.id for each in await aclient.network.list(name="filtered")] == [network.id]
+    assert [each.id for each in await aclient.disk.list(name=boot.name)] == [boot.id]
+    point = await aclient.machine.capture(machine.id, name="filtered-point", wait=True)
+    assert [each.id for each in await aclient.point.list(of=machine.id)] == [point.id]

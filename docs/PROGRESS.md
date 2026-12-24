@@ -2037,3 +2037,32 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   sandbox with KVM can be listed from here. Real-cluster proof still needs
   the user's server.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (300 passed, 2 skipped).
+
+### 2026-12-24 - cycle 140 (the submission draft matches the code)
+
+- **Docs**: `SUBMISSION.md` now lists `compare`, `canary`, `conformance` and
+  the cluster workflow alongside the SDK, fake and speculative engine.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (300 passed, 2 skipped).
+
+### 2026-12-24 - cycle 141 (the twelfth round's concrete defects, fixed)
+
+- **Judge**: round twelve was much harsher: 6/6/7, 8/8/8, 7/6/7 (averages
+  7.0 / 6.7 / 7.3, overall 7.0, outside the prizes in the visible field).
+  The strategic verdict is that the official Python SDK and Branchbox now
+  cover the client lane, and ~14 entries have live-cluster evidence.
+- **Fixed, test first**:
+  - `until`'s `deadline-exceeded` branch was dead: errors map
+    `DEADLINE_EXCEEDED` to `timed-out` before the detail branch. Both clients
+    now check both codes.
+  - `compare` now skips `/proc`, `/sys`, `/dev`, `/run`, bounds the walk and
+    never streams files over `max_bytes`; oversized files are reported as
+    skipped, not as differences.
+  - `canary` now puts `port.point` inside the rollback try and uses a
+    suppress-guarded rollback helper.
+  - `fork`/`fork_many` copy every point disk and pass extra blocks via
+    `point_disks` to `Machine/Create`, sync and async.
+  - `arace` uses cancellable `spawn` for command plans, with a timeout and
+    cancellation of late processes; async `list` accepts the sync filters.
+- **Still open**: no real-cluster run (no KVM here; the instabox MCP has no
+  API key to find another box), and the structural duplication of the clients.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (305 passed, 2 skipped).

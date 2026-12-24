@@ -437,6 +437,7 @@ class AsyncMachineOperations(_AsyncGroup):
         args: Sequence[str] | None = None,
         env: Mapping[str, Any] | None = None,
         devices: Iterable[model.Device] | None = None,
+        point_disks: Mapping[str, str] | None = None,
         name: str | None = None,
         wait: bool = False,
         timeout: float | None = None,
@@ -466,6 +467,12 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         if devices:
             request.devices.extend(devices)
+        if point_disks:
+            request.devices.extend(
+                _common.block_device(disk_name, disk_id)
+                for disk_name, disk_id in point_disks.items()
+                if disk_name != "boot"
+            )
         placed = await self._client._call(self._client._machine.Create, request)
         machine = models.Machine.from_proto(placed)
         if wait:
@@ -483,10 +490,30 @@ class AsyncMachineOperations(_AsyncGroup):
     async def get(self, machine: str) -> models.Machine:
         return await self._get(machine)
 
-    async def list(self, *, phase: str | None = None) -> list[models.Machine]:
-        request = machine_pb2.ListRequest()
+    async def list(
+        self,
+        *,
+        on: str | None = None,
+        phase: str | None = None,
+        kind: str | None = None,
+        network: str | None = None,
+        disk: str | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Machine]:
+        """The machines, with the filters ``vx machine list`` takes."""
+        request = machine_pb2.ListRequest(matching=_common.matching(name, labels, tags))
+        if on is not None:
+            request.on = on
         if phase is not None:
             request.phase = _common.one_of(machine_model.Phase, "PHASE_", phase, "phase")
+        if kind is not None:
+            request.kind = _common.one_of(model.Kind, "KIND_", kind, "kind")
+        if network is not None:
+            request.network = ids.network(network)
+        if disk is not None:
+            request.disk = ids.disk(disk)
         answer = await self._client._call(self._client._machine.List, request)
         return [models.Machine.from_proto(each) for each in answer.machines]
 
@@ -571,7 +598,10 @@ class AsyncMachineOperations(_AsyncGroup):
                         else self._get(given, timeout=remaining)
                     )
                 except VirtaxError as error:
-                    if remaining is not None and error.code == "deadline-exceeded":
+                    if remaining is not None and error.code in (
+                        "deadline-exceeded",
+                        "timed-out",
+                    ):
                         raise VirtaxError(
                             Failure(
                                 "unavailable",
@@ -779,20 +809,32 @@ class AsyncMachineOperations(_AsyncGroup):
         point = await self.capture(
             source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout
         )
-        boot = point.disks.get("boot")
-        if boot is None:
+        if "boot" not in point.disks:
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        copy = None
+        copies: list[str] = []
         forked = None
         try:
-            copy = await self._client.disk.copy(boot, name=f"{name or source.name}-boot")
-            copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+            boot_copy = ""
+            branch_disks: dict[str, str] = {}
+            for disk_name, disk_id in point.disks.items():
+                copy = await self._client.disk.copy(
+                    disk_id, name=f"{name or source.name}-{disk_name}"
+                )
+                copies.append(copy.id)
+                ready = await self._client.disk.ready(
+                    copy.id, timeout=timeout, strict=True
+                )
+                if disk_name == "boot":
+                    boot_copy = ready.id
+                else:
+                    branch_disks[disk_name] = ready.id
             forked = await self.create(
                 point=point.id,
-                point_disk=copy.id,
+                point_disk=boot_copy,
                 devices=devices,
+                point_disks=branch_disks or None,
                 name=name or f"{source.name}-fork",
                 wait=False,
                 timeout=timeout,
@@ -811,9 +853,9 @@ class AsyncMachineOperations(_AsyncGroup):
                     await self.until(forked.id, "stopped", timeout=5)
                 with suppress(VirtaxError):
                     await self.remove(forked.id, disks="all")
-            if copy is not None:
+            for copy_id in copies:
                 with suppress(VirtaxError):
-                    await self._client.disk.remove(copy.id)
+                    await self._client.disk.remove(copy_id)
             with suppress(VirtaxError):
                 await self._client.point.remove(point.id)
             raise
@@ -991,8 +1033,7 @@ class AsyncMachineOperations(_AsyncGroup):
         point = await self.capture(
             source.id, name=f"branches of {label}", wait=True, timeout=timeout
         )
-        boot = point.disks.get("boot")
-        if boot is None:
+        if "boot" not in point.disks:
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
@@ -1000,13 +1041,25 @@ class AsyncMachineOperations(_AsyncGroup):
         copies: list[str] = []
         try:
             for index in range(count):
-                copy = await self._client.disk.copy(boot, name=f"{label}-{index}")
-                copies.append(copy.id)
-                copy = await self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+                branch_disks: dict[str, str] = {}
+                boot_copy = ""
+                for disk_name, disk_id in point.disks.items():
+                    copy = await self._client.disk.copy(
+                        disk_id, name=f"{label}-{index}-{disk_name}"
+                    )
+                    copies.append(copy.id)
+                    ready = await self._client.disk.ready(
+                        copy.id, timeout=timeout, strict=True
+                    )
+                    if disk_name == "boot":
+                        boot_copy = ready.id
+                    else:
+                        branch_disks[disk_name] = ready.id
                 placed = await self.create(
                     point=point.id,
-                    point_disk=copy.id,
+                    point_disk=boot_copy,
                     devices=devices,
+                    point_disks=branch_disks or None,
                     name=f"{label}-{index}",
                     wait=False,
                     timeout=timeout,
@@ -1072,6 +1125,7 @@ class AsyncMachineOperations(_AsyncGroup):
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         terminal: tuple[int, int] | None = None,
+        timeout: float | None = None,
     ) -> AsyncProcess:
         """Start a command and keep the stream open to write and read it."""
         started = inside_pb2.Exec(command=_common.command_words(command))
@@ -1085,6 +1139,8 @@ class AsyncMachineOperations(_AsyncGroup):
             started.terminal.CopyFrom(
                 inside_pb2.Terminal(columns=terminal[0], rows=terminal[1])
             )
+        if timeout is not None:
+            started.timeout = _common.whole_seconds(timeout)
         outgoing: asyncio.Queue[inside_pb2.ExecRequest | None] = asyncio.Queue()
 
         async def feed() -> AsyncIterator[inside_pb2.ExecRequest]:
@@ -1379,8 +1435,21 @@ class AsyncDiskOperations(_AsyncGroup):
             )
         )
 
-    async def list(self) -> list[models.Disk]:
-        answer = await self._client._call(self._client._disk.List, disk_pb2.ListRequest())
+    async def list(
+        self,
+        *,
+        frozen: bool | None = None,
+        unused: bool | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Disk]:
+        request = disk_pb2.ListRequest(matching=_common.matching(name, labels, tags))
+        if frozen is not None:
+            request.frozen = frozen
+        if unused is not None:
+            request.unused = unused
+        answer = await self._client._call(self._client._disk.List, request)
         return [models.Disk.from_proto(each) for each in answer.disks]
 
     async def from_url(self, url: str, *, name: str | None = None) -> models.Disk:
@@ -1448,8 +1517,15 @@ class AsyncPointOperations(_AsyncGroup):
             )
         )
 
-    async def list(self, *, of: str | None = None) -> list[models.Point]:
-        request = point_pb2.ListRequest()
+    async def list(
+        self,
+        *,
+        of: str | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Point]:
+        request = point_pb2.ListRequest(matching=_common.matching(name, labels, tags))
         if of is not None:
             request.of = ids.machine(of)
         answer = await self._client._call(self._client._point.List, request)
@@ -1514,9 +1590,16 @@ class AsyncNetworkOperations(_AsyncGroup):
         )
         return models.Network.from_proto(answer)
 
-    async def list(self) -> list[models.Network]:
+    async def list(
+        self,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+    ) -> list[models.Network]:
         answer = await self._client._call(
-            self._client._network.List, network_pb2.ListRequest()
+            self._client._network.List,
+            network_pb2.ListRequest(matching=_common.matching(name, labels, tags)),
         )
         return [models.Network.from_proto(each) for each in answer.networks]
 

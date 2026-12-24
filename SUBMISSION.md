@@ -51,9 +51,14 @@ in-memory control plane that serves the real services over a real socket.
    scheduled readiness, called-off operations and permanent failures; plus a
    pytest plugin - `virtax_golden` (one machine per session), `virtax_sandbox`
    (a warm fork per test), and their async forms.
-5. **`virtax.speculate`**: `explore()` forks one machine per plan and collects
-   the outcomes; `race()` runs them at once and keeps the fastest success.
-   Async forms included.
+5. **`virtax.speculate`**, **`virtax.compare`** and **`virtax.canary`**:
+   `explore()` forks one machine per plan and collects the outcomes; `race()`
+   runs them at once and keeps the fastest success; `canary()` routes the
+   winner to a public port behind a probe and rolls back on rejection;
+   `compare()` diffs the files two branches changed. Async forms included.
+6. **`virtax.conformance`**: 13 named semantic checks with a pass/fail table
+   and `--json report.json`, runnable against the fake or a real cluster, plus
+   an on-demand GitHub Actions workflow that uploads the report.
 
 ## How virtax is used
 

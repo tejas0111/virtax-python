@@ -432,6 +432,7 @@ class MachineOperations(_Group):
         files: Iterable[Mapping[str, Any]] | None = None,
         services: Iterable[tuple[str, Mapping[str, Any] | None]] | None = None,
         devices: Iterable[model.Device] | None = None,
+        point_disks: Mapping[str, str] | None = None,
         name: str | None = None,
         labels: Mapping[str, str] | None = None,
         tags: Iterable[str] | None = None,
@@ -488,6 +489,12 @@ class MachineOperations(_Group):
         )
         if devices:
             request.devices.extend(devices)
+        if point_disks:
+            request.devices.extend(
+                _common.block_device(disk_name, disk_id)
+                for disk_name, disk_id in point_disks.items()
+                if disk_name != "boot"
+            )
         if on is not None:
             request.on = on
         placed = self._client._call(self._client._machine.Create, request)
@@ -776,7 +783,10 @@ class MachineOperations(_Group):
                         else self._get(given, timeout=remaining)
                     )
                 except VirtaxError as error:
-                    if remaining is not None and error.code == "deadline-exceeded":
+                    if remaining is not None and error.code in (
+                        "deadline-exceeded",
+                        "timed-out",
+                    ):
                         raise VirtaxError(
                             Failure(
                                 "unavailable",
@@ -1204,8 +1214,7 @@ class MachineOperations(_Group):
         source = self.get(machine)
         label = name or source.name or source.id
         point = self.capture(source.id, name=f"branches of {label}", wait=True, timeout=timeout)
-        boot = point.disks.get("boot")
-        if boot is None:
+        if "boot" not in point.disks:
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
@@ -1213,13 +1222,34 @@ class MachineOperations(_Group):
         copies: list[str] = []
         try:
             for index in range(count):
-                copy = self._client.disk.copy(boot, name=f"{label}-{index}")
-                copies.append(copy.id)
-                copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+                branch_disks: dict[str, str] = {}
+                boot_copy = ""
+                for disk_name, disk_id in point.disks.items():
+                    copy = self._client.disk.copy(
+                        disk_id, name=f"{label}-{index}-{disk_name}"
+                    )
+                    copies.append(copy.id)
+                    ready = self._client.disk.ready(
+                        copy.id, timeout=timeout, strict=True
+                    )
+                    if disk_name == "boot":
+                        boot_copy = ready.id
+                    else:
+                        branch_disks[disk_name] = ready.id
+                if not boot_copy:
+                    raise VirtaxError(
+                        Failure(
+                            "conflict",
+                            "no-boot-disk",
+                            "the point has no boot disk",
+                            {"point": point.id},
+                        )
+                    )
                 placed = self.create(
                     point=point.id,
-                    point_disk=copy.id,
+                    point_disk=boot_copy,
                     devices=devices,
+                    point_disks=branch_disks or None,
                     name=f"{label}-{index}",
                     wait=False,
                     timeout=timeout,
@@ -1297,20 +1327,30 @@ class MachineOperations(_Group):
         if devices is not None:
             devices = list(devices)
         point = self.capture(source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout)
-        boot = point.disks.get("boot")
-        if boot is None:
+        if "boot" not in point.disks:
             raise VirtaxError(
                 Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
             )
-        copy = None
+        copies: list[str] = []
         forked = None
         try:
-            copy = self._client.disk.copy(boot, name=f"{name or source.name}-boot")
-            copy = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+            boot_copy = ""
+            branch_disks: dict[str, str] = {}
+            for disk_name, disk_id in point.disks.items():
+                copy = self._client.disk.copy(
+                    disk_id, name=f"{name or source.name}-{disk_name}"
+                )
+                copies.append(copy.id)
+                ready = self._client.disk.ready(copy.id, timeout=timeout, strict=True)
+                if disk_name == "boot":
+                    boot_copy = ready.id
+                else:
+                    branch_disks[disk_name] = ready.id
             forked = self.create(
                 point=point.id,
-                point_disk=copy.id,
+                point_disk=boot_copy,
                 devices=devices,
+                point_disks=branch_disks or None,
                 name=name or f"{source.name}-fork",
                 wait=False,
                 timeout=timeout,
@@ -1327,9 +1367,9 @@ class MachineOperations(_Group):
                     self.until(forked.id, "stopped", timeout=5)
                 with suppress(VirtaxError):
                     self.remove(forked.id, disks="all")
-            if copy is not None:
+            for copy_id in copies:
                 with suppress(VirtaxError):
-                    self._client.disk.remove(copy.id)
+                    self._client.disk.remove(copy_id)
             with suppress(VirtaxError):
                 self._client.point.remove(point.id)
             raise
