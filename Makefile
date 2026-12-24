@@ -10,7 +10,7 @@ lint:
 	. .venv/bin/activate && ruff check src tests
 
 type:
-	. .venv/bin/activate && mypy src/virtax
+	. .venv/bin/activate && mypy src/virtax_flow
 
 check: lint type test
 
