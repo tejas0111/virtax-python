@@ -2272,3 +2272,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   (342 passed / 2 skipped, 196 events, 66.5 s / 114.9 s films).
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED; suite ran three
   consecutive times with identical 342 passed / 2 skipped.
+
+### 2026-12-24 - cycle 157 (round twenty-one fixes; streaming race killed)
+
+- **Judge**: round twenty-one scores 7/6/7, 7/7/8, 7/8/7 (~7.2); outside the
+  prizes, with no live-cluster run and the import collision as the decisive
+  structural objections.
+- **Fixed**: reproducible `Internal error from Core` race in async bidi
+  `spawn` (short commands exiting before resize/signal/end); `confirm=False`
+  no longer reports `confirmed=True`; `Probe.seconds` includes warm-fork
+  resume with separate `check_seconds`; site lede and `explore` snippet fixed.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (344 passed, 2
+  skipped; 17/17 differential; 196-event trace verifier; films 114.8 s /
+  66.5 s); 0 failures in 60 repeated streaming tests.

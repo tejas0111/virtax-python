@@ -34,7 +34,8 @@
   <section class="hero">
     <p class="eyebrow">virtax holiday hackathon &middot; the workflow layer on points</p>
     <h1>Many futures,<br>one running machine.</h1>
-    <p class="lede">The official Python SDK covers the control API. This is what runs on top of it:
+    <p class="lede">The official Python SDK covers the control API. This entry is an independent,
+      point-native client and workflow layer:
       fork one machine into many futures and keep the winner, find the exact step that broke
       a migration, give every test a warm fork, and verify all of it in CI without KVM.</p>
     <p class="cta-row">
@@ -126,7 +127,7 @@
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>342</span> tests &middot; <span>17/17</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>344</span> tests &middot; <span>17/17</span> differential checks</p>
     </div>
   </section>
 
@@ -207,7 +208,9 @@
       <li><span class="num">3</span><h3>Start</h3><code>machine.create(point=p, point_disk=d)</code><p>The new machine resumes with the same processes running.</p></li>
       <li><span class="num">4</span><h3>Route</h3><code>port.allocate("public", "tcp", to=(fork, "eth0", 8080))</code><p>Send a public port to the fork, or to both.</p></li>
     </ol>
-    <pre class="shell"><code>with virtax.explore(client, machine.id, plans) as run:
+    <pre class="shell"><code>from virtax.speculate import explore
+
+with explore(client, machine.id, plans) as run:
     winner = run.best()
     client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
   </section>
@@ -228,7 +231,7 @@
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>342 tests</strong>
+        <strong>344 tests</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>

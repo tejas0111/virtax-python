@@ -1191,21 +1191,31 @@ class AsyncMachineOperations(_AsyncGroup):
         if timeout is not None:
             started.timeout = _common.whole_seconds(timeout)
         outgoing: asyncio.Queue[inside_pb2.ExecRequest | None] = asyncio.Queue()
+        process_holder: list[AsyncProcess] = []
 
         async def feed() -> AsyncIterator[inside_pb2.ExecRequest]:
-            yield inside_pb2.ExecRequest(
-                start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
-            )
-            while True:
-                item = await outgoing.get()
-                if item is None:
-                    return
-                yield item
+            try:
+                yield inside_pb2.ExecRequest(
+                    start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+                )
+                while True:
+                    item = await outgoing.get()
+                    if item is None:
+                        return
+                    yield item
+            except (grpc.RpcError, RuntimeError, ValueError):
+                # The command finished and the server closed its side before
+                # the last queued input was sent: treat it as a clean EOF.
+                if process_holder:
+                    process_holder[0]._closed = True
+                return
 
         call = self._client._inside.Exec(
             feed(), metadata=self._client._metadata, timeout=None
         )
-        return AsyncProcess(call, outgoing)
+        process = AsyncProcess(call, outgoing)
+        process_holder.append(process)
+        return process
 
     async def environment(
         self,
@@ -2207,31 +2217,41 @@ class AsyncProcess:
         self._call = call
         self._outgoing = outgoing
         self._ended = False
+        self._closed = False
+
+    async def _send(self, request: inside_pb2.ExecRequest) -> None:
+        """Queue input unless the server has already closed the stream.
+
+        A short command can exit before a caller's resize/signal/end arrives;
+        writing to an already-finished bidi stream makes gRPC's core raise an
+        internal error instead of a clean EOF.
+        """
+        if self._closed or self._ended:
+            return
+        await self._outgoing.put(request)
 
     async def write(self, data: bytes | str) -> None:
         if isinstance(data, str):
             data = data.encode()
-        await self._outgoing.put(
-            inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data))
-        )
+        await self._send(inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=data)))
 
     async def end(self) -> None:
         """Close the command's standard input (once)."""
-        if self._ended:
+        if self._ended or self._closed:
             return
         self._ended = True
         await self._outgoing.put(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
         await self._outgoing.put(None)
 
     async def resize(self, columns: int, rows: int) -> None:
-        await self._outgoing.put(
+        await self._send(
             inside_pb2.ExecRequest(
                 typed=inside_pb2.Typed(resize=inside_pb2.Resize(columns=columns, rows=rows))
             )
         )
 
     async def signal(self, name: str = "TERM") -> None:
-        await self._outgoing.put(
+        await self._send(
             inside_pb2.ExecRequest(
                 typed=inside_pb2.Typed(
                     signal=getattr(inside_pb2.Signal, f"SIGNAL_{name.upper()}")
@@ -2243,15 +2263,20 @@ class AsyncProcess:
         try:
             written = await self._call.read()
         except grpc.RpcError as error:
+            if self._closed:
+                return None
             raise from_rpc_error(error) from None
         if not isinstance(written, inside_pb2.Written):
+            self._closed = True
             if not self._ended:
                 self._ended = True
                 await self._outgoing.put(None)
             return None
-        if written.WhichOneof("written") == "exited" and not self._ended:
-            self._ended = True
-            await self._outgoing.put(None)
+        if written.WhichOneof("written") == "exited":
+            self._closed = True
+            if not self._ended:
+                self._ended = True
+                await self._outgoing.put(None)
         return written
 
     async def wait(self) -> models.ExecResult:

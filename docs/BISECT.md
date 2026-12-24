@@ -54,8 +54,9 @@ state and files — they cannot be assumed pure or repeatable from a clean boot.
    `reproduced=False, confirmed=False` instead of blaming a step. The total number of checks is at most `⌈log₂(N)⌉ + 3` (final state,
    initial state, the search midpoints, and the confirmation probe).
 
-The result carries `probes` (checkpoint index, pass/fail, wall seconds, temporary
-branch id and `cleaned_up` flag, output), `checkpoints` (point ids), `steps`, `checks_run`,
+The result carries `probes` (checkpoint index, pass/fail, total wall seconds
+including the warm-fork resume plus `check_seconds` for the check alone,
+temporary branch id and `cleaned_up` flag, output), `checkpoints` (point ids), `steps`, `checks_run`,
 `naive_replay_steps = N(N+1)/2`, `probe_order`, and `as_dict()` / `format()`
 for reports and UI visualization. Pass `on_probe=fn` to observe each probe as
 it completes.

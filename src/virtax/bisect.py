@@ -57,12 +57,14 @@ class Probe:
     branch: str
     text: str = ""
     cleaned_up: bool = True
+    check_seconds: float | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "at": self.at,
             "ok": self.ok,
             "seconds": round(self.seconds, 6),
+            "check_seconds": None if self.check_seconds is None else round(self.check_seconds, 6),
             "branch": self.branch,
             "cleaned_up": self.cleaned_up,
             "text": self.text[:400],
@@ -146,8 +148,9 @@ class BisectResult:
         lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
         for probe in self.probes:
             mark = "PASS" if probe.ok else "FAIL"
+            check = f" (check {probe.check_seconds:.3f}s)" if probe.check_seconds is not None else ""
             lines.append(
-                f"  point {probe.at:>2}  {mark}  {probe.seconds:.3f}s  "
+                f"  point {probe.at:>2}  {mark}  {probe.seconds:.3f}s{check}  "
                 f"{probe.branch}  {probe.text.strip()[:60]}"
             )
         return "\n".join(lines)
@@ -325,8 +328,10 @@ def bisect(
     base: str | None = None
     label = name or "bisect"
 
-    def probe(at: int, branch: models.Machine, ok: bool, text: str, seconds: float) -> None:
-        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id, text=text)
+    def probe(at: int, branch: models.Machine, ok: bool, text: str,
+              seconds: float, check_seconds: float | None = None) -> None:
+        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
+                      text=text, check_seconds=check_seconds)
         probes.append(entry)
         if on_probe is not None:
             on_probe(entry)
@@ -366,16 +371,18 @@ def bisect(
                 _cleanup(client, branch.id)
 
         def check_point(at: int) -> bool:
-            branch = _resume(client, points[at], f"{label}-check-{at}", timeout)
             started = time.monotonic()
+            branch = _resume(client, points[at], f"{label}-check-{at}", timeout)
+            check_began = time.monotonic()
             try:
                 outcome = _run_action(client, branch, check, timeout)
                 ok = bool(getattr(outcome, "ok", outcome))
                 text = _check_text(outcome)
             finally:
+                check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 _cleanup(client, branch.id)
-            probe(at, branch, ok, text, seconds)
+            probe(at, branch, ok, text, seconds, check_seconds)
             return ok
 
         n = len(steps)
@@ -412,12 +419,13 @@ def bisect(
                 lo = mid
             else:
                 hi = mid
-        confirmed = True
+        confirmed: bool | None = True if confirm else None
         if confirm:
             # Re-run the culprit step and the check on a fresh fork so a
             # transient failure is never reported as a deterministic cause.
-            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
             started = time.monotonic()
+            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
+            check_began = time.monotonic()
             try:
                 step_result = _run_action(client, branch, steps[hi - 1], timeout)
                 step_ok = getattr(step_result, "ok", True)
@@ -428,22 +436,23 @@ def bisect(
                 else:
                     ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
             finally:
+                check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 _cleanup(client, branch.id)
-            probe(hi, branch, ok, text, seconds)
+            probe(hi, branch, ok, text, seconds, check_seconds)
             confirmed = step_ok and not ok
         return BisectResult(
-            first_bad=hi if confirmed else None,
-            reproduced=confirmed,
+            first_bad=hi if confirmed is not False else None,
+            reproduced=confirmed if confirmed is not None else True,
             confirmed=confirmed,
-            culprit=steps[hi - 1] if confirmed else None,
+            culprit=steps[hi - 1] if confirmed is not False else None,
             probes=tuple(probes),
             checkpoints=tuple(points),
             steps=n,
             checks_run=len(probes),
             naive_replay_steps=n * (n + 1) // 2,
             seconds=time.monotonic() - begun,
-            error=None if confirmed else (
+            error=None if confirmed is not False else (
                 probes[-1].text if probes[-1].text.startswith("culprit step failed")
                 else "the failure did not reproduce when the culprit step was re-run"
             ),
@@ -483,8 +492,10 @@ async def abisect(
     base: str | None = None
     label = name or "bisect"
 
-    def probe(at: int, branch: models.Machine, ok: bool, text: str, seconds: float) -> None:
-        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id, text=text)
+    def probe(at: int, branch: models.Machine, ok: bool, text: str,
+              seconds: float, check_seconds: float | None = None) -> None:
+        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
+                      text=text, check_seconds=check_seconds)
         probes.append(entry)
         if on_probe is not None:
             on_probe(entry)
@@ -535,16 +546,18 @@ async def abisect(
                 await _acleanup(client, branch.id)
 
         async def check_point(at: int) -> bool:
-            branch = await _aresume(client, points[at], f"{label}-check-{at}", timeout)
             started = time.monotonic()
+            branch = await _aresume(client, points[at], f"{label}-check-{at}", timeout)
+            check_began = time.monotonic()
             try:
                 outcome = await _arun_action(client, branch, check, timeout)
                 ok = bool(getattr(outcome, "ok", outcome))
                 text = _check_text(outcome)
             finally:
+                check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 await _acleanup(client, branch.id)
-            probe(at, branch, ok, text, seconds)
+            probe(at, branch, ok, text, seconds, check_seconds)
             return ok
 
         n = len(steps)
@@ -559,10 +572,11 @@ async def abisect(
                 lo = mid
             else:
                 hi = mid
-        confirmed = True
+        confirmed: bool | None = True if confirm else None
         if confirm:
-            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
             started = time.monotonic()
+            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
+            check_began = time.monotonic()
             try:
                 step_result = await _arun_action(client, branch, steps[hi - 1], timeout)
                 step_ok = getattr(step_result, "ok", True)
@@ -573,16 +587,17 @@ async def abisect(
                 else:
                     ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
             finally:
+                check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 await _acleanup(client, branch.id)
-            probe(hi, branch, ok, text, seconds)
+            probe(hi, branch, ok, text, seconds, check_seconds)
             confirmed = step_ok and not ok
         return result(
-            first_bad=hi if confirmed else None,
-            reproduced=confirmed,
+            first_bad=hi if confirmed is not False else None,
+            reproduced=confirmed if confirmed is not None else True,
             confirmed=confirmed,
-            culprit=steps[hi - 1] if confirmed else None,
-            error=None if confirmed else (
+            culprit=steps[hi - 1] if confirmed is not False else None,
+            error=None if confirmed is not False else (
                 probes[-1].text if probes[-1].text.startswith("culprit step failed")
                 else "the failure did not reproduce when the culprit step was re-run"
             ),

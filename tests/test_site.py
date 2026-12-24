@@ -62,7 +62,7 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
         for source in (
             block_with(DOCS, 'client.network.create(name="web")'),
             block_with(DOCS, "except virtax.VirtaxError"),
-            block_with(INDEX, "with virtax.explore(client, machine.id, plans)"),
+            block_with(INDEX, "with explore(client, machine.id, plans)"),
             block_with(DOCS, '"a": ["sh", "-c", "migrate --variant a"]'),
             block_with(DOCS, "from virtax.speculate import explore, race"),
         ):

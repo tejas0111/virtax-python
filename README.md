@@ -105,7 +105,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 342 against the fake, 2 cluster tests skipped
+pytest -q                        # 344 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -231,12 +231,12 @@ $ python -m virtax bisect examples/bisect-scenario.json
   budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
   vs replay of prefixes: 36 step executions
   vs linear in-place:    8 steps + 8 checks, 0 points
-  point  8  FAIL  0.005s  mch_…  health: FAILED
-  point  0  PASS  0.007s  mch_…  health: OK
-  point  4  PASS  0.010s  mch_…  health: OK
-  point  6  FAIL  0.001s  mch_…  health: FAILED
-  point  5  PASS  0.004s  mch_…  health: OK
-  point  6  FAIL  0.008s  mch_…  health: FAILED   # confirmation on a fresh fork
+  point  8  FAIL  0.008s (check 0.003s)  mch_…  health: FAILED
+  point  0  PASS  0.009s (check 0.003s)  mch_…  health: OK
+  point  4  PASS  0.006s (check 0.002s)  mch_…  health: OK
+  point  6  FAIL  0.005s (check 0.002s)  mch_…  health: FAILED
+  point  5  PASS  0.004s (check 0.002s)  mch_…  health: OK
+  point  6  FAIL  0.007s (check 0.003s)  mch_…  health: FAILED  # confirmation
 ```
 
 Every captured point carries `virtax.bisect.run` and `virtax.bisect.step`
@@ -379,7 +379,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-342 passed, 2 skipped
+344 passed, 2 skipped
 ```
 
 | File | What it covers |

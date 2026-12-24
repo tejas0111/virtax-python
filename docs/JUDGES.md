@@ -689,3 +689,21 @@ Concrete findings fixed:
   196 events, 6 bisect checks, 66.5 s / 114.9 s films.
 - `SECURITY.md` explicitly documents the plaintext control-node channel used
   after `follow_leader()`.
+
+## Iteration 86 (the twenty-first blind round)
+
+Scores: 7/6/7, 7/7/8, 7/8/7; average ~7.2, build 7–8/10. All three rank
+outside the prizes without a real-cluster run; the import-name collision and
+file-dict points remain the structural objections.
+
+Concrete findings fixed:
+- Fixed a flaky bidi streaming race in `AsyncProcess`: short commands that
+  exit before `resize`/`signal`/`end` arrive no longer trigger gRPC core
+  internal errors (`_send`, `feed`, `_closed`); 0 failures in 60 targeted runs
+  and 4 full-suite runs.
+- `bisect` with `confirm=False` now returns `confirmed=None` instead of
+  falsely claiming `True`; `Probe.seconds` now measures the whole warm-fork
+  probe (resume + check + cleanup) with `check_seconds` for the check alone.
+- Fixed `site/index.html` snippet (`virtax.speculate.explore`) and lede so it
+  no longer claims to run on top of the official SDK.
+- Synchronized all numbers to 344 tests, 196 events, 66.5 s / 114.8 s films.

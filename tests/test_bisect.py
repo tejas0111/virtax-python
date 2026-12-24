@@ -230,3 +230,20 @@ def test_bisect_confirmation_checks_the_step_exit_code(client, machine):
     assert result.reproduced is False
     assert result.confirmed is False
     assert "culprit step failed on confirmation" in (result.error or "")
+
+
+def test_bisect_confirm_false_does_not_claim_confirmation(client, machine):
+    result = bisect(
+        client, steps_with_bad(8, 5), ["healthy"], from_=machine.id, confirm=False
+    )
+    assert result.first_bad == 5
+    assert result.confirmed is None
+    assert result.as_dict()["confirmed"] is None
+
+
+def test_bisect_probe_seconds_include_the_warm_fork_resume(client, machine):
+    result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
+    for probe in result.probes:
+        assert probe.check_seconds is not None
+        assert probe.seconds >= probe.check_seconds
+        assert probe.as_dict()["check_seconds"] is not None
