@@ -790,3 +790,14 @@ Concrete fixes:
   (`virtax-flow`, import `virtax_flow`, 352 tests, `adapt()`).
 - Regenerated films (69.4 s / 119.2 s) and chapter markers with the honest
   narration.
+
+## Iteration 91 (the twenty-fifth blind round, first two reports)
+
+Scores so far: 7/7/8, 7/7/8 (~7.33); outside the prizes solely for missing
+live-cluster evidence. Concrete fixes:
+- Probe copies in `bisect`/`abisect` are now tracked from `_resume` and
+  removed even if branch cleanup fails; `_remove_disk_quietly` tolerates
+  "already gone" across both SDKs without hiding other errors.
+- With `keep_points=True`, frozen copies are no longer deleted while points
+  still hold them.
+- Fixed README film badge (`69 s + 119 s`).

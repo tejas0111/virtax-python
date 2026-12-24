@@ -7,7 +7,7 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 69 s](https://img.shields.io/badge/film-66s%20%2B%20116s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 69 s](https://img.shields.io/badge/film-69s%20%2B%20119s-orange)](docs/demo/virtax-python-film.mp4)
 
 This entry installs as **`virtax_flow`**, alongside the official `virtax` Python
 SDK. It is a **workflow layer on memory points** that can drive either its own

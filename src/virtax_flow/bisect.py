@@ -207,6 +207,23 @@ async def _acleanup(client, machine: str, disks: str = "all") -> bool:
     return cleaned
 
 
+def _remove_disk_quietly(client, disk_id: str) -> None:
+    """Remove a copied disk, ignoring only 'already gone' errors across SDKs."""
+    try:
+        client.disk.remove(disk_id)
+    except Exception as error:
+        if type(error).__name__ not in ("VirtaxError", "Missing", "MissingError", "NoSuchDisk"):
+            raise
+
+
+async def _aremove_disk_quietly(client, disk_id: str) -> None:
+    try:
+        await client.disk.remove(disk_id)
+    except Exception as error:
+        if type(error).__name__ not in ("VirtaxError", "Missing", "MissingError", "NoSuchDisk"):
+            raise
+
+
 def _resume(client, point: models.Point, name: str, timeout: float | None,
             copies: list[str] | None = None) -> models.Machine:
     """Start a machine from a point, copying every disk the point holds.
@@ -402,7 +419,8 @@ def bisect(
 
         def check_point(at: int) -> bool:
             started = time.monotonic()
-            branch = _resume(client, points[at], f"{label}-check-{at}", timeout)
+            probe_copies: list[str] = []
+            branch = _resume(client, points[at], f"{label}-check-{at}", timeout, probe_copies)
             check_began = time.monotonic()
             try:
                 outcome = _run_action(client, branch, check, timeout)
@@ -412,6 +430,8 @@ def bisect(
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 cleaned_up = _cleanup(client, branch.id)
+                for copy_id in reversed(probe_copies):
+                    _remove_disk_quietly(client, copy_id)
             probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
@@ -454,7 +474,8 @@ def bisect(
             # Re-run the culprit step and the check on a fresh fork so a
             # transient failure is never reported as a deterministic cause.
             started = time.monotonic()
-            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
+            probe_copies: list[str] = []
+            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout, probe_copies)
             check_began = time.monotonic()
             try:
                 step_result = _run_action(client, branch, steps[hi - 1], timeout)
@@ -469,6 +490,8 @@ def bisect(
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 cleaned_up = _cleanup(client, branch.id)
+                for copy_id in reversed(probe_copies):
+                    _remove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
             confirmed = step_ok and not ok
         return BisectResult(
@@ -494,9 +517,9 @@ def bisect(
             for point in reversed(points):
                 with suppress(VirtaxError):
                     client.point.remove(point.id)
-        for copy_id in reversed(copies):
-            with suppress(VirtaxError):
-                client.disk.remove(copy_id)
+        if not keep_points:
+            for copy_id in reversed(copies):
+                _remove_disk_quietly(client, copy_id)
 
 
 async def abisect(
@@ -583,7 +606,8 @@ async def abisect(
 
         async def check_point(at: int) -> bool:
             started = time.monotonic()
-            branch = await _aresume(client, points[at], f"{label}-check-{at}", timeout)
+            probe_copies: list[str] = []
+            branch = await _aresume(client, points[at], f"{label}-check-{at}", timeout, probe_copies)
             check_began = time.monotonic()
             try:
                 outcome = await _arun_action(client, branch, check, timeout)
@@ -593,6 +617,8 @@ async def abisect(
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 cleaned_up = await _acleanup(client, branch.id)
+                for copy_id in reversed(probe_copies):
+                    await _aremove_disk_quietly(client, copy_id)
             probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
@@ -611,7 +637,8 @@ async def abisect(
         confirmed: bool | None = True if confirm else None
         if confirm:
             started = time.monotonic()
-            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
+            probe_copies: list[str] = []
+            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout, probe_copies)
             check_began = time.monotonic()
             try:
                 step_result = await _arun_action(client, branch, steps[hi - 1], timeout)
@@ -626,6 +653,8 @@ async def abisect(
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
                 cleaned_up = await _acleanup(client, branch.id)
+                for copy_id in reversed(probe_copies):
+                    await _aremove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
             confirmed = step_ok and not ok
         return result(
@@ -645,6 +674,6 @@ async def abisect(
             for point in reversed(points):
                 with suppress(VirtaxError):
                     await client.point.remove(point.id)
-        for copy_id in reversed(copies):
-            with suppress(VirtaxError):
-                await client.disk.remove(copy_id)
+        if not keep_points:
+            for copy_id in reversed(copies):
+                await _aremove_disk_quietly(client, copy_id)
