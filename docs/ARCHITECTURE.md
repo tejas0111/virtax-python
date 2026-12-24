@@ -9,19 +9,23 @@ flowchart TB
     tests["Tests"]
   end
   subgraph sdk["virtax-python"]
+    wf["Workflow layer<br/>speculate · bisect · compare · canary<br/>lineage · pytest fixtures"]
     client["Client / AsyncClient<br/>endpoint, auth, errors, waits"]
     groups["Namespaces<br/>machine · disk · point · network<br/>port · host · range · cluster · access · secret"]
     views["Models<br/>Machine · Disk · Point · PublicPort · ExecResult"]
     stubs["Generated gRPC stubs<br/>src/virtax/_pb"]
-    fake["Fake control plane<br/>virtax.testing"]
+    fake["Fake control plane<br/>virtax.testing + StatefulGuest"]
   end
   cluster[("virtax cluster<br/>control nodes · workers · ingress")]
-  app --> client
+  replay["site/replay.html<br/>196-event recorded trace"]
+  app --> wf --> client
   tests --> fake
   client --> groups --> stubs
   client --> views
+  wf --> lineage["Lineage.from_client<br/>Cluster/Events"] --> groups
   stubs -->|"gRPC over HTTP/2<br/>protobuf + auth metadata"| cluster
   fake -->|"same services on a real socket"| stubs
+  fake -.->|"scripts/record_trace.py --verify"| replay
 ```
 
 ## A fork, step by step
@@ -52,6 +56,25 @@ sequenceDiagram
   K-->>C: Event MachinePhase
   C-->>P: Machine (running)
 ```
+
+## Checkpointed bisect
+
+`virtax.bisect` executes each step once, holds a memory-included point after
+each, and binary-searches warm forks for the first bad step. It copies **all**
+point disks, not only boot, and confirms the culprit on a fresh fork.
+
+```mermaid
+flowchart LR
+  base["running machine"] --> p0["P0: start"]
+  p0 -->|"step 1"| p1["P1"]
+  p1 -->|"..."| pn["PN: final (FAIL)"]
+  pn -.->|"check #1 FAIL"| r0["probe order:<br/>N, 0, mid, …, culprit, confirm"]
+  r0 -->|"first_bad = hi"| culprit["culprit step<br/>+ confirmed flag"]
+```
+
+`virtax.lineage` reconstructs the same provenance chain from the control
+plane's own `Cluster/Events` (`PointCaptured.of`, `PointReady.of`) and event
+order, with confirmed and inferred edges distinguished in its Mermaid output.
 
 ## Waits
 
@@ -163,9 +186,21 @@ src/virtax/
   ids.py                    typed id checks
   _common.py                request builders (devices, egress, size, env)
   _events.py                the follower thread for event waits
-  testing/fake.py           the in-memory control plane
+  speculate.py              explore / race (sync + async)
+  bisect.py                 checkpointed binary search for the first bad step
+  compare.py                branch file-tree diff
+  promote.py                canary promotion and rollback (sync + async)
+  lineage.py                fork provenance from Cluster/Events
+  conformance.py            13 semantic checks (--json)
+  benchmark.py              real-cluster medians (refuses fake timings)
+  testing/fake.py           the in-memory control plane (21 servicers)
+  testing/scenarios.py      stateful guest models for the fake
+  testing/pytest_plugin.py  warm-VM fixtures + --virtax-keep-failed
 scripts/generate.sh         regenerate stubs from proto/
-site/                       landing page
-examples/demo.py            the tour the video shows
+scripts/record_trace.py     record / verify the 196-event replay
+scripts/make_film.py        render the launch film + captions
+scripts/film_render.py      deterministic Pillow motion renderer
+site/                       landing page, interactive replay, docs
+examples/                   demo.py, speculate.py, bisect-scenario.json
 tests/                      unit + end-to-end against the fake
 ```
