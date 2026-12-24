@@ -49,9 +49,9 @@ state and files — they cannot be assumed pure or repeatable from a clean boot.
    Returns `first_bad = hi`, the 1-based index of the step that broke the
    check.
 4. **Confirmation.** With `confirm=True` (the default), re-run step `hi` and
-   `check` on a fresh fork from `P(hi-1)`. A transient failure that does not
-   reproduce returns `reproduced=False, confirmed=False` instead of blaming a
-   step. The total number of checks is at most `⌈log₂(N)⌉ + 3` (final state,
+   `check` on a fresh fork from `P(hi-1)`, checking the step's exit code too.
+   A transient failure (or a step that itself fails to re-run) returns
+   `reproduced=False, confirmed=False` instead of blaming a step. The total number of checks is at most `⌈log₂(N)⌉ + 3` (final state,
    initial state, the search midpoints, and the confirmation probe).
 
 The result carries `probes` (checkpoint index, pass/fail, wall seconds, temporary

@@ -214,3 +214,19 @@ def test_bisect_resumes_all_point_disks_not_only_boot(client, machine, monkeypat
     monkeypatch.setattr(client.image, "point", forbidden)
     result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
     assert result.first_bad == 2
+
+
+def test_bisect_confirmation_checks_the_step_exit_code(client, machine):
+    calls = {"step": 0}
+
+    def step(branch):
+        calls["step"] += 1
+        # Succeeds in the checkpoint chain; fails when re-run for confirmation.
+        if calls["step"] > 8:
+            return client.machine.exec(branch.id, ["fail"])
+        return client.machine.exec(branch.id, ["set", "/etc/x", "BAD"])
+
+    result = bisect(client, [step] * 8, ["healthy"], from_=machine.id, confirm=True)
+    assert result.reproduced is False
+    assert result.confirmed is False
+    assert "culprit step failed on confirmation" in (result.error or "")

@@ -419,15 +419,19 @@ def bisect(
             branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
             started = time.monotonic()
             try:
-                _run_action(client, branch, steps[hi - 1], timeout)
-                outcome = _run_action(client, branch, check, timeout)
-                ok = bool(getattr(outcome, "ok", outcome))
-                text = _check_text(outcome)
+                step_result = _run_action(client, branch, steps[hi - 1], timeout)
+                step_ok = getattr(step_result, "ok", True)
+                if step_ok:
+                    outcome = _run_action(client, branch, check, timeout)
+                    ok = bool(getattr(outcome, "ok", outcome))
+                    text = _check_text(outcome)
+                else:
+                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
             finally:
                 seconds = time.monotonic() - started
                 _cleanup(client, branch.id)
             probe(hi, branch, ok, text, seconds)
-            confirmed = not ok
+            confirmed = step_ok and not ok
         return BisectResult(
             first_bad=hi if confirmed else None,
             reproduced=confirmed,
@@ -439,7 +443,10 @@ def bisect(
             checks_run=len(probes),
             naive_replay_steps=n * (n + 1) // 2,
             seconds=time.monotonic() - begun,
-            error=None if confirmed else "the failure did not reproduce when the culprit step was re-run",
+            error=None if confirmed else (
+                probes[-1].text if probes[-1].text.startswith("culprit step failed")
+                else "the failure did not reproduce when the culprit step was re-run"
+            ),
         )
     finally:
         if owns_base and base is not None:
@@ -557,21 +564,28 @@ async def abisect(
             branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
             started = time.monotonic()
             try:
-                await _arun_action(client, branch, steps[hi - 1], timeout)
-                outcome = await _arun_action(client, branch, check, timeout)
-                ok = bool(getattr(outcome, "ok", outcome))
-                text = _check_text(outcome)
+                step_result = await _arun_action(client, branch, steps[hi - 1], timeout)
+                step_ok = getattr(step_result, "ok", True)
+                if step_ok:
+                    outcome = await _arun_action(client, branch, check, timeout)
+                    ok = bool(getattr(outcome, "ok", outcome))
+                    text = _check_text(outcome)
+                else:
+                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
             finally:
                 seconds = time.monotonic() - started
                 await _acleanup(client, branch.id)
             probe(hi, branch, ok, text, seconds)
-            confirmed = not ok
+            confirmed = step_ok and not ok
         return result(
             first_bad=hi if confirmed else None,
             reproduced=confirmed,
             confirmed=confirmed,
             culprit=steps[hi - 1] if confirmed else None,
-            error=None if confirmed else "the failure did not reproduce when the culprit step was re-run",
+            error=None if confirmed else (
+                probes[-1].text if probes[-1].text.startswith("culprit step failed")
+                else "the failure did not reproduce when the culprit step was re-run"
+            ),
         )
     finally:
         if owns_base and base is not None:
