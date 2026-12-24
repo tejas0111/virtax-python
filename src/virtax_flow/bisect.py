@@ -354,7 +354,7 @@ def bisect(
     try:
         if owns_base:
             assert image is not None
-            boot = client.image.oci(image)
+            boot = client.image.oci(image, timeout=timeout)
             base_machine = client.machine.create(boot.id, name=f"{label}-base", wait=True, timeout=timeout)
             base = base_machine.id
         else:
@@ -536,7 +536,7 @@ async def abisect(
     try:
         if owns_base:
             assert image is not None
-            boot = await client.image.oci(image)
+            boot = await client.image.oci(image, timeout=timeout)
             base_machine = await client.machine.create(
                 boot.id, name=f"{label}-base", wait=True, timeout=timeout
             )

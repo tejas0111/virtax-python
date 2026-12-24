@@ -150,6 +150,7 @@ def bisect(
                 spec["check"],
                 image=spec.get("image", "docker.io/library/busybox:1.37"),
                 name=spec.get("name", "bisect"),
+                timeout=600.0,
             )
         finally:
             client.close()
