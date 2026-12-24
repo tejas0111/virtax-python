@@ -52,6 +52,7 @@ from .models import (
     PublicPort,
     Range,
 )
+from .promote import Promotion, canary
 from .speculate import Exploration, Outcome, aexplore, arace, explore, race
 
 __all__ = [
@@ -76,6 +77,7 @@ __all__ = [
     "Outcome",
     "Point",
     "Process",
+    "Promotion",
     "PublicPort",
     "Range",
     "Report",
@@ -87,6 +89,7 @@ __all__ = [
     "aconnect",
     "aexplore",
     "arace",
+    "canary",
     "compare",
     "conformance",
     "connect",

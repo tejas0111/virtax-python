@@ -85,7 +85,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 297 against the fake, 2 cluster tests skipped
+pytest -q                        # 299 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -192,8 +192,10 @@ winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
 The branches and the point they came from are removed when the block ends.
 The async forms are `aexplore` and `arace`; `race(..., keep_winner=True)`
 leaves the winning branch alive. `compare(client, left, right)` shows which
-files two branches changed.
-`examples/speculate.py` runs it with no cluster.
+files two branches changed, and `canary(client, machine, plans, port=..., probe=...)`
+forks, tries the plans, routes the winner to a public port behind a probe and
+rolls back if the probe rejects it. `examples/speculate.py` runs it with no
+cluster.
 
 ## Warm VMs for tests
 
@@ -309,7 +311,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-297 passed, 2 skipped
+299 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -317,7 +319,7 @@ $ pytest -q
 | `test_machine.py`, `test_more.py`, `test_sync_gaps.py` | End-to-end: lifecycle, exec, files, points, forks, branches, ports, pins, live move, hotplug |
 | `test_events.py` | Event waits: arrival, timeout, call-off, stream resume, watch, wake after hibernate |
 | `test_streams.py` | Logs, join, call, tunnel, console, environment and services |
-| `test_speculate.py` | The engine: explore, race, preference, failures, async |
+| `test_speculate.py`, `test_promote.py` | The engine: explore, race, preference, failures, async, canary promotion |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
 | `test_production.py`, `test_async_production.py` | Typed errors, retries, leader fallback, config, sync and async |

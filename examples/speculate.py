@@ -50,20 +50,25 @@ def main() -> None:
             assert best is not None
             print(f"best        {best.plan} in {best.seconds:.2f}s")
 
-        # Race them again and keep the winner alive: the branch is the new
-        # production candidate until we route back and remove it.
-        winner = virtax.race(
-            client, production.id, plans, name="promote", keep_winner=True
-        )
-        assert winner is not None and winner.ok
-        try:
-            client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
-            print(f"promoted    {port.url} -> {winner.branch.name}")
-        finally:
-            client.port.point(port.id, to=(production.id, "eth0", 8080))
-            client.machine.stop(winner.branch.id)
-            client.machine.remove(winner.branch.id, disks="all")
-        print(f"back        {port.url} -> {production.name}")
+        # Promote the fastest success behind a probe. A rejected probe points
+        # the port back to production and removes the branch; commit() retires
+        # the old machine instead.
+        with virtax.canary(
+            client,
+            production.id,
+            plans,
+            port=port.id,
+            probe=lambda url: True,
+            name="promote",
+        ) as promotion:
+            print(f"canary      {promotion.branch.name}  {promotion.url}")
+            client.machine.fs.write(
+                promotion.branch.id, "/migration", promotion.branch.name + "\n"
+            )
+            seen = virtax.compare(client, production.id, promotion.branch.id)
+            print(f"diff        {seen.only_right} added, {seen.count} differ")
+            promotion.commit()
+        print(f"promoted    {port.url} -> {client.machine.get(promotion.branch.id).name}")
         client.close()
 
 

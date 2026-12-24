@@ -2013,3 +2013,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still blocked**: no KVM here, so the report against virtax itself has to
   come from the user's server.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (297 passed, 2 skipped).
+
+### 2026-12-24 - cycle 138 (a canary that promotes or rolls back)
+
+- **Built, test first**: `virtax.canary` - fork one running machine into N
+  plans, pick the fastest success, point the public port at it, call
+  `probe(url)` and commit or roll back. A rejected probe restores the
+  production machine and removes the branch. `Promotion` is a context
+  manager: leaving without `commit()` rolls back.
+- **Demo**: `examples/speculate.py` now ends with a canary promotion, a
+  `virtax.compare` diff of what the winner changed, and `commit()`.
+- **Tests**: a passing probe promotes and retires the old machine; a failing
+  probe restores the port and leaves the machine set unchanged.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (299 passed, 2 skipped).

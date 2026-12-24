@@ -575,3 +575,10 @@ Scores: 9/9/8, 9/9/8, 8/9/8. Criterion averages 8.7/9.0/8.0, overall 8.6.
 Fixed from the reports: `watch`'s later state reads honour its deadline, and
 the new `compare`/`acompare` branch diff is tested. The stream-metadata wait
 still has a fixed 10 s cap, logged as open.
+
+## Iteration 77 (the conformance suite and the canary)
+
+To close the "fake is the only oracle" objection: `virtax.conformance` runs 13
+named semantic checks against any endpoint, with a JSON report and a real-cluster
+workflow. To make the fork-based story a deploy primitive rather than a demo:
+`virtax.canary` promotes a winning branch behind a probe, with rollback.

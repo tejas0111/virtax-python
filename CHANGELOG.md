@@ -105,6 +105,11 @@ follows [Semantic Versioning](https://semver.org/).
   already did.
 - The pytest plugin's `--virtax-keep-failed` captures a point of a failed
   `virtax_sandbox` test, prints its id, and leaves it for a warm restart.
+- `virtax.conformance` / `python -m virtax conformance` runs 13 semantic
+  checks against any endpoint with a pass/fail table and `--json` report.
+- `virtax.canary` forks, tries plans, routes the winner to a public port
+  behind a probe, and rolls back on rejection; `Promotion.commit()` retires
+  the old machine.
 
 ## [0.1.0] - 2026-12-21
 
