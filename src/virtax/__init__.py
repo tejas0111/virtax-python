@@ -27,6 +27,7 @@ from ._common import GiB, MiB
 from ._version import __version__
 from .aio import AsyncClient
 from .aio import connect as aconnect
+from .benchmark import Benchmark
 from .client import Client, Process, connect
 from .compare import Difference, acompare, compare
 from .config import ClientConfig, Retry
@@ -57,6 +58,7 @@ from .speculate import Exploration, Outcome, aexplore, arace, explore, race
 
 __all__ = [
     "AsyncClient",
+    "Benchmark",
     "Client",
     "ClientConfig",
     "ConflictError",
@@ -89,6 +91,7 @@ __all__ = [
     "aconnect",
     "aexplore",
     "arace",
+    "benchmark",
     "canary",
     "compare",
     "conformance",

@@ -15,6 +15,7 @@ import argparse
 import sys
 
 from ._version import __version__
+from .benchmark import run as run_benchmark
 from .client import Client
 from .conformance import run as run_conformance
 from .endpoint import BadEndpoint
@@ -80,6 +81,30 @@ def conformance(
     return 0 if report.ok else 1
 
 
+def benchmark(
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+    rounds: int = 3,
+) -> int:
+    """Measure fork steps on a real cluster; refuse timings from a fake."""
+    try:
+        client = Client(endpoint, api_key, timeout=600)
+    except BadEndpoint as error:
+        print(f"benchmark  FAIL  {error}")
+        return 1
+    try:
+        result = run_benchmark(client, rounds=rounds)
+    finally:
+        client.close()
+    print(result.format())
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            output.write(result.to_json() + "\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax", description="The Python SDK for virtax."
@@ -94,6 +119,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     conform.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     conform.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    bench = commands.add_parser(
+        "benchmark", help="measure fork steps on a real cluster (never on a fake)"
+    )
+    bench.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    bench.add_argument("--rounds", type=int, default=3, help="rounds to measure")
+    bench.add_argument("--json", dest="json_path", default=None, help="save the result as JSON")
     args = parser.parse_args(argv)
 
     if args.command == "version":
@@ -103,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
         return doctor(endpoint=args.api, timeout=args.timeout)
     if args.command == "conformance":
         return conformance(endpoint=args.api, json_path=args.json_path)
+    if args.command == "benchmark":
+        return benchmark(endpoint=args.api, rounds=args.rounds, json_path=args.json_path)
     parser.print_help()
     return 0
 

@@ -2066,3 +2066,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still open**: no real-cluster run (no KVM here; the instabox MCP has no
   API key to find another box), and the structural duplication of the clients.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (305 passed, 2 skipped).
+
+### 2026-12-24 - cycle 142 (measured proof, not borrowed numbers)
+
+- **Built, test first**: `virtax.benchmark` / `python -m virtax benchmark` measures
+  cold boot, capture, disk copy and start-from-point medians on a real cluster
+  and saves `benchmark.json`. Against `virtax.testing.control` it sets
+  `simulated=True` and reports no timings - fake bookkeeping must not be
+  mistaken for hypervisor performance. The on-demand cluster workflow runs it
+  and uploads the report beside `conformance.json`.
+- **Still blocked**: the user's KVM/virtax server is needed to produce real
+  measured numbers, conformance results and a video on a cluster.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (306 passed, 2 skipped).

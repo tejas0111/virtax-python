@@ -85,7 +85,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 305 against the fake, 2 cluster tests skipped
+pytest -q                        # 306 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -311,7 +311,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-305 passed, 2 skipped
+306 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -327,7 +327,7 @@ $ pytest -q
 | `test_properties.py` | Hypothesis properties for the parsers |
 | `test_pytest_plugin.py` | The fixtures, including the warm fork per test |
 | `test_docs.py`, `test_site.py` | The documentation and site examples, executed |
-| `test_cli.py`, `test_conformance.py` | `python -m virtax version`, `doctor`, `conformance`, and all 13 semantic checks |
+| `test_cli.py`, `test_conformance.py` | `python -m virtax version`, `doctor`, `conformance`, `benchmark`, and all 13 semantic checks |
 | `test_cluster.py` | The smoke test on a real cluster (skipped without `VIRTAX_API`) |
 
 A pytest plugin registers itself when the package is installed, so tests of code

@@ -46,14 +46,18 @@ report. The checks cover version, leader, nodes, events, networks, OCI images,
 disks, machines, `until`, points and forks, ports, typed failures and secrets.
 Each check cleans up after itself and reports its own failure.
 
+`python -m virtax benchmark` measures cold boot, capture, disk copy and
+starting from a point on a real cluster and saves `benchmark.json`. It refuses
+to report timings from the fake, since a fake has no hypervisor.
+
 ## Run it from GitHub Actions
 
 `.github/workflows/cluster.yml` runs `tests/test_cluster.py` - including the
 conformance suite - on demand with `VIRTAX_API` and `VIRTAX_API_KEY` repository
-secrets, and uploads `conformance.json` as an artifact. It refuses to run when
-either secret is missing, so a skipped test cannot look like a pass. If the
-cluster is not reachable from GitHub's runners, use a self-hosted runner inside
-its network.
+secrets, then runs `conformance` and `benchmark` and uploads both JSON reports
+as artifacts. It refuses to run when either secret is missing, so a skipped
+test cannot look like a pass. If the cluster is not reachable from GitHub's
+runners, use a self-hosted runner inside its network.
 
 ## 4. Run the quickstart by hand
 

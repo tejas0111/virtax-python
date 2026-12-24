@@ -53,3 +53,17 @@ def test_the_conformance_cli_saves_json(client, capsys, tmp_path):
     assert data["build"] == "virtax-fake"
     assert all(each["ok"] for each in data["checks"])
     assert "conformance" in capsys.readouterr().out
+
+
+def test_benchmark_refuses_to_report_fake_timings(client, capsys, tmp_path):
+    import virtax.__main__ as cli
+
+    path = tmp_path / "benchmark.json"
+    assert (
+        cli.benchmark(endpoint=client.endpoint.target, api_key="test", json_path=str(path))
+        == 0
+    )
+    data = json.loads(path.read_text())
+    assert data["simulated"] is True
+    assert data["cold_boot"] is None and data["capture"] is None
+    assert "no timings" in capsys.readouterr().out
