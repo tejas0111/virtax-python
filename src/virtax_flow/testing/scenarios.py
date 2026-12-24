@@ -20,6 +20,8 @@ Commands understood by the model:
     cat PATH           read a file (exit 1 if absent)
     migrate N ok|bad   apply migration step N, optionally poisoning state
     fail               exit 1 with a constraint error (a failed plan)
+    spawn|kill|live NAME   model a process captured and resumed with a point
+    listen|close|listening PORT  model a listening socket captured with a point
     health             exit 0 while the state is healthy, 1 if any value is BAD
     hostname, echo ... pass-through conveniences
 """
@@ -74,8 +76,35 @@ class StatefulGuest:
         if name == "slow" and not rest:
             time.sleep(0.05)
             return {"output": b"slow plan: OK\n", "code": 0}
+        if name in ("spawn", "kill", "live") and len(rest) == 1:
+            procs = self.cluster._processes.setdefault(machine.id, {})
+            label = rest[0]
+            if name == "spawn":
+                procs[label] = "running"
+                return {"output": f"spawned {label}\n".encode(), "code": 0}
+            if name == "kill":
+                existed = procs.pop(label, None) is not None
+                return {"output": b"", "code": 0 if existed else 1}
+            return {"output": b"", "code": 0 if label in procs else 1}
+        if name in ("listen", "close", "listening") and len(rest) == 1:
+            socks = self.cluster._sockets.setdefault(machine.id, {})
+            try:
+                port = int(rest[0])
+            except ValueError:
+                return {"errors": b"bad port\n", "code": 2}
+            if name == "listen":
+                socks[port] = "listening"
+                return {"output": f"listening on {port}\n".encode(), "code": 0}
+            if name == "close":
+                existed = socks.pop(port, None) is not None
+                return {"output": b"", "code": 0 if existed else 1}
+            return {"output": b"", "code": 0 if port in socks else 1}
         if name == "fail" and not rest:
             return {"output": b"plan: FAILED\n", "errors": b"constraint\n", "code": 1}
+        if name == "healthy-live" and not rest:
+            alive = "worker" in self.cluster._processes.get(machine.id, {})
+            serving = 8080 in self.cluster._sockets.get(machine.id, {})
+            return {"output": b"healthy-live\n", "code": 0 if alive and serving else 1}
         if name == "health" and not rest:
             broken = [key.decode() for key, value in state.items() if value == b"BAD"]
             if broken:

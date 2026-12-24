@@ -18,19 +18,21 @@ The adapter implements only the operations the workflows call; for full
 control-API access, keep using the official client directly. Official methods
 such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
 `inside.exec` do not expose the same per-call `timeout` arguments, so those
-workflow timeouts are not enforced when driving an official client. `race` and
-`arace` require `Machine/Spawn` cancellation, which the adapter does not
-implement; use `explore` for parallel plans on an official client.
+workflow timeouts are not enforced when driving an official client.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import queue
 import re
+import threading
+from contextlib import suppress
 from datetime import timedelta
 from typing import Any
 
 from . import models
+from ._pb.virtax.control import inside_pb2
 
 
 def _name(value: Any) -> str:
@@ -159,6 +161,68 @@ class _PortNamespace:
         return self.get(port)
 
 
+class OfficialProcess:
+    """A cancellable command for `race`, backed by the official `inside.exec`.
+
+    The official SDK's `Command` is a synchronous iterator over `Output`,
+    `Errors` and `Exited`/`Signalled` messages. A daemon thread pumps those
+    into a queue translated to our `Written` protobufs so `speculate.race`
+    can cancel losing branches exactly as it does on `virtax_flow.connect()`.
+    """
+
+    def __init__(self, command: Any) -> None:
+        self._command = command
+        self._queue: queue.Queue[inside_pb2.Written | None] = queue.Queue()
+        self._cancelled = threading.Event()
+        self._error: Exception | None = None
+
+        def pump() -> None:
+            import virtax
+
+            try:
+                for part in command:
+                    written = inside_pb2.Written()
+                    if isinstance(part, virtax.Output):
+                        written.output = part.bytes
+                    elif isinstance(part, virtax.Errors):
+                        written.errors = part.bytes
+                    elif isinstance(part, virtax.Exited):
+                        written.exited.code = part.code
+                    elif isinstance(part, virtax.Signalled):
+                        written.exited.signal = str(part.signal)
+                    else:
+                        continue  # Taken or another non-output marker
+                    self._queue.put(written)
+            except Exception as error:
+                if not self._cancelled.is_set():
+                    self._error = error
+            finally:
+                self._queue.put(None)
+
+        threading.Thread(target=pump, daemon=True).start()
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+        with suppress(Exception):
+            self._command.close()
+        self._queue.put(None)
+
+    def end(self) -> None:
+        if self._cancelled.is_set():
+            return
+        with suppress(Exception):
+            self._command.end()
+
+    def read(self):
+        while True:
+            item = self._queue.get()
+            if item is None:
+                if self._error is not None and not self._cancelled.is_set():
+                    raise self._error
+                return
+            yield item
+
+
 class _MachineNamespace:
     def __init__(self, adapter: OfficialAdapter) -> None:
         self.adapter = adapter
@@ -257,6 +321,12 @@ class _MachineNamespace:
                     code = getattr(part, "code", None)
                     signal = getattr(part, "signal", None)
         return models.ExecResult(bytes(output), bytes(errors), code, signal)
+
+    def spawn(self, machine: str, command, *, timeout: float | None = None) -> OfficialProcess:
+        limit = timedelta(seconds=timeout) if timeout is not None else None
+        return OfficialProcess(
+            self.adapter._official.inside.exec(machine, command, timeout=limit)
+        )
 
     def stop(self, machine: str, **kwargs: Any) -> Any:
         return self.adapter._official.machine.stop(machine, **kwargs)

@@ -37,13 +37,12 @@ with virtax.Client(API, proof=KEY) as official:
     print(graph.to_mermaid())
 ```
 
-`tests/test_compat.py` runs four workflow families (`bisect`, `explore`,
-`compare`, `canary`) plus `Lineage` on the official `virtax.Client` against
-the same fake control plane, with both packages installed side by side.
-`race`/`arace` require `Machine/Spawn` cancellation and are not implemented
-on the adapter; use `explore` for parallel plans. Official SDK methods also do
-not expose every per-call workflow timeout; those are enforced only on
-`virtax_flow.connect()`.
+`tests/test_compat.py` runs all five workflow families (`bisect`, `explore`,
+`race`, `compare`, `canary`) plus `Lineage` on the official `virtax.Client`
+against the same fake control plane, with both packages installed side by
+side. `OfficialProcess` translates the official SDK's `inside.exec` stream so
+`race` can cancel losing branches. Official SDK methods do not expose every
+per-call workflow timeout; those are enforced only on `virtax_flow.connect()`.
 
 ## Which client should you use?
 

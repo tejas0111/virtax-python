@@ -95,3 +95,13 @@ def test_canary_runs_on_the_official_sdk(official_cluster):
         assert adapter.port.get(port.id).to == promotion.branch.id
         promotion.commit()
     assert adapter.port.get(port.id).to == promotion.branch.id
+
+
+def test_race_runs_on_the_official_sdk(official_cluster):
+    adapter, _guest = official_cluster
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="official-race", wait=True)
+    winner = virtax_flow.race(
+        adapter, base.id, {"a": ["hostname"], "b": ["fail"]}, plan_timeout=10.0
+    )
+    assert winner is not None and winner.ok and winner.plan == "a"

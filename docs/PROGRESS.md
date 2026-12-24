@@ -2347,3 +2347,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); ruff + mypy clean over 105 source files.
+
+### 2026-12-24 - cycle 163 (checkpoint 4; race on official client; process/socket points)
+
+- **Built**: `OfficialProcess` + `spawn` in `compat.py` -> `race` now works on
+  the official `virtax.Client` (`tests/test_compat.py`); fake now captures and
+  resumes modelled process and listening-socket state with points
+  (`StatefulGuest` spawn/kill/live, listen/close/listening, healthy-live),
+  with tests proving branch independence and process/socket bisect.
+- **Checkpoint**: `docs/checkpoint-4.md` records state since checkpoint 3,
+  blind-judge trend, remaining weaknesses and the decisive live-cluster step.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (355 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); fresh clone gate green on public `main`.

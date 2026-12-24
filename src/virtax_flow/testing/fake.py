@@ -175,6 +175,11 @@ class Control:
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
         self._point_files: dict[str, dict[bytes, bytes]] = {}
+        # Modelled live state captured and resumed with points: processes and
+        # listening sockets (still a simulation, not real VM memory).
+        self._processes: dict[str, dict[str, str]] = {}
+        self._sockets: dict[str, dict[int, str]] = {}
+        self._point_state: dict[str, dict[str, Any]] = {}
         self._frozen: dict[str, set[str]] = {}
         self._logs: dict[str, list[tuple[str, str]]] = {}
         self._kept: dict[str, dict[str, list[str]]] = {}
@@ -634,6 +639,9 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 if which == "point"
                 else {}
             )
+            state = c._point_state.get(start.point.point, {}) if which == "point" else {}
+            c._processes[mid] = dict(state.get("processes", {}))
+            c._sockets[mid] = dict(state.get("sockets", {}))
             c._dirs.setdefault(mid, {b"/"})
             c._emit(cluster_pb2.Event(machine_created=cluster_pb2.MachineCreated(machine=mid)))
             c._emit(
@@ -721,6 +729,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             del self.c._machines[placed.id]
             self.c._files.pop(placed.id, None)
             self.c._dirs.pop(placed.id, None)
+            self.c._processes.pop(placed.id, None)
+            self.c._sockets.pop(placed.id, None)
             # What pointed at it points at nothing now.
             for port in self.c._ports.values():
                 if port.HasField("to") and port.to.machine == placed.id:
@@ -977,6 +987,10 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 if held is not None:
                     held.frozen = True
             self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
+            self.c._point_state[pid] = {
+                "processes": dict(self.c._processes.get(placed.id, {})),
+                "sockets": dict(self.c._sockets.get(placed.id, {})),
+            }
             self.c._emit(
                 cluster_pb2.Event(
                     point_captured=cluster_pb2.PointCaptured(point=pid, of=placed.id)
@@ -1211,6 +1225,7 @@ class _PointService(point_pb2_grpc.PointServicer):
         with self.c._lock:
             del self.c._points[request.point]
             self.c._point_files.pop(request.point, None)
+            self.c._point_state.pop(request.point, None)
             for disk, holders in list(self.c._frozen.items()):
                 holders.discard(request.point)
                 if not holders:
