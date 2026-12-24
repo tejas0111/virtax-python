@@ -656,6 +656,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         return answer
 
     def Remove(self, request: machine_pb2.RemoveRequest, context) -> machine_pb2.RemoveAnswer:
+        self.c._maybe_fail(context, "Machine.Remove")
         placed = self.c._machine_or_fail(context, request.machine)
         if placed.phase in (
             machine_model.Phase.PHASE_RUNNING,
@@ -735,10 +736,12 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             return cluster_model.Wanted(machine=machine, wanted=phase)
 
     def Start(self, request: machine_pb2.StartRequest, context) -> cluster_model.Wanted:
+        self.c._maybe_fail(context, "Machine.Start")
         self.c._machine_or_fail(context, request.machine)
         return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
 
     def Stop(self, request: machine_pb2.StopRequest, context) -> cluster_model.Wanted:
+        self.c._maybe_fail(context, "Machine.Stop")
         self.c._machine_or_fail(context, request.machine)
         return self._wanted(request.machine, machine_model.Phase.PHASE_STOPPED)
 
@@ -879,6 +882,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             return answer
 
     def Capture(self, request: machine_pb2.CaptureRequest, context) -> model.Point:
+        self.c._maybe_fail(context, "Machine.Capture")
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
             pid = _new("pnt_")
@@ -983,6 +987,7 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         return self._made(disk)
 
     def Copy(self, request: disk_pb2.CopyRequest, context) -> model.Disk:
+        self.c._maybe_fail(context, "Disk.Copy")
         source = self.c._disk_or_fail(context, request.disk)
         with self.c._lock:
             frozen_by = self.c._frozen.get(source.id) or set()
@@ -1038,6 +1043,7 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         return answer
 
     def Ready(self, request: disk_pb2.ReadyRequest, context) -> model.Disk:
+        self.c._maybe_fail(context, "Disk.Ready")
         disk = self.c._disk_or_fail(context, request.disk)
         with self.c._changed:
             while not disk.ready and not disk.failed and context.is_active():
@@ -1115,6 +1121,7 @@ class _PointService(point_pb2_grpc.PointServicer):
         return answer
 
     def Ready(self, request: point_pb2.ReadyRequest, context) -> model.Point:
+        self.c._maybe_fail(context, "Point.Ready")
         point = self.c._point_or_fail(context, request.point)
         with self.c._changed:
             while not point.ready and not point.failed and context.is_active():
@@ -1275,6 +1282,7 @@ class _PortService(port_pb2_grpc.PortServicer):
         self.c = control
 
     def Allocate(self, request: port_pb2.AllocateRequest, context) -> ingress_model.PublicPort:
+        self.c._maybe_fail(context, "Port.Allocate")
         span = next((r for r in self.c._ranges if r.name == request.range), None)
         if span is None:
             _fail(

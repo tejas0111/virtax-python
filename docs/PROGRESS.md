@@ -2078,3 +2078,19 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still blocked**: the user's KVM/virtax server is needed to produce real
   measured numbers, conformance results and a video on a cluster.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (306 passed, 2 skipped).
+
+### 2026-12-24 - cycle 143 (a verifier, bounded plans, and a safe commit)
+
+- **Judge**: all three reports of round thirteen scored 7/7/8 or 7/7/8
+  (overall 7.3, outside the prizes against the 24-entry field). The decisive
+  objection remains no live-cluster evidence; the concrete findings are fixed
+  here.
+- **Built, test first**: `verify(branch)` on `explore`, `race`, `aexplore`,
+  `arace` and `canary`, so a branch is chosen on its resulting state and not
+  only a zero exit code; `plan_timeout` on `explore` and `canary` bounds stuck
+  plans; `Promotion.commit()` sets `committed` before stopping production so a
+  partial failure cannot repoint the port to a dead machine.
+- **Fixed**: `Follower.started()` cancels a stalled metadata probe instead of
+  leaking its thread; `Control.fail_next` is wired into ten key RPCs, not two;
+  the stale ADR about fake coverage was corrected.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (312 passed, 2 skipped).

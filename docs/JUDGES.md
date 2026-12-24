@@ -590,3 +590,11 @@ the 24-entry field survey. Fixed the concrete defects: dead `deadline-exceeded`
 branch, unbounded `compare`, canary routing rollback, boot-only fork copies,
 non-cancellable `arace`, and async list filters. The strategic gap (live-cluster
 evidence) remains in the user's hands.
+
+## Iteration 79 (the thirteenth blind round)
+
+Scores: 7/7/8, 7/7/8, 7/7/8; average 7.3, ranked outside the prizes against
+the 24-entry field. Fixed the concrete findings: a branch verifier beyond exit
+code, bounded plan joins, an atomic commit flag, a non-leaking stream-start
+probe, broader failure injection and a stale ADR. The unclosed gap is the
+live-cluster run.

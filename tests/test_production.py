@@ -232,3 +232,17 @@ def test_outcome_unknown_is_never_retried(client, monkeypatch):
     with pytest.raises(virtax.UnavailableError):
         client._retrying(object(), attempt)
     assert len(attempts) == 1, "a retry could do the change twice"
+
+
+@pytest.mark.parametrize(
+    ("method", "call"),
+    [
+        ("Disk.Copy", lambda c, m: c.disk.copy("dsk_0000000000000000000")),
+        ("Machine.Stop", lambda c, m: c.machine.stop(m.id)),
+        ("Port.Allocate", lambda c, m: c.port.allocate("public", "tcp")),
+    ],
+)
+def test_fail_next_injects_a_failure_beyond_create(cluster, client, machine, method, call):
+    cluster.fail_next(method, grpc.StatusCode.UNAVAILABLE)
+    with pytest.raises(virtax.UnavailableError):
+        call(client, machine)

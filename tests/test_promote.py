@@ -78,3 +78,34 @@ def test_a_rejected_probe_rolls_back_to_production(client, machine):
     assert caught.value.code == "canary-rejected"
     assert client.port.get(port.id).to == production.id
     assert {each.id for each in client.machine.list()} == before
+
+
+def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypatch):
+    def broken_remove(*args, **options):
+        raise virtax.VirtaxError(
+            virtax.Failure("conflict", "disk-in-use", "still held")
+        )
+
+    monkeypatch.setattr(client.machine, "remove", broken_remove)
+    network = client.network.create(name="canary-net")
+    production = client.machine.create(
+        client.image.oci("docker.io/library/busybox:1.37").id,
+        args=["sleep", "infinity"],
+        devices=[client.machine.device.net("eth0", network.id)],
+        name="production",
+        wait=True,
+    )
+    port = client.port.allocate("public", "tcp", to=(production.id, "eth0", 8080))
+    with (
+        pytest.raises(virtax.VirtaxError),
+        virtax.canary(
+            client,
+            production.id,
+            {"a": ["migrate", "a"]},
+            port=port.id,
+            probe=lambda url: True,
+        ) as promotion,
+    ):
+        promotion.commit()
+    assert client.port.get(port.id).to == promotion.branch.id
+    assert client.machine.get(promotion.branch.id).phase == "running"

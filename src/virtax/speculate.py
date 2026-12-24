@@ -93,24 +93,42 @@ class Exploration:
 
 
 def _run(
-    client, branch: models.Machine, plan: Plan, timeout: float | None
+    client,
+    branch: models.Machine,
+    plan: Plan,
+    timeout: float | None,
+    verify=None,
 ) -> tuple[models.ExecResult | None, Exception | None]:
     try:
         if callable(plan):
-            return plan(branch), None
-        return client.machine.exec(branch.id, plan, timeout=timeout), None
+            result = plan(branch)
+        else:
+            result = client.machine.exec(branch.id, plan, timeout=timeout)
+        if verify is not None and not result.ok:
+            return result, RuntimeError("the plan's command failed")
+        if verify is not None and not verify(branch):
+            return result, RuntimeError("the branch failed verification")
+        return result, None
     except BaseException as error:
         if isinstance(error, Exception):
             return None, error
         return None, RuntimeError(f"{type(error).__name__}: {error}")
 
 
-async def _run_async(plan: Callable, branch: models.Machine):
+async def _run_async(plan: Callable, branch: models.Machine, verify=None):
     """Run a callable plan without blocking the event loop when it is sync."""
     if inspect.iscoroutinefunction(plan):
-        return await plan(branch)
-    outcome = await asyncio.to_thread(plan, branch)
-    return await outcome if inspect.isawaitable(outcome) else outcome
+        result = await plan(branch)
+    else:
+        outcome = await asyncio.to_thread(plan, branch)
+        result = await outcome if inspect.isawaitable(outcome) else outcome
+    if verify is not None:
+        if hasattr(result, "ok") and not result.ok:
+            raise RuntimeError("the plan's command failed")
+        if verify(branch):
+            return result
+        raise RuntimeError("the branch failed verification")
+    return result
 
 
 @contextmanager
@@ -121,10 +139,15 @@ def explore(
     *,
     name: str | None = None,
     timeout: float | None = None,
+    plan_timeout: float | None = 600.0,
+    verify=None,
 ) -> Iterator[Exploration]:
     """Fork ``machine`` once per plan, run each, and yield the outcomes.
 
-    The branches and their point are removed when the block ends.
+    The branches and their point are removed when the block ends. A plan that
+    does not finish within ``plan_timeout`` seconds is reported as an error
+    outcome rather than hanging the call. ``verify(branch)`` can reject a
+    branch whose command succeeded but whose resulting state is wrong.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -137,7 +160,7 @@ def explore(
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
-            result, error = _run(client, branch, plan, timeout)
+            result, error = _run(client, branch, plan, timeout, verify)
             with lock:
                 answers[label] = Outcome(
                     plan=label,
@@ -151,11 +174,23 @@ def explore(
             threading.Thread(target=attempt, args=(label, plan, branch), daemon=True)
             for (label, plan), branch in zip(plans.items(), made, strict=True)
         ]
+        began = time.monotonic()
         for thread in threads:
             thread.start()
+        deadline = began + (plan_timeout if plan_timeout is not None else 600.0)
         for thread in threads:
-            thread.join()
-        run.outcomes = [answers[label] for label in plans]
+            thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        with lock:
+            run.outcomes = [
+                answers.get(label)
+                or Outcome(
+                    plan=label,
+                    branch=branch,
+                    seconds=time.monotonic() - began,
+                    error=RuntimeError("the plan did not finish before the deadline"),
+                )
+                for (label, _plan), branch in zip(plans.items(), made, strict=True)
+            ]
         yield run
 
 
@@ -167,6 +202,7 @@ def race(
     name: str | None = None,
     timeout: float | None = None,
     keep_winner: bool = False,
+    verify=None,
 ) -> Outcome | None:
     """Run every plan at once and answer the first success.
 
@@ -222,6 +258,11 @@ def race(
                             else:
                                 signal = written.exited.signal
                     result = models.ExecResult(bytes(output), bytes(errors), code, signal)
+                if verify is not None:
+                    if not result.ok:
+                        raise RuntimeError("the plan's command failed")
+                    if not verify(branch):
+                        raise RuntimeError("the branch failed verification")
             except BaseException as caught:
                 # Answer, then let a non-Exception (a KeyboardInterrupt, say)
                 # go: the finally below still gives the waiter an outcome.
@@ -287,6 +328,7 @@ async def aexplore(
     *,
     name: str | None = None,
     timeout: float | None = None,
+    verify=None,
 ) -> AsyncIterator[Exploration]:
     """The async form of :func:`explore` (a plan may be a coroutine function)."""
     if not plans:
@@ -302,9 +344,11 @@ async def aexplore(
             error: Exception | None = None
             try:
                 if callable(plan):
-                    result = await _run_async(plan, branch)
+                    result = await _run_async(plan, branch, verify)
                 else:
                     result = await client.machine.exec(branch.id, plan, timeout=timeout)
+                    if verify is not None and (not result.ok or not verify(branch)):
+                        raise RuntimeError("the branch failed verification")
             except Exception as caught:
                 error = caught
             return Outcome(
@@ -355,6 +399,7 @@ async def arace(
     name: str | None = None,
     timeout: float | None = None,
     keep_winner: bool = False,
+    verify=None,
 ) -> Outcome | None:
     """The async form of :func:`race`: every plan at once, the fastest success.
 

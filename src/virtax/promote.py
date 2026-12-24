@@ -53,9 +53,11 @@ class Promotion:
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine."""
+        # Once commit starts, rollback must never repoint traffic to the old
+        # machine even if stopping or removing it fails halfway.
+        self.committed = True
         self.client.machine.stop(self.production.id)
         self.client.machine.remove(self.production.id, disks="all")
-        self.committed = True
 
     def __enter__(self) -> Promotion:
         return self
@@ -76,6 +78,8 @@ def canary(
     inside: int | None = None,
     name: str | None = None,
     timeout: float | None = None,
+    plan_timeout: float | None = 600.0,
+    verify=None,
 ) -> Promotion:
     """Fork, try every plan, route the winner to ``port``, and probe it.
 
@@ -95,7 +99,7 @@ def canary(
 
     def attempt(label: str, plan: list[str], branch: models.Machine) -> None:
         began = time.monotonic()
-        result, error = _run(client, branch, plan, timeout)
+        result, error = _run(client, branch, plan, timeout, verify)
         answers.put(
             Outcome(
                 plan=label,
@@ -113,11 +117,26 @@ def canary(
             threading.Thread(target=attempt, args=(label, plan, branch), daemon=True)
             for (label, plan), branch in zip(plans.items(), made, strict=True)
         ]
+        began = time.monotonic()
         for thread in threads:
             thread.start()
+        deadline = began + (plan_timeout if plan_timeout is not None else 600.0)
         for thread in threads:
-            thread.join()
-        outcomes = [answers.get_nowait() for _ in threads]
+            thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        outcomes = []
+        while not answers.empty():
+            outcomes.append(answers.get_nowait())
+        answered = {each.plan for each in outcomes}
+        for (label, _plan), branch in zip(plans.items(), made, strict=True):
+            if label not in answered:
+                outcomes.append(
+                    Outcome(
+                        plan=label,
+                        branch=branch,
+                        seconds=time.monotonic() - began,
+                        error=RuntimeError("the plan did not finish before the deadline"),
+                    )
+                )
         successes = [each for each in outcomes if each.ok]
         if not successes:
             raise VirtaxError(

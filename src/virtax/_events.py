@@ -92,7 +92,13 @@ class Follower(Generic[T]):
         reader = threading.Thread(target=ask, daemon=True)
         reader.start()
         reader.join(timeout)
-        return not reader.is_alive()
+        if reader.is_alive():
+            # Cancel the stalled call so the probe thread can finish rather
+            # than linger for the lifetime of the process.
+            self.close()
+            reader.join(1.0)
+            return False
+        return True
 
     def close(self) -> None:
         self._closed.set()

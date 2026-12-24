@@ -116,6 +116,12 @@ follows [Semantic Versioning](https://semver.org/).
   bounds the walk and never streams oversized files.
 - `canary` rolls back on routing failures too; `arace` uses cancellable
   `spawn` for command plans; async `list` accepts the sync filters.
+- `explore`, `race`, `arace`, `aexplore` and `canary` accept `verify(branch)`
+  so a branch must pass a state check, not only exit zero; `explore` and
+  `canary` also accept `plan_timeout` so a stuck plan never hangs the call.
+- `Promotion.commit()` never rolls back onto a stopped production machine if
+  removing it fails.
+- `Control.fail_next` now injects failures across ten key RPCs, not only two.
 
 ## [0.1.0] - 2026-12-21
 

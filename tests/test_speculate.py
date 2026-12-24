@@ -462,3 +462,47 @@ async def test_arace_cancels_a_losing_command_process(aclient, monkeypatch):
     )
     assert winner is not None and winner.ok
     assert canceled, "the losing command's process was cancelled"
+
+
+def test_explore_does_not_hang_on_a_stuck_plan(client, machine):
+    import threading
+    import time
+
+    release = threading.Event()
+
+    def stuck(branch):
+        release.wait(10)
+        return virtax.ExecResult(b"", b"", 0)
+
+    try:
+        began = time.monotonic()
+        with virtax.explore(
+            client,
+            machine.id,
+            {"stuck": stuck, "fast": ["hostname"]},
+            plan_timeout=0.2,
+        ) as run:
+            assert time.monotonic() - began < 3
+            assert not run.of("stuck").ok
+            assert run.of("fast").ok
+    finally:
+        release.set()
+
+
+def test_a_verifier_can_reject_a_branch_whose_command_succeeded(client, machine):
+    def check(branch):
+        return client.machine.fs.read_text(branch.id, "/ok") == "yes\n"
+
+    def good(branch):
+        client.machine.fs.write(branch.id, "/ok", "yes\n")
+        return virtax.ExecResult(b"", b"", 0)
+
+    def bad(branch):
+        client.machine.fs.write(branch.id, "/ok", "no\n")
+        return virtax.ExecResult(b"", b"", 0)
+
+    with virtax.explore(client, machine.id, {"good": good, "bad": bad}, verify=check) as run:
+        assert run.of("good").ok
+        assert not run.of("bad").ok
+        assert "verification" in str(run.of("bad").error)
+        assert run.best().plan == "good"

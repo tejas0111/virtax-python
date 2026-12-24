@@ -171,3 +171,4 @@ def test_list_filters_are_honoured(client, machine):
 
     host = client.host.create("x.example.com", to=(machine.id, 80))
     assert [each.id for each in client.host.list(certificate=host.certificate)] == [host.id]
+
