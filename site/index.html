@@ -34,9 +34,8 @@
   <section class="hero">
     <p class="eyebrow">virtax holiday hackathon &middot; the workflow layer on points</p>
     <h1>Many futures,<br>one running machine.</h1>
-    <p class="lede">The official Python SDK covers the control API. This entry is an independent,
-      point-native client and workflow layer:
-      fork one machine into many futures and keep the winner, find the exact step that broke
+    <p class="lede">Installs as <code>virtax_flow</code> alongside the official <code>virtax</code> SDK, and runs on
+      either client. Fork one machine into many futures and keep the winner, find the exact step that broke
       a migration, give every test a warm fork, and verify all of it in CI without KVM.</p>
     <p class="cta-row">
       <a href="#film" class="cta solid">Watch the 66-second film</a>
@@ -73,7 +72,7 @@
         <p class="kicker">The product, in 66 seconds</p>
         <h2>See it run.</h2>
       </div>
-      <p class="prose">Neural voiceover, timed captions, and a 115-second full cut with chapters
+      <p class="prose">Neural voiceover, timed captions, and a 116-second full cut with chapters
         (<code>.srt</code> / <code>.vtt</code> included). Every line shown comes from an actual run
         against the fake control plane.</p>
     </div>
@@ -85,14 +84,14 @@
       </video>
     </div>
     <p class="film-links">
-      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 115 s cut</a>
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 116 s cut</a>
       &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">Captions (SRT)</a>
-      &middot; <a href="replay.html">Interactive replay of 196 real events</a>
+      &middot; <a href="replay.html">Interactive replay of 204 real events</a>
     </p>
   </section>
 
   <section id="bisect" class="bisect-section">
-    <p class="kicker">virtax.bisect &middot; checkpointed binary search</p>
+    <p class="kicker">virtax_flow.bisect &middot; checkpointed binary search</p>
     <h2>Find the broken step<br>without replaying the prefix.</h2>
     <p class="prose">A migration has eight steps and the final health check fails. Replaying prefixes
       from a cold boot takes <strong>36 step executions</strong>. Instead, execute each step once,
@@ -109,7 +108,7 @@
       <div class="cell"><span>&middot;</span><b>7</b><small></small></div>
       <div class="cell fail"><span>#1</span><b>8</b><small>FAIL</small></div>
     </div>
-    <pre class="shell"><code>$ python -m virtax bisect examples/bisect-scenario.json
+    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps executed once, 6 checks (incl. confirmation)
@@ -127,7 +126,7 @@
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>344</span> tests &middot; <span>17/17</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>349</span> tests &middot; <span>17/17</span> differential checks</p>
     </div>
   </section>
 
@@ -141,21 +140,21 @@
         <h3>Speculative execution</h3>
         <p>Fork one running machine once per plan, run them in parallel or in sequence, keep the
           fastest success and clean up the losers.</p>
-        <code>virtax.speculate.explore &middot; race &middot; run.best()</code>
+        <code>virtax_flow.speculate.explore &middot; race &middot; run.best()</code>
       </li>
       <li>
         <span class="num">02</span>
         <h3>Checkpointed bisect</h3>
         <p>Execute every step once, hold each state as a memory point, and find the first bad step
           in log&#8322;(N) warm-fork health checks.</p>
-        <code>virtax.bisect &middot; abisect</code>
+        <code>virtax_flow.bisect &middot; abisect</code>
       </li>
       <li>
         <span class="num">03</span>
         <h3>Compare and canary</h3>
         <p>Diff the files two branches changed, route a public port to the winner, probe it and
           roll back if the probe rejects it.</p>
-        <code>virtax.compare &middot; canary &middot; Promotion</code>
+        <code>virtax_flow.compare &middot; canary &middot; Promotion</code>
       </li>
       <li>
         <span class="num">04</span>
@@ -189,8 +188,8 @@
         <span class="num">08</span>
         <h3>A control plane for your tests</h3>
         <p>21 real gRPC servicers over a real socket, with an event log, capturable points,
-          stateful guest models and a verifiable 196-event recording.</p>
-        <code>virtax.testing.control() &middot; replay.html</code>
+          stateful guest models and a verifiable 204-event recording.</p>
+        <code>virtax_flow.testing.control() &middot; replay.html</code>
       </li>
     </ol>
   </section>
@@ -208,7 +207,7 @@
       <li><span class="num">3</span><h3>Start</h3><code>machine.create(point=p, point_disk=d)</code><p>The new machine resumes with the same processes running.</p></li>
       <li><span class="num">4</span><h3>Route</h3><code>port.allocate("public", "tcp", to=(fork, "eth0", 8080))</code><p>Send a public port to the fork, or to both.</p></li>
     </ol>
-    <pre class="shell"><code>from virtax.speculate import explore
+    <pre class="shell"><code>from virtax_flow.speculate import explore
 
 with explore(client, machine.id, plans) as run:
     winner = run.best()
@@ -225,14 +224,14 @@ with explore(client, machine.id, plans) as run:
           against the same fake — and caught a real interop defect in bidi stream metadata.</p>
       </div>
       <div>
-        <strong>196 events</strong>
+        <strong>204 events</strong>
         <p>recorded from an actual six-step workflow, with a one-command verifier that re-runs
           the whole scenario and checks the event log and probe order.</p>
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>344 tests</strong>
-        <p>hermetic, over real gRPC sockets; plus <code>python -m virtax conformance</code>
+        <strong>349 tests</strong>
+        <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
     </div>
@@ -246,21 +245,21 @@ with explore(client, machine.id, plans) as run:
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py
-python -m virtax bisect examples/bisect-scenario.json
+python -m virtax_flow bisect examples/bisect-scenario.json
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>
       <pre class="shell"><code>export VIRTAX_API=https://api.example.com   <span class="dim"># or 10.0.0.10:7400</span>
 export VIRTAX_API_KEY=...                  <span class="dim"># from vx key create</span>
-python -m virtax conformance --json report.json</code></pre>
+python -m virtax_flow conformance --json report.json</code></pre>
       <p class="cta"><a href="docs.html">Read the docs <span aria-hidden="true">&rarr;</span></a></p>
     </div>
     <div class="terminal small">
       <div class="term-head"><span></span><span></span><span></span><em>the fake, in your test</em></div>
-      <pre><code>from virtax.testing import control
-import virtax
+      <pre><code>from virtax_flow.testing import control
+import virtax_flow
 
 with control() as cluster:
-    client = virtax.connect(
+    client = virtax_flow.connect(
         cluster.endpoint, api_key="test")
     boot = client.image.oci("busybox")
     machine = client.machine.create(
@@ -275,7 +274,7 @@ with control() as cluster:
     <h2>What it does not do yet.</h2>
     <p class="prose">It has not run on a real cluster here: this build environment has no
       <code>/dev/kvm</code>, so the suite runs against the protocol-faithful fake (the protos
-      are the official ones). <code>python -m virtax conformance --json report.json</code> runs
+      are the official ones). <code>python -m virtax_flow conformance --json report.json</code> runs
       13 semantic checks against the fake or a cluster and saves the report, so the real-cluster
       proof is one command away. <code>docs/API_COVERAGE.md</code> lists every method and its test.
       Every workflow result shown on this site comes from the fake control plane, not from a

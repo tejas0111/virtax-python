@@ -1,0 +1,636 @@
+"""Checkpointed binary search for the first bad step of a running machine.
+
+Find the first step that broke a working machine without re-running the prefix:
+
+    from virtax_flow.bisect import bisect
+
+    result = bisect(
+        client,
+        from_=machine.id,
+        steps=[
+            ["sh", "-c", "echo v1 > /etc/app.conf"],
+            ["sh", "-c", "echo v2 > /etc/app.conf"],
+            ["sh", "-c", "echo bad > /etc/broken"],
+        ],
+        check=["healthy"],   # exit 0 means the check passes
+    )
+    print(result.first_bad, result.culprit)      # 3, ['sh', '-c', ...]
+
+Every step is executed **once**. Each step's resulting state is held as a
+virtax point (memory included); the check then runs on a warm fork resumed
+from a point. Binary search over the checkpoint chain locates the first bad
+step in at most ``ceil(log2(n)) + 3`` checks (including confirmation), instead of re-executing prefixes
+from a cold machine ``1 + 2 + ... + n`` times.
+
+Because points freeze running memory, this works for stateful workflows whose
+steps cannot be repeated or inspected in place - migrations, config changes,
+package installs, rewrites of an in-memory cache. It is a workflow only a
+point-based hypervisor makes cheap. The predicate must be monotonic (once
+broken, later checkpoints stay broken); ``confirm=True`` re-runs the culprit
+step and check on a fresh fork so transient failures are not reported as a
+cause. See ``docs/BISECT.md``.
+"""
+
+from __future__ import annotations
+
+import inspect
+import time
+from collections.abc import Callable, Sequence
+from contextlib import suppress
+from dataclasses import dataclass
+from typing import Any
+
+from . import models
+from .errors import Failure, VirtaxError
+
+Action = Sequence[str] | str | Callable[..., Any]
+Command = Sequence[str]
+
+
+@dataclass(frozen=True)
+class Probe:
+    """One health check against a warm fork of a checkpoint."""
+
+    at: int
+    ok: bool
+    seconds: float
+    branch: str
+    text: str = ""
+    cleaned_up: bool = True
+    check_seconds: float | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "at": self.at,
+            "ok": self.ok,
+            "seconds": round(self.seconds, 6),
+            "check_seconds": None if self.check_seconds is None else round(self.check_seconds, 6),
+            "branch": self.branch,
+            "cleaned_up": self.cleaned_up,
+            "text": self.text[:400],
+        }
+
+
+@dataclass
+class BisectResult:
+    """The outcome of a checkpointed bisect, with its exact work accounting."""
+
+    first_bad: int | None
+    reproduced: bool
+    culprit: Any = None
+    probes: tuple[Probe, ...] = ()
+    checkpoints: tuple[models.Point, ...] = ()
+    steps: int = 0
+    checks_run: int = 0
+    naive_replay_steps: int = 0
+    linear_checks: int = 0
+    seconds: float = 0.0
+    initial_bad: bool = False
+    confirmed: bool | None = None
+    error: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.linear_checks and self.steps:
+            self.linear_checks = self.steps
+
+    @property
+    def found(self) -> bool:
+        return self.first_bad is not None and self.first_bad > 0
+
+    @property
+    def probe_order(self) -> tuple[int, ...]:
+        return tuple(probe.at for probe in self.probes)
+
+    def as_dict(self) -> dict[str, Any]:
+        culprit = self.culprit
+        if not isinstance(culprit, (str, bytes)) and isinstance(culprit, Sequence):
+            culprit = list(culprit)
+        elif callable(culprit):
+            culprit = getattr(culprit, "__name__", repr(culprit))
+        return {
+            "first_bad": self.first_bad,
+            "reproduced": self.reproduced,
+            "initial_bad": self.initial_bad,
+            "confirmed": self.confirmed,
+            "culprit": culprit,
+            "steps": self.steps,
+            "checks_run": self.checks_run,
+            "naive_replay_steps": self.naive_replay_steps,
+            "linear_checks": self.linear_checks,
+            "seconds": round(self.seconds, 6),
+            "probe_order": list(self.probe_order),
+            "probes": [probe.as_dict() for probe in self.probes],
+            "checkpoints": [point.id for point in self.checkpoints],
+            "error": self.error,
+        }
+
+    def format(self) -> str:
+        """A readable waterfall of the probes and the work saved."""
+        lines = ["virtax bisect"]
+        if self.error:
+            lines.append(f"  error    {self.error}")
+            return "\n".join(lines)
+        if not self.reproduced:
+            lines.append(f"  result   no reproduction (the check passed after all {self.steps} steps)")
+        elif self.first_bad == 0:
+            lines.append("  result   initial state already fails the check (step 0)")
+        else:
+            culprit = self.culprit
+            if not isinstance(culprit, (str, bytes)) and isinstance(culprit, Sequence):
+                culprit = " ".join(str(part) for part in culprit)
+            elif callable(culprit):
+                culprit = getattr(culprit, "__name__", repr(culprit))
+            lines.append(f"  result   first bad step: {self.first_bad} of {self.steps}")
+            lines.append(f"  culprit  {culprit}")
+        lines.append(f"  budget   {self.steps} steps executed once, {self.checks_run} checks, "
+                     f"{len(self.checkpoints)} points")
+        lines.append(f"  vs replay of prefixes: {self.naive_replay_steps} step executions")
+        lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
+        for probe in self.probes:
+            mark = "PASS" if probe.ok else "FAIL"
+            check = f" (check {probe.check_seconds:.3f}s)" if probe.check_seconds is not None else ""
+            lines.append(
+                f"  point {probe.at:>2}  {mark}  {probe.seconds:.3f}s{check}  "
+                f"{probe.branch}  {probe.text.strip()[:60]}"
+            )
+        return "\n".join(lines)
+
+
+def _labels(label: str, index: int) -> dict[str, str]:
+    """Provenance written onto each captured point, visible on a real cluster."""
+    return {"virtax_flow.bisect.run": label, "virtax_flow.bisect.step": str(index)}
+
+
+def _command(action: Action) -> Command:
+    if isinstance(action, str):
+        return ["sh", "-c", action]
+    if callable(action):
+        raise TypeError("a callable action is run directly, not as a command")
+    return list(action)
+
+
+def _check_text(result: Any) -> str:
+    text = getattr(result, "text", None)
+    if text is not None:
+        return str(text)
+    errors = getattr(result, "error_text", "")
+    if errors:
+        return str(errors)
+    return str(result) if result is not None else ""
+
+
+def _cleanup(client, machine: str, disks: str = "all") -> None:
+    with suppress(VirtaxError):
+        client.machine.stop(machine)
+    with suppress(VirtaxError):
+        client.machine.until(machine, "stopped", timeout=5)
+    with suppress(VirtaxError):
+        client.machine.remove(machine, disks=disks)
+
+
+async def _acleanup(client, machine: str, disks: str = "all") -> None:
+    with suppress(VirtaxError):
+        await client.machine.stop(machine)
+    with suppress(VirtaxError):
+        await client.machine.until(machine, "stopped", timeout=5)
+    with suppress(VirtaxError):
+        await client.machine.remove(machine, disks=disks)
+
+
+def _resume(client, point: models.Point, name: str, timeout: float | None,
+            copies: list[str] | None = None) -> models.Machine:
+    """Start a machine from a point, copying every disk the point holds.
+
+    ``machine.create(point=p)`` alone copies only the boot disk. Copying all
+    point disks here keeps extra block disks intact, matching ``machine.fork``.
+    """
+    boot = point.disks.get("boot")
+    if boot is None:
+        raise VirtaxError(
+            Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+        )
+    made: list[str] = []
+    try:
+        boot_copy = ""
+        extra: dict[str, str] = {}
+        for disk_name, disk_id in point.disks.items():
+            copy = client.disk.copy(disk_id, name=f"{name}-{disk_name}")
+            made.append(copy.id)
+            if copies is not None:
+                copies.append(copy.id)
+            ready = client.disk.ready(copy.id, timeout=timeout, strict=True)
+            if disk_name == "boot":
+                boot_copy = ready.id
+            else:
+                extra[disk_name] = ready.id
+        return client.machine.create(
+            point=point.id,
+            point_disk=boot_copy,
+            point_disks=extra or None,
+            name=name,
+            wait=True,
+            timeout=timeout,
+        )
+    except BaseException:
+        for copy_id in made:
+            with suppress(VirtaxError):
+                client.disk.remove(copy_id)
+        if copies is not None:
+            for copy_id in made:
+                if copy_id in copies:
+                    copies.remove(copy_id)
+        raise
+
+
+async def _aresume(
+    client, point: models.Point, name: str, timeout: float | None,
+    copies: list[str] | None = None,
+) -> models.Machine:
+    """The async form of :func:`_resume`."""
+    boot = point.disks.get("boot")
+    if boot is None:
+        raise VirtaxError(
+            Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+        )
+    made: list[str] = []
+    try:
+        boot_copy = ""
+        extra: dict[str, str] = {}
+        for disk_name, disk_id in point.disks.items():
+            copy = await client.disk.copy(disk_id, name=f"{name}-{disk_name}")
+            made.append(copy.id)
+            if copies is not None:
+                copies.append(copy.id)
+            ready = await client.disk.ready(copy.id, timeout=timeout, strict=True)
+            if disk_name == "boot":
+                boot_copy = ready.id
+            else:
+                extra[disk_name] = ready.id
+        return await client.machine.create(
+            point=point.id,
+            point_disk=boot_copy,
+            point_disks=extra or None,
+            name=name,
+            wait=True,
+            timeout=timeout,
+        )
+    except BaseException:
+        for copy_id in made:
+            with suppress(VirtaxError):
+                await client.disk.remove(copy_id)
+        if copies is not None:
+            for copy_id in made:
+                if copy_id in copies:
+                    copies.remove(copy_id)
+        raise
+
+
+def _run_action(client, branch: models.Machine, action: Action, timeout: float | None):
+    if callable(action):
+        return action(branch)
+    return client.machine.exec(branch.id, _command(action), timeout=timeout)
+
+
+async def _arun_action(client, branch: models.Machine, action: Action, timeout: float | None):
+    if callable(action):
+        outcome = action(branch)
+        return await outcome if inspect.isawaitable(outcome) else outcome
+    return await client.machine.exec(branch.id, _command(action), timeout=timeout)
+
+
+def bisect(
+    client,
+    steps: Sequence[Action],
+    check: Action,
+    *,
+    from_: str | models.Machine | None = None,
+    image: str | None = None,
+    name: str | None = None,
+    timeout: float | None = None,
+    keep_points: bool = False,
+    confirm: bool = True,
+    on_probe: Callable[[Probe], None] | None = None,
+) -> BisectResult:
+    """Find the first step in ``steps`` that makes ``check`` fail.
+
+    ``from_`` is a running machine to start from; alternatively ``image``
+    creates a temporary boot machine. ``steps`` are commands (a word list or a
+    shell string) or callables taking the branch machine. ``check`` is a
+    command whose exit code is the predicate, or a callable returning a truthy
+    value for "passes". For commands, exit code 0 means pass (and for a step,
+    that it succeeded); non-zero means fail.
+
+    The failure is assumed monotonic: once broken, later checkpoints stay
+    broken. With ``confirm=True`` (the default), the culprit step and check are
+    re-run on a fresh fork from the previous checkpoint; a transient failure is
+    reported as ``reproduced=False, confirmed=False`` instead of a false cause.
+    Unexpected exceptions propagate after cleanup.
+
+    All temporary branches are removed, and the checkpoint chain is removed
+    unless ``keep_points=True``. ``on_probe(probe)`` is called as each health
+    check finishes, so callers can draw the search live.
+    """
+    steps = list(steps)
+    if not steps:
+        raise ValueError("give at least one step")
+    if from_ is None and image is None:
+        raise ValueError("give from_ (a running machine) or image=")
+    begun = time.monotonic()
+    points: list[models.Point] = []
+    probes: list[Probe] = []
+    copies: list[str] = []
+    owns_base = from_ is None
+    base: str | None = None
+    label = name or "bisect"
+
+    def probe(at: int, branch: models.Machine, ok: bool, text: str,
+              seconds: float, check_seconds: float | None = None) -> None:
+        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
+                      text=text, check_seconds=check_seconds)
+        probes.append(entry)
+        if on_probe is not None:
+            on_probe(entry)
+
+    try:
+        if owns_base:
+            assert image is not None
+            boot = client.image.oci(image)
+            base_machine = client.machine.create(boot.id, name=f"{label}-base", wait=True, timeout=timeout)
+            base = base_machine.id
+        else:
+            base = from_.id if isinstance(from_, models.Machine) else from_
+
+        points.append(
+            client.machine.capture(
+                base, name=f"{label}-0", labels=_labels(label, 0),
+                wait=True, timeout=timeout,
+            )
+        )
+
+        # Execute each step exactly once, saving the resulting state as a point.
+        for index, action in enumerate(steps, 1):
+            branch = _resume(client, points[-1], f"{label}-step-{index}", timeout, copies)
+            try:
+                try:
+                    outcome = _run_action(client, branch, action, timeout)
+                    if hasattr(outcome, "ok") and not outcome.ok:
+                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
+                finally:
+                    points.append(
+                        client.machine.capture(
+                            branch.id, name=f"{label}-{index}",
+                            labels=_labels(label, index), wait=True, timeout=timeout,
+                        )
+                    )
+            finally:
+                # The point just captured freezes this branch's boot disk, so
+                # remove the machine without its disks; copies are removed
+                # after all points are gone.
+                _cleanup(client, branch.id, disks="none")
+
+        def check_point(at: int) -> bool:
+            started = time.monotonic()
+            branch = _resume(client, points[at], f"{label}-check-{at}", timeout)
+            check_began = time.monotonic()
+            try:
+                outcome = _run_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
+            finally:
+                check_seconds = time.monotonic() - check_began
+                seconds = time.monotonic() - started
+                _cleanup(client, branch.id)
+            probe(at, branch, ok, text, seconds, check_seconds)
+            return ok
+
+        n = len(steps)
+        final_ok = check_point(n)
+        if final_ok:
+            return BisectResult(
+                first_bad=None,
+                reproduced=False,
+                probes=tuple(probes),
+                checkpoints=tuple(points),
+                steps=n,
+                checks_run=len(probes),
+                naive_replay_steps=n * (n + 1) // 2,
+                seconds=time.monotonic() - begun,
+            )
+        first_ok = check_point(0)
+        if not first_ok:
+            return BisectResult(
+                first_bad=0,
+                reproduced=True,
+                initial_bad=True,
+                probes=tuple(probes),
+                checkpoints=tuple(points),
+                steps=n,
+                checks_run=len(probes),
+                naive_replay_steps=n * (n + 1) // 2,
+                seconds=time.monotonic() - begun,
+            )
+
+        lo, hi = 0, n
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if check_point(mid):
+                lo = mid
+            else:
+                hi = mid
+        confirmed: bool | None = True if confirm else None
+        if confirm:
+            # Re-run the culprit step and the check on a fresh fork so a
+            # transient failure is never reported as a deterministic cause.
+            started = time.monotonic()
+            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
+            check_began = time.monotonic()
+            try:
+                step_result = _run_action(client, branch, steps[hi - 1], timeout)
+                step_ok = getattr(step_result, "ok", True)
+                if step_ok:
+                    outcome = _run_action(client, branch, check, timeout)
+                    ok = bool(getattr(outcome, "ok", outcome))
+                    text = _check_text(outcome)
+                else:
+                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
+            finally:
+                check_seconds = time.monotonic() - check_began
+                seconds = time.monotonic() - started
+                _cleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds, check_seconds)
+            confirmed = step_ok and not ok
+        return BisectResult(
+            first_bad=hi if confirmed is not False else None,
+            reproduced=confirmed if confirmed is not None else True,
+            confirmed=confirmed,
+            culprit=steps[hi - 1] if confirmed is not False else None,
+            probes=tuple(probes),
+            checkpoints=tuple(points),
+            steps=n,
+            checks_run=len(probes),
+            naive_replay_steps=n * (n + 1) // 2,
+            seconds=time.monotonic() - begun,
+            error=None if confirmed is not False else (
+                probes[-1].text if probes[-1].text.startswith("culprit step failed")
+                else "the failure did not reproduce when the culprit step was re-run"
+            ),
+        )
+    finally:
+        if owns_base and base is not None:
+            _cleanup(client, base)
+        if not keep_points:
+            for point in reversed(points):
+                with suppress(VirtaxError):
+                    client.point.remove(point.id)
+        for copy_id in reversed(copies):
+            with suppress(VirtaxError):
+                client.disk.remove(copy_id)
+
+
+async def abisect(
+    client,
+    steps: Sequence[Action],
+    check: Action,
+    *,
+    from_: str | models.Machine | None = None,
+    image: str | None = None,
+    name: str | None = None,
+    timeout: float | None = None,
+    keep_points: bool = False,
+    confirm: bool = True,
+    on_probe: Callable[[Probe], None] | None = None,
+) -> BisectResult:
+    """The async form of :func:`bisect`."""
+    steps = list(steps)
+    if not steps:
+        raise ValueError("give at least one step")
+    if from_ is None and image is None:
+        raise ValueError("give from_ (a running machine) or image=")
+    begun = time.monotonic()
+    points: list[models.Point] = []
+    probes: list[Probe] = []
+    copies: list[str] = []
+    owns_base = from_ is None
+    base: str | None = None
+    label = name or "bisect"
+
+    def probe(at: int, branch: models.Machine, ok: bool, text: str,
+              seconds: float, check_seconds: float | None = None) -> None:
+        entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
+                      text=text, check_seconds=check_seconds)
+        probes.append(entry)
+        if on_probe is not None:
+            on_probe(entry)
+
+    def result(**kwargs) -> BisectResult:
+        return BisectResult(
+            probes=tuple(probes),
+            checkpoints=tuple(points),
+            steps=len(steps),
+            checks_run=len(probes),
+            naive_replay_steps=len(steps) * (len(steps) + 1) // 2,
+            seconds=time.monotonic() - begun,
+            **kwargs,
+        )
+
+    try:
+        if owns_base:
+            assert image is not None
+            boot = await client.image.oci(image)
+            base_machine = await client.machine.create(
+                boot.id, name=f"{label}-base", wait=True, timeout=timeout
+            )
+            base = base_machine.id
+        else:
+            base = from_.id if isinstance(from_, models.Machine) else from_
+
+        points.append(
+            await client.machine.capture(
+                base, name=f"{label}-0", labels=_labels(label, 0),
+                wait=True, timeout=timeout,
+            )
+        )
+        for index, action in enumerate(steps, 1):
+            branch = await _aresume(client, points[-1], f"{label}-step-{index}", timeout)
+            try:
+                try:
+                    outcome = await _arun_action(client, branch, action, timeout)
+                    if hasattr(outcome, "ok") and not outcome.ok:
+                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
+                finally:
+                    points.append(
+                        await client.machine.capture(
+                            branch.id, name=f"{label}-{index}",
+                            labels=_labels(label, index), wait=True, timeout=timeout,
+                        )
+                    )
+            finally:
+                await _acleanup(client, branch.id, disks="none")
+
+        async def check_point(at: int) -> bool:
+            started = time.monotonic()
+            branch = await _aresume(client, points[at], f"{label}-check-{at}", timeout)
+            check_began = time.monotonic()
+            try:
+                outcome = await _arun_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
+            finally:
+                check_seconds = time.monotonic() - check_began
+                seconds = time.monotonic() - started
+                await _acleanup(client, branch.id)
+            probe(at, branch, ok, text, seconds, check_seconds)
+            return ok
+
+        n = len(steps)
+        if await check_point(n):
+            return result(first_bad=None, reproduced=False)
+        if not await check_point(0):
+            return result(first_bad=0, reproduced=True, initial_bad=True)
+        lo, hi = 0, n
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if await check_point(mid):
+                lo = mid
+            else:
+                hi = mid
+        confirmed: bool | None = True if confirm else None
+        if confirm:
+            started = time.monotonic()
+            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
+            check_began = time.monotonic()
+            try:
+                step_result = await _arun_action(client, branch, steps[hi - 1], timeout)
+                step_ok = getattr(step_result, "ok", True)
+                if step_ok:
+                    outcome = await _arun_action(client, branch, check, timeout)
+                    ok = bool(getattr(outcome, "ok", outcome))
+                    text = _check_text(outcome)
+                else:
+                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
+            finally:
+                check_seconds = time.monotonic() - check_began
+                seconds = time.monotonic() - started
+                await _acleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds, check_seconds)
+            confirmed = step_ok and not ok
+        return result(
+            first_bad=hi if confirmed is not False else None,
+            reproduced=confirmed if confirmed is not None else True,
+            confirmed=confirmed,
+            culprit=steps[hi - 1] if confirmed is not False else None,
+            error=None if confirmed is not False else (
+                probes[-1].text if probes[-1].text.startswith("culprit step failed")
+                else "the failure did not reproduce when the culprit step was re-run"
+            ),
+        )
+    finally:
+        if owns_base and base is not None:
+            await _acleanup(client, base)
+        if not keep_points:
+            for point in reversed(points):
+                with suppress(VirtaxError):
+                    await client.point.remove(point.id)
+        for copy_id in reversed(copies):
+            with suppress(VirtaxError):
+                await client.disk.remove(copy_id)

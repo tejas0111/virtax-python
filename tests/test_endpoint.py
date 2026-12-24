@@ -1,6 +1,6 @@
 import pytest
 
-from virtax.endpoint import BadEndpoint, Endpoint
+from virtax_flow.endpoint import BadEndpoint, Endpoint
 
 
 def test_https_goes_to_ingress_on_443():

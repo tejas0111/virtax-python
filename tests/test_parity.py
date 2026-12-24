@@ -7,8 +7,8 @@ or the gate shows exactly which method is missing.
 
 import asyncio
 
-import virtax
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.testing import Control
 
 
 def _methods(group) -> set[str]:
@@ -20,12 +20,12 @@ def _methods(group) -> set[str]:
 
 
 async def _async_client(endpoint):
-    return await virtax.aconnect(endpoint, api_key="test")
+    return await virtax_flow.aconnect(endpoint, api_key="test")
 
 
 def test_sync_and_async_namespaces_match():
     with Control() as cluster:
-        sync = virtax.connect(cluster.endpoint, api_key="test")
+        sync = virtax_flow.connect(cluster.endpoint, api_key="test")
         async_client = asyncio.run(_async_client(cluster.endpoint))
         try:
             namespaces = [

@@ -1,7 +1,7 @@
 """Reconstruct fork provenance from Cluster/Events, no cluster needed.
 
     python examples/lineage.py
-    python -m virtax lineage          # the same graph via the CLI
+    python -m virtax_flow lineage          # the same graph via the CLI
 
 The output distinguishes confirmed edges (PointCaptured.of) from inferred
 edges (disk copy and machine creation inferred from event order).
@@ -9,11 +9,11 @@ edges (disk copy and machine creation inferred from event order).
 
 from __future__ import annotations
 
-import virtax
-from virtax.lineage import Lineage
-from virtax.testing import control
+import virtax_flow
+from virtax_flow.lineage import Lineage
+from virtax_flow.testing import control
 
-with control() as cluster, virtax.connect(cluster.endpoint, api_key="test") as client:
+with control() as cluster, virtax_flow.connect(cluster.endpoint, api_key="test") as client:
     boot = client.image.oci("docker.io/library/busybox:1.37")
     golden = client.machine.create(boot.id, name="golden", wait=True)
     point = client.machine.capture(

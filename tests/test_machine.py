@@ -5,8 +5,8 @@ import time
 
 import pytest
 
-import virtax
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.testing import Control
 
 
 def test_the_quickstart_flow(client):
@@ -119,7 +119,7 @@ def test_branches_fork_one_point_many_ways(client, machine):
         assert client.machine.fs.read_text(branches[0].id, "/who") == "a"
         assert client.machine.fs.read_text(branches[1].id, "/who") == "b"
     for one in branches:
-        with pytest.raises(virtax.VirtaxError):
+        with pytest.raises(virtax_flow.VirtaxError):
             client.machine.get(one.id)
 
 
@@ -150,7 +150,7 @@ def test_image_and_point_waits_under_real_timing(client, cluster):
 
 def test_a_disk_that_cannot_be_ready_fails_the_wait(client, cluster):
     cluster.fail_next_disk("the image could not be fetched")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.image.oci("docker.io/library/nope:1")
     assert caught.value.code == "disk-failed"
     assert "could not be fetched" in str(caught.value)
@@ -158,7 +158,7 @@ def test_a_disk_that_cannot_be_ready_fails_the_wait(client, cluster):
 
 def test_a_point_that_cannot_be_ready_fails_the_wait(client, cluster, machine):
     cluster.fail_next_point("no room in the pool")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.capture(machine.id, wait=True)
     assert caught.value.code == "point-failed"
     assert caught.value.failure.fields["point"].startswith("pnt_")
@@ -196,7 +196,7 @@ def test_remove_with_disks_boot_removes_the_boot_disk(client, machine):
     client.machine.stop(machine.id)
     answer = client.machine.remove(machine.id, disks="boot")
     assert answer.left
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.disk.get(answer.left[0])
 
 
@@ -214,7 +214,7 @@ def test_allocate_a_specific_port(client, machine):
         "public", "tcp", to=(machine.id, "eth0", 8080), port=25565, name="minecraft"
     )
     assert port.port == 25565
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.port.allocate("public", "tcp", to=(machine.id, "eth0", 8080), port=25565)
 
 
@@ -229,7 +229,7 @@ def test_allocate_a_port_span(client, machine):
     assert 30000 <= second.port <= 30010
     assert first.port != second.port
 
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80), port=1)
     assert caught.value.failure.class_ == "conflict"
 
@@ -249,7 +249,7 @@ def test_a_command_that_ends_by_a_signal():
         return {"signal": "SIGKILL"}
 
     with Control(exec_handler=handler) as cluster:
-        client = virtax.connect(cluster.endpoint, api_key="test")
+        client = virtax_flow.connect(cluster.endpoint, api_key="test")
         try:
             machine = client.machine.create(client.image.oci("busybox").id, wait=True)
             result = client.machine.exec(machine.id, ["sleep", "999"])
@@ -263,7 +263,7 @@ def test_a_command_that_ends_by_a_signal():
 def test_a_port_span_that_is_full(client, machine):
     client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
     client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
-    with pytest.raises(virtax.ExhaustedError) as caught:
+    with pytest.raises(virtax_flow.ExhaustedError) as caught:
         client.port.allocate("public", "tcp", port=(30500, 30501), to=(machine.id, "eth0", 80))
     assert caught.value.code == "no-free-port"
 
@@ -277,7 +277,7 @@ def test_part_of_a_file_and_realpath(client, machine):
 def test_rename_does_not_overwrite_by_default(client, machine):
     client.machine.fs.write(machine.id, "/a", "a")
     client.machine.fs.write(machine.id, "/b", "b")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.fs.rename(machine.id, "/a", "/b")
     assert caught.value.failure.code == "exists"
     assert client.machine.fs.read_text(machine.id, "/b") == "b"
@@ -290,7 +290,7 @@ def test_rename_does_not_overwrite_by_default(client, machine):
 def test_remove_a_directory(client, machine):
     client.machine.fs.mkdir(machine.id, "/d")
     client.machine.fs.write(machine.id, "/d/f", "x")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.fs.remove(machine.id, "/d")
     assert caught.value.failure.code == "not-empty"
 
@@ -303,7 +303,7 @@ def test_wait_for_ready(client, machine):
     assert client.wait_for_ready(boot.id).ready
     point = client.machine.capture(machine.id, wait=True)
     assert client.wait_for_ready(point.id).ready
-    with pytest.raises(virtax.InvalidId):
+    with pytest.raises(virtax_flow.InvalidId):
         client.wait_for_ready(machine.id)
 
 
@@ -312,7 +312,7 @@ def test_connect_opens_a_terminal():
         return {"output": b"# ", "code": 0}
 
     with Control(exec_handler=handler) as cluster:
-        client = virtax.connect(cluster.endpoint, api_key="test")
+        client = virtax_flow.connect(cluster.endpoint, api_key="test")
         try:
             machine = client.machine.create(client.image.oci("busybox").id, wait=True)
             process = client.machine.connect(machine.id)
@@ -359,7 +359,7 @@ def test_a_point_disk_cannot_be_copied_before_the_point_is_ready(client, cluster
     cluster.ready_delay = 1.0
     point = client.machine.capture(machine.id, name="not ready yet")
     assert not point.ready
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.disk.copy(point.disks["boot"])
     assert caught.value.code == "not-ready"
 
@@ -372,7 +372,7 @@ def test_a_failed_branch_leaves_nothing(client, cluster, machine):
     machines_before = {each.id for each in client.machine.list()}
     disks_before = {each.id for each in client.disk.list()}
     cluster.fail_next("Machine.Create")
-    with pytest.raises(virtax.VirtaxError), client.machine.branches(machine.id, count=2):
+    with pytest.raises(virtax_flow.VirtaxError), client.machine.branches(machine.id, count=2):
         pass
     assert {each.id for each in client.machine.list()} == machines_before
     assert {each.id for each in client.disk.list()} == disks_before, "the boot-disk copy was cleaned"
@@ -401,7 +401,7 @@ def test_a_machine_from_a_point_cannot_give_a_size(client, machine):
 
 
 def test_a_running_machine_cannot_be_removed(client, machine):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.remove(machine.id)
     assert caught.value.failure.class_ == "conflict"
     assert caught.value.failure.fields["phase"] == "phase_running"
@@ -411,7 +411,7 @@ def test_a_running_machine_cannot_be_removed(client, machine):
 
 def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
     boot = client.disk.list()[0].id
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.disk.remove(boot)
     assert caught.value.failure.class_ == "conflict"
     assert caught.value.failure.code == "disk-in-use"
@@ -419,7 +419,7 @@ def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
     point = client.machine.capture(machine.id, wait=True)
     client.machine.stop(machine.id)
     client.machine.remove(machine.id)          # the boot disk stays
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.disk.remove(boot)
     assert caught.value.failure.code == "disk-held-by-point"
 
@@ -434,7 +434,7 @@ def test_a_network_in_use_cannot_be_removed(client):
         devices=[client.machine.device.net("eth0", network.id)],
         wait=True,
     )
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.network.remove(network.id)
     assert caught.value.failure.code == "network-in-use"
 
@@ -447,45 +447,45 @@ def test_an_efi_machine_takes_nothing_of_virtax(client):
     disk = client.image.efi("https://example.com/debian-12.raw")
     machine = client.machine.create(disk.id, efi=True, wait=True)
 
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.exec(machine.id, ["hostname"])
     assert "efi" in str(caught.value)
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.fs.write(machine.id, "/x", "y")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.environment(machine.id, env={"A": "b"})
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.services(machine.id, [("echo", None)])
 
 
 def test_a_port_target_must_exist(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.port.allocate("public", "tcp", to=("mch_0000000000000000000", "eth0", 80))
     assert caught.value.failure.class_ == "missing"
     assert caught.value.failure.code == "no-such-machine"
 
 
 def test_a_host_target_must_exist(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.host.create("x.example.com", to=("mch_0000000000000000000", 80))
     assert caught.value.failure.code == "no-such-machine"
 
 
 def test_a_host_cannot_be_pointed_at_a_missing_machine(client, machine):
     host = client.host.create("x.example.com", to=(machine.id, 80))
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.host.point(host.id, to=("mch_0000000000000000000", 80))
     assert caught.value.failure.code == "no-such-machine"
 
 
 def test_a_gateway_target_must_exist(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.gateway.create("public", to="mch_0000000000000000000")
     assert caught.value.failure.code == "no-such-machine"
 
 
 def test_move_to_a_missing_node_is_refused(client, machine):
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.move(machine.id, to="nowhere")
 
 
@@ -493,7 +493,7 @@ def test_a_machine_cannot_start_from_a_disk_that_is_not_ready(client, cluster):
     cluster.ready_delay = 0.3
     disk = client.disk.from_image("docker.io/library/busybox:1.37")
     assert not disk.ready
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.create(disk.id)
     assert caught.value.failure.class_ == "conflict"
     assert caught.value.failure.code == "not-ready"
@@ -507,7 +507,7 @@ def test_a_failed_fork_cleans_up(client, cluster, machine):
     disks_before = {each.id for each in client.disk.list()}
     points_before = {each.id for each in client.point.list()}
     cluster.fail_next("Machine.Create")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.fork(machine.id, name="doomed")
     assert {each.id for each in client.machine.list()} == machines_before
     assert {each.id for each in client.disk.list()} == disks_before
@@ -520,11 +520,11 @@ def test_exec_timeout_is_enforced():
         return {"output": b"late\n", "code": 0}
 
     with Control(exec_handler=slow) as cluster:
-        client = virtax.connect(cluster.endpoint, api_key="test")
+        client = virtax_flow.connect(cluster.endpoint, api_key="test")
         try:
             machine = client.machine.create(client.image.oci("busybox").id, wait=True)
             # The API's timeout is whole seconds.
-            with pytest.raises(virtax.VirtaxError):
+            with pytest.raises(virtax_flow.VirtaxError):
                 client.machine.exec(machine.id, ["sleep"], timeout=1)
             assert client.machine.exec(machine.id, ["sleep"], timeout=5).ok
         finally:
@@ -532,47 +532,47 @@ def test_exec_timeout_is_enforced():
 
 
 def test_a_machine_goes_only_on_a_worker(client):
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.create(client.image.oci("busybox").id, on="nowhere")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.create(client.image.oci("busybox").id, on="ingress-0")
     placed = client.machine.create(client.image.oci("busybox").id, on="worker-1", wait=True)
     assert placed.on == "worker-1"
 
 
 def test_a_move_goes_only_to_a_worker(client, machine):
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.move(machine.id, to="ingress-0")
 
 
 def test_a_gateway_needs_a_real_range(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.gateway.create("nowhere")
     assert caught.value.failure.class_ == "missing"
 
 
 def test_a_certificate_needs_a_real_issuer(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.certificate.issue(["app.example.com"], "nowhere")
     assert caught.value.failure.class_ == "missing"
 
 
 def test_a_port_targets_a_net_the_machine_has(client, machine):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.port.allocate("public", "tcp", to=(machine.id, "eth9", 80))
     assert caught.value.failure.code == "no-tap"
 
 
 def test_a_host_certificate_needs_a_real_issuer(client, machine):
     host = client.host.create("cert.example.com", to=(machine.id, 80))
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.host.certify(host.id, issuer="nowhere")
     assert caught.value.failure.class_ == "missing"
 
 
 def test_revoking_an_unknown_key_is_refused(client):
     gateway = client.gateway.create("public")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.gateway.revoke(gateway.id, "ssh_nope")
     assert caught.value.failure.class_ == "missing"
 
@@ -615,7 +615,7 @@ def test_process_resize_and_signal(client, machine):
 
 
 def test_a_process_is_a_context_manager(client, machine, monkeypatch):
-    from virtax.client import Process
+    from virtax_flow.client import Process
 
     canceled = []
     real = Process.cancel
@@ -649,7 +649,7 @@ def test_compare_shows_what_two_forks_changed(client, machine):
         client.machine.fs.write(left.id, "/changed", "one")
         client.machine.fs.write(right.id, "/changed", "two")
 
-        seen = virtax.compare(client, left.id, right.id)
+        seen = virtax_flow.compare(client, left.id, right.id)
         assert seen.different
         assert "/left-only" in seen.only_left
         assert "/right-only" in seen.only_right
@@ -659,7 +659,7 @@ def test_compare_shows_what_two_forks_changed(client, machine):
 
 
 def test_compare_skips_pseudo_filesystems(client, machine, monkeypatch):
-    from virtax._pb.virtax.control import fs_pb2
+    from virtax_flow._pb.virtax.control import fs_pb2
 
     seen = []
 
@@ -679,8 +679,8 @@ def test_compare_skips_pseudo_filesystems(client, machine, monkeypatch):
     with client.machine.branches(machine.id, count=2) as (left, right):
         client.machine.fs.write(left.id, "/etc/hosts", "127.0.0.1 localhost\n")
         client.machine.fs.write(right.id, "/etc/hosts", "127.0.0.1 localhost\n")
-        monkeypatch.setattr(virtax.client.FsOperations, "list", listing)
-        seen_diff = virtax.compare(client, left.id, right.id)
+        monkeypatch.setattr(virtax_flow.client.FsOperations, "list", listing)
+        seen_diff = virtax_flow.compare(client, left.id, right.id)
         assert "/" in seen
         assert b"/proc" not in seen, "pseudo-filesystems are not walked"
         assert seen_diff.skipped >= 2
@@ -695,8 +695,8 @@ def test_compare_does_not_read_oversized_files(client, machine, monkeypatch):
             assert path != "/big", "oversized files must not be streamed over gRPC"
             return read(machine_id, path, **options)
 
-        monkeypatch.setattr(virtax.client.FsOperations, "read", guarded)
-        seen = virtax.compare(client, left.id, right.id, max_bytes=10)
+        monkeypatch.setattr(virtax_flow.client.FsOperations, "read", guarded)
+        seen = virtax_flow.compare(client, left.id, right.id, max_bytes=10)
         assert "/big" not in seen.only_left
         assert seen.skipped >= 1
 
@@ -736,12 +736,12 @@ def test_the_fake_runs_a_simple_sh_c_command(client, machine):
 def test_compare_does_not_exclude_names_that_only_start_with_a_skip(client, machine):
     with client.machine.branches(machine.id, count=2) as (left, right):
         client.machine.fs.write(left.id, "/procurement", "plan\n")
-        seen = virtax.compare(client, left.id, right.id)
+        seen = virtax_flow.compare(client, left.id, right.id)
         assert "/procurement" in seen.only_left
 
 
 def test_a_stopped_machine_cannot_be_captured(client, machine):
     client.machine.stop(machine.id)
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.capture(machine.id, wait=True)
     assert caught.value.failure.class_ == "conflict"

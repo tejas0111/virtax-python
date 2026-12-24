@@ -5,8 +5,8 @@ import time
 
 import pytest
 
-import virtax
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.testing import Control
 
 
 def test_an_open_event_stream_does_not_block_other_calls(client, machine):
@@ -30,7 +30,7 @@ def test_an_open_event_stream_does_not_block_other_calls(client, machine):
 def test_a_failed_disk_never_becomes_ready(client, cluster):
     cluster.ready_delay = 0.1
     cluster.fail_next_disk("the image is not there")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.image.oci("docker.io/library/nope:1")
     time.sleep(0.25)                  # past the delay: it must still not be ready
     disk = client.disk.list()[0]
@@ -59,7 +59,7 @@ def test_machine_list_filters(client):
 
 def test_a_failed_plug_leaves_no_phantom(client):
     net = client.network.create(name="tenant")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.plug(
             "mch_0000000000000000000", client.machine.device.net("eth0", net.id)
         )
@@ -78,13 +78,13 @@ def test_a_point_freezes_its_disk(client, machine):
 
 def test_a_bad_key_is_refused():
     with Control(api_key="good") as cluster:
-        bad = virtax.connect(cluster.endpoint, api_key="bad")
+        bad = virtax_flow.connect(cluster.endpoint, api_key="bad")
         try:
-            with pytest.raises(virtax.ForbiddenError):
+            with pytest.raises(virtax_flow.ForbiddenError):
                 bad.cluster.version()
         finally:
             bad.close()
-        good = virtax.connect(cluster.endpoint, api_key="good")
+        good = virtax_flow.connect(cluster.endpoint, api_key="good")
         try:
             assert good.cluster.version().build == "virtax-fake"
         finally:
@@ -121,11 +121,11 @@ def test_gateway_ports_do_not_collide(client):
 
 
 def test_port_allocation_respects_the_range(client):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.port.allocate("web", "tcp")          # a hosts range
     assert caught.value.code == "not-for-ports"
 
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.port.allocate("public", "tcp", port=(1, 1))   # never given out
 
     top = client.port.allocate("public", "tcp", port=65535)
@@ -177,7 +177,7 @@ def test_list_filters_are_honoured(client, machine):
 def test_streaming_handlers_announce_their_start(client):
     import queue
 
-    from virtax._pb.virtax.control import inside_pb2, machine_pb2
+    from virtax_flow._pb.virtax.control import inside_pb2, machine_pb2
 
     machine = client.machine.create(
         client.image.oci("docker.io/library/busybox:1.37").id, wait=True

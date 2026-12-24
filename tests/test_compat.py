@@ -1,0 +1,97 @@
+"""Run virtax_flow workflows on the official `virtax` SDK client.
+
+Both packages are installed side by side; this test proves the workflow layer
+does not need to replace the sponsor's client.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+import virtax_flow
+from virtax_flow.testing import Control, StatefulGuest, migration_scenario
+
+virtax = pytest.importorskip("virtax")
+
+
+@pytest.fixture
+def official_cluster():
+    guest = StatefulGuest()
+    with Control(exec_handler=guest.handler) as cluster:
+        guest.bind(cluster)
+        # The official SDK's dialer is patched only for this in-process test,
+        # exactly as scripts/differential.py does against the same fake.
+        from virtax._dial import dialing
+
+        original = dialing.port
+        dialing.port = int(cluster.endpoint.rsplit(":", 1)[1])
+        try:
+            with virtax.Client("127.0.0.1", proof="test") as official:
+                yield virtax_flow.adapt(official), guest
+        finally:
+            dialing.port = original
+
+
+def test_bisect_runs_on_the_official_sdk(official_cluster):
+    from virtax_flow.bisect import bisect as run_bisect
+
+    adapter, _guest = official_cluster
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="official-base", wait=True)
+    scenario = migration_scenario(8, 6)
+    result = run_bisect(
+        adapter, scenario["steps"], scenario["check"], from_=base.id
+    )
+    assert result.reproduced is True
+    assert result.first_bad == 6
+    assert result.confirmed is True
+    assert result.culprit == ["migrate", "6", "bad"]
+
+
+def test_explore_and_lineage_run_on_the_official_sdk(official_cluster):
+    adapter, _guest = official_cluster
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="official-explore", wait=True)
+    with virtax_flow.explore(adapter, base.id, {
+        "a": ["hostname"], "b": ["fail"],
+    }) as run:
+        assert [each.ok for each in run.outcomes] == [True, False]
+        assert run.best() is not None and run.best().plan == "a"
+    graph = virtax_flow.Lineage.from_client(adapter)
+    assert base.id in graph.nodes
+    assert graph.events > 0
+
+
+def test_compare_runs_on_the_official_sdk(official_cluster):
+    adapter, _guest = official_cluster
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="official-compare", wait=True)
+    with adapter.machine.branches(
+        base.id, count=2, name="cmp"
+    ) as (left, right):
+        adapter._official.fs.write(left.id, "/state", b"ok\n")
+        adapter._official.fs.write(right.id, "/state", b"BAD\n")
+        seen = virtax_flow.compare(adapter, left.id, right.id)
+        assert seen.changed == ("/state",)
+
+
+def test_canary_runs_on_the_official_sdk(official_cluster):
+    adapter, _guest = official_cluster
+    import virtax
+
+    net = adapter._official.network.create(name="official-canary")
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    prod = adapter.machine.create(
+        boot.id, name="prod",
+        devices=[virtax.NetDevice(name="eth0", network=net.id)],
+        wait=True,
+    )
+    port = adapter.port.allocate("public", "tcp", to=(prod.id, "eth0", 8080))
+    with virtax_flow.canary(
+        adapter, prod.id, {"a": ["hostname"], "b": ["fail"]},
+        port=port.id, probe=lambda url: True,
+    ) as promotion:
+        assert promotion.branch.id != prod.id
+        assert adapter.port.get(port.id).to == promotion.branch.id
+        promotion.commit()
+    assert adapter.port.get(port.id).to == promotion.branch.id

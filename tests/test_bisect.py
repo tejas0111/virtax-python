@@ -4,9 +4,9 @@ import math
 
 import pytest
 
-import virtax
-from virtax.bisect import Probe, abisect, bisect
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.bisect import Probe, abisect, bisect
+from virtax_flow.testing import Control
 
 
 def stateful(command, input_, machine):
@@ -42,7 +42,7 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    with virtax.connect(cluster.endpoint, api_key="test") as connected:
+    with virtax_flow.connect(cluster.endpoint, api_key="test") as connected:
         yield connected
 
 
@@ -99,7 +99,7 @@ def test_bisect_keeps_points_when_asked(client, machine, cluster):
     assert result.first_bad == 2
     assert len(result.checkpoints) == 5
     assert len(cluster._points) == 5
-    assert [cluster._points[point.id].labels["virtax.bisect.step"] for point in result.checkpoints] == [
+    assert [cluster._points[point.id].labels["virtax_flow.bisect.step"] for point in result.checkpoints] == [
         "0", "1", "2", "3", "4"
     ]
     for point in reversed(result.checkpoints):
@@ -247,3 +247,11 @@ def test_bisect_probe_seconds_include_the_warm_fork_resume(client, machine):
         assert probe.check_seconds is not None
         assert probe.seconds >= probe.check_seconds
         assert probe.as_dict()["check_seconds"] is not None
+
+
+def test_bisect_leaves_no_disks_or_points_behind(client, machine, cluster):
+    before = set(cluster._disks)
+    result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
+    assert result.first_bad == 2
+    assert set(cluster._disks) == before
+    assert not cluster._points

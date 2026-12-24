@@ -5,7 +5,7 @@ from contextlib import aclosing
 
 import pytest
 
-import virtax
+import virtax_flow
 
 
 async def test_async_lifecycle_and_exec(aclient):
@@ -123,7 +123,7 @@ async def test_async_disk_port_cluster(aclient):
 async def test_async_until_times_out(aclient):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
     machine = await aclient.machine.create(boot.id, wait=True)
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         await aclient.machine.until(machine.id, "hibernated", timeout=0.2)
     assert caught.value.code == "timed-out"
 
@@ -147,7 +147,7 @@ async def test_async_until_reports_a_called_off_start(aclient, cluster):
     cluster.phase_delay = 2.0
     await aclient.machine.start(machine.id)
     await aclient.machine.stop(machine.id)      # calls the start off
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         await aclient.machine.until(machine.id, "running", timeout=5)
     assert caught.value.code == "called-off"
     assert caught.value.failure.fields["doing"] == "start"
@@ -194,13 +194,13 @@ async def test_async_capture_reports_a_failed_point(aclient, cluster):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
     machine = await aclient.machine.create(boot.id, wait=True)
     cluster.fail_next_point("no room in the pool")
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         await aclient.machine.capture(machine.id, wait=True)
     assert caught.value.code == "point-failed"
 
 
 async def test_async_join_converts_rpc_errors(aclient):
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         await aclient.machine.join("mch_0000000000000000000", "job")
 
 
@@ -228,7 +228,7 @@ async def test_async_a_called_off_for_another_phase_does_not_abort(aclient, clus
     cluster.phase_delay = 0.3
     await aclient.machine.start(machine.id)
     await aclient.machine.stop(machine.id)          # calls the start off
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         await aclient.machine.until(machine.id, "running", timeout=2)
     assert caught.value.code == "called-off"
 

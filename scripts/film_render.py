@@ -201,7 +201,7 @@ def _short_ids(text: str) -> str:
 
 # Terminal lines come from the same recorded trace as the replay, with ids
 # shortened for the screen. No transcript is invented for the film.
-TERMINAL: list[tuple[str, str]] = [("$ python -m virtax trace-run  # recorded workflow", "prompt")]
+TERMINAL: list[tuple[str, str]] = [("$ python -m virtax_flow trace-run  # recorded workflow", "prompt")]
 for _line in (
     _trace_lines("01-boot")
     + _trace_lines("02-explore") + _trace_lines("03-compare")
@@ -332,7 +332,7 @@ def scene_fork(f: Frame, s: float, d: float) -> None:
 
 
 def scene_speculate(f: Frame, s: float, d: float) -> None:
-    kicker(f, "virtax.speculate")
+    kicker(f, "virtax_flow.speculate")
     big(f, "One running machine.", "Three futures. One winner.", False, s)
     oa = reveal(s, 0.8, 0.6)
     f.ellipse((190, 400, 340, 550), fill=CREAM, outline=INK, width=2, alpha=oa)
@@ -366,7 +366,7 @@ def scene_speculate(f: Frame, s: float, d: float) -> None:
 
 
 def scene_bisect(f: Frame, s: float, d: float) -> None:
-    kicker(f, "virtax.bisect · checkpointed delta debugging")
+    kicker(f, "virtax_flow.bisect · checkpointed delta debugging")
     big(f, "Find the broken step", "without replaying the prefix.", True, s)
     for i in range(9):
         x = 112 + i * 193
@@ -402,14 +402,14 @@ def scene_bisect(f: Frame, s: float, d: float) -> None:
     f.text(x, 616, "6", serif(60), PEACH, a)
     f.text(x, 692, "first bad step", F["mono14"], DIM, a)
     f.text(x + 120, 622, "migrate 6 bad", F["mono16"], PAPER, a)
-    foot(f, "Recorded run: python -m virtax bisect examples/bisect-scenario.json", True)
+    foot(f, "Recorded run: python -m virtax_flow bisect examples/bisect-scenario.json", True)
 
 
 def scene_canary(f: Frame, s: float, d: float) -> None:
     kicker(f, "compare + canary")
     big(f, "Diff the states.", "Route, probe, roll back.", False, s)
     f.rect((112, 420, 930, 838), fill=CARD, outline=RULE, radius=4, alpha=reveal(s, 0.7))
-    f.text(148, 450, "virtax.compare(left, right)", F["mono14"], MUTED, reveal(s, 0.8))
+    f.text(148, 450, "virtax_flow.compare(left, right)", F["mono14"], MUTED, reveal(s, 0.8))
     diff = [
         ("/etc/app.conf", None),
         ("- migration=5 status=ok", (247, 227, 220)),
@@ -458,7 +458,7 @@ def scene_tests(f: Frame, s: float, d: float) -> None:
         f.text(x + 26, y + 24, "↳ " + name, mono(19), PAPER, a)
     sa = reveal(s, 4.0, 0.5)
     f.rect((112, 690, 1320, 750), fill=PANEL_BOX, outline=PANEL_RULE, alpha=sa)
-    f.text(140, 708, "$ pytest -q   →   344 passed, 2 skipped", mono(21), GREEN, sa)
+    f.text(140, 708, "$ pytest -q   →   349 passed, 2 skipped", mono(21), GREEN, sa)
     f.text(112, 782, "virtax's published medians: capture 0.118 s · disk copy 0.052 s · start from point 0.087 s · cold boot 0.685 s",
            F["mono14"], DIM, sa)
     f.text(112, 812, "(sponsor's measurements on their hardware, not ours)", F["mono14"], MUTED, sa)
@@ -491,7 +491,7 @@ def scene_oracle(f: Frame, s: float, d: float) -> None:
     f.text(520, 626, "semantic checks agree", serif(38), INK, a)
     f.text(520, 690, "Caught a real wire defect: initial metadata on bidi streams.", F["body"], MUTED, a)
     f.text(520, 726, "Fixed in both paths.", F["body"], MUTED, a)
-    foot(f, f"Also: python -m virtax conformance (13 checks, --json) · interactive replay of {TRACE['counts']['events']} real events",
+    foot(f, f"Also: python -m virtax_flow conformance (13 checks, --json) · interactive replay of {TRACE['counts']['events']} real events",
          False, reveal(s, 4.6))
 
 
@@ -500,7 +500,7 @@ def scene_close(f: Frame, s: float, d: float) -> None:
     big(f, "No /dev/kvm here.", "No real-cluster run claimed.", True, s)
     a = reveal(s, 1.6, 0.5)
     f.rect((112, 432, 1292, 510), fill=PANEL_BOX, outline=PANEL_RULE, alpha=a)
-    f.text(146, 454, "$ python -m virtax conformance --json report.json", mono(22), GREEN, a)
+    f.text(146, 454, "$ python -m virtax_flow conformance --json report.json", mono(22), GREEN, a)
     for i, (label, value) in enumerate([
         ("REPOSITORY", "github.com/tejas0111/virtax-python"),
         ("INTERACTIVE REPLAY", "tejas0111.github.io/virtax-python/replay.html"),

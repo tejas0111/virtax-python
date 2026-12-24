@@ -5,7 +5,7 @@
     python scripts/record_trace.py --verify    # re-run and check the recording
 
 Every event, id, diff and probe in the trace comes from an actual run of this
-SDK against `virtax.testing.control()` (a real gRPC socket, in-memory fake
+SDK against `virtax_flow.testing.control()` (a real gRPC socket, in-memory fake
 control plane, stateful guest). No timings or results are invented: the
 recording is labeled as a fake-plane run, not a real-cluster measurement.
 """
@@ -24,9 +24,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-import virtax  # noqa: E402
-from virtax.testing import Control, StatefulGuest  # noqa: E402
-from virtax.testing.scenarios import migration_scenario  # noqa: E402
+import virtax_flow  # noqa: E402
+from virtax_flow.testing import Control, StatefulGuest  # noqa: E402
+from virtax_flow.testing.scenarios import migration_scenario  # noqa: E402
 
 TARGET = ROOT / "site" / "assets" / "trace.json"
 
@@ -90,7 +90,7 @@ def record() -> dict[str, Any]:
 
     with Control(exec_handler=guest.handler) as cluster:
         guest.bind(cluster)
-        with virtax.connect(cluster.endpoint, api_key="test") as client:
+        with virtax_flow.connect(cluster.endpoint, api_key="test") as client:
             def capture_step(
                 key: str,
                 title: str,
@@ -146,7 +146,7 @@ def record() -> dict[str, Any]:
                     "b": ["fail"],
                     "c": ["slow"],
                 }
-                with virtax.explore(client, machine_id, plans) as run:
+                with virtax_flow.explore(client, machine_id, plans) as run:
                     for outcome in run.outcomes:
                         print(
                             f"{outcome.plan:>8}  {'OK  ' if outcome.ok else 'FAIL'}  "
@@ -171,7 +171,7 @@ def record() -> dict[str, Any]:
                 "02-explore",
                 "Fork one machine, try three futures",
                 "Capture one memory point, fork three branches, keep the winner.",
-                "with virtax.explore(client, machine.id, plans) as run:\n"
+                "with virtax_flow.explore(client, machine.id, plans) as run:\n"
                 "    winner = run.best()",
                 lambda: captured.update(explore_step()) or captured,
                 call="Machine/Capture → Disk/Copy → Machine/Create ×3",
@@ -188,7 +188,7 @@ def record() -> dict[str, Any]:
                 with client.machine.branches(machine_id, count=2) as (left, right):
                     client.machine.exec(left.id, ["migrate", "1", "ok"])
                     client.machine.exec(right.id, ["migrate", "1", "bad"])
-                    seen = virtax.compare(client, left.id, right.id)
+                    seen = virtax_flow.compare(client, left.id, right.id)
                     print(f"left      {left.id}  migration 1 ok")
                     print(f"right     {right.id}  migration 1 bad")
                     for path in seen.changed:
@@ -205,14 +205,14 @@ def record() -> dict[str, Any]:
                 "03-compare",
                 "Diff the resulting states",
                 "Compare two branches' file trees through the API, no SSH.",
-                "seen = virtax.compare(client, left.id, right.id)\n"
+                "seen = virtax_flow.compare(client, left.id, right.id)\n"
                 "assert seen.changed == ('/etc/app.conf', '/etc/migrate/step-1')",
                 compare_step,
                 call="Fs/List → Fs/Read",
             )
 
             def bisect_step():
-                result = virtax.bisect(
+                result = virtax_flow.bisect(
                     client,
                     scenario["steps"],
                     scenario["check"],
@@ -235,7 +235,7 @@ def record() -> dict[str, Any]:
                 "04-bisect",
                 "Find the broken step in log₂(N) checks",
                 "Execute each step once, save a memory point, binary-search the checkpoints.",
-                "result = virtax.bisect(client, steps, ['health'], from_=machine.id)\n"
+                "result = virtax_flow.bisect(client, steps, ['health'], from_=machine.id)\n"
                 "assert result.first_bad == 6",
                 bisect_step,
                 call="Machine/Capture ×9 → Machine/Create from point → Inside/Exec",
@@ -301,7 +301,7 @@ def record() -> dict[str, Any]:
         "version": 1,
         "generated_by": "scripts/record_trace.py",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "oracle": "virtax.testing.control() with StatefulGuest over a real gRPC socket",
+        "oracle": "virtax_flow.testing.control() with StatefulGuest over a real gRPC socket",
         "disclaimer": (
             "Recorded against the in-memory fake control plane, not a real virtax "
             "cluster. Event names, protobuf messages, ids and workflow logic are "

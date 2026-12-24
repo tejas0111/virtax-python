@@ -2,8 +2,8 @@ import logging
 
 import pytest
 
-import virtax
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.testing import Control
 
 # The C-core logs GOAWAY at info level when a test cancels a stream.
 logging.getLogger("grpc").setLevel(logging.ERROR)
@@ -17,7 +17,7 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    connected = virtax.connect(cluster.endpoint, api_key="test")
+    connected = virtax_flow.connect(cluster.endpoint, api_key="test")
     try:
         yield connected
     finally:
@@ -38,7 +38,7 @@ def machine(client):
 
 @pytest.fixture
 async def aclient(cluster):
-    connected = virtax.AsyncClient(cluster.endpoint, api_key="test")
+    connected = virtax_flow.AsyncClient(cluster.endpoint, api_key="test")
     try:
         yield connected
     finally:

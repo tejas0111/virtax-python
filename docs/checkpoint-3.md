@@ -23,12 +23,12 @@ Work continues after it.
 - Repositioned away from "Python had no SDK" - the official `virtax` PyPI SDK
   now exists - toward the workflow layer: speculative execution over forks,
   warm-VM pytest fixtures, and a fake control plane that makes it all testable.
-- Added a third differentiator, `virtax.compare` / `acompare`, plus
-  `virtax.canary` (probe + rollback + commit), `keep_winner`, `plan_timeout`,
+- Added a third differentiator, `virtax_flow.compare` / `acompare`, plus
+  `virtax_flow.canary` (probe + rollback + commit), `keep_winner`, `plan_timeout`,
   branch `verify(branch)` in sync and async forms, and `--virtax-keep-failed`
   for a warm restart of a failed sandbox.
-- Added `virtax.conformance` (13 named checks with `--json`) and
-  `virtax.benchmark` (measures only on a real cluster, refuses fake timings),
+- Added `virtax_flow.conformance` (13 named checks with `--json`) and
+  `virtax_flow.benchmark` (measures only on a real cluster, refuses fake timings),
   plus `.github/workflows/cluster.yml` to produce both reports on demand.
 - Fixed the fake's bidi initial-metadata bug (caught by the official SDK),
   interactive `stream_handler`, capture phase rules, `sh -c`, and dozens of

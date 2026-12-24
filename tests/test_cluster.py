@@ -12,7 +12,7 @@ import os
 
 import pytest
 
-import virtax
+import virtax_flow
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("VIRTAX_API"),
@@ -22,11 +22,11 @@ pytestmark = pytest.mark.skipif(
 
 def test_conformance_on_a_cluster():
     """Every semantic claim, checked on the real cluster with a JSON report."""
-    import virtax.conformance
+    import virtax_flow.conformance
 
-    client = virtax.connect()
+    client = virtax_flow.connect()
     try:
-        report = virtax.conformance.run(client, timeout=600)
+        report = virtax_flow.conformance.run(client, timeout=600)
     finally:
         client.close()
     print(report.format())
@@ -34,7 +34,7 @@ def test_conformance_on_a_cluster():
 
 
 def test_smoke_on_a_cluster():
-    client = virtax.connect()
+    client = virtax_flow.connect()
     network = client.network.create(name="hackathon-smoke")
     machine = None
     boot = None
@@ -65,7 +65,7 @@ def test_smoke_on_a_cluster():
             try:
                 client.machine.stop(machine.id)
                 client.machine.remove(machine.id, disks="boot")
-            except virtax.VirtaxError:
+            except virtax_flow.VirtaxError:
                 pass
         elif boot is not None:
             client.disk.remove(boot.id)

@@ -34,7 +34,7 @@
   <!-- 01 · positioning -->
   <section class="scene paper" data-scene="position">
     <div class="kicker">where this entry fits</div>
-    <h1 class="big">The official Python SDK exists.<br><em>This is the workflow layer on points.</em></h1>
+    <h1 class="big">The official Python SDK exists.<br><em>This layer installs beside it.</em></h1>
     <div class="two-col">
       <div class="col-card">
         <span class="col-num">01 / CLIENT</span>
@@ -84,7 +84,7 @@
 
   <!-- 04 · speculate -->
   <section class="scene paper" data-scene="speculate">
-    <div class="kicker">virtax.speculate</div>
+    <div class="kicker">virtax_flow.speculate</div>
     <h2 class="big">One running machine.<br><em>Three futures. One winner.</em></h2>
     <div class="spec-diagram">
       <div class="spec-origin"><div class="orbit"></div><span>running machine<br><small>one memory point</small></span></div>
@@ -104,7 +104,7 @@
 
   <!-- 05 · bisect -->
   <section class="scene dark" data-scene="bisect">
-    <div class="kicker">virtax.bisect &middot; checkpointed delta debugging</div>
+    <div class="kicker">virtax_flow.bisect &middot; checkpointed delta debugging</div>
     <h2 class="big light">Find the broken step<br><em>without replaying the prefix.</em></h2>
     <div class="bisect-chain" id="bisect-chain"></div>
     <div class="bisect-ruler" id="bisect-ruler"></div>
@@ -114,7 +114,7 @@
       <div><strong>36</strong><span>steps if replayed from cold</span></div>
       <div class="culprit-box"><span>first bad step</span><strong>6</strong><code>migrate 6 bad</code></div>
     </div>
-    <div class="foot-note">Recorded run: python -m virtax bisect examples/bisect-scenario.json</div>
+    <div class="foot-note">Recorded run: python -m virtax_flow bisect examples/bisect-scenario.json</div>
   </section>
 
   <!-- 06 · canary -->
@@ -123,7 +123,7 @@
     <h2 class="big">Diff the states.<br><em>Route, probe, roll back.</em></h2>
     <div class="canary-grid">
       <div class="diff-box">
-        <span class="col-num">virtax.compare(left, right)</span>
+        <span class="col-num">virtax_flow.compare(left, right)</span>
         <div class="diff-line"><span>/etc/app.conf</span></div>
         <div class="diff-line del">- migration=5 status=ok</div>
         <div class="diff-line add">+ migration=6 status=BAD</div>
@@ -172,14 +172,14 @@
       <div class="score">17 / 17</div>
       <div><strong>semantic checks agree</strong><p>Caught a real wire defect: initial metadata on bidi streams. Fixed in both paths.</p></div>
     </div>
-    <div class="foot-note">Also: python -m virtax conformance (13 checks, --json) &middot; interactive replay of 196 real events</div>
+    <div class="foot-note">Also: python -m virtax_flow conformance (13 checks, --json) &middot; interactive replay of 196 real events</div>
   </section>
 
   <!-- 09 · close -->
   <section class="scene dark" data-scene="close">
     <div class="kicker">honest limits &middot; one command to prove it on hardware</div>
     <h2 class="big light">No /dev/kvm here.<br><em>No real-cluster run claimed.</em></h2>
-    <div class="close-cmd"><code>$ python -m virtax conformance --json report.json</code></div>
+    <div class="close-cmd"><code>$ python -m virtax_flow conformance --json report.json</code></div>
     <div class="close-links">
       <div><span>REPOSITORY</span><strong>github.com/tejas0111/virtax-python</strong></div>
       <div><span>INTERACTIVE REPLAY</span><strong>tejas0111.github.io/virtax-python/replay.html</strong></div>

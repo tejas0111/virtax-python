@@ -1,40 +1,54 @@
 # Coexistence with the official `virtax` SDK
 
-The official `virtax` Python SDK (0.1.19 on PyPI) installs the import name
-`virtax`. This entry also installs `import virtax` for its protocol-level
-client and workflow layer (`virtax.bisect`, `virtax.speculate`, `virtax.lineage`,
-`virtax.testing`). **The two distributions cannot be installed into the same
-Python environment** — whichever is installed last owns `virtax/__init__.py`.
+`virtax-flow` installs the import name **`virtax_flow`**, so it installs
+alongside boxd's official `virtax` Python SDK in the same virtualenv:
 
-This is a known packaging limitation of the entry, not a hidden one.
+```bash
+pip install virtax==0.1.19 -e ".[dev]"
+python -c "import virtax, virtax_flow; print(virtax.__file__, virtax_flow.__file__)"
+```
 
-## How to use both today
+`scripts/differential.py` still runs both SDKs in isolated subprocesses to
+keep its comparison strictly independent, and `tests/test_compat.py` installs
+both in one process to prove interoperability.
 
-1. Keep this entry in its own virtualenv:
-   `python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"`
-2. Put the official SDK in a separate virtualenv when comparing behaviour.
-   `scripts/differential.py` does this automatically: it downloads the official
-   wheel into an isolated directory and runs both SDKs in separate subprocesses
-   against the same fake control plane, comparing 17 semantic observations.
-3. Against a real cluster, either SDK can be used on its own; this entry's
-   `python -m virtax conformance --json report.json`, `bisect`, and `lineage`
-   commands work with `VIRTAX_API` / `VIRTAX_API_KEY` from either an ingress
-   endpoint or a bare control-node address.
+## Running the workflow layer on the official client
 
-## Why the import name was kept
+`virtax_flow.adapt(official_client)` wraps an official `virtax.Client` in the
+small interface the workflows need, so you can keep boxd's client and still
+use the point-native workflows:
 
-The vendored protos and generated stubs live under `virtax._pb`, and the
-pytest plugin (`pytest11` entry point) imports `virtax.testing.pytest_plugin`.
-Keeping `import virtax` lets a test that uses this entry read exactly like a
-test that uses the sponsor's SDK, and lets the differential script swap one
-for the other without changing the scenario source.
+```python
+import virtax                       # official PyPI SDK
+from virtax_flow import adapt, bisect, explore, compare, canary, Lineage
 
-## The clean long-term fix
+with virtax.Client(API, proof=KEY) as official:
+    client = adapt(official)
 
-Rename this distribution's import package to a non-colliding name such as
-`virtax_flow` (distribution `virtax-flow`) and publish it alongside the
-official `virtax` client, with a thin adapter for that client's namespaces.
-That would turn "an alternative SDK plus workflow layer" into "a workflow
-library that installs next to the official SDK". It is intentionally not
-faked here: `import virtax` in this repo resolves to this entry, and the
-README and SUBMISSION drafts state that plainly.
+    # Checkpointed binary search for the first bad step of a migration
+    result = bisect(client, steps, ["health"], from_=machine_id)
+
+    # Many futures from one running machine, keep the winner
+    with explore(client, machine_id, plans) as run:
+        winner = run.best()
+
+    # Provenance from Cluster/Events (PointCaptured.of, PointReady.of)
+    graph = Lineage.from_client(client)
+    print(graph.to_mermaid())
+```
+
+`tests/test_compat.py` runs all four workflow families (`bisect`, `explore`,
+`compare`, `canary`) plus `Lineage` on the official `virtax.Client` against
+the same fake control plane, with both packages installed side by side.
+
+## Which client should you use?
+
+- **`virtax.Client` (official)** for control-API calls, cluster connection
+  management, and official support.
+- **`virtax_flow`** for the workflow layer on points, the hermetic fake
+  control plane, warm-VM pytest fixtures, conformance/bisect/lineage CLIs,
+  and the adapter above.
+
+`virtax_flow.connect()` remains available for standalone use (including the
+fake control plane in CI), but it is no longer a replacement you must install
+instead of the official SDK.

@@ -28,8 +28,8 @@ OFFICIAL_VERSION = "0.1.19"
 # Each SDK has its own ergonomics; this script normalises both to the same
 # observation keys. Both run against the exact same fake control plane.
 OUR_SCENARIO = """
-import json, virtax
-with virtax.connect(API, api_key="test") as client:
+import json, virtax_flow
+with virtax_flow.connect(API, api_key="test") as client:
     baseline = len(list(client.cluster.events(after=0, follow=False)))
     net = client.network.create(name="diff-net")
     boot = client.image.oci("docker.io/library/busybox:1.37").id
@@ -56,7 +56,7 @@ with virtax.connect(API, api_key="test") as client:
     out["events"] = len(list(client.cluster.events(after=0, follow=False))) - baseline
     try:
         client.machine.get("mch_0000000000000000000")
-    except virtax.VirtaxError as error:
+    except virtax_flow.VirtaxError as error:
         out["missing_code"] = "NoSuchMachine" if error.code == "no-such-machine" else error.code
     out["leader"] = client.cluster.nodes().leader
     extra_net = client.network.create(name="diff-extra")
@@ -75,7 +75,7 @@ with virtax.connect(API, api_key="test") as client:
     client.secret.remove_store(store.id)
     try:
         client.disk.get("dsk_0000000000000000000")
-    except virtax.VirtaxError as error:
+    except virtax_flow.VirtaxError as error:
         out["missing_disk"] = "NoSuchDisk" if error.code == "no-such-disk" else error.code
     client.machine.stop(fork.id)
     client.machine.remove(fork.id, disks="all")
@@ -211,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", dest="json_path", default=None)
     args = parser.parse_args(argv)
 
-    from virtax.testing import Control
+    from virtax_flow.testing import Control
 
     with tempfile.TemporaryDirectory(prefix="virtax-diff-") as scratch:
         official = Path(args.official) if args.official else official_package(

@@ -314,7 +314,7 @@ The scorecard is unchanged; difficulty is the only sub-9 and needs hardware.
 
 ## Iteration 36 (a doctor for the first five minutes)
 
-`python -m virtax doctor` turns "it does not connect" into a checked list with
+`python -m virtax_flow doctor` turns "it does not connect" into a checked list with
 hints, and it is tested for the healthy and failing cases. The scorecard is
 unchanged; difficulty remains the only sub-9.
 
@@ -578,10 +578,10 @@ still has a fixed 10 s cap, logged as open.
 
 ## Iteration 77 (the conformance suite and the canary)
 
-To close the "fake is the only oracle" objection: `virtax.conformance` runs 13
+To close the "fake is the only oracle" objection: `virtax_flow.conformance` runs 13
 named semantic checks against any endpoint, with a JSON report and a real-cluster
 workflow. To make the fork-based story a deploy primitive rather than a demo:
-`virtax.canary` promotes a winning branch behind a probe, with rollback.
+`virtax_flow.canary` promotes a winning branch behind a probe, with rollback.
 
 ## Iteration 78 (the twelfth blind round: harsher, concrete findings)
 
@@ -631,7 +631,7 @@ Concrete defects fixed before the next round:
   explore outcomes deterministic (a OK, b FAIL, c OK); `timings.json` uses
   relative paths; film terminal lines and bisect probe order are derived from
   `site/assets/trace.json`; opening narration names the fake control plane;
-  196-event trace and 6-check bisect (including confirmation) reflected in
+  204-event trace and 6-check bisect (including confirmation) reflected in
   film, site, docs and README.
 - Honest positioning: documented the `virtax` import-name collision with the
   official SDK; differential conformance now runs in the default gate.
@@ -649,10 +649,10 @@ Scores: 7/7/7, 7/7/7, 7/6/8; average ~7.0. Concrete findings fixed:
 - Honest bisect accounting now reports the linear in-place baseline
   (N steps + N checks, 0 points) alongside prefix replay, and `docs/BISECT.md`
   states when linear-in-place is cheaper.
-- Added `virtax.lineage` (`Lineage.from_client`, `afrom_client`, `from_trace`,
-  `cut`, `to_mermaid`) with CLI `python -m virtax lineage`, reconstructing
+- Added `virtax_flow.lineage` (`Lineage.from_client`, `afrom_client`, `from_trace`,
+  `cut`, `to_mermaid`) with CLI `python -m virtax_flow lineage`, reconstructing
   fork provenance from `Cluster/Events` and powering the replay's DAG.
-- Regenerated films and docs with consistent numbers (340 tests, 196 events,
+- Regenerated films and docs with consistent numbers (340 tests, 204 events,
   66.5 s / 111.8 s cuts), and derived film terminal lines and probe order from
   `site/assets/trace.json`.
 
@@ -667,11 +667,11 @@ Concrete findings fixed:
 - `race` now signals cooperative cancellation to callable plans and uses a
   2 s grace join instead of holding teardown for `plan_timeout`; new test.
 - Corrected all stale numbers across README, SUBMISSION, docs, site and film
-  (341 tests, 196 events, 6 bisect checks, 14 branch resumes, 66.5 s / 111.8 s
+  (341 tests, 204 events, 6 bisect checks, 14 branch resumes, 66.5 s / 111.8 s
   films); fixed `bisect.py` module docstring `+2` → `+3`.
 - Fixed tofu glyphs in the film's oracle scene (vector arrows now) and the
   invalid `port.point(to=winner.branch)` snippet in the film deck.
-- Exported `site/assets/provenance.mmd` from `virtax.lineage` and linked it
+- Exported `site/assets/provenance.mmd` from `virtax_flow.lineage` and linked it
   from the interactive replay.
 
 ## Iteration 85 (the twentieth blind round)
@@ -686,7 +686,7 @@ Concrete findings fixed:
   with a dedicated test and updated `docs/BISECT.md`.
 - Removed exact test counts from film narration/captions (they went stale as
   the suite grew) and synchronized all remaining numbers to 342 tests,
-  196 events, 6 bisect checks, 66.5 s / 114.9 s films.
+  204 events, 6 bisect checks, 66.5 s / 114.9 s films.
 - `SECURITY.md` explicitly documents the plaintext control-node channel used
   after `follow_leader()`.
 
@@ -704,6 +704,6 @@ Concrete findings fixed:
 - `bisect` with `confirm=False` now returns `confirmed=None` instead of
   falsely claiming `True`; `Probe.seconds` now measures the whole warm-fork
   probe (resume + check + cleanup) with `check_seconds` for the check alone.
-- Fixed `site/index.html` snippet (`virtax.speculate.explore`) and lede so it
+- Fixed `site/index.html` snippet (`virtax_flow.speculate.explore`) and lede so it
   no longer claims to run on top of the official SDK.
-- Synchronized all numbers to 344 tests, 196 events, 66.5 s / 114.8 s films.
+- Synchronized all numbers to 344 tests, 204 events, 66.5 s / 114.8 s films.

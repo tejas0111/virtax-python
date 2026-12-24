@@ -63,15 +63,15 @@ pip install -e ".[dev]"</code></pre>
       <h3>Connect</h3>
       <p><code>connect()</code> reads <code>VIRTAX_API</code> and <code>VIRTAX_API_KEY</code>,
         the same variables <code>vx</code> reads. What you pass wins over them.</p>
-      <pre><code>import virtax
+      <pre><code>import virtax_flow
 
-client = virtax.connect()                 # https://api.example.com  or  10.0.0.10:7400
-# or: virtax.connect("https://api.example.com", api_key="...")</code></pre>
+client = virtax_flow.connect()                 # https://api.example.com  or  10.0.0.10:7400
+# or: virtax_flow.connect("https://api.example.com", api_key="...")</code></pre>
       <p>The address has two forms: <code>https://name</code> goes through ingress on
         443 with TLS; a bare <code>name</code> goes to the control nodes on 7400 without
         TLS. If the cluster's certificate comes from its own CA, give the CA with
         <code>ca=</code> or <code>VIRTAX_CA</code>.</p>
-      <p>Against a cluster, <code>python -m virtax doctor</code> checks the address, the
+      <p>Against a cluster, <code>python -m virtax_flow doctor</code> checks the address, the
         connection, the build and the leader, and never prints the key.</p>
       <h3>Your first machine</h3>
       <pre><code>network = client.network.create(name="web")
@@ -107,7 +107,7 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
         (<code>no-such-machine</code>), its fields, and the API's message type.</p>
       <pre><code>try:
     client.machine.get("mch_0000000000000000000")
-except virtax.VirtaxError as error:
+except virtax_flow.VirtaxError as error:
     print(error.failure.class_, error.code, error.failure.fields)</code></pre>
       <h3>A warm VM for every test</h3>
       <p>The package's pytest plugin gives two fixtures: <code>virtax_golden</code>
@@ -122,7 +122,7 @@ except virtax.VirtaxError as error:
         <code>explore</code> runs each plan and collects the outcomes; <code>race</code>
         runs them at once and keeps the fastest success. Branches are removed when the
         block ends.</p>
-      <pre><code>from virtax.speculate import explore, race
+      <pre><code>from virtax_flow.speculate import explore, race
 
 with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
     for outcome in run.outcomes:
@@ -134,7 +134,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
         first step that broke it. Each step runs once and its resulting state is captured as
         a memory point; binary search over warm forks from those points needs at most
         ⌈log₂(N)⌉+2 checks, with no prefix replay. <code>abisect</code> is the async form.</p>
-      <pre><code>from virtax.bisect import bisect
+      <pre><code>from virtax_flow.bisect import bisect
 
 result = bisect(client, steps, ["health"], from_=machine.id)
 assert result.first_bad == 6
@@ -165,13 +165,13 @@ print(result.format())</code></pre>
         <tr><td><code>client.secret</code></td><td>ref, create_store, list_stores, set</td></tr>
         <tr><td><code>client.image</code></td><td>oci, efi, point</td></tr>
         <tr><td><code>client.machine.fs</code></td><td>read, read_text, write, stat, list, mkdir, remove, rename, realpath</td></tr>
-        <tr><td><code>virtax.testing</code></td><td>control() - an in-memory control plane over real gRPC; pytest fixtures <code>virtax_cluster</code>, <code>virtax_client</code>, <code>virtax_golden</code>, <code>virtax_sandbox</code></td></tr>
-        <tr><td><code>virtax.speculate</code></td><td>explore, race, aexplore, arace, Outcome, Exploration</td></tr>
+        <tr><td><code>virtax_flow.testing</code></td><td>control() - an in-memory control plane over real gRPC; pytest fixtures <code>virtax_cluster</code>, <code>virtax_client</code>, <code>virtax_golden</code>, <code>virtax_sandbox</code></td></tr>
+        <tr><td><code>virtax_flow.speculate</code></td><td>explore, race, aexplore, arace, Outcome, Exploration</td></tr>
         <tr><td><code>python -m virtax</code></td><td>version; doctor (address, connection, build, leader)</td></tr>
         <tr><td><code>virtax</code></td><td>connect, Client, AsyncClient, ClientConfig, Retry, VirtaxError and its subclasses, GiB, MiB, id helpers</td></tr>
       </table></div>
-      <p>Sizes are bytes: <code>virtax.GiB</code> and <code>virtax.MiB</code> are
-        exported for memory and disk sizes, as in <code>memory=2 * virtax.GiB</code>.</p>
+      <p>Sizes are bytes: <code>virtax_flow.GiB</code> and <code>virtax_flow.MiB</code> are
+        exported for memory and disk sizes, as in <code>memory=2 * virtax_flow.GiB</code>.</p>
     </section>
 
     <section id="tutorial">
@@ -180,11 +180,11 @@ print(result.format())</code></pre>
       <p>You have a machine serving a page. You want to try a change on a copy that
         starts from the exact running state, compare the two, and only then send the
         public port to the copy. This is <code>examples/demo.py</code>, against the fake.</p>
-      <pre><code>import virtax
-from virtax.testing import control
+      <pre><code>import virtax_flow
+from virtax_flow.testing import control
 
 with control() as cluster:                       # on a cluster: delete this block
-    client = virtax.connect(cluster.endpoint, api_key="demo")
+    client = virtax_flow.connect(cluster.endpoint, api_key="demo")
 
     network = client.network.create(name="checkout")
     boot = client.image.oci("docker.io/library/busybox:1.37")
@@ -211,12 +211,12 @@ with control() as cluster:                       # on a cluster: delete this blo
     print(port.url)          # 198.51.100.0:2000
     client.port.point(port.id, to=(machine.id, "eth0", 8080))   # roll back by routing
     client.close()</code></pre>
-      <p>On a real cluster, swap the fake for <code>virtax.connect()</code>: the same
+      <p>On a real cluster, swap the fake for <code>virtax_flow.connect()</code>: the same
         calls, the same objects. The point holds memory, so the fork resumes with the
         running processes, not a reboot.</p>
 
       <h3>Now try several changes at once</h3>
-      <pre><code>with virtax.explore(client, machine.id, {
+      <pre><code>with virtax_flow.explore(client, machine.id, {
     "a": ["sh", "-c", "migrate --variant a"],
     "b": ["sh", "-c", "migrate --variant b"],
 }) as run:

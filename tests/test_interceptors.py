@@ -2,7 +2,7 @@
 
 import grpc
 
-import virtax
+import virtax_flow
 
 
 class Counter(grpc.UnaryUnaryClientInterceptor):
@@ -25,7 +25,7 @@ class AsyncCounter(grpc.aio.UnaryUnaryClientInterceptor):
 
 def test_an_interceptor_sees_every_call(cluster):
     counter = Counter()
-    client = virtax.connect(cluster.endpoint, api_key="test", interceptors=[counter])
+    client = virtax_flow.connect(cluster.endpoint, api_key="test", interceptors=[counter])
     try:
         client.cluster.version()
         client.network.create(name="x")
@@ -36,7 +36,7 @@ def test_an_interceptor_sees_every_call(cluster):
 
 async def test_an_interceptor_sees_every_async_call(cluster):
     counter = AsyncCounter()
-    client = virtax.AsyncClient(cluster.endpoint, api_key="test", interceptors=[counter])
+    client = virtax_flow.AsyncClient(cluster.endpoint, api_key="test", interceptors=[counter])
     try:
         await client.cluster.version()
         assert counter.calls == 1
@@ -46,7 +46,7 @@ async def test_an_interceptor_sees_every_async_call(cluster):
 
 def test_a_config_carries_interceptors(cluster):
     counter = Counter()
-    client = virtax.connect(config=virtax.ClientConfig(
+    client = virtax_flow.connect(config=virtax_flow.ClientConfig(
         endpoint=cluster.endpoint, api_key="test", interceptors=(counter,)
     ))
     try:

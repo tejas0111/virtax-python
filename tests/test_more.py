@@ -1,7 +1,7 @@
 """The rest of the surface: access keys, the async host/secret/access groups,
 async spawn and branches."""
 
-import virtax
+import virtax_flow
 
 
 def test_access_keys(client):
@@ -115,7 +115,7 @@ async def test_async_wait_ends_the_command_input_by_itself(aclient):
 
 
 async def test_an_async_process_is_a_context_manager(aclient, monkeypatch):
-    from virtax.aio import AsyncProcess
+    from virtax_flow.aio import AsyncProcess
 
     canceled = []
     real = AsyncProcess.cancel
@@ -135,7 +135,7 @@ async def test_an_async_process_is_a_context_manager(aclient, monkeypatch):
 async def test_async_process_cancel_unblocks_its_request_feeder():
     import asyncio
 
-    from virtax.aio import AsyncProcess
+    from virtax_flow.aio import AsyncProcess
 
     class Call:
         canceled = False
@@ -154,8 +154,8 @@ async def test_async_process_cancel_unblocks_its_request_feeder():
 async def test_an_async_finished_command_stops_its_input_feeder():
     import asyncio
 
-    from virtax._pb.virtax.control import inside_pb2
-    from virtax.aio import AsyncProcess
+    from virtax_flow._pb.virtax.control import inside_pb2
+    from virtax_flow.aio import AsyncProcess
 
     class Call:
         async def read(self):
@@ -174,5 +174,5 @@ async def test_acompare_shows_what_two_async_forks_changed(aclient):
     async with aclient.machine.branches(machine.id, count=2) as (left, right):
         await aclient.machine.fs.write(left.id, "/only", "left")
         await aclient.machine.fs.write(right.id, "/only", "right")
-        seen = await virtax.acompare(aclient, left.id, right.id)
+        seen = await virtax_flow.acompare(aclient, left.id, right.id)
         assert seen.changed == ("/only",)

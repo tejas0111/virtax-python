@@ -1,7 +1,7 @@
 import pytest
 
-from virtax import id, ids
-from virtax.ids import InvalidId
+from virtax_flow import id, ids
+from virtax_flow.ids import InvalidId
 
 
 def test_each_helper_checks_its_prefix():

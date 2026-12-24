@@ -95,7 +95,7 @@ follows [Semantic Versioning](https://semver.org/).
   before reopening an ended event stream, in both clients.
 - `race`/`arace` take `keep_winner=True` to leave the winning branch running
   for the caller, and `branches` takes a `keep` set for the same purpose.
-- `virtax.compare`/`acompare` compare two machines' file trees and report
+- `virtax_flow.compare`/`acompare` compare two machines' file trees and report
   files only on one side, changed files and how many are the same.
 - `watch`'s later state reads are bounded by its timeout too, not only the
   first one.
@@ -105,9 +105,9 @@ follows [Semantic Versioning](https://semver.org/).
   already did.
 - The pytest plugin's `--virtax-keep-failed` captures a point of a failed
   `virtax_sandbox` test, prints its id, and leaves it for a warm restart.
-- `virtax.conformance` / `python -m virtax conformance` runs 13 semantic
+- `virtax_flow.conformance` / `python -m virtax_flow conformance` runs 13 semantic
   checks against any endpoint with a pass/fail table and `--json` report.
-- `virtax.canary` forks, tries plans, routes the winner to a public port
+- `virtax_flow.canary` forks, tries plans, routes the winner to a public port
   behind a probe, and rolls back on rejection; `Promotion.commit()` retires
   the old machine.
 - `fork`/`fork_many` copy every point disk, not only boot, and pass the
@@ -147,18 +147,18 @@ follows [Semantic Versioning](https://semver.org/).
 ## [0.1.0] - 2026-12-21
 
 ### Added
-- `virtax.connect()` and `Client`: endpoint rules, `VIRTAX_API`/`VIRTAX_API_KEY`,
+- `virtax_flow.connect()` and `Client`: endpoint rules, `VIRTAX_API`/`VIRTAX_API_KEY`,
   typed failures parsed from the details trailer.
 - Machine operations: create, get, list, update, remove, start, stop, pause,
   resume, hibernate, wake, capture, resize, move, until, watch, fork, exec, spawn.
 - Disk, point, network, public port, host, range, cluster, access, secret and
   image operations; file read/write/stat/list/mkdir/rename/remove inside machines.
-- `virtax.aio.AsyncClient` for asyncio programs.
-- `virtax.testing.control()`: an in-memory control plane over real gRPC, with an
+- `virtax_flow.aio.AsyncClient` for asyncio programs.
+- `virtax_flow.testing.control()`: an in-memory control plane over real gRPC, with an
   event log, machine files and the API's typed failures.
 - The suite: 209 tests against the fake, one real-cluster smoke test
   (skipped without `VIRTAX_API`); ruff and mypy clean.
-- Added `virtax.bisect` / `abisect`: checkpointed binary search over memory
+- Added `virtax_flow.bisect` / `abisect`: checkpointed binary search over memory
   points, with a CLI, provenance point labels and exact work accounting.
 - Fake control plane: `StatefulGuest`, `PointCaptured.of` / `PointReady.of`,
   point labels and tags; async `capture` gained label/tag parity.

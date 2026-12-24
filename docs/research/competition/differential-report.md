@@ -44,5 +44,5 @@ protected by `tests/test_fake_fidelity.py::test_streaming_handlers_announce_thei
   behaviour against the sponsor's own Python SDK. It is much stronger than
   self-consistency between our client and our fake.
 - It does **not** prove that the fake matches a real virtax cluster, and it is
-  not a real-cluster run. The real proof still comes from `python -m virtax
-  conformance` and `python -m virtax benchmark` on a KVM/virtax server.
+  not a real-cluster run. The real proof still comes from `python -m virtax_flow
+  conformance` and `python -m virtax_flow benchmark` on a KVM/virtax server.

@@ -1,12 +1,12 @@
 """python -m virtax: version and doctor."""
 
-import virtax
-from virtax.__main__ import doctor, main
+import virtax_flow
+from virtax_flow.__main__ import doctor, main
 
 
 def test_version(capsys):
     assert main(["version"]) == 0
-    assert capsys.readouterr().out.strip() == virtax.__version__
+    assert capsys.readouterr().out.strip() == virtax_flow.__version__
 
 
 def test_doctor_on_the_fake(cluster, capsys):

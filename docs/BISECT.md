@@ -1,11 +1,11 @@
-# Checkpointed binary search with `virtax.bisect`
+# Checkpointed binary search with `virtax_flow.bisect`
 
-`virtax.bisect` finds the first step in a stateful workflow that makes a check
+`virtax_flow.bisect` finds the first step in a stateful workflow that makes a check
 fail — without re-running the prefix from a cold machine. It is a workflow only
 virtax's memory-included points make cheap.
 
 ```python
-from virtax.bisect import bisect, abisect
+from virtax_flow.bisect import bisect, abisect
 
 result = bisect(
     client,
@@ -27,7 +27,7 @@ print(result.format())
 Or from a JSON scenario with the bundled CLI:
 
 ```bash
-python -m virtax bisect examples/bisect-scenario.json --json report.json
+python -m virtax_flow bisect examples/bisect-scenario.json --json report.json
 # on a real cluster: add --api https://api.example.com
 ```
 
@@ -69,7 +69,7 @@ There are three honest baselines, all reported by `BisectResult.format()`:
 | - | - | - | - |
 | Linear in-place (check after every step on one machine) | `N` | `N` | 0 |
 | Prefix replay from cold (check only on final state) | `N(N+1)/2` | `N` | 0 |
-| `virtax.bisect` (checkpointed binary search + confirmation) | `N` (+1 confirmation step) | `≤⌈log₂(N)⌉+3` | `N+1` |
+| `virtax_flow.bisect` (checkpointed binary search + confirmation) | `N` (+1 confirmation step) | `≤⌈log₂(N)⌉+3` | `N+1` |
 
 For the 8-step demo: linear in-place is 8 steps + 8 checks with no points;
 prefix replay is 36 step executions; `bisect` is 8 steps + 6 checks + 9 points
@@ -88,8 +88,8 @@ guarantee correctness for non-monotonic failures.
 
 ## Provenance
 
-Each captured point is labeled `virtax.bisect.run=<name>` and
-`virtax.bisect.step=<index>`, so a chain is inspectable through
+Each captured point is labeled `virtax_flow.bisect.run=<name>` and
+`virtax_flow.bisect.step=<index>`, so a chain is inspectable through
 `Point/Get` on a real cluster. The fake control plane now preserves
 `CaptureRequest.described.labels`/`tags` and emits `PointCaptured.of` and
 `PointReady.of`, matching `proto/virtax/control/cluster.proto`.
@@ -115,7 +115,7 @@ Each captured point is labeled `virtax.bisect.run=<name>` and
 Time-oriented bisection over snapshots exists in other hackathon entries
 (`later` bisects to the second a check begins to fail; `Ramify` walks back to
 when failure became certain; `Multiverse` bisects three snapshots on traffic
-divergence). `virtax.bisect` contributes a general step-level ddmin-style
+divergence). `virtax_flow.bisect` contributes a general step-level ddmin-style
 workflow in the Python SDK, with exact work accounting, provenance labels,
 sync/async forms and a one-command CLI, usable on arbitrary stateful steps
 rather than a purpose-built replay harness.

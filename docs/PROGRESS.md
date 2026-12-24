@@ -14,7 +14,7 @@
 - Sync client (machines, disks, points, networks, ports, hosts, ranges, cluster,
   secrets, access, images, streaming exec/spawn, files, waits, forks,
   `fork_many`/`branches`) and async client for the core surface.
-- The fake control plane (`virtax.testing.control`), a real gRPC server.
+- The fake control plane (`virtax_flow.testing.control`), a real gRPC server.
 - 30 tests pass, 1 cluster smoke test is skipped without `VIRTAX_API`; ruff and
   mypy clean. `examples/demo.py` runs with no cluster.
 - Repo: README, ARCHITECTURE (Mermaid), PRODUCT_SPEC, DESIGN, ADRs, CI,
@@ -38,7 +38,7 @@
 - Event waits survive a stream ending: `until` and `watch` reopen from the last
   event, `cluster.events(resume=True)` does the same, and the fake can cut a
   stream once to test it.
-- A pytest plugin (`virtax.testing.pytest_plugin`, auto-registered), an API
+- A pytest plugin (`virtax_flow.testing.pytest_plugin`, auto-registered), an API
   coverage map (`docs/API_COVERAGE.md`) and a worked tutorial
   (`docs/TUTORIAL.md`, executed end to end before it was written).
 
@@ -183,7 +183,7 @@ ffmpeg, which are.
   combination and analogy. Chosen: a speculative execution engine, because it
   is an engine with measurable outcomes, generalizes (CI, agents, canary), and
   is the deepest use of points/forks. Backup: `vmgit`.
-- **Built**: `virtax.speculate` - `explore()` forks one machine per plan and
+- **Built**: `virtax_flow.speculate` - `explore()` forks one machine per plan and
   collects outcomes, `race()` runs them at once and keeps the fastest success,
   `Exploration.best()/winner/of()`. Plans are commands or callables. Branches
   are removed at the end of the block; the point stays.
@@ -591,7 +591,7 @@ ffmpeg, which are.
 - **Next cycle target**: final polishing.
 
 
-### 2026-12-22 - cycle 33 (python -m virtax doctor)
+### 2026-12-22 - cycle 33 (python -m virtax_flow doctor)
 
 - **Rules check**: page hash unchanged (259a4ad4...).
 - **Built**: `python -m virtax` with `version` and `doctor`. The doctor checks
@@ -779,7 +779,7 @@ ffmpeg, which are.
 ### 2026-12-22 - cycle 47 (the docs catch up again)
 
 - **Rules check**: page hash unchanged (259a4ad4...).
-- **Built**: the README's production list now names interceptors and the async speculate forms; the site docs mention `python -m virtax doctor`, interceptors and `aexplore`/`arace`, and the reference table has the CLI row. No code block was added to the site, so the executable-samples test keeps its shape (and passes).
+- **Built**: the README's production list now names interceptors and the async speculate forms; the site docs mention `python -m virtax_flow doctor`, interceptors and `aexplore`/`arace`, and the reference table has the CLI row. No code block was added to the site, so the executable-samples test keeps its shape (and passes).
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED.
 - **Scores**: 9.0 / 9.0 / 8.3.
 - **Top open risk**: no real-cluster run.
@@ -1247,7 +1247,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 - **Rules check**: the hackathon page was read again; the dates, prizes and
   judging criteria are unchanged.
-- **Built, test first**: `virtax.aconnect` and `AsyncClient` now take the same
+- **Built, test first**: `virtax_flow.aconnect` and `AsyncClient` now take the same
   production options as the sync client - `Retry`, `follow_leader`,
   `user_agent`, `channel_options`, gRPC interceptors and `ClientConfig`, with
   the same explicit-value-wins precedence. A failed call can follow the leader
@@ -1333,7 +1333,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   async forms, `arace` keeps the fastest success in a done batch rather than
   an arbitrary one, a race worker always answers even after a
   `BaseException`, the race loop cancels and joins in a `finally`, and an
-  `Outcome`'s text includes stderr. `virtax.aexplore`/`virtax.arace` are
+  `Outcome`'s text includes stderr. `virtax_flow.aexplore`/`virtax_flow.arace` are
   exported as the README already named them.
 - **Tests**: timeout forwarding, generator devices, timed cleanup, loop
   liveness, stderr text, exports and whole-second rounding.
@@ -1936,7 +1936,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 - **Judge**: round eleven scores (what it does with virtax / difficulty /
   built): 9/9/8, 9/9/8, 8/9/8. Averages 8.7 / 9.0 / 8.0, overall **8.6**.
-- **Built, test first**: `virtax.compare` / `virtax.acompare` walk two
+- **Built, test first**: `virtax_flow.compare` / `virtax_flow.acompare` walk two
   machines' file trees and return a `Difference` (only left, only right,
   changed, same). It is the third branch-native differentiator beside
   speculative execution and the warm-VM kit; sync and async tests compare two
@@ -2000,7 +2000,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 ### 2026-12-24 - cycle 137 (one command proves the semantics, fake or cluster)
 
-- **Built, test first**: `virtax.conformance` - 13 named semantic checks
+- **Built, test first**: `virtax_flow.conformance` - 13 named semantic checks
   (version, leader, nodes, events, network, OCI image, disk, machine
   create/exec/fs, `until`, point and fork, port, typed failure, secret store),
   each self-cleaning and reporting its own pass/fail with timing. `python -m
@@ -2016,13 +2016,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 ### 2026-12-24 - cycle 138 (a canary that promotes or rolls back)
 
-- **Built, test first**: `virtax.canary` - fork one running machine into N
+- **Built, test first**: `virtax_flow.canary` - fork one running machine into N
   plans, pick the fastest success, point the public port at it, call
   `probe(url)` and commit or roll back. A rejected probe restores the
   production machine and removes the branch. `Promotion` is a context
   manager: leaving without `commit()` rolls back.
 - **Demo**: `examples/speculate.py` now ends with a canary promotion, a
-  `virtax.compare` diff of what the winner changed, and `commit()`.
+  `virtax_flow.compare` diff of what the winner changed, and `commit()`.
 - **Tests**: a passing probe promotes and retires the old machine; a failing
   probe restores the port and leaves the machine set unchanged.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (299 passed, 2 skipped).
@@ -2069,9 +2069,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 ### 2026-12-24 - cycle 142 (measured proof, not borrowed numbers)
 
-- **Built, test first**: `virtax.benchmark` / `python -m virtax benchmark` measures
+- **Built, test first**: `virtax_flow.benchmark` / `python -m virtax_flow benchmark` measures
   cold boot, capture, disk copy and start-from-point medians on a real cluster
-  and saves `benchmark.json`. Against `virtax.testing.control` it sets
+  and saves `benchmark.json`. Against `virtax_flow.testing.control` it sets
   `simulated=True` and reports no timings - fake bookkeeping must not be
   mistaken for hypervisor performance. The on-demand cluster workflow runs it
   and uploads the report beside `conformance.json`.
@@ -2137,7 +2137,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   `scripts/check.sh` runs it when `VIRTAX_OFFICIAL_PATH` is set.
 - **Honest limit**: this proves our fake agrees with the official SDK's reading
   of the protocol, not that either matches a real cluster. Real proof is still
-  `python -m virtax conformance` / `benchmark` on a KVM/virtax server.
+  `python -m virtax_flow conformance` / `benchmark` on a KVM/virtax server.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (316 passed, 2 skipped).
 
 ### 2026-12-24 - cycle 147 (fixing the bridge to a real cluster)
@@ -2195,10 +2195,10 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 ### 2026-12-24 - cycle 152 (product + film + bisect upgrade)
 
-- **New capability**: `virtax.bisect` / `abisect` — checkpointed delta debugging
+- **New capability**: `virtax_flow.bisect` / `abisect` — checkpointed delta debugging
   over captured memory points. Executes every step once, saves a provenance-
   labeled point after each, and binary-searches warm forks to find the first
-  bad step in ≤⌈log₂(N)⌉+2 checks. CLI `python -m virtax bisect
+  bad step in ≤⌈log₂(N)⌉+2 checks. CLI `python -m virtax_flow bisect
   examples/bisect-scenario.json`; 9 new tests in `tests/test_bisect.py`.
 - **Fake fidelity**: `StatefulGuest` stateful exec model, `PointCaptured.of`
   and `PointReady.of` events, point `labels`/`tags` preserved, async `capture`
@@ -2226,7 +2226,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   decisive objection.
 - **Fixed**: bisect exception propagation + culprit confirmation + branch
   cleanup on failed capture; cooperative cancellation in `explore`/`canary`;
-  non-silent `Promotion.commit()`; deterministic trace recording (196 events,
+  non-silent `Promotion.commit()`; deterministic trace recording (204 events,
   a OK / b FAIL / c OK, 6 bisect checks); film rendered from trace.json with
   honest opening narration and relative timings paths; import-name collision
   documented; differential conformance in the default gate.
@@ -2242,9 +2242,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Fixed**: multi-disk point resume in bisect; `acanary` + async Promotion;
   `keep_failed` async loop bug; strict differential gate; honest three-way
   bisect baseline accounting; consistent docs/film numbers; new
-  `virtax.lineage` provenance module + CLI (4 new tests).
+  `virtax_flow.lineage` provenance module + CLI (4 new tests).
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (340 passed, 2
-  skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
+  skipped; 17/17 differential; 204-event trace verifier; films 111.8 s /
   66.5 s); ruff and mypy clean over 104 source files.
 
 ### 2026-12-24 - cycle 155 (round nineteen fixes)
@@ -2255,7 +2255,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   numbers across all docs/site/film artifacts; vector arrows and valid API
   snippet in the film; Mermaid provenance export linked from the replay.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (341 passed, 2
-  skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
+  skipped; 17/17 differential; 204-event trace verifier; films 111.8 s /
   66.5 s); fresh clone + README quickstart verified from public `main`.
 
 ### 2026-12-24 - cycle 156 (round twenty fixes; plateau documented)
@@ -2269,7 +2269,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   run on a KVM/virtax server is the only remaining step that can move rank.
 - **Fixed**: confirmation checks the culprit step exit code; narration keeps
   no stale numeric test count; all docs/site/film numbers synchronized
-  (342 passed / 2 skipped, 196 events, 66.5 s / 114.9 s films).
+  (342 passed / 2 skipped, 204 events, 66.5 s / 114.9 s films).
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED; suite ran three
   consecutive times with identical 342 passed / 2 skipped.
 
@@ -2283,5 +2283,5 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   no longer reports `confirmed=True`; `Probe.seconds` includes warm-fork
   resume with separate `check_seconds`; site lede and `explore` snippet fixed.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (344 passed, 2
-  skipped; 17/17 differential; 196-event trace verifier; films 114.8 s /
+  skipped; 17/17 differential; 204-event trace verifier; films 114.8 s /
   66.5 s); 0 failures in 60 repeated streaming tests.

@@ -2,7 +2,7 @@
 
 import pytest
 
-import virtax
+import virtax_flow
 
 
 def test_port_routing_and_allowlist(client, machine):
@@ -50,7 +50,7 @@ def test_cluster_node(client):
     assert member.member.node.worker.name == "worker-1"
     control = client.cluster.node("ctl-0")
     assert control.control.name == "ctl-0"
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.cluster.node("nope")
 
 
@@ -69,5 +69,5 @@ def test_node_management(client):
     assert client.cluster.exclude("worker-2").placement == 1      # EXCLUDED
     assert client.cluster.include("worker-2").placement == 0      # INCLUDED
     assert client.cluster.leave("worker-2").left == "worker-2"
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.cluster.drain("worker-2")

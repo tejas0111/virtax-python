@@ -15,12 +15,12 @@ canary behind a probe (`compare`, `canary`), and gives every test a warm fork
 (pytest fixtures). All of it runs in CI against a protocol-faithful fake
 control plane that serves the real protos over a real gRPC socket — and is
 cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
-196-event recorded trace.
+204-event recorded trace.
 
 ## 2. See it and run it (two minutes, no cluster)
 
 - Film: [66 s cut](../docs/demo/virtax-python-film-short.mp4) ·
-  [115 s full cut](../docs/demo/virtax-python-film.mp4) ·
+  [116 s full cut](../docs/demo/virtax-python-film.mp4) ·
   [captions](../docs/demo/virtax-python-film.srt)
 - Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
   (`python scripts/record_trace.py --verify` re-runs the recording)
@@ -29,7 +29,7 @@ cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
 pip install -e ".[dev]"
 python examples/demo.py                                 # the SDK tour
 python examples/speculate.py                            # three futures, one winner
-python -m virtax bisect examples/bisect-scenario.json   # first bad step in log2(N) checks
+python -m virtax_flow bisect examples/bisect-scenario.json   # first bad step in log2(N) checks
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -49,7 +49,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 344 tests pass with no server, root or KVM; the trace verifier and
+hermetic: 349 tests pass with no server, root or KVM; the trace verifier and
 film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed

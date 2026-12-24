@@ -8,7 +8,7 @@ echo "== ruff =="
 ruff check src tests examples
 
 echo "== mypy =="
-mypy src/virtax
+mypy src/virtax_flow
 
 echo "== tests =="
 pytest -q
@@ -20,7 +20,7 @@ if [ "${1:-}" = "--coverage" ]; then
   # whole suite runs. The vendored stubs are omitted in pyproject.toml.
   coverage erase
   coverage run -m pytest -q
-  coverage report --include='src/virtax/*'
+  coverage report --include='src/virtax_flow/*'
 fi
 
 echo "== the demo runs with no cluster =="

@@ -14,7 +14,7 @@ flowchart TB
     groups["Namespaces<br/>machine · disk · point · network<br/>port · host · range · cluster · access · secret"]
     views["Models<br/>Machine · Disk · Point · PublicPort · ExecResult"]
     stubs["Generated gRPC stubs<br/>src/virtax/_pb"]
-    fake["Fake control plane<br/>virtax.testing + StatefulGuest"]
+    fake["Fake control plane<br/>virtax_flow.testing + StatefulGuest"]
   end
   cluster[("virtax cluster<br/>control nodes · workers · ingress")]
   replay["site/replay.html<br/>196-event recorded trace"]
@@ -59,7 +59,7 @@ sequenceDiagram
 
 ## Checkpointed bisect
 
-`virtax.bisect` executes each step once, holds a memory-included point after
+`virtax_flow.bisect` executes each step once, holds a memory-included point after
 each, and binary-searches warm forks for the first bad step. It copies **all**
 point disks, not only boot, and confirms the culprit on a fresh fork.
 
@@ -72,7 +72,7 @@ flowchart LR
   r0 -->|"first_bad = hi"| culprit["culprit step<br/>+ confirmed flag"]
 ```
 
-`virtax.lineage` reconstructs the same provenance chain from the control
+`virtax_flow.lineage` reconstructs the same provenance chain from the control
 plane's own `Cluster/Events` (`PointCaptured.of`, `PointReady.of`) and event
 order, with confirmed and inferred edges distinguished in its Mermaid output.
 

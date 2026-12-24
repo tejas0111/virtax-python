@@ -5,8 +5,8 @@
 `virtax-python`: the Python SDK for the virtax control API (sync and async,
 every service group), a protocol-faithful fake control plane for tests, a
 warm-VM pytest kit (one golden machine per session, a fork per test), and
-`virtax.speculate`, which forks one running machine into many futures and
-keeps the winner. Plus `python -m virtax doctor`, interceptors, typed errors,
+`virtax_flow.speculate`, which forks one running machine into many futures and
+keeps the winner. Plus `python -m virtax_flow doctor`, interceptors, typed errors,
 retries and leader fallback.
 
 ## What is verified

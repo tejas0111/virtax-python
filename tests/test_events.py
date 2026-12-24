@@ -3,9 +3,9 @@ import time
 
 import pytest
 
-import virtax
-from virtax._events import Follower
-from virtax.testing.fake import _machine_of
+import virtax_flow
+from virtax_flow._events import Follower
+from virtax_flow.testing.fake import _machine_of
 
 
 def test_a_stream_timeout_is_not_the_caller_deadline():
@@ -79,7 +79,7 @@ def test_until_waits_for_a_later_phase(client, machine):
 
 
 def test_until_times_out(client, machine):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.until(machine.id, "hibernated", timeout=0.3)
     assert caught.value.code == "timed-out"
 
@@ -167,7 +167,7 @@ def test_until_reports_a_called_off_start(client, cluster, machine):
     cluster.phase_delay = 2.0
     client.machine.start(machine.id)
     client.machine.stop(machine.id)          # calls the start off
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.until(machine.id, "running", timeout=5)
     assert caught.value.code == "called-off"
     assert caught.value.failure.fields["doing"] == "start"
@@ -263,7 +263,7 @@ def test_the_follower_buffer_is_bounded():
 
 
 def test_events_timeout_bounds_the_resume(client, machine):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         list(
             client.cluster.events(
                 machine=machine.id, follow=True, resume=True, timeout=0.3
@@ -275,7 +275,7 @@ def test_events_timeout_bounds_the_resume(client, machine):
 async def test_async_events_timeout_bounds_the_resume(aclient):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
     machine = await aclient.machine.create(boot.id, wait=True)
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         [event async for event in aclient.cluster.events(
             machine=machine.id, follow=True, resume=True, timeout=0.3
         )]
@@ -325,7 +325,7 @@ def test_a_called_off_for_another_phase_does_not_abort_a_wait(client, cluster, m
     cluster.phase_delay = 0.3
     client.machine.start(machine.id)
     client.machine.stop(machine.id)          # calls the start off
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.until(machine.id, "running", timeout=2)
     assert caught.value.code == "called-off"
 
@@ -342,7 +342,7 @@ def test_an_always_ending_stream_does_not_spin(client, machine, monkeypatch):
         return iter(())
 
     monkeypatch.setattr(client._cluster, "Events", empty)
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.until(machine.id, "hibernated", timeout=0.3)
     assert caught.value.code == "timed-out"
     assert opens < 20, "a flapping stream is reopened with a pause, not in a hot loop"
@@ -350,8 +350,8 @@ def test_an_always_ending_stream_does_not_spin(client, machine, monkeypatch):
 
 def test_watch_timeout_covers_the_first_state(client, machine, monkeypatch):
     def slow(machine_id, timeout=None):
-        raise virtax.VirtaxError(
-            virtax.Failure("unavailable", "deadline-exceeded", "too late")
+        raise virtax_flow.VirtaxError(
+            virtax_flow.Failure("unavailable", "deadline-exceeded", "too late")
         )
 
     monkeypatch.setattr(client.machine, "_get", slow)
@@ -360,8 +360,8 @@ def test_watch_timeout_covers_the_first_state(client, machine, monkeypatch):
 
 async def test_async_watch_timeout_covers_the_first_state(aclient, monkeypatch):
     async def slow(machine_id, timeout=None):
-        raise virtax.VirtaxError(
-            virtax.Failure("unavailable", "deadline-exceeded", "too late")
+        raise virtax_flow.VirtaxError(
+            virtax_flow.Failure("unavailable", "deadline-exceeded", "too late")
         )
 
     monkeypatch.setattr(aclient.machine, "_get", slow)
@@ -406,8 +406,8 @@ def test_watch_timeout_bounds_a_later_state_read(client, machine, monkeypatch):
         nonlocal calls
         calls += 1
         if calls == 2:
-            raise virtax.VirtaxError(
-                virtax.Failure("unavailable", "timed-out", "too late")
+            raise virtax_flow.VirtaxError(
+                virtax_flow.Failure("unavailable", "timed-out", "too late")
             )
         return real(machine_id, timeout=timeout)
 

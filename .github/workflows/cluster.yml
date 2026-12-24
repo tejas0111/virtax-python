@@ -34,7 +34,7 @@ jobs:
           VIRTAX_API: ${{ secrets.VIRTAX_API }}
           VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
         if: always()
-        run: python -m virtax conformance --json conformance.json
+        run: python -m virtax_flow conformance --json conformance.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -46,7 +46,7 @@ jobs:
           VIRTAX_API: ${{ secrets.VIRTAX_API }}
           VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
         if: always()
-        run: python -m virtax benchmark --json benchmark.json
+        run: python -m virtax_flow benchmark --json benchmark.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

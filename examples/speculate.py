@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import time
 
-import virtax
-from virtax.testing import control
+import virtax_flow
+from virtax_flow.testing import control
 
 
 def workload(command, input_, machine):
@@ -28,7 +28,7 @@ def workload(command, input_, machine):
 
 def main() -> None:
     with control(exec_handler=workload) as cluster:
-        client = virtax.connect(cluster.endpoint, api_key="demo")
+        client = virtax_flow.connect(cluster.endpoint, api_key="demo")
         network = client.network.create(name="checkout")
         production = client.machine.create(
             client.image.oci("docker.io/library/busybox:1.37").id,
@@ -42,7 +42,7 @@ def main() -> None:
         print(f"production  {production.name}  {port.url}")
 
         plans = {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]}
-        with virtax.explore(client, production.id, plans, name="migration") as run:
+        with virtax_flow.explore(client, production.id, plans, name="migration") as run:
             for outcome in run.outcomes:
                 state = "ok" if outcome.ok else f"failed ({outcome.result.code})"
                 print(f"  branch {outcome.plan}: {state} in {outcome.seconds:.2f}s")
@@ -53,7 +53,7 @@ def main() -> None:
         # Promote the fastest success behind a probe. A rejected probe points
         # the port back to production and removes the branch; commit() retires
         # the old machine instead.
-        with virtax.canary(
+        with virtax_flow.canary(
             client,
             production.id,
             plans,
@@ -65,7 +65,7 @@ def main() -> None:
             client.machine.fs.write(
                 promotion.branch.id, "/migration", promotion.branch.name + "\n"
             )
-            seen = virtax.compare(client, production.id, promotion.branch.id)
+            seen = virtax_flow.compare(client, production.id, promotion.branch.id)
             print(f"diff        {seen.only_right} added, {seen.count} differ")
             promotion.commit()
         print(f"promoted    {port.url} -> {client.machine.get(promotion.branch.id).name}")

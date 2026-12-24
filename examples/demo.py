@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import time
 
-import virtax
-from virtax.testing import control
+import virtax_flow
+from virtax_flow.testing import control
 
 
 def say(text: str, pause: float = 0.35) -> None:
@@ -28,10 +28,10 @@ def main() -> None:
         say("$ python examples/demo.py", 0.6)
         say("")
         say("No cluster? Start the protocol-faithful one from the package:", 0.3)
-        say("    from virtax.testing import control", 0.15)
+        say("    from virtax_flow.testing import control", 0.15)
         say("    with control() as cluster:   # a real gRPC server, in memory", 0.5)
         say("")
-        client = virtax.connect(cluster.endpoint, api_key="demo")
+        client = virtax_flow.connect(cluster.endpoint, api_key="demo")
         say(f"connected to {cluster.endpoint}   (on a cluster: VIRTAX_API + VIRTAX_API_KEY)")
 
         network = client.network.create(name="checkout")
@@ -82,7 +82,7 @@ def main() -> None:
         say("typed failures:", 0.2)
         try:
             client.machine.get("mch_0000000000000000000")
-        except virtax.VirtaxError as error:
+        except virtax_flow.VirtaxError as error:
             say(f"          {error.failure.class_}: {error.code}  ({error.failure.type})")
 
         say("")

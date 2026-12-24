@@ -12,7 +12,7 @@ import html
 import pathlib
 import re
 
-import virtax
+import virtax_flow
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -36,14 +36,14 @@ DOCS = blocks("docs.html")
 
 def test_the_self_contained_site_examples_run():
     namespace: dict = {}
-    exec(compile(block_with(INDEX, "from virtax.testing import control"),
+    exec(compile(block_with(INDEX, "from virtax_flow.testing import control"),
                  "site/index.html", "exec"), namespace)
-    exec(compile(block_with(DOCS, "from virtax.testing import control"),
+    exec(compile(block_with(DOCS, "from virtax_flow.testing import control"),
                  "site/docs.html", "exec"), namespace)
 
 
 def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
-    client = virtax.connect(cluster.endpoint, api_key="test")
+    client = virtax_flow.connect(cluster.endpoint, api_key="test")
     network = client.network.create(name="fragment-net")
     machine = client.machine.create(
         client.image.oci("busybox").id,
@@ -52,7 +52,7 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
     )
     port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 80))
     namespace = {
-        "virtax": virtax,
+        "virtax_flow": virtax_flow,
         "client": client,
         "machine": machine,
         "port": port,
@@ -61,10 +61,10 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
     try:
         for source in (
             block_with(DOCS, 'client.network.create(name="web")'),
-            block_with(DOCS, "except virtax.VirtaxError"),
+            block_with(DOCS, "except virtax_flow.VirtaxError"),
             block_with(INDEX, "with explore(client, machine.id, plans)"),
             block_with(DOCS, '"a": ["sh", "-c", "migrate --variant a"]'),
-            block_with(DOCS, "from virtax.speculate import explore, race"),
+            block_with(DOCS, "from virtax_flow.speculate import explore, race"),
         ):
             exec(compile(source, "site", "exec"), namespace)
     finally:

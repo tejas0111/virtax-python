@@ -66,7 +66,7 @@ operation.
 | join, tunnel, logs, call, console | Inside/* | T |
 | environment, services | Inside/Environment, Services | T |
 
-## Async client (`virtax.aio`)
+## Async client (`virtax_flow.aio`)
 
 Implemented and tested for: `machine.create/get/list/start/stop/remove/capture/exec/watch`,
 `machine.pause/resume/hibernate/wake/update/fork`, `fs.read/read_text/write/stat/list`,
@@ -107,5 +107,5 @@ tested directly or indirectly. The protos for the whole API are vendored.
 | `bisect`, `abisect` (multi-disk resume, confirmation, provenance labels) | Capture + Disk/Copy + Create + Inside/Exec + Point/Remove | T |
 | `Lineage.from_client`, `afrom_client`, `from_trace`, `cut`, `to_mermaid` | Cluster/Events (`PointCaptured.of`, `PointReady.of`) | T |
 | `virtax_golden`, `virtax_sandbox`, `avirtax_sandbox`, `--virtax-keep-failed` | Capture + Disk/Copy + Create + Machine/Stop/Remove | T |
-| `virtax.testing.StatefulGuest`, `migration_scenario` | Inside/Exec (fake guest handler) | T |
-| `python -m virtax conformance`, `bisect`, `lineage`, `doctor`, `benchmark` | control API (fake or cluster) | T |
+| `virtax_flow.testing.StatefulGuest`, `migration_scenario` | Inside/Exec (fake guest handler) | T |
+| `python -m virtax_flow conformance`, `bisect`, `lineage`, `doctor`, `benchmark` | control API (fake or cluster) | T |

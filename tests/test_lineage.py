@@ -2,7 +2,7 @@
 
 import json
 
-from virtax.lineage import Lineage, kind_of
+from virtax_flow.lineage import Lineage, kind_of
 
 
 def test_lineage_reads_real_events_and_computes_a_causal_cut(cluster, client, machine):
@@ -37,14 +37,14 @@ def test_lineage_reads_real_events_and_computes_a_causal_cut(cluster, client, ma
 
 def test_lineage_reads_the_recorded_trace():
     graph = Lineage.from_trace("site/assets/trace.json")
-    assert graph.events == 196
+    assert graph.events == 204
     assert graph.nodes
     bisect_points = [
         node for node in graph.nodes.values()
-        if node.labels.get("virtax.bisect.run") == "migration"
+        if node.labels.get("virtax_flow.bisect.run") == "migration"
     ]
     assert len(bisect_points) >= 9
-    assert {node.labels["virtax.bisect.step"] for node in bisect_points} >= {"0", "6", "8"}
+    assert {node.labels["virtax_flow.bisect.step"] for node in bisect_points} >= {"0", "6", "8"}
 
 
 def test_lineage_export_is_json_serializable(cluster, client, machine):

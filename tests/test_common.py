@@ -1,6 +1,6 @@
 import pytest
 
-from virtax._common import GiB, parse_egress
+from virtax_flow._common import GiB, parse_egress
 
 
 def test_gib():
@@ -29,8 +29,8 @@ def test_egress_rejects_nonsense():
 def test_one_of_names_what_is_allowed():
     import pytest
 
-    from virtax._common import one_of
-    from virtax._pb.virtax.machine import machine_pb2
+    from virtax_flow._common import one_of
+    from virtax_flow._pb.virtax.machine import machine_pb2
 
     assert one_of(machine_pb2.Phase, "PHASE_", "running", "phase") == 1
     with pytest.raises(ValueError) as caught:
@@ -42,7 +42,7 @@ def test_one_of_names_what_is_allowed():
 def test_a_bad_interrupt_controller_is_a_value_error():
     import pytest
 
-    from virtax._common import oci_start
+    from virtax_flow._common import oci_start
 
     with pytest.raises(ValueError):
         oci_start("dsk_1", interrupt_controller="gic-v9")

@@ -1,0 +1,416 @@
+"""Run `virtax_flow` workflows on the official `virtax` SDK client.
+
+`virtax_flow` installs under its own import name, so it can be installed
+alongside boxd's official `virtax` Python SDK in the same environment.
+``adapt(client)`` wraps an official ``virtax.Client`` in the small interface
+the workflow layer needs, so every workflow can drive the sponsor's client
+directly instead of a parallel one:
+
+    import virtax                       # official PyPI SDK
+    from virtax_flow import adapt, bisect
+
+    with virtax.Client(API, proof=KEY) as official:
+        result = bisect(
+            adapt(official), steps, ["health"], from_=machine_id
+        )
+
+The adapter implements only the operations the workflows call; for full
+control-API access, keep using the official client directly.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+from datetime import timedelta
+from typing import Any
+
+from . import models
+
+
+def _name(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    return str(getattr(value, "name", value)).lower().replace("phase_", "")
+
+
+def _machine(placed: Any) -> models.Machine:
+    m = getattr(placed, "machine", placed)
+    shape = getattr(m, "shape", None)
+    return models.Machine(
+        id=str(m.id),
+        name=str(getattr(m, "name", "")),
+        phase=_name(getattr(m, "phase", "running")),
+        wanted=_name(getattr(m, "wanted", "running")),
+        on=str(m.on) if getattr(m, "on", None) else None,
+        cpus=int(getattr(shape, "cpus", 1)),
+        memory=int(getattr(shape, "memory", 0)),
+        kind=str(getattr(shape, "kind", "oci")),
+    )
+
+
+def _point(point: Any) -> models.Point:
+    disks: dict[str, str] = {}
+    for entry in getattr(point, "disks", ()) or ():
+        if dataclasses.is_dataclass(entry) and not isinstance(entry, type):
+            item: Any = entry
+            disks[str(item.name)] = str(item.disk)
+        elif isinstance(entry, dict):
+            disks[str(entry["name"])] = str(entry["disk"])
+    return models.Point(
+        id=str(point.id),
+        of=str(getattr(point, "of", "")),
+        name=str(getattr(point, "name", "")),
+        ready=bool(getattr(point, "ready", False)),
+        disks=disks,
+        failed=getattr(point, "failed", None),
+    )
+
+
+def _disk(disk: Any) -> models.Disk:
+    return models.Disk(
+        id=str(disk.id),
+        name=str(getattr(disk, "name", "")),
+        size=int(getattr(disk, "size", 0)),
+        ready=bool(getattr(disk, "ready", False)),
+        frozen=bool(getattr(disk, "frozen", False)),
+    )
+
+
+def _entry(entry: Any) -> Any:
+    """Keep the official SDK's entry shape; workflows read `.path`/`.type`/`.size`."""
+    return entry
+
+
+class _ImageNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def oci(self, image: str, **kwargs: Any) -> models.Disk:
+        start = self.adapter._official.image.oci(image, **kwargs)
+        return models.Disk(id=str(start.disk), name=image, size=0, ready=True, frozen=False)
+
+    def point(self, point: Any, **kwargs: Any) -> models.Disk:
+        start = self.adapter._official.image.point(point, **kwargs)
+        return models.Disk(id=str(start.disk), name="boot", size=0, ready=True, frozen=False)
+
+
+class _DiskNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def copy(self, disk: str, *, name: str | None = None) -> models.Disk:
+        return _disk(self.adapter._official.disk.copy(disk, name=name, wait=True))
+
+    def ready(self, disk: str, *, timeout: float | None = None, strict: bool = False) -> models.Disk:
+        return _disk(self.adapter._official.disk.ready(disk))
+
+    def remove(self, disk: str) -> Any:
+        return self.adapter._official.disk.remove(disk)
+
+
+class _PointNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def ready(self, point: str, *, timeout: float | None = None, strict: bool = False) -> models.Point:
+        return _point(self.adapter._official.point.ready(point))
+
+    def remove(self, point: str) -> Any:
+        return self.adapter._official.point.remove(point)
+
+
+class _PortNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def get(self, port: str) -> models.PublicPort:
+        given = self.adapter._official.port.get(port)
+        target = getattr(given, "to", None)
+        return models.PublicPort(
+            id=str(given.id),
+            address=str(getattr(given, "address", "")),
+            port=int(getattr(given, "port", 0)),
+            protocol=str(getattr(given, "protocol", "tcp")),
+            to=str(target.machine) if target else None,
+            net=str(target.net) if target else None,
+            inside=int(target.port) if target else None,
+            from_=(),
+            name=str(getattr(given, "name", "")),
+        )
+
+    def allocate(self, range: str, protocol: str, *, to=None, **kwargs) -> models.PublicPort:
+        import virtax
+
+        target = virtax.Target(machine=to[0], net=to[1], port=to[2]) if to else None
+        given = self.adapter._official.port.allocate(range, protocol, to=target, **kwargs)
+        return self.get(str(given.id))
+
+    def point(self, port: str, *, to=None) -> models.PublicPort:
+        import virtax
+
+        target = virtax.Target(machine=to[0], net=to[1], port=to[2]) if to else None
+        self.adapter._official.port.point(port, to=target)
+        return self.get(port)
+
+
+class _MachineNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def _devices(self, devices):
+        """Accept official NetDevice/BlockDevice or our protobuf Device views."""
+        if not devices:
+            return None
+        import virtax
+
+        made = []
+        for device in devices:
+            if isinstance(device, (virtax.NetDevice, virtax.BlockDevice)):
+                made.append(device)
+            elif hasattr(device, "net") and device.net:
+                made.append(virtax.NetDevice(name=device.net.name, network=device.net.network))
+            elif hasattr(device, "block") and device.block:
+                made.append(virtax.BlockDevice(
+                    name=device.block.name, disk=device.block.disk,
+                    mount_at=getattr(device.block, "mount_at", None) or None,
+                ))
+        return made or None
+
+    def create(
+        self,
+        from_: str | None = None,
+        *,
+        point: str | None = None,
+        point_disk: str | None = None,
+        point_disks: dict[str, str] | None = None,
+        name: str | None = None,
+        devices=None,
+        wait: bool = True,
+        timeout: float | None = None,
+        **kwargs: Any,
+    ) -> models.Machine:
+        import virtax
+
+        start: Any
+        if point is not None:
+            disk = point_disk or self.adapter.point.ready(point).disks["boot"]
+            start = virtax.FromPoint(point=point, disk=disk)
+        elif from_ is not None:
+            start = virtax.FromOci(disk=from_)
+        else:
+            raise ValueError("give from_ or point=")
+        supported = {
+            key: value for key, value in kwargs.items()
+            if key in ("args", "command", "env", "cpus", "memory", "labels", "tags")
+        }
+        placed = self.adapter._official.machine.create(
+            start, name=name, devices=self._devices(devices), wait=wait, **supported
+        )
+        return _machine(placed)
+
+    def get(self, machine: str) -> models.Machine:
+        return _machine(self.adapter._official.machine.get(machine))
+
+    def until(self, machine: str, phase: str, *, timeout: float | None = None) -> models.Machine:
+        return _machine(self.adapter._official.machine.until(machine, phase))
+
+    def capture(
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        labels: dict[str, str] | None = None,
+        tags=None,
+        wait: bool = False,
+        timeout: float | None = None,
+    ) -> models.Point:
+        return _point(
+            self.adapter._official.machine.capture(
+                machine, name=name, labels=labels, tags=tags, wait=wait
+            )
+        )
+
+    def exec(self, machine: str, command, *, timeout: float | None = None) -> models.ExecResult:
+        import virtax
+
+        limit = timedelta(seconds=timeout) if timeout is not None else None
+        output, errors = bytearray(), bytearray()
+        code: int | None = None
+        signal: str | None = None
+        with self.adapter._official.inside.exec(machine, command, timeout=limit) as cmd:
+            cmd.end()
+            for part in cmd:
+                if isinstance(part, virtax.Output):
+                    output += part.bytes
+                elif isinstance(part, virtax.Errors):
+                    errors += part.bytes
+                elif isinstance(part, virtax.Exited):
+                    code = getattr(part, "code", None)
+                    signal = getattr(part, "signal", None)
+        return models.ExecResult(bytes(output), bytes(errors), code, signal)
+
+    def stop(self, machine: str, **kwargs: Any) -> Any:
+        return self.adapter._official.machine.stop(machine, **kwargs)
+
+    def remove(self, machine: str, *, disks: str | None = None) -> Any:
+        return self.adapter._official.machine.remove(
+            machine, disks="all" if disks == "all" else ("boot" if disks == "boot" else None)
+        )
+
+    def fork_many(self, machine: str, count: int = 3, *, name=None, devices=None,
+                  wait: bool = True, timeout: float | None = None) -> list[models.Machine]:
+        """The documented four-step fork recipe on an official client."""
+        if count < 1:
+            raise ValueError("count is at least 1")
+        source = self.get(machine)
+        label = name or source.name or source.id
+        point = self.capture(source.id, name=f"branches of {label}", wait=True, timeout=timeout)
+        if "boot" not in point.disks:
+            raise ValueError("the point has no boot disk")
+        made: list[models.Machine] = []
+        copies: list[str] = []
+        try:
+            for index in range(count):
+                extra: dict[str, str] = {}
+                boot_copy = ""
+                for disk_name, disk_id in point.disks.items():
+                    copy = self.adapter.disk.copy(disk_id, name=f"{label}-{index}-{disk_name}")
+                    copies.append(copy.id)
+                    ready = self.adapter.disk.ready(copy.id, timeout=timeout)
+                    if disk_name == "boot":
+                        boot_copy = ready.id
+                    else:
+                        extra[disk_name] = ready.id
+                placed = self.create(
+                    point=point.id, point_disk=boot_copy, point_disks=extra,
+                    devices=devices, name=f"{label}-{index}", wait=wait, timeout=timeout,
+                )
+                made.append(placed)
+        except BaseException:
+            for one in made:
+                self._cleanup(one.id)
+            for copy_id in copies:
+                self.adapter.disk.remove(copy_id)
+            self.adapter.point.remove(point.id)
+            raise
+        self.adapter.point.remove(point.id)
+        return made
+
+    def _cleanup(self, machine_id: str) -> None:
+        import contextlib
+        with contextlib.suppress(Exception):
+            self.stop(machine_id)
+        with contextlib.suppress(Exception):
+            self.until(machine_id, "stopped")
+        with contextlib.suppress(Exception):
+            self.remove(machine_id, disks="all")
+
+    def branches(self, machine: str, count: int = 3, *, name=None, devices=None,
+                 timeout: float | None = None, keep: set[str] | None = None):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def manager():
+            made = self.fork_many(
+                machine, count, name=name, devices=devices, wait=True, timeout=timeout
+            )
+            try:
+                yield made
+            finally:
+                for one in made:
+                    if keep and one.id in keep:
+                        continue
+                    self._cleanup(one.id)
+        return manager()
+
+    def fork(self, machine: str, *, name=None, devices=None, wait: bool = True,
+             timeout: float | None = None) -> models.Machine:
+        return self.fork_many(
+            machine, count=1, name=name, devices=devices, wait=wait, timeout=timeout
+        )[0]
+
+    @property
+    def fs(self) -> _FsNamespace:
+        return _FsNamespace(self.adapter)
+
+
+class _FsNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def list(self, machine: str, path: str):
+        from ._pb.virtax.control import fs_pb2
+
+        types = {
+            "file": fs_pb2.ENTRY_TYPE_FILE,
+            "directory": fs_pb2.ENTRY_TYPE_DIRECTORY,
+            "symlink": fs_pb2.ENTRY_TYPE_SYMLINK,
+        }
+        for entry in self.adapter._official.fs.list(machine, path):
+            out = fs_pb2.Entry(
+                path=entry.path,
+                type=types.get(_name(getattr(entry, "type", "file")), fs_pb2.ENTRY_TYPE_FILE),
+                size=int(getattr(entry, "size", 0)),
+                mode=int(getattr(entry, "mode", 0)),
+            )
+            if getattr(entry, "symlink", None):
+                out.symlink = entry.symlink
+            yield out
+
+    def read(self, machine: str, path: str):
+        import virtax
+
+        for part in self.adapter._official.fs.read(machine, path):
+            if isinstance(part, virtax.Chunk):
+                yield part.bytes
+
+
+class _ClusterNamespace:
+    def __init__(self, adapter: OfficialAdapter) -> None:
+        self.adapter = adapter
+
+    def events(self, *, after: int | None = None, follow: bool | None = False,
+               resume: bool = False, timeout: float | None = None):
+        """Yield `{"kind", "data"}` records compatible with `Lineage`."""
+        for event in self.adapter._official.cluster.events(after=after, follow=follow):
+            kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
+            data = {}
+            for field in dataclasses.fields(event):
+                value = getattr(event, field.name)
+                if dataclasses.is_dataclass(value) and not isinstance(value, type):
+                    value = dataclasses.asdict(value)
+                data[field.name] = value
+            yield {"kind": kind, "data": data}
+
+
+class OfficialAdapter:
+    """A thin workflow-facing view over an official ``virtax.Client``."""
+
+    def __init__(self, official: Any) -> None:
+        self._official = official
+        self.image = _ImageNamespace(self)
+        self.disk = _DiskNamespace(self)
+        self.point = _PointNamespace(self)
+        self.port = _PortNamespace(self)
+        self.cluster = _ClusterNamespace(self)
+        self._machine = _MachineNamespace(self)
+
+    @property
+    def machine(self) -> _MachineNamespace:
+        return self._machine
+
+    def close(self) -> None:
+        self._official.close()
+
+    def __enter__(self) -> OfficialAdapter:
+        self._official.__enter__()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._official.__exit__(*exc)
+
+
+def adapt(official: Any) -> OfficialAdapter:
+    """Wrap an official ``virtax.Client`` for use with `virtax_flow` workflows."""
+    return OfficialAdapter(official)

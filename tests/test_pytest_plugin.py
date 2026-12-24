@@ -1,11 +1,11 @@
 """The pytest fixtures, used as a user would."""
 
-import virtax
+import virtax_flow
 
 
 def test_the_cluster_fixture_gives_a_running_fake(virtax_cluster):
     assert virtax_cluster.endpoint.startswith("127.0.0.1:")
-    client = virtax.connect(virtax_cluster.endpoint, api_key="test")
+    client = virtax_flow.connect(virtax_cluster.endpoint, api_key="test")
     try:
         assert client.cluster.version().build == "virtax-fake"
     finally:
@@ -57,7 +57,7 @@ async def test_the_async_sandbox_is_a_warm_fork(
 
 
 def test_a_failed_sandbox_can_be_kept(virtax_client, virtax_sandbox):
-    from virtax.testing.pytest_plugin import keep_failed
+    from virtax_flow.testing.pytest_plugin import keep_failed
 
     point = keep_failed(virtax_client, virtax_sandbox, "a failing test")
     try:

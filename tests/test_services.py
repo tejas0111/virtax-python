@@ -2,7 +2,7 @@
 
 import pytest
 
-import virtax
+import virtax_flow
 
 
 def test_hosts(client, machine):
@@ -22,7 +22,7 @@ def test_hosts(client, machine):
     assert client.host.proxy_protocol(host.id, True).proxy_protocol
 
     client.host.remove(host.id)
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.host.get(host.id)
 
 
@@ -44,7 +44,7 @@ def test_secrets_go_in_and_never_come_back(client):
     assert client.secret.list_stores().stores
 
     client.secret.remove_store(store.id)
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.secret.get_store(store.id)
     assert caught.value.failure.class_ == "missing"
 
@@ -61,12 +61,12 @@ def test_set_all_replaces_the_store(client):
     client.secret.set_all(store.id, {"NEW": "3"})
     names = {each.name for each in client.secret.list(store.id).secrets}
     assert names == {"NEW"}, "set-all replaces, it does not add"
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.secret.get(store.id, "OLD")
 
 
 def test_a_port_address_must_be_in_the_range(client, machine):
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.port.allocate(
             "public", "tcp", address="192.0.2.1", to=(machine.id, "eth0", 80)
         )
@@ -76,7 +76,7 @@ def test_a_port_address_must_be_in_the_range(client, machine):
 def test_a_disk_only_grows(client):
     disk = client.disk.create(1024**3, wait=True)
     assert client.disk.grow(disk.id, 2 * 1024**3).size == 2 * 1024**3
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.disk.grow(disk.id, 1024**2)
     assert caught.value.failure.class_ == "invalid"
 
@@ -89,10 +89,10 @@ def test_a_secret_in_use_cannot_be_removed(client):
     assert list(seen.used_by) == [credential.id]
     assert list(client.secret.list(store.id).secrets[0].used_by) == [credential.id]
 
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.secret.remove(store.id, "pw")
     assert caught.value.failure.code == "secret-in-use"
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.secret.remove_store(store.id)
     assert caught.value.failure.code == "store-in-use"
 
@@ -104,14 +104,14 @@ def test_the_guest_and_host_service_catalog(client):
     guests = client.guest_service.list()
     assert [each.name for each in guests] == ["echo"]
     assert client.guest_service.get("echo").image
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.guest_service.get("missing")
     assert caught.value.failure.class_ == "missing"
 
     hosts = client.host_service.list()
     assert [each.name for each in hosts] == ["metrics"]
     assert client.host_service.get("metrics").at
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.host_service.get("missing")
 
 

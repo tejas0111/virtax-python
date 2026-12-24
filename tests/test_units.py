@@ -5,10 +5,10 @@ from __future__ import annotations
 import grpc
 import pytest
 
-from virtax import _common, ids
-from virtax.endpoint import BadEndpoint, Endpoint, resolve
-from virtax.errors import Failure, VirtaxError, code_of, from_rpc_error
-from virtax.ids import InvalidId, id
+from virtax_flow import _common, ids
+from virtax_flow.endpoint import BadEndpoint, Endpoint, resolve
+from virtax_flow.errors import Failure, VirtaxError, code_of, from_rpc_error
+from virtax_flow.ids import InvalidId, id
 
 
 def test_every_id_helper_checks_its_prefix():

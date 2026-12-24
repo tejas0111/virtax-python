@@ -5,9 +5,9 @@ import threading
 
 import pytest
 
-import virtax
-from virtax._pb.virtax.control import inside_pb2
-from virtax.client import Process
+import virtax_flow
+from virtax_flow._pb.virtax.control import inside_pb2
+from virtax_flow.client import Process
 
 
 def test_logs_show_what_the_command_wrote(client, machine):
@@ -45,7 +45,7 @@ def test_join_a_kept_exec(client, machine):
     assert result.ok
     assert "joined job" in result.text
 
-    with pytest.raises(virtax.VirtaxError) as caught:
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.join(machine.id, "missing")
     assert caught.value.code == "no-such-exec"
 
@@ -125,7 +125,7 @@ def test_a_finished_command_stops_its_input_feeder(client):
 
 
 def test_a_stream_handler_echoes_stdin_before_it_closes(client, machine):
-    from virtax.testing import control
+    from virtax_flow.testing import control
 
     def echo_stream(command, chunks, placed):
         for piece in chunks:
@@ -133,7 +133,7 @@ def test_a_stream_handler_echoes_stdin_before_it_closes(client, machine):
         yield {"code": 0}
 
     with control(stream_handler=echo_stream) as cluster:
-        connected = virtax.connect(cluster.endpoint, api_key="test")
+        connected = virtax_flow.connect(cluster.endpoint, api_key="test")
         try:
             boot = connected.image.oci("docker.io/library/busybox:1.37")
             target = connected.machine.create(boot.id, wait=True)

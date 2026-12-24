@@ -1,8 +1,8 @@
 """The conformance suite runs against any client: here, against the fake."""
 import json
 
-import virtax
-from virtax.conformance import run
+import virtax_flow
+from virtax_flow.conformance import run
 
 
 def test_conformance_passes_against_the_fake(client):
@@ -29,8 +29,8 @@ def test_conformance_passes_against_the_fake(client):
 
 def test_a_failed_check_does_not_hide_the_rest(client, monkeypatch):
     def broken(timeout=None):
-        raise virtax.VirtaxError(
-            virtax.Failure("unavailable", "no-leader", "no control node leads")
+        raise virtax_flow.VirtaxError(
+            virtax_flow.Failure("unavailable", "no-leader", "no control node leads")
         )
 
     monkeypatch.setattr(client.cluster, "leader", broken)
@@ -45,7 +45,7 @@ def test_a_failed_check_does_not_hide_the_rest(client, monkeypatch):
 
 
 def test_the_conformance_cli_saves_json(client, capsys, tmp_path):
-    import virtax.__main__ as cli
+    import virtax_flow.__main__ as cli
 
     path = tmp_path / "report.json"
     assert cli.conformance(endpoint=client.endpoint.target, api_key="test", json_path=str(path)) == 0
@@ -56,7 +56,7 @@ def test_the_conformance_cli_saves_json(client, capsys, tmp_path):
 
 
 def test_benchmark_refuses_to_report_fake_timings(client, capsys, tmp_path):
-    import virtax.__main__ as cli
+    import virtax_flow.__main__ as cli
 
     path = tmp_path / "benchmark.json"
     assert (

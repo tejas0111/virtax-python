@@ -1,10 +1,10 @@
 """The Python views of the API's answers, including the optional fields."""
 
-from virtax import ExecResult, models
-from virtax._pb.virtax.cluster import cluster_pb2 as cluster_pb
-from virtax._pb.virtax.cluster import ingress_pb2
-from virtax._pb.virtax.machine import machine_pb2 as machine_pb
-from virtax._pb.virtax.machine import model_pb2 as model_pb
+from virtax_flow import ExecResult, models
+from virtax_flow._pb.virtax.cluster import cluster_pb2 as cluster_pb
+from virtax_flow._pb.virtax.cluster import ingress_pb2
+from virtax_flow._pb.virtax.machine import machine_pb2 as machine_pb
+from virtax_flow._pb.virtax.machine import model_pb2 as model_pb
 
 
 def test_a_machine_with_every_optional_field():

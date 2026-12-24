@@ -9,10 +9,10 @@ ask; the work continues after it.
 A production-shaped Python client for the virtax control API, sync and async,
 with three things around it:
 
-- `virtax.testing`: a fake control plane that serves the real generated
+- `virtax_flow.testing`: a fake control plane that serves the real generated
   servicers over a real gRPC socket, plus pytest fixtures for a warm fork per
   test.
-- `virtax.speculate`: fork one running machine into many futures, run a plan
+- `virtax_flow.speculate`: fork one running machine into many futures, run a plan
   in each, and keep the winner.
 - `docs/`, `site/` and `docs/demo/`: the written path, the static site and the
   narrated demo.

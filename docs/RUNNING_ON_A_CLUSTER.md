@@ -39,14 +39,14 @@ It makes a network, a boot disk from busybox, a machine, runs `hostname`,
 writes and reads a file, captures a point, and removes everything it made.
 Expected: `1 passed`.
 
-`python -m virtax conformance` runs the same 13 semantic checks against
+`python -m virtax_flow conformance` runs the same 13 semantic checks against
 whichever endpoint `VIRTAX_API` names (the fake or a real cluster) and prints
 a pass/fail table with timings; `--json report.json` saves a machine-readable
 report. The checks cover version, leader, nodes, events, networks, OCI images,
 disks, machines, `until`, points and forks, ports, typed failures and secrets.
 Each check cleans up after itself and reports its own failure.
 
-`python -m virtax benchmark` measures cold boot, capture, disk copy and
+`python -m virtax_flow benchmark` measures cold boot, capture, disk copy and
 starting from a point on a real cluster and saves `benchmark.json`. It refuses
 to report timings from the fake, since a fake has no hypervisor.
 
@@ -63,8 +63,8 @@ runners, use a self-hosted runner inside its network.
 
 ```bash
 python - <<'EOF'
-import virtax
-client = virtax.connect()
+import virtax_flow
+client = virtax_flow.connect()
 network = client.network.create(name="web")
 boot = client.image.oci("docker.io/library/busybox:1.37", timeout=600)
 machine = client.machine.create(boot.id, args=["httpd", "-f", "-p", "8080"],
@@ -83,6 +83,6 @@ EOF
 - Use `timeout=` on image and machine waits: a first image pull is slow.
 - If the cluster's certificate comes from its own CA, set `VIRTAX_CA` to
   `.virtax-state/ca.pem`.
-- The fake (`virtax.testing.control`) is for tests only. By default it
+- The fake (`virtax_flow.testing.control`) is for tests only. By default it
   checks no key; `Control(api_key=...)` makes it check one. Never expose it to
   a network.

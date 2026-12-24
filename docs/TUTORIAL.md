@@ -5,11 +5,11 @@ cluster, using the fake control plane; on a cluster, drop the `control()`
 block and `connect()` reads `VIRTAX_API` and `VIRTAX_API_KEY`.
 
 ```python
-import virtax
-from virtax.testing import control
+import virtax_flow
+from virtax_flow.testing import control
 
 with control() as cluster:
-    client = virtax.connect(cluster.endpoint, api_key="demo")
+    client = virtax_flow.connect(cluster.endpoint, api_key="demo")
 
     network = client.network.create(name="checkout")
     boot = client.image.oci("docker.io/library/busybox:1.37")
@@ -83,11 +83,11 @@ That is also the rollback: the old machine never stopped.
 The same code is a test, with the fake:
 
 ```python
-from virtax.testing import control
+from virtax_flow.testing import control
 
 def test_a_branch_cannot_change_production():
     with control() as cluster:
-        client = virtax.connect(cluster.endpoint, api_key="test")
+        client = virtax_flow.connect(cluster.endpoint, api_key="test")
         boot = client.image.oci("busybox")
         machine = client.machine.create(boot.id, wait=True)
         client.machine.fs.write(machine.id, "/etc/config", "a")

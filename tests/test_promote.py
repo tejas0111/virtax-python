@@ -2,7 +2,7 @@
 
 import pytest
 
-import virtax
+import virtax_flow
 
 
 def _migration(command, input_, machine):
@@ -20,7 +20,7 @@ def _migration(command, input_, machine):
 
 @pytest.fixture
 def cluster():
-    from virtax.testing import Control
+    from virtax_flow.testing import Control
 
     with Control(exec_handler=_migration) as running:
         yield running
@@ -39,7 +39,7 @@ def test_a_canary_promotes_the_winner_and_commits(client, machine):
     plans = {"a": ["migrate", "a"], "b": ["migrate", "b"]}
     seen = []
 
-    with virtax.canary(
+    with virtax_flow.canary(
         client, production.id, plans, port=port.id, probe=lambda url: seen.append(url) or True
     ) as promotion:
         assert promotion.url == port.url
@@ -49,7 +49,7 @@ def test_a_canary_promotes_the_winner_and_commits(client, machine):
         promotion.commit()
 
     # The old production machine is gone; the branch is the new production.
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.get(production.id)
     assert client.machine.get(promotion.branch.id).phase == "running"
     assert client.port.get(port.id).to == promotion.branch.id
@@ -67,8 +67,8 @@ def test_a_rejected_probe_rolls_back_to_production(client, machine):
     port = client.port.allocate("public", "tcp", to=(production.id, "eth0", 8080))
     before = {each.id for each in client.machine.list()}
 
-    with pytest.raises(virtax.VirtaxError) as caught:
-        virtax.canary(
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
+        virtax_flow.canary(
             client,
             production.id,
             {"a": ["migrate", "a"]},
@@ -82,8 +82,8 @@ def test_a_rejected_probe_rolls_back_to_production(client, machine):
 
 def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypatch):
     def broken_remove(*args, **options):
-        raise virtax.VirtaxError(
-            virtax.Failure("conflict", "disk-in-use", "still held")
+        raise virtax_flow.VirtaxError(
+            virtax_flow.Failure("conflict", "disk-in-use", "still held")
         )
 
     monkeypatch.setattr(client.machine, "remove", broken_remove)
@@ -97,8 +97,8 @@ def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypat
     )
     port = client.port.allocate("public", "tcp", to=(production.id, "eth0", 8080))
     with (
-        pytest.raises(virtax.VirtaxError),
-        virtax.canary(
+        pytest.raises(virtax_flow.VirtaxError),
+        virtax_flow.canary(
             client,
             production.id,
             {"a": ["migrate", "a"]},
@@ -128,7 +128,7 @@ async def test_async_canary_promotes_and_rolls_back(aclient):
         probes.append(url)
         return True
 
-    async with await virtax.acanary(
+    async with await virtax_flow.acanary(
         aclient,
         production.id,
         {"a": ["hostname"], "b": ["echo", "hi"]},
@@ -139,7 +139,7 @@ async def test_async_canary_promotes_and_rolls_back(aclient):
         assert (await aclient.port.get(port.id)).to == promotion.branch.id
         await promotion.acommit()
 
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         await aclient.machine.get(production.id)
     assert (await aclient.port.get(port.id)).to == promotion.branch.id
 
@@ -155,8 +155,8 @@ async def test_async_canary_rolls_back_on_rejected_probe(aclient):
     port = await aclient.port.allocate(
         "public", "tcp", to=(production.id, "eth0", 8080)
     )
-    with pytest.raises(virtax.VirtaxError, match="canary-rejected"):
-        async with await virtax.acanary(
+    with pytest.raises(virtax_flow.VirtaxError, match="canary-rejected"):
+        async with await virtax_flow.acanary(
             aclient, production.id, {"a": ["hostname"]},
             port=port.id, probe=lambda url: False,
         ):

@@ -8,9 +8,9 @@ from contextlib import suppress
 
 import pytest
 
-import virtax
-from virtax.speculate import Outcome, aexplore, arace
-from virtax.testing import Control
+import virtax_flow
+from virtax_flow.speculate import Outcome, aexplore, arace
+from virtax_flow.testing import Control
 
 
 def migration(command, input_, machine):
@@ -36,7 +36,7 @@ def cluster():
 
 def test_explore_runs_every_plan_and_picks_a_success(client, machine):
     plans = {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]}
-    with virtax.explore(client, machine.id, plans) as run:
+    with virtax_flow.explore(client, machine.id, plans) as run:
         assert [each.plan for each in run.outcomes] == ["a", "b", "c"]
         assert [each.ok for each in run.outcomes] == [True, False, True]
         assert run.of("b").result.code == 1
@@ -46,19 +46,19 @@ def test_explore_runs_every_plan_and_picks_a_success(client, machine):
         branch_ids = [each.id for each in run.branches]
     # The branches are gone after the block.
     for branch in branch_ids:
-        with pytest.raises(virtax.VirtaxError):
+        with pytest.raises(virtax_flow.VirtaxError):
             client.machine.get(branch)
 
 def test_a_callable_plan_gets_its_branch(client, machine):
     def plan(branch):
         return client.machine.exec(branch.id, ["echo", branch.name])
 
-    with virtax.explore(client, machine.id, {"one": plan}) as run:
+    with virtax_flow.explore(client, machine.id, {"one": plan}) as run:
         assert run.winner is not None
         assert run.winner.result.text.strip() == run.winner.branch.name
 
 def test_race_keeps_the_fastest_success(client, machine):
-    winner = virtax.race(
+    winner = virtax_flow.race(
         client,
         machine.id,
         {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]},
@@ -68,7 +68,7 @@ def test_race_keeps_the_fastest_success(client, machine):
     assert winner.plan == "a"
 
 def test_explore_needs_a_plan(client, machine):
-    with pytest.raises(ValueError), virtax.explore(client, machine.id, {}):
+    with pytest.raises(ValueError), virtax_flow.explore(client, machine.id, {}):
         pass
 
 async def test_async_explore_and_race(aclient):
@@ -87,18 +87,18 @@ async def test_async_explore_and_race(aclient):
 
 def test_a_success_beats_a_faster_failure(client, machine):
     # b fails fast; c succeeds slowly. A judge of "best" must pick c.
-    with virtax.explore(client, machine.id, {"bad": ["migrate", "b"], "good": ["migrate", "c"]}) as run:
+    with virtax_flow.explore(client, machine.id, {"bad": ["migrate", "b"], "good": ["migrate", "c"]}) as run:
         winner = run.best()
         assert winner is not None
         assert winner.plan == "good"
 
 def test_a_plan_that_raises_is_an_outcome(client, machine):
     def plan(branch):
-        raise virtax.ConflictError(
-            virtax.Failure("conflict", "wrong-phase", "not now", {"machine": branch.id})
+        raise virtax_flow.ConflictError(
+            virtax_flow.Failure("conflict", "wrong-phase", "not now", {"machine": branch.id})
         )
 
-    with virtax.explore(client, machine.id, {"boom": plan}) as run:
+    with virtax_flow.explore(client, machine.id, {"boom": plan}) as run:
         outcome = run.of("boom")
         assert outcome is not None
         assert not outcome.ok
@@ -107,7 +107,7 @@ def test_a_plan_that_raises_is_an_outcome(client, machine):
         assert "wrong-phase" in outcome.text
 
 def test_race_with_only_failures_returns_the_fastest(client, machine):
-    winner = virtax.race(client, machine.id, {"bad": ["migrate", "b"]})
+    winner = virtax_flow.race(client, machine.id, {"bad": ["migrate", "b"]})
     assert winner is not None
     assert not winner.ok
 
@@ -128,11 +128,11 @@ async def test_async_speculate_with_a_callable_and_a_failure(aclient):
 
 def test_best_picks_the_fastest_success():
     branch = object()
-    run = virtax.Exploration(
+    run = virtax_flow.Exploration(
         branches=[],
         outcomes=[
-            virtax.Outcome("slow", branch, 2.0, result=virtax.ExecResult(b"", b"", 0)),
-            virtax.Outcome("fast", branch, 1.0, result=virtax.ExecResult(b"", b"", 0)),
+            virtax_flow.Outcome("slow", branch, 2.0, result=virtax_flow.ExecResult(b"", b"", 0)),
+            virtax_flow.Outcome("fast", branch, 1.0, result=virtax_flow.ExecResult(b"", b"", 0)),
         ],
     )
     assert run.best().plan == "fast"
@@ -141,7 +141,7 @@ def test_best_picks_the_fastest_success():
 def test_race_times_out_a_slow_plan(client, machine):
     # The API counts timeouts in whole seconds; "d" sleeps 1.5 s, so a 1 s
     # limit really ends it instead of racing the fast branch.
-    winner = virtax.race(client, machine.id, {"slow": ["migrate", "d"]}, timeout=1)
+    winner = virtax_flow.race(client, machine.id, {"slow": ["migrate", "d"]}, timeout=1)
     assert winner is not None
     assert not winner.ok
 
@@ -149,7 +149,7 @@ def test_a_plan_that_raises_anything_is_still_an_outcome(client, machine):
     def boom(branch):
         raise ValueError("not a VirtaxError")
 
-    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+    with virtax_flow.explore(client, machine.id, {"boom": boom}) as run:
         outcome = run.of("boom")
         assert outcome is not None
         assert not outcome.ok
@@ -160,7 +160,7 @@ def test_race_with_a_raising_plan_does_not_hang(client, machine):
     def boom(branch):
         raise ValueError("x")
 
-    winner = virtax.race(client, machine.id, {"boom": boom, "ok": ["migrate", "a"]})
+    winner = virtax_flow.race(client, machine.id, {"boom": boom, "ok": ["migrate", "a"]})
     assert winner is not None
     assert winner.ok
 
@@ -183,8 +183,8 @@ async def test_arace_cancels_the_losers(aclient):
 
 
 def test_the_documented_async_forms_are_exported():
-    assert virtax.aexplore is aexplore
-    assert virtax.arace is arace
+    assert virtax_flow.aexplore is aexplore
+    assert virtax_flow.arace is arace
 
 
 def test_an_outcome_text_includes_stderr(machine):
@@ -192,7 +192,7 @@ def test_an_outcome_text_includes_stderr(machine):
         plan="bad",
         branch=machine,
         seconds=0.0,
-        result=virtax.ExecResult(b"out\n", b"constraint failed\n", 1),
+        result=virtax_flow.ExecResult(b"out\n", b"constraint failed\n", 1),
     )
     assert "out" in outcome.text
     assert "constraint failed" in outcome.text
@@ -207,7 +207,7 @@ def test_explore_gives_the_command_its_timeout(client, machine, monkeypatch):
         return real(machine_id, command, **options)
 
     monkeypatch.setattr(client.machine, "exec", spy)
-    with virtax.explore(client, machine.id, {"one": ["hostname"]}, timeout=5) as run:
+    with virtax_flow.explore(client, machine.id, {"one": ["hostname"]}, timeout=5) as run:
         assert run.winner is not None and run.winner.ok
     assert seen == [5]
 
@@ -228,7 +228,7 @@ def test_branches_are_removed_even_when_stopping_takes_time(client, machine, clu
     with client.machine.branches(machine.id, count=1) as made:
         ids = [branch.id for branch in made]
     for branch in ids:
-        with pytest.raises(virtax.VirtaxError):
+        with pytest.raises(virtax_flow.VirtaxError):
             client.machine.get(branch)
 
 
@@ -241,7 +241,7 @@ async def test_a_sync_callable_does_not_block_the_event_loop(aclient):
         state["running"] = True
         time.sleep(0.2)
         state["running"] = False
-        return virtax.ExecResult(b"", b"", 0)
+        return virtax_flow.ExecResult(b"", b"", 0)
 
     async def ticker():
         while True:
@@ -295,7 +295,7 @@ async def test_arace_survives_a_cancelled_plan(aclient):
 
 
 def test_a_speculative_run_removes_its_point(client, machine):
-    with virtax.explore(client, machine.id, {"one": ["hostname"]}):
+    with virtax_flow.explore(client, machine.id, {"one": ["hostname"]}):
         pass
     assert client.point.list(of=machine.id) == []
 
@@ -308,7 +308,7 @@ def test_a_fork_removes_its_point(client, machine):
 
 def test_a_failed_capture_removes_its_point(client, machine, cluster):
     cluster.fail_next_point("the pool is full")
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.machine.capture(machine.id, wait=True)
     assert client.point.list(of=machine.id) == []
 
@@ -317,7 +317,7 @@ def test_best_does_not_give_a_key_a_failure_with_no_result(client, machine):
     def boom(branch):
         raise ValueError("no result")
 
-    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+    with virtax_flow.explore(client, machine.id, {"boom": boom}) as run:
         winner = run.best(key=lambda outcome: outcome.result.code)
         assert winner is not None and not winner.ok
 
@@ -350,12 +350,12 @@ def test_a_spawn_that_returns_after_the_winner_is_cancelled(client, machine, mon
     monkeypatch.setattr(client.machine, "spawn", slow_spawn)
 
     def fast(branch):
-        return virtax.ExecResult(b"", b"", 0)
+        return virtax_flow.ExecResult(b"", b"", 0)
 
     answer = {}
 
     def run():
-        answer["winner"] = virtax.race(
+        answer["winner"] = virtax_flow.race(
             client, machine.id, {"fast": fast, "slow": ["hostname"]}
         )
 
@@ -386,7 +386,7 @@ def test_a_plan_that_raises_a_base_exception_is_an_outcome(client, machine):
     def boom(branch):
         raise SystemExit("gone")
 
-    with virtax.explore(client, machine.id, {"boom": boom}) as run:
+    with virtax_flow.explore(client, machine.id, {"boom": boom}) as run:
         outcome = run.of("boom")
         assert outcome is not None and not outcome.ok
         assert isinstance(outcome.error, RuntimeError)
@@ -397,7 +397,7 @@ def test_a_callable_that_returns_something_else_does_not_crash_the_run(client, m
     def odd(branch):
         return {"code": 0, "note": "not an ExecResult"}
 
-    with virtax.explore(client, machine.id, {"odd": odd}) as run:
+    with virtax_flow.explore(client, machine.id, {"odd": odd}) as run:
         winner = run.best()
         assert winner is not None
         assert not winner.ok
@@ -405,7 +405,7 @@ def test_a_callable_that_returns_something_else_does_not_crash_the_run(client, m
 
 
 def test_race_can_keep_the_winner(client, machine):
-    winner = virtax.race(client, machine.id, {"one": ["hostname"]}, keep_winner=True)
+    winner = virtax_flow.race(client, machine.id, {"one": ["hostname"]}, keep_winner=True)
     assert winner is not None and winner.ok
     try:
         assert client.machine.get(winner.branch.id).id == winner.branch.id
@@ -445,7 +445,7 @@ async def test_aexplore_gives_the_command_its_timeout(aclient, monkeypatch):
 
 
 async def test_arace_cancels_a_losing_command_process(aclient, monkeypatch):
-    from virtax.aio import AsyncProcess
+    from virtax_flow.aio import AsyncProcess
 
     canceled = []
     real = AsyncProcess.cancel
@@ -472,11 +472,11 @@ def test_explore_does_not_hang_on_a_stuck_plan(client, machine):
 
     def stuck(branch):
         release.wait(10)
-        return virtax.ExecResult(b"", b"", 0)
+        return virtax_flow.ExecResult(b"", b"", 0)
 
     try:
         began = time.monotonic()
-        with virtax.explore(
+        with virtax_flow.explore(
             client,
             machine.id,
             {"stuck": stuck, "fast": ["hostname"]},
@@ -495,13 +495,13 @@ def test_a_verifier_can_reject_a_branch_whose_command_succeeded(client, machine)
 
     def good(branch):
         client.machine.fs.write(branch.id, "/ok", "yes\n")
-        return virtax.ExecResult(b"", b"", 0)
+        return virtax_flow.ExecResult(b"", b"", 0)
 
     def bad(branch):
         client.machine.fs.write(branch.id, "/ok", "no\n")
-        return virtax.ExecResult(b"", b"", 0)
+        return virtax_flow.ExecResult(b"", b"", 0)
 
-    with virtax.explore(client, machine.id, {"good": good, "bad": bad}, verify=check) as run:
+    with virtax_flow.explore(client, machine.id, {"good": good, "bad": bad}, verify=check) as run:
         assert run.of("good").ok
         assert not run.of("bad").ok
         assert "verification" in str(run.of("bad").error)
@@ -549,7 +549,7 @@ def test_explore_passes_plan_timeout_to_exec(client, machine, monkeypatch):
         return real(machine_id, command, **options)
 
     monkeypatch.setattr(client.machine, "exec", spy)
-    with virtax.explore(client, machine.id, {"one": ["hostname"]}, plan_timeout=7) as run:
+    with virtax_flow.explore(client, machine.id, {"one": ["hostname"]}, plan_timeout=7) as run:
         assert run.winner is not None and run.winner.ok
     assert seen == [7]
 
@@ -565,6 +565,6 @@ def test_race_does_not_wait_for_a_slow_losing_callable(client, machine):
         return client.machine.exec(branch.id, ["hostname"])
 
     began = time.monotonic()
-    winner = virtax.race(client, machine.id, {"slow": slow, "fast": fast})
+    winner = virtax_flow.race(client, machine.id, {"slow": slow, "fast": fast})
     assert winner is not None and winner.plan == "fast"
     assert time.monotonic() - began < 2.5

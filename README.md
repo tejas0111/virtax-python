@@ -7,15 +7,15 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 66 s](https://img.shields.io/badge/film-66s%20%2B%20115s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 66 s](https://img.shields.io/badge/film-66s%20%2B%20116s-orange)](docs/demo/virtax-python-film.mp4)
 
-The official `virtax` Python SDK covers the control API. This entry is an
-**independent protocol-level Python client plus a workflow layer on memory
-points**: fork one running machine into many futures
-and keep the winner, find the exact step that broke a migration in log₂(N)
-health checks, give every test a warm fork, promote a canary behind a probe,
-and run all of it against a protocol-faithful **fake control plane** with no
-KVM, no root and no server.
+This entry installs as **`virtax_flow`**, alongside the official `virtax` Python
+SDK. It is a **workflow layer on memory points** that can drive either its own
+protocol-level client or the official client via `virtax_flow.adapt()`:
+fork one running machine into many futures and keep the winner, find the exact
+step that broke a migration in log₂(N) health checks, give every test a warm
+fork, promote a canary behind a probe, and run all of it against a
+protocol-faithful **fake control plane** with no KVM, no root and no server.
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
@@ -23,8 +23,8 @@ KVM, no root and no server.
 
 | | |
 | - | - |
-| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [115 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
-| **Interactive replay** | [Step through 196 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
+| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [116 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
 | **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
@@ -38,9 +38,9 @@ streams stay streams, and waits follow the cluster's event stream exactly as
 the Control API documents.
 
 ```python
-import virtax
+import virtax_flow
 
-client = virtax.connect()                       # reads VIRTAX_API and VIRTAX_API_KEY
+client = virtax_flow.connect()                       # reads VIRTAX_API and VIRTAX_API_KEY
 network = client.network.create(name="web")
 boot = client.image.oci("docker.io/library/busybox:1.37")
 machine = client.machine.create(
@@ -59,13 +59,13 @@ pip install -e ".[dev]"
 ./scripts/check.sh          # lint, types, tests, replay verifier, film, site links, secret scan
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
-python -m virtax bisect examples/bisect-scenario.json  # find the broken migration step
+python -m virtax_flow bisect examples/bisect-scenario.json  # find the broken migration step
 python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
-Against a cluster, `python -m virtax doctor` checks the address, the connection, the
-build and the leader (and never prints the key), and `python -m virtax conformance`
+Against a cluster, `python -m virtax_flow doctor` checks the address, the connection, the
+build and the leader (and never prints the key), and `python -m virtax_flow conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
 An independent-oracle check, `scripts/differential.py`, runs this SDK and the
@@ -105,7 +105,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 344 against the fake, 2 cluster tests skipped
+pytest -q                        # 349 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -113,7 +113,7 @@ Against a real cluster:
 ```bash
 export VIRTAX_API=https://api.example.com     # or a control node: 10.0.0.10:7400
 export VIRTAX_API_KEY=...                    # from `vx key create`
-python -c "import virtax; print(virtax.connect().cluster.version().build)"
+python -c "import virtax_flow; print(virtax_flow.connect().cluster.version().build)"
 ```
 
 ## Architecture
@@ -123,16 +123,16 @@ flowchart LR
   app["Your Python program"] --> sdk["virtax client<br/>(sync + async)"]
   sdk --> stubs["generated gRPC stubs<br/>from the official protos"]
   stubs -->|"HTTP/2 + protobuf"| cluster["virtax cluster<br/>control / worker / ingress"]
-  test["Your tests"] --> fake["virtax.testing.control<br/>in-memory control plane"]
+  test["Your tests"] --> fake["virtax_flow.testing.control<br/>in-memory control plane"]
   fake -->|"same protobuf services,<br/>real gRPC socket"| sdk
 ```
 
 | Layer | What it does |
 | - | - |
-| `virtax.client` / `virtax.aio` | Endpoint rules, auth metadata, typed errors, waits, streams, namespaces |
-| `virtax.models` | Pythonic views (`Machine`, `Disk`, `Point`, `PublicPort`, `ExecResult`) with `.raw` for the full protobuf |
+| `virtax_flow.client` / `virtax_flow.aio` | Endpoint rules, auth metadata, typed errors, waits, streams, namespaces |
+| `virtax_flow.models` | Pythonic views (`Machine`, `Disk`, `Point`, `PublicPort`, `ExecResult`) with `.raw` for the full protobuf |
 | `virtax._pb` | Stubs generated from the vendored official protos (`proto/`) |
-| `virtax.testing` | The fake control plane: machine/disk/point/network/port/range/cluster events/exec/fs |
+| `virtax_flow.testing` | The fake control plane: machine/disk/point/network/port/range/cluster events/exec/fs |
 
 ## What the SDK does with virtax
 
@@ -183,7 +183,7 @@ stopped = client.machine.until(machine.id, "stopped", timeout=30)
 ```python
 try:
     client.machine.get("mch_0000000000000000000")
-except virtax.VirtaxError as error:
+except virtax_flow.VirtaxError as error:
     assert error.failure.class_ == "missing"
     assert error.code == "no-such-machine"
     assert error.failure.type == "virtax.machine.NoSuchMachine"
@@ -191,12 +191,12 @@ except virtax.VirtaxError as error:
 
 ## Many futures, one winner
 
-`virtax.speculate` turns a fork into a decision: run the same starting state N
+`virtax_flow.speculate` turns a fork into a decision: run the same starting state N
 ways and keep the branch that wins. Each branch resumes from the same running
 memory, so the alternatives cost a copy-on-write disk, not a boot.
 
 ```python
-from virtax.speculate import explore, race
+from virtax_flow.speculate import explore, race
 
 with explore(client, machine.id, {
     "a": ["sh", "-c", "migrate --variant a"],
@@ -217,15 +217,35 @@ forks, tries the plans, routes the winner to a public port behind a probe and
 rolls back if the probe rejects it. `examples/speculate.py` runs it with no
 cluster.
 
+## Use it with the official `virtax` SDK
+
+`virtax_flow` installs alongside boxd's official `virtax` Python SDK. Wrap an
+official client to run the workflows on it directly:
+
+```python
+import virtax
+from virtax_flow import adapt, bisect, explore, compare, canary, Lineage
+
+with virtax.Client(API, proof=KEY) as official:
+    client = adapt(official)
+    result = bisect(client, steps, ["health"], from_=machine_id)
+    graph = Lineage.from_client(client)
+    print(graph.to_mermaid())
+```
+
+`tests/test_compat.py` runs bisect, explore, compare, canary and lineage on
+the official client against the same fake; see
+[`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
+
 ## Find the broken step, without replaying the prefix
 
-`virtax.bisect` is checkpointed binary search over running virtax machines.
+`virtax_flow.bisect` is checkpointed binary search over running virtax machines.
 Each step runs **once**; its resulting state (memory included) is held as a
 point. A health check then runs on a warm fork resumed from a point, and binary
 search over the checkpoint chain finds the first bad step:
 
 ```
-$ python -m virtax bisect examples/bisect-scenario.json
+$ python -m virtax_flow bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
@@ -239,7 +259,7 @@ $ python -m virtax bisect examples/bisect-scenario.json
   point  6  FAIL  0.007s (check 0.003s)  mch_…  health: FAILED  # confirmation
 ```
 
-Every captured point carries `virtax.bisect.run` and `virtax.bisect.step`
+Every captured point carries `virtax_flow.bisect.run` and `virtax_flow.bisect.step`
 labels, so the chain is inspectable on a real cluster too. `abisect` is the
 async form, `on_probe` streams probes as they happen, and `keep_points=True`
 leaves the chain for inspection. This is a workflow only memory-included
@@ -279,8 +299,8 @@ Both fixtures come from the package's pytest plugin, and both work against the f
 
 <!-- test: branches -->
 ```python
-from virtax import connect
-from virtax.testing import control
+from virtax_flow import connect
+from virtax_flow.testing import control
 
 with control() as cluster:
     client = connect(cluster.endpoint, api_key="test")
@@ -310,18 +330,18 @@ Both clients take the production layer: retries with backoff, leader fallback,
 
 ## The fake control plane
 
-`virtax.testing.control()` starts an in-memory gRPC server implementing the same
+`virtax_flow.testing.control()` starts an in-memory gRPC server implementing the same
 services a cluster serves. It keeps a real event log, so event-driven waits are
 exercised; it keeps machines' files, so `exec` and `fs` see the same data; it
 returns the API's failure messages in the details trailer, so error parsing is
 tested too.
 
 ```python
-from virtax.testing import control
-import virtax
+from virtax_flow.testing import control
+import virtax_flow
 
 with control() as cluster:                 # 127.0.0.1, a free port
-    client = virtax.connect(cluster.endpoint, api_key="test")
+    client = virtax_flow.connect(cluster.endpoint, api_key="test")
     machine = client.machine.create(client.image.oci("busybox").id, wait=True)
     assert client.machine.exec(machine.id, ["hostname"]).text.strip() == machine.name
 ```
@@ -332,7 +352,7 @@ client code, the same protobuf, the same streaming and error paths.
 ## Demo and interactive replay
 
 - The launch film ([66 s cut](docs/demo/virtax-python-film-short.mp4),
-  [115 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+  [116 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by
@@ -341,13 +361,13 @@ client code, the same protobuf, the same streaming and error paths.
   fake control plane; no real-cluster timing is claimed.
 - [`replay.html`](site/replay.html), hosted at
   <https://tejas0111.github.io/virtax-python/replay.html>, steps through
-  **196 recorded control-plane events** from six workflow stages, drawing the
+  **204 recorded control-plane events** from six workflow stages, drawing the
   provenance graph, the bisect checkpoint ruler and the event log from
   [`site/assets/trace.json`](site/assets/trace.json). Reproduce or verify it
   with `python scripts/record_trace.py --verify`.
 - `python examples/demo.py` runs the SDK tour; `python examples/speculate.py`
   runs three futures and routes a port to the winner;
-  `python -m virtax bisect examples/bisect-scenario.json` finds the culprit step.
+  `python -m virtax_flow bisect examples/bisect-scenario.json` finds the culprit step.
 - The landing page: <https://tejas0111.github.io/virtax-python/> (source
   [`site/index.html`](site/index.html)), with docs at
   <https://tejas0111.github.io/virtax-python/docs.html>.
@@ -363,14 +383,14 @@ Everything in this repository was written during the hackathon:
 - The Python SDK (sync + async), its models, typed errors, endpoint handling,
   event waits and streaming exec/fs.
 - The in-memory control plane for testing, built on the same protos, with
-  stateful guest models (`virtax.testing.StatefulGuest`), provenance point
+  stateful guest models (`virtax_flow.testing.StatefulGuest`), provenance point
   labels and complete `PointCaptured.of` / `PointReady.of` events.
 - The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
   `bisect` (checkpointed binary search over memory points).
 - The vendored proto tree, taken from `virtax@0.1.16` on npm and checked
   against `0.1.18` (no schema change), with the three rpc/return name
   collisions `protoc` cannot read fixed (documented in `proto/README.md`).
-- The docs, the interactive replay (196 verifiable events), the launch film
+- The docs, the interactive replay (204 verifiable events), the launch film
   with SRT/VTT captions, and self-hosted typography on the landing page.
 
 No virtax source was changed; the SDK is built on the API as the hackathon asks.
@@ -379,7 +399,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-344 passed, 2 skipped
+349 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -395,7 +415,7 @@ $ pytest -q
 | `test_properties.py` | Hypothesis properties for the parsers |
 | `test_pytest_plugin.py` | The fixtures, including the warm fork per test |
 | `test_docs.py`, `test_site.py` | The documentation and site examples, executed |
-| `test_cli.py`, `test_conformance.py` | `python -m virtax version`, `doctor`, `conformance`, `benchmark`, and all 13 semantic checks |
+| `test_cli.py`, `test_conformance.py` | `python -m virtax_flow version`, `doctor`, `conformance`, `benchmark`, and all 13 semantic checks |
 | `test_cluster.py` | The smoke test on a real cluster (skipped without `VIRTAX_API`) |
 
 A pytest plugin registers itself when the package is installed, so tests of code
@@ -457,11 +477,11 @@ site's links, the secret scan).
 
 ## Not covered yet (the honest small print)
 
-- **Namespace collision**: this package installs the `virtax` import name, so
-  it cannot be installed alongside the official `virtax` SDK in one Python
-  environment. Use a separate virtualenv; `scripts/differential.py` isolates
-  both SDKs in separate subprocesses to compare them against the same fake.
-  See [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
+- **Official client interop**: install `virtax_flow` alongside the official
+  `virtax` SDK and call `virtax_flow.adapt(official_client)` to run the
+  workflow layer on boxd's client (`tests/test_compat.py` exercises bisect,
+  explore, compare, canary and lineage that way). See
+  [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
 - Windows and macOS are untested; the suite runs on Linux x86-64.

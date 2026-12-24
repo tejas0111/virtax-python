@@ -19,7 +19,7 @@ in CI where there is no KVM.
 
 ## Core workflow
 
-1. `client = virtax.connect()` (or `AsyncClient`).
+1. `client = virtax_flow.connect()` (or `AsyncClient`).
 2. Make what she needs: `client.image.oci(...)`, `client.network.create(...)`.
 3. `client.machine.create(disk, ..., wait=True)`.
 4. Reach inside: `client.machine.exec(...)`, `client.machine.fs.write(...)`.

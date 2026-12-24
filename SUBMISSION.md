@@ -9,9 +9,10 @@
 
 ## Hook
 
-The official Python SDK now covers the API. This entry is an independent
-protocol-level client plus the workflow a client does not give you: fork one
-running machine into many futures and keep the winner,
+The official Python SDK now covers the API. This entry installs as
+`virtax_flow` alongside it, drives the official client through
+`virtax_flow.adapt()`, and adds the workflow a client does not give you: fork
+one running machine into many futures and keep the winner,
 find the exact step that broke a migration using memory checkpoints, give every
 test a warm fork, and verify the whole thing against an independent oracle and
 a re-runnable recorded trace.
@@ -37,7 +38,7 @@ cross-check that plane with the sponsor's own Python SDK.
 
 ## What was built
 
-1. **The SDK** (`virtax`, sync, and `virtax.aio`, async), covering the whole
+1. **The SDK** (`virtax`, sync, and `virtax_flow.aio`, async), covering the whole
    control API: machines and their lifecycle, disks and OCI images, points,
    forks, branches, networks, public ports, hosts, ranges, SSH gateways, DNS
    zones, certificates and issuers, registry credentials, secret stores,
@@ -51,33 +52,33 @@ cross-check that plane with the sponsor's own Python SDK.
    message type; retries with backoff for failures that changed nothing (never
    `outcome-unknown`), leader discovery and reconnect on a dead channel,
    `ClientConfig`/`Retry`, a user-agent, logging, and timeouts.
-3. **`virtax.testing`**: a fake control plane (21 gRPC servicers over a real
+3. **`virtax_flow.testing`**: a fake control plane (21 gRPC servicers over a real
    socket: machines, disks, points, networks, ports, ranges, hosts, secrets,
    access, events, exec, fs) with scheduled readiness, called-off operations,
    permanent failures, stateful guest models, provenance labels and complete
    point events; plus a pytest plugin — `virtax_golden` (one machine per
    session), `virtax_sandbox` (a warm fork per test), and their async forms.
-4. **`virtax.speculate`**, **`virtax.compare`** and **`virtax.canary`**:
+4. **`virtax_flow.speculate`**, **`virtax_flow.compare`** and **`virtax_flow.canary`**:
    `explore()` forks one machine per plan and collects the outcomes; `race()`
    runs them at once and keeps the fastest success; `canary()` routes the
    winner to a public port behind a probe and rolls back on rejection;
    `compare()` diffs the files two branches changed. Async forms included.
-5. **`virtax.bisect`** (the centrepiece): checkpointed binary search.
+5. **`virtax_flow.bisect`** (the centrepiece): checkpointed binary search.
    Execute every step once, capture a memory point after each, and binary-search
    the checkpoints from warm forks to find the first bad step in
    ≤⌈log₂(N)⌉+3 health checks instead of re-executing prefixes from cold.
    In the recorded 8-step migration: 8 step executions, 6 checks (incl. confirmation), culprit
    step 6, versus 36 step executions for prefix replay. Sync and async forms,
-   a CLI (`python -m virtax bisect`), provenance labels on points, confirmation
+   a CLI (`python -m virtax_flow bisect`), provenance labels on points, confirmation
    on a fresh fork, and honest work accounting (linear in-place, prefix replay,
-   checkpointed search). `virtax.lineage` reconstructs a Mermaid provenance
+   checkpointed search). `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Independent verification**: `scripts/differential.py` runs this SDK and
    the official `virtax` 0.1.19 SDK against the same fake — 17/17 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
-   `scripts/record_trace.py` records a six-step workflow as 196 real
+   `scripts/record_trace.py` records a six-step workflow as 204 real
    control-plane events; `--verify` re-runs the scenario and checks the
-   recording (196 events). `virtax.conformance` runs 13 semantic checks against the fake
+   recording (204 events). `virtax_flow.conformance` runs 13 semantic checks against the fake
    or a real cluster with `--json report.json`.
 
 ## How virtax is used
@@ -130,10 +131,11 @@ the virtax protos themselves (vendored, third-party, under their license).
 
 ## Honest notes
 
-- This package installs the `virtax` import name and therefore cannot be
-  installed alongside the official `virtax` PyPI package in one environment;
-  use a separate virtualenv. `scripts/differential.py` isolates both SDKs in
-  separate subprocesses when comparing them against the same fake.
+- This package installs as `virtax_flow` and coexists with the official
+  `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
+  runs the workflow layer on boxd's client; `tests/test_compat.py` exercises
+  bisect, explore, compare, canary and lineage that way. See
+  `docs/COEXISTENCE.md`.
 - No real cluster was available in this build environment (no `/dev/kvm`).
   The SDK is tested against the fake and the official protos;
   `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to verify it on a
@@ -151,7 +153,7 @@ the virtax protos themselves (vendored, third-party, under their license).
   `00:18` checkpointed bisect · `00:34` compare and canary rollback ·
   `00:42` independent 17/17 oracle · `00:55` honest limits and one command
   (`docs/demo/virtax-python-film.chapters.txt`)
-- Film (115 s full cut): `docs/demo/virtax-python-film.mp4`
+- Film (116 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/

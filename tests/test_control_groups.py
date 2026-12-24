@@ -3,8 +3,8 @@ certificates and issuers, registry credentials, licenses and usage reports."""
 
 import pytest
 
-import virtax
-from virtax._pb.virtax.cluster import ingress_pb2 as ingress_model
+import virtax_flow
+from virtax_flow._pb.virtax.cluster import ingress_pb2 as ingress_model
 
 
 def test_gateways(client, machine):
@@ -29,7 +29,7 @@ def test_gateways(client, machine):
     assert client.gateway.update(gateway.id, name="renamed").name == "renamed"
 
     client.gateway.remove(gateway.id)
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.gateway.get(gateway.id)
 
 
@@ -52,7 +52,7 @@ def test_zones(client):
     assert [each.id for each in client.zone.list()] == [zone.id]
     assert client.zone.update(zone.id, name="renamed").name == "renamed"
     client.zone.remove(zone.id)
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.zone.get(zone.id)
 
 
@@ -87,7 +87,7 @@ def test_registry_credentials(client):
     assert updated.name == "renamed"
     assert client.registry.list(registry="docker.io") == []
     client.registry.remove(made.id)
-    with pytest.raises(virtax.VirtaxError):
+    with pytest.raises(virtax_flow.VirtaxError):
         client.registry.get(made.id)
 
 

@@ -6,10 +6,10 @@ from contextlib import suppress
 from hypothesis import given
 from hypothesis import strategies as st
 
-from virtax import ids
-from virtax._common import parse_egress
-from virtax.endpoint import BadEndpoint, Endpoint
-from virtax.errors import code_of
+from virtax_flow import ids
+from virtax_flow._common import parse_egress
+from virtax_flow.endpoint import BadEndpoint, Endpoint
+from virtax_flow.errors import code_of
 
 HOSTNAME = st.from_regex(
     r"[a-z]([a-z0-9-]{0,10}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,10}[a-z0-9])?)+",

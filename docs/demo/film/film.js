@@ -6,7 +6,7 @@
     { id: "open", theme: "dark", min: 6.0, narration:
       "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run." },
     { id: "position", theme: "paper", min: 8.5, narration:
-      "The official Python SDK now exists. This entry is an independent protocol-level client plus the workflow layer on virtax points: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests." },
+      "The official Python SDK now exists. This entry installs as virtax flow beside it, adapts that client, and adds the workflow layer on memory points: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests." },
     { id: "terminal", theme: "dark", min: 10.5, narration:
       "Real gRPC calls over the control API: a network, a boot disk, a machine, streaming exec, files without SSH, a point, and a fork." },
     { id: "fork", theme: "paper", min: 8.0, narration:
