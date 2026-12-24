@@ -1,4 +1,4 @@
-"""``python -m virtax``: version, doctor and conformance.
+"""``python -m virtax_flow``: version, doctor, conformance, bisect, lineage.
 
     python -m virtax_flow version
     python -m virtax_flow doctor                 # VIRTAX_API and VIRTAX_API_KEY
@@ -209,7 +209,7 @@ def lineage(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m virtax", description="The Python SDK for virtax."
+        prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="print the SDK version")

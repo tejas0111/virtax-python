@@ -142,7 +142,7 @@ class BisectResult:
                 culprit = getattr(culprit, "__name__", repr(culprit))
             lines.append(f"  result   first bad step: {self.first_bad} of {self.steps}")
             lines.append(f"  culprit  {culprit}")
-        lines.append(f"  budget   {self.steps} steps executed once, {self.checks_run} checks, "
+        lines.append(f"  budget   checkpoint chain: {self.steps} steps once (+1 confirmation), {self.checks_run} checks, "
                      f"{len(self.checkpoints)} points")
         lines.append(f"  vs replay of prefixes: {self.naive_replay_steps} step executions")
         lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
@@ -551,7 +551,7 @@ async def abisect(
             )
         )
         for index, action in enumerate(steps, 1):
-            branch = await _aresume(client, points[-1], f"{label}-step-{index}", timeout)
+            branch = await _aresume(client, points[-1], f"{label}-step-{index}", timeout, copies)
             try:
                 try:
                     outcome = await _arun_action(client, branch, action, timeout)

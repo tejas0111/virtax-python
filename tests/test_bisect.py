@@ -255,3 +255,25 @@ def test_bisect_leaves_no_disks_or_points_behind(client, machine, cluster):
     assert result.first_bad == 2
     assert set(cluster._disks) == before
     assert not cluster._points
+
+
+async def test_async_bisect_leaves_no_disks_or_points_behind():
+    from virtax_flow import aconnect
+    from virtax_flow.testing import Control
+
+    with Control(exec_handler=stateful) as cluster:
+        global cluster_files
+        cluster_files = cluster._files
+        aclient = await aconnect(cluster.endpoint, api_key="test")
+        try:
+            boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+            machine = await aclient.machine.create(boot.id, wait=True)
+            before = set(cluster._disks)
+            result = await abisect(
+                aclient, steps_with_bad(4, 2), ["healthy"], from_=machine.id
+            )
+            assert result.first_bad == 2
+            assert set(cluster._disks) == before
+            assert not cluster._points
+        finally:
+            await aclient.close()

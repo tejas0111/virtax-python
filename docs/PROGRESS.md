@@ -2299,3 +2299,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   tree and a fresh public clone (349 passed, 2 skipped; 17/17 differential;
   204-event trace verifier; 116.3 s / 66.5 s films; ruff + mypy clean over
   105 source files).
+
+### 2026-12-24 - cycle 159 (round twenty-two fixes + turnkey live workflow)
+
+- **Judge**: round twenty-two scores 7/7/7, 7/6/8, 7/7/8 (~7.22); outside the
+  prizes, with no real-cluster run as the sole decisive objection.
+- **Fixed**: async bisect disk leak; real multi-disk point capture/removal in
+  the fake; `compat` `point_disks` mapping; CLI identity and doc drift;
+  honest budget wording; busybox-compatible bisect scenario; added
+  `.github/workflows/live.yml` to provision virtax 0.1.19 on a GitHub-hosted
+  KVM runner and produce real conformance/benchmark/bisect/lineage JSON.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (351 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 116.3 s /
+  66.5 s); `python -m virtax_flow bisect examples/bisect-cluster-scenario.json`
+  reproduces step 6 of 8 through the real shell command set.

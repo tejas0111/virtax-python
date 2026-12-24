@@ -42,7 +42,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-virtax = ["py.typed"]
+virtax_flow = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

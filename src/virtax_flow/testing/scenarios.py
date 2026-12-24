@@ -89,7 +89,10 @@ class StatefulGuest:
             return {"output": (machine.name + "\n").encode(), "code": 0}
         if name == "echo":
             return {"output": (" ".join(rest) + "\n").encode(), "code": 0}
-        return {"errors": f"{name}: not found\n".encode(), "code": 127}
+        # Fall through to the fake's default shell for ordinary commands
+        # (hostname, cat, `sh -c "echo ok > /tmp/x"`, `test ! -f ...`).
+        output, errors, code = self.cluster._default_exec(command, input_, machine)
+        return {"output": output, "errors": errors, "code": code}
 
 
 def migration_scenario(steps: int = 8, bad: int = 6) -> dict[str, Any]:

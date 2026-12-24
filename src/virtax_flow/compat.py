@@ -15,7 +15,10 @@ directly instead of a parallel one:
         )
 
 The adapter implements only the operations the workflows call; for full
-control-API access, keep using the official client directly.
+control-API access, keep using the official client directly. Official methods
+such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
+`inside.exec` do not expose the same per-call `timeout` arguments, so those
+workflow timeouts are not enforced when driving an official client.
 """
 
 from __future__ import annotations
@@ -204,8 +207,11 @@ class _MachineNamespace:
             key: value for key, value in kwargs.items()
             if key in ("args", "command", "env", "cpus", "memory", "labels", "tags")
         }
+        all_devices = list(self._devices(devices) or ())
+        for disk_name, disk_id in (point_disks or {}).items():
+            all_devices.append(virtax.BlockDevice(name=disk_name, disk=disk_id))
         placed = self.adapter._official.machine.create(
-            start, name=name, devices=self._devices(devices), wait=wait, **supported
+            start, name=name, devices=all_devices or None, wait=wait, **supported
         )
         return _machine(placed)
 

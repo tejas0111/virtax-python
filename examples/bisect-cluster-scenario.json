@@ -1,0 +1,16 @@
+{
+  "name": "shell-migration",
+  "image": "docker.io/library/busybox:1.37",
+  "steps": [
+    ["sh", "-c", "echo ok > /tmp/step-1"],
+    ["sh", "-c", "echo ok > /tmp/step-2"],
+    ["sh", "-c", "echo ok > /tmp/step-3"],
+    ["sh", "-c", "echo ok > /tmp/step-4"],
+    ["sh", "-c", "echo ok > /tmp/step-5"],
+    ["sh", "-c", "echo BAD > /tmp/broken"],
+    ["sh", "-c", "echo ok > /tmp/step-7"],
+    ["sh", "-c", "echo ok > /tmp/step-8"]
+  ],
+  "check": ["sh", "-c", "test ! -f /tmp/broken"],
+  "expected_first_bad": 6
+}

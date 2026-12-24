@@ -171,6 +171,7 @@ class Control:
         self._changed = threading.Condition(self._lock)
         self._machines: dict[str, cluster_model.Placed] = {}
         self._boot: dict[str, str] = {}
+        self._blocks: dict[str, dict[str, str]] = {}
         self._disks: dict[str, model.Disk] = {}
         self._points: dict[str, model.Point] = {}
         self._point_files: dict[str, dict[bytes, bytes]] = {}
@@ -506,7 +507,36 @@ class Control:
         if name == "pwd":
             return b"/\n", b"", 0
         if name == "echo":
-            return (" ".join(rest) + "\n").encode(), b"", 0
+            text = " ".join(rest)
+            # Minimal shell redirection so real busybox scenarios also run on
+            # the fake: `echo ok > /tmp/x` and `echo ok >> /tmp/x`.
+            for operator in (">>", ">"):
+                if operator in rest:
+                    at = rest.index(operator)
+                    if at + 1 < len(rest):
+                        path = rest[at + 1].encode()
+                        payload = (" ".join(rest[:at]) + "\n").encode()
+                        with self._lock:
+                            files = self._files.setdefault(machine.id, {})
+                            if operator == ">>":
+                                files[path] = files.get(path, b"") + payload
+                            else:
+                                files[path] = payload
+                        return b"", b"", 0
+            return (text + "\n").encode(), b"", 0
+        if name == "test" or name == "[":
+            args = rest[:-1] if name == "[" and rest and rest[-1] == "]" else rest
+            negate = args[:1] == ["!"]
+            if negate:
+                args = args[1:]
+            if len(args) == 2 and args[0] in ("-f", "-e"):
+                exists = args[1].encode() in self._files.get(machine.id, {})
+                ok = (not exists) if negate else exists
+                return b"", b"", 0 if ok else 1
+        if name == "rm" and rest:
+            with self._lock:
+                self._files.get(machine.id, {}).pop(rest[0].encode(), None)
+            return b"", b"", 0
         if name == "cat" and rest:
             data = self._files.get(machine.id, {}).get(rest[0].encode())
             if data is None:
@@ -591,9 +621,13 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 source_point = c._points.get(start.point.point)
                 if source_point is not None:
                     nets = dict(c._machine_nets.get(source_point.of, {}))
+            blocks: dict[str, str] = {}
             for device in request.devices:
                 if device.WhichOneof("kind") == "net":
                     nets[device.net.name] = device.net.network
+                elif device.WhichOneof("kind") == "block":
+                    blocks[device.block.name] = device.block.disk
+            c._blocks[mid] = blocks
             c._machine_nets[mid] = nets
             c._files[mid] = (
                 dict(c._point_files.get(start.point.point, {}))
@@ -682,6 +716,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             )
         with self.c._lock:
             boot = self.c._boot.pop(placed.id, "")
+            blocks = self.c._blocks.pop(placed.id, {})
             self.c._machine_nets.pop(placed.id, None)
             del self.c._machines[placed.id]
             self.c._files.pop(placed.id, None)
@@ -699,9 +734,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             self.c._emit(
                 cluster_pb2.Event(machine_removed=cluster_pb2.MachineRemoved(machine=placed.id))
             )
-        return machine_pb2.RemoveAnswer(
-            removed=placed.id, left=[boot] if boot else []
-        )
+        left = ([boot] if boot else []) + list(blocks.values())
+        return machine_pb2.RemoveAnswer(removed=placed.id, left=left)
 
     def _wanted(
         self, machine: str, phase: machine_model.Phase
@@ -806,11 +840,17 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 self.c._machine_nets.setdefault(request.machine, {})[
                     request.device.net.name
                 ] = request.device.net.network
+        elif request.device.WhichOneof("kind") == "block":
+            with self.c._lock:
+                self.c._blocks.setdefault(request.machine, {})[
+                    request.device.block.name
+                ] = request.device.block.disk
         return self._same(context, request.machine)
 
     def Unplug(self, request: machine_pb2.UnplugRequest, context) -> cluster_model.Placed:
         with self.c._lock:
             self.c._machine_nets.get(request.machine, {}).pop(request.name, None)
+            self.c._blocks.get(request.machine, {}).pop(request.name, None)
         return self._same(context, request.machine)
 
     def Egress(self, request: machine_pb2.EgressRequest, context) -> cluster_model.Placed:
@@ -928,6 +968,8 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 point.failed = failure
             point.made.GetCurrentTime()
             point.disks.add(name="boot", disk=self.c._boot[placed.id])
+            for name, disk in self.c._blocks.get(placed.id, {}).items():
+                point.disks.add(name=name, disk=disk)
             self.c._points[pid] = point
             for each in point.disks:
                 self.c._frozen.setdefault(each.disk, set()).add(pid)

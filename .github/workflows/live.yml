@@ -1,0 +1,111 @@
+# Real-cluster proof on a GitHub-hosted KVM runner (no personal server needed).
+#
+# Trigger: Actions -> "live cluster proof" -> Run workflow.
+# Follows https://docs.virtax.dev/setup/install/one-server with virtax 0.1.19,
+# then runs conformance, benchmark, bisect and the cluster pytest smoke tests,
+# uploading every JSON report as an artifact.
+name: live cluster proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: virtax release to install
+        default: "0.1.19"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check KVM support
+        run: |
+          test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner"; exit 1; }
+          uname -r
+          nproc
+
+      - name: Install a single-node virtax cluster
+        env:
+          VIRTAX_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          BASE=https://storage.googleapis.com/virtax-releases
+          WORK="$HOME/virtax-live"
+          mkdir -p "$WORK" "$HOME/.ssh"
+          cd "$WORK"
+          curl -fsSLO "$BASE/releases/$VIRTAX_VERSION/virtax-install-linux-x86_64"
+          curl -fsSLO "$BASE/releases/$VIRTAX_VERSION/SHA256SUMS"
+          grep ' virtax-install-linux-x86_64$' SHA256SUMS | sha256sum -c --quiet
+          chmod +x virtax-install-linux-x86_64
+          ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
+          cat "$HOME/.ssh/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
+          chmod 600 "$HOME/.ssh/authorized_keys"
+          chmod go-w "$HOME"
+          sudo systemctl start ssh
+          card=$(ip -j route get 1.1.1.1 | jq -r '.[0].dev')
+          addr=$(ip -j route get 1.1.1.1 | jq -r '.[0].prefsrc')
+          ssh-keyscan -H "$addr" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          ssh -o BatchMode=yes "$USER@$addr" 'sudo -n true'
+          sudo sysctl -qw net.ipv4.conf.all.rp_filter=2
+          sudo iptables -I FORWARD -s 10.64.0.0/10 -j ACCEPT
+          sudo iptables -I FORWARD -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+          ./virtax-install-linux-x86_64 init --example single-node
+          sed -i "s/^version = \"latest\"/version = \"$VIRTAX_VERSION\"/; \
+                  s/ubuntu@192\.0\.2\.10/$USER@$addr/; s/192\.0\.2\.10/$addr/g; \
+                  s/^outside = .*/outside = \"$card\"/; s/^size = \"64GiB\"/size = \"12GiB\"/" cluster.toml
+          ./virtax-install-linux-x86_64 up cluster.toml --dry-run
+          ./virtax-install-linux-x86_64 up cluster.toml
+          curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION=$VIRTAX_VERSION sh
+          echo "VIRTAX_API=$addr" >> "$GITHUB_ENV"
+          echo "VIRTAX_API_KEY=$(cat .virtax-state/api-key)" >> "$GITHUB_ENV"
+          echo "::add-mask::$(cat .virtax-state/api-key)"
+
+      - name: Wait for the cluster
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          for _ in $(seq 60); do
+            [ "$(vx node list | grep -c alive)" -ge 2 ] && break
+            sleep 1
+          done
+          vx node list
+
+      - name: Install virtax_flow
+        run: pip install -e ".[dev]"
+
+      - name: Run conformance, benchmark, bisect and cluster smoke tests
+        env:
+          VIRTAX_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "cluster: virtax $VIRTAX_VERSION at $VIRTAX_API"
+          python -m virtax_flow doctor
+          python -m virtax_flow conformance --json conformance.json
+          python -m virtax_flow benchmark --json benchmark.json
+          python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --json bisect.json
+          python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
+          pytest -q -m cluster
+          echo "CLUSTER VERSION: $(vx version)" > cluster-info.txt
+
+      - name: Upload real-cluster evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-cluster-evidence
+          path: |
+            conformance.json
+            benchmark.json
+            bisect.json
+            lineage.json
+            cluster-info.txt
+          if-no-files-found: ignore

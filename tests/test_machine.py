@@ -745,3 +745,26 @@ def test_a_stopped_machine_cannot_be_captured(client, machine):
     with pytest.raises(virtax_flow.VirtaxError) as caught:
         client.machine.capture(machine.id, wait=True)
     assert caught.value.failure.class_ == "conflict"
+
+
+def test_a_point_captures_every_block_disk_and_a_fork_keeps_them(client, cluster):
+    boot = client.image.oci("docker.io/library/busybox:1.37")
+    machine = client.machine.create(boot.id, wait=True)
+    extra = client.disk.create(1024**2, name="data", wait=True)
+    client.machine.plug(machine.id, client.machine.device.block("data", extra.id))
+    point = client.machine.capture(machine.id, wait=True)
+    assert set(point.disks) == {"boot", "data"}
+    assert point.disks["data"] == extra.id
+    fork = client.machine.fork(machine.id, name="multi-disk-fork")
+    assert fork.id != machine.id
+    forked_point = client.machine.capture(fork.id, wait=True)
+    assert set(forked_point.disks) == {"boot", "data"}
+    assert forked_point.disks["data"] != extra.id  # a copy-on-write copy
+    for one in (fork, machine):
+        client.machine.stop(one.id)
+        client.machine.until(one.id, "stopped")
+    client.point.remove(forked_point.id)
+    client.point.remove(point.id)
+    for one in (fork, machine):
+        answer = client.machine.remove(one.id, disks="all")
+        assert len(answer.left) == 2  # boot first, then the extra block disk

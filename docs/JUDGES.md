@@ -731,3 +731,28 @@ Other concrete fixes from round 21:
   (204 events).
 - Synchronized all artifacts to 349 tests, 204 events, 66.5 s / 116.3 s
   films; fixed site lede and `virtax_flow.speculate.explore` snippet.
+
+## Iteration 88 (the twenty-second blind round)
+
+Scores: 7/7/7, 7/6/8, 7/7/8; average ~7.22, build 7–8/10. The import-name
+collision objection is gone after the `virtax_flow` rename; all three now cite
+the absence of a live-cluster run as the decisive gap.
+
+Concrete fixes:
+- `abisect` passed no `copies` list to `_aresume`, leaking 9 disks on the
+  async path; fixed and covered by a disk-table leak test.
+- Fake fidelity: `Capture` now freezes and reports **all** attached block
+  disks, `Machine.Remove` returns boot plus block disks in `left`, `Plug`/
+  `Unplug` track block disks; added a genuine multi-disk point/fork test with
+  no monkeypatching.
+- `compat.py` now maps `point_disks` to official `BlockDevice` entries and
+  documents that official SDK methods lack several per-call timeouts.
+- Default fake shell now understands `echo ... > PATH`, `echo ... >> PATH`,
+  `test -f/-e/! -f`, `rm`; added `examples/bisect-cluster-scenario.json`
+  using real busybox commands that works on both fake and a real cluster.
+- Added `.github/workflows/live.yml`: turnkey single-node virtax 0.1.19 on a
+  GitHub-hosted KVM runner, running conformance/benchmark/bisect/lineage
+  and the cluster pytest smoke tests, uploading JSON evidence.
+- Fixed stale paths/counts/CLI identity in `docs/REVIEW.md`,
+  `docs/ARCHITECTURE.md`, `pyproject.toml`, `__main__.py`, and bisect budget
+  wording (confirmation re-runs the culprit step).

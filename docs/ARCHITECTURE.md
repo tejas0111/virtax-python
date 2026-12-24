@@ -13,11 +13,11 @@ flowchart TB
     client["Client / AsyncClient<br/>endpoint, auth, errors, waits"]
     groups["Namespaces<br/>machine · disk · point · network<br/>port · host · range · cluster · access · secret"]
     views["Models<br/>Machine · Disk · Point · PublicPort · ExecResult"]
-    stubs["Generated gRPC stubs<br/>src/virtax/_pb"]
+    stubs["Generated gRPC stubs<br/>src/virtax_flow/_pb"]
     fake["Fake control plane<br/>virtax_flow.testing + StatefulGuest"]
   end
   cluster[("virtax cluster<br/>control nodes · workers · ingress")]
-  replay["site/replay.html<br/>196-event recorded trace"]
+  replay["site/replay.html<br/>204-event recorded trace"]
   app --> wf --> client
   tests --> fake
   client --> groups --> stubs
@@ -176,7 +176,7 @@ flowchart LR
 
 ```
 proto/                      vendored official protos (+ three name fixes)
-src/virtax/
+src/virtax_flow/
   _pb/                      generated stubs (committed: no protoc to install)
   client.py                 sync client and namespaces
   aio.py                    async client
@@ -197,7 +197,7 @@ src/virtax/
   testing/scenarios.py      stateful guest models for the fake
   testing/pytest_plugin.py  warm-VM fixtures + --virtax-keep-failed
 scripts/generate.sh         regenerate stubs from proto/
-scripts/record_trace.py     record / verify the 196-event replay
+scripts/record_trace.py     record / verify the 204-event replay
 scripts/make_film.py        render the launch film + captions
 scripts/film_render.py      deterministic Pillow motion renderer
 site/                       landing page, interactive replay, docs
