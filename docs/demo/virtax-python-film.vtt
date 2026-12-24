@@ -29,13 +29,13 @@ And virtax dot bisect finds the exact step that broke a migration. Eight steps r
 Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
 
 8
-00:01:19.340 --> 00:01:30.468
-The pytest kit gives every test a warm fork of one golden machine. Three hundred thirty one tests pass without KVM. Those capture medians are virtax's published numbers, not ours.
+00:01:19.340 --> 00:01:30.636
+The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours.
 
 9
-00:01:31.218 --> 00:01:43.210
+00:01:31.386 --> 00:01:43.378
 Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.
 
 10
-00:01:43.960 --> 00:01:54.056
+00:01:44.128 --> 00:01:54.224
 No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.

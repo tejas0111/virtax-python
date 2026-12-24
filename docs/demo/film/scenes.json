@@ -37,7 +37,7 @@
   {
     "id": "tests",
     "min": 8.5,
-    "narration": "The pytest kit gives every test a warm fork of one golden machine. Three hundred thirty one tests pass without KVM. Those capture medians are virtax's published numbers, not ours."
+    "narration": "The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours."
   },
   {
     "id": "oracle",

@@ -18,7 +18,7 @@
     { id: "canary", theme: "paper", min: 8.0, narration:
       "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails." },
     { id: "tests", theme: "dark", min: 8.5, narration:
-      "The pytest kit gives every test a warm fork of one golden machine. Three hundred thirty one tests pass without KVM. Those capture medians are virtax's published numbers, not ours." },
+      "The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours." },
     { id: "oracle", theme: "paper", min: 8.5, narration:
       "Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect." },
     { id: "close", theme: "dark", min: 8.0, narration:

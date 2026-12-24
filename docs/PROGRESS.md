@@ -2257,3 +2257,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (341 passed, 2
   skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
   66.5 s); fresh clone + README quickstart verified from public `main`.
+
+### 2026-12-24 - cycle 156 (round twenty fixes; plateau documented)
+
+- **Judge**: round twenty scores 7/6/8, 7/7/8, 7/7/8 (~7.33); build quality
+  8/10 from all three; outside the prizes.
+- **Strategy note**: local blind scores plateaued at ~7.3 across three rounds
+  despite concrete defect fixes; the decisive gap is hardware execution
+  (`/dev/kvm` unavailable here), not polish. Further local work hardens
+  correctness and honesty, but a real `conformance.json` + `benchmark.json`
+  run on a KVM/virtax server is the only remaining step that can move rank.
+- **Fixed**: confirmation checks the culprit step exit code; narration keeps
+  no stale numeric test count; all docs/site/film numbers synchronized
+  (342 passed / 2 skipped, 196 events, 66.5 s / 114.9 s films).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED; suite ran three
+  consecutive times with identical 342 passed / 2 skipped.

@@ -673,3 +673,19 @@ Concrete findings fixed:
   invalid `port.point(to=winner.branch)` snippet in the film deck.
 - Exported `site/assets/provenance.mmd` from `virtax.lineage` and linked it
   from the interactive replay.
+
+## Iteration 85 (the twentieth blind round)
+
+Scores: 7/6/8, 7/7/8, 7/7/8; average ~7.33, build quality 8/10 from all
+three judges. All rank outside the prizes because no real-cluster run exists
+in this sandbox; the import-name collision and the fake's file-dict points are
+the other consistent objections.
+
+Concrete findings fixed:
+- Bisect confirmation now checks the re-run culprit step's exit code too,
+  with a dedicated test and updated `docs/BISECT.md`.
+- Removed exact test counts from film narration/captions (they went stale as
+  the suite grew) and synchronized all remaining numbers to 342 tests,
+  196 events, 6 bisect checks, 66.5 s / 114.9 s films.
+- `SECURITY.md` explicitly documents the plaintext control-node channel used
+  after `follow_leader()`.
