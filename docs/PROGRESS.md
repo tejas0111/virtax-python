@@ -2233,3 +2233,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (333 passed, 2
   skipped; 17/17 differential; trace verifier; films 111.8 s / 66.5 s);
   mypy over 103 source files.
+
+### 2026-12-24 - cycle 154 (round eighteen fixes + provenance)
+
+- **Judge**: round eighteen scores 7/7/7, 7/7/7, 7/6/8 (~7.0); outside the
+  prizes, with no live-cluster run and the official SDK import-name collision
+  as the structural objections.
+- **Fixed**: multi-disk point resume in bisect; `acanary` + async Promotion;
+  `keep_failed` async loop bug; strict differential gate; honest three-way
+  bisect baseline accounting; consistent docs/film numbers; new
+  `virtax.lineage` provenance module + CLI (4 new tests).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (340 passed, 2
+  skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
+  66.5 s); ruff and mypy clean over 104 source files.

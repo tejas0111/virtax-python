@@ -109,3 +109,56 @@ def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypat
         promotion.commit()
     assert client.port.get(port.id).to == promotion.branch.id
     assert client.machine.get(promotion.branch.id).phase == "running"
+
+
+async def test_async_canary_promotes_and_rolls_back(aclient):
+    network = await aclient.network.create(name="async-canary-net")
+    production = await aclient.machine.create(
+        (await aclient.image.oci("docker.io/library/busybox:1.37")).id,
+        devices=[aclient.machine.device.net("eth0", network.id)],
+        name="production",
+        wait=True,
+    )
+    port = await aclient.port.allocate(
+        "public", "tcp", to=(production.id, "eth0", 8080)
+    )
+    probes = []
+
+    async def probe(url):
+        probes.append(url)
+        return True
+
+    async with await virtax.acanary(
+        aclient,
+        production.id,
+        {"a": ["hostname"], "b": ["echo", "hi"]},
+        port=port.id,
+        probe=probe,
+    ) as promotion:
+        assert probes == [port.url]
+        assert (await aclient.port.get(port.id)).to == promotion.branch.id
+        await promotion.acommit()
+
+    with pytest.raises(virtax.VirtaxError):
+        await aclient.machine.get(production.id)
+    assert (await aclient.port.get(port.id)).to == promotion.branch.id
+
+
+async def test_async_canary_rolls_back_on_rejected_probe(aclient):
+    network = await aclient.network.create(name="async-canary-rollback")
+    production = await aclient.machine.create(
+        (await aclient.image.oci("docker.io/library/busybox:1.37")).id,
+        devices=[aclient.machine.device.net("eth0", network.id)],
+        name="production",
+        wait=True,
+    )
+    port = await aclient.port.allocate(
+        "public", "tcp", to=(production.id, "eth0", 8080)
+    )
+    with pytest.raises(virtax.VirtaxError, match="canary-rejected"):
+        async with await virtax.acanary(
+            aclient, production.id, {"a": ["hostname"]},
+            port=port.id, probe=lambda url: False,
+        ):
+            pass
+    assert (await aclient.port.get(port.id)).to == production.id

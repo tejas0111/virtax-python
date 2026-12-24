@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import models
-from .errors import VirtaxError
+from .errors import Failure, VirtaxError
 
 Action = Sequence[str] | str | Callable[..., Any]
 Command = Sequence[str]
@@ -81,10 +81,15 @@ class BisectResult:
     steps: int = 0
     checks_run: int = 0
     naive_replay_steps: int = 0
+    linear_checks: int = 0
     seconds: float = 0.0
     initial_bad: bool = False
     confirmed: bool | None = None
     error: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.linear_checks and self.steps:
+            self.linear_checks = self.steps
 
     @property
     def found(self) -> bool:
@@ -109,6 +114,7 @@ class BisectResult:
             "steps": self.steps,
             "checks_run": self.checks_run,
             "naive_replay_steps": self.naive_replay_steps,
+            "linear_checks": self.linear_checks,
             "seconds": round(self.seconds, 6),
             "probe_order": list(self.probe_order),
             "probes": [probe.as_dict() for probe in self.probes],
@@ -134,8 +140,10 @@ class BisectResult:
                 culprit = getattr(culprit, "__name__", repr(culprit))
             lines.append(f"  result   first bad step: {self.first_bad} of {self.steps}")
             lines.append(f"  culprit  {culprit}")
-        lines.append(f"  budget   {self.steps} steps executed once, {self.checks_run} checks")
+        lines.append(f"  budget   {self.steps} steps executed once, {self.checks_run} checks, "
+                     f"{len(self.checkpoints)} points")
         lines.append(f"  vs replay of prefixes: {self.naive_replay_steps} step executions")
+        lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
         for probe in self.probes:
             mark = "PASS" if probe.ok else "FAIL"
             lines.append(
@@ -187,18 +195,77 @@ async def _acleanup(client, machine: str) -> None:
 
 
 def _resume(client, point: models.Point, name: str, timeout: float | None) -> models.Machine:
-    """Start a machine from a point: the SDK copies the point's boot disk."""
-    return client.machine.create(
-        point=point.id, name=name, wait=True, timeout=timeout
-    )
+    """Start a machine from a point, copying every disk the point holds.
+
+    ``machine.create(point=p)`` alone copies only the boot disk. Copying all
+    point disks here keeps extra block disks intact, matching ``machine.fork``.
+    """
+    boot = point.disks.get("boot")
+    if boot is None:
+        raise VirtaxError(
+            Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+        )
+    copies: list[str] = []
+    try:
+        boot_copy = ""
+        extra: dict[str, str] = {}
+        for disk_name, disk_id in point.disks.items():
+            copy = client.disk.copy(disk_id, name=f"{name}-{disk_name}")
+            copies.append(copy.id)
+            ready = client.disk.ready(copy.id, timeout=timeout, strict=True)
+            if disk_name == "boot":
+                boot_copy = ready.id
+            else:
+                extra[disk_name] = ready.id
+        return client.machine.create(
+            point=point.id,
+            point_disk=boot_copy,
+            point_disks=extra or None,
+            name=name,
+            wait=True,
+            timeout=timeout,
+        )
+    except BaseException:
+        for copy_id in copies:
+            with suppress(VirtaxError):
+                client.disk.remove(copy_id)
+        raise
 
 
 async def _aresume(
     client, point: models.Point, name: str, timeout: float | None
 ) -> models.Machine:
-    return await client.machine.create(
-        point=point.id, name=name, wait=True, timeout=timeout
-    )
+    """The async form of :func:`_resume`."""
+    boot = point.disks.get("boot")
+    if boot is None:
+        raise VirtaxError(
+            Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+        )
+    copies: list[str] = []
+    try:
+        boot_copy = ""
+        extra: dict[str, str] = {}
+        for disk_name, disk_id in point.disks.items():
+            copy = await client.disk.copy(disk_id, name=f"{name}-{disk_name}")
+            copies.append(copy.id)
+            ready = await client.disk.ready(copy.id, timeout=timeout, strict=True)
+            if disk_name == "boot":
+                boot_copy = ready.id
+            else:
+                extra[disk_name] = ready.id
+        return await client.machine.create(
+            point=point.id,
+            point_disk=boot_copy,
+            point_disks=extra or None,
+            name=name,
+            wait=True,
+            timeout=timeout,
+        )
+    except BaseException:
+        for copy_id in copies:
+            with suppress(VirtaxError):
+                await client.disk.remove(copy_id)
+        raise
 
 
 def _run_action(client, branch: models.Machine, action: Action, timeout: float | None):

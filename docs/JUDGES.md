@@ -635,3 +635,23 @@ Concrete defects fixed before the next round:
   film, site, docs and README.
 - Honest positioning: documented the `virtax` import-name collision with the
   official SDK; differential conformance now runs in the default gate.
+
+## Iteration 83 (the eighteenth blind round)
+
+Scores: 7/7/7, 7/7/7, 7/6/8; average ~7.0. Concrete findings fixed:
+- `bisect`/`abisect._resume` now copies **all** point disks (not only boot),
+  matching `machine.fork`, with cleanup of disk copies on error.
+- Added `acanary`, `Promotion.arollback`/`acommit` and async context-manager
+  support, matching SUBMISSION.md's claim of async forms.
+- `pytest_plugin.keep_failed` uses a dedicated event-loop thread instead of
+  nesting `asyncio.run()` inside pytest-asyncio's running loop.
+- `check.sh` no longer swallows a failed differential download (`VIRTAX_OFFICIAL_SKIP=1` opt-out).
+- Honest bisect accounting now reports the linear in-place baseline
+  (N steps + N checks, 0 points) alongside prefix replay, and `docs/BISECT.md`
+  states when linear-in-place is cheaper.
+- Added `virtax.lineage` (`Lineage.from_client`, `afrom_client`, `from_trace`,
+  `cut`, `to_mermaid`) with CLI `python -m virtax lineage`, reconstructing
+  fork provenance from `Cluster/Events` and powering the replay's DAG.
+- Regenerated films and docs with consistent numbers (340 tests, 196 events,
+  66.5 s / 111.8 s cuts), and derived film terminal lines and probe order from
+  `site/assets/trace.json`.

@@ -30,8 +30,12 @@ if [ -n "${VIRTAX_OFFICIAL_PATH:-}" ]; then
   python scripts/differential.py --official "$VIRTAX_OFFICIAL_PATH"
 else
   # Downloads the official wheel from PyPI and isolates both SDKs in
-  # subprocesses. An offline run skips rather than fakes the check.
-  python scripts/differential.py || echo "  skipped (official wheel unavailable offline)"
+  # subprocesses. Set VIRTAX_OFFICIAL_SKIP=1 only for offline runs.
+  if [ "${VIRTAX_OFFICIAL_SKIP:-}" = "1" ]; then
+    echo "  skipped (VIRTAX_OFFICIAL_SKIP=1)"
+  else
+    python scripts/differential.py
+  fi
 fi
 
 echo "== the recorded trace is reproducible =="

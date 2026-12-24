@@ -204,3 +204,13 @@ def test_bisect_confirms_the_culprit_on_a_fresh_fork(client, machine):
 def test_bisect_propagates_unexpected_errors(client, machine):
     with pytest.raises(TypeError):
         bisect(client, steps_with_bad(3, 2), 12345, from_=machine.id)
+
+
+def test_bisect_resumes_all_point_disks_not_only_boot(client, machine, monkeypatch):
+    """_resume must copy every disk of a point, like machine.fork does."""
+    def forbidden(_point):
+        raise AssertionError("image.point() copies only the boot disk")
+
+    monkeypatch.setattr(client.image, "point", forbidden)
+    result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
+    assert result.first_bad == 2

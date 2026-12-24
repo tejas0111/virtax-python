@@ -60,16 +60,30 @@ branch id and `cleaned_up` flag, output), `checkpoints` (point ids), `steps`, `c
 for reports and UI visualization. Pass `on_probe=fn` to observe each probe as
 it completes.
 
-## What the accounting compares
+## What the accounting compares — and when not to use it
 
-`naive_replay_steps` is the cost of re-executing prefixes `1..k` from a cold
-machine for each candidate `k` when the check can only be run on a final state
-(1 + 2 + ... + N = N(N+1)/2 step executions). For `N = 8`, that is 36 step
-executions versus **8 step executions and 6 checks** with checkpoints (5 search
-checks plus 1 confirmation). If your
-check is cheap and safe to run after every step on one machine, a linear pass
-is simpler; `bisect` is for checks that are expensive, destructive, or require
-a fresh process/socket state.
+There are three honest baselines, all reported by `BisectResult.format()`:
+
+| Strategy | Step executions | Checks | Memory points |
+| - | - | - | - |
+| Linear in-place (check after every step on one machine) | `N` | `N` | 0 |
+| Prefix replay from cold (check only on final state) | `N(N+1)/2` | `N` | 0 |
+| `virtax.bisect` (checkpointed binary search + confirmation) | `N` (+1 confirmation step) | `≤⌈log₂(N)⌉+3` | `N+1` |
+
+For the 8-step demo: linear in-place is 8 steps + 8 checks with no points;
+prefix replay is 36 step executions; `bisect` is 8 steps + 6 checks + 9 points
+and 18 temporary branch resumes. **When the check is cheap and safe to run
+after every step on the same machine, linear in-place is simpler and cheaper —
+use that.** `bisect` earns its points when `check` is expensive, destructive,
+or needs an isolated process/socket state (a test suite, a migration
+validation, a health probe that perturbs the machine), or when the steps mutate
+live state that cannot be repeated from a cold boot.
+
+Monotonicity is an explicit precondition: once broken, later checkpoints must
+stay broken. `confirm=True` re-runs the culprit step and check on a fresh fork
+from the previous checkpoint, so a transient failure is reported as
+`reproduced=False, confirmed=False` rather than a false cause; it does not
+guarantee correctness for non-monotonic failures.
 
 ## Provenance
 

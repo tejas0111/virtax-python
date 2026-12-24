@@ -58,13 +58,17 @@ def keep_failed(client, machine, name: str):
     Works for both the sync and async sandbox fixtures.
     """
     import asyncio
+    import concurrent.futures
     import inspect
 
     def call():
         return client.machine.capture(machine.id, name=f"failed {name}"[:60], wait=True)
 
     if inspect.iscoroutinefunction(client.machine.capture):
-        return asyncio.run(call())
+        # pytest's hook is synchronous even for async tests; a dedicated
+        # thread gets its own event loop instead of nesting asyncio.run().
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(lambda: asyncio.run(call())).result(timeout=60)
     return call()
 
 

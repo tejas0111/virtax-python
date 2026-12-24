@@ -45,6 +45,7 @@ from .errors import (
     VirtaxError,
 )
 from .ids import InvalidId, id
+from .lineage import Lineage, Node
 from .models import (
     Disk,
     ExecResult,
@@ -54,7 +55,7 @@ from .models import (
     PublicPort,
     Range,
 )
-from .promote import Promotion, canary
+from .promote import Promotion, acanary, canary
 from .speculate import Exploration, Outcome, aexplore, arace, explore, race
 
 __all__ = [
@@ -74,10 +75,12 @@ __all__ = [
     "GiB",
     "InvalidError",
     "InvalidId",
+    "Lineage",
     "Machine",
     "MiB",
     "MissingError",
     "Network",
+    "Node",
     "Outcome",
     "Point",
     "Probe",
@@ -91,6 +94,7 @@ __all__ = [
     "VirtaxError",
     "__version__",
     "abisect",
+    "acanary",
     "acompare",
     "aconnect",
     "aexplore",

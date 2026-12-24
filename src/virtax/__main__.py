@@ -22,6 +22,7 @@ from .client import Client
 from .conformance import run as run_conformance
 from .endpoint import BadEndpoint
 from .errors import VirtaxError
+from .lineage import Lineage
 
 
 def doctor(
@@ -165,6 +166,47 @@ def bisect(
     return 0 if result.reproduced and result.error is None else 1
 
 
+def lineage(
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+) -> int:
+    """Reconstruct fork provenance from Cluster/Events; print Mermaid or JSON."""
+    manager = None
+    client = None
+    try:
+        if endpoint is None:
+            from .testing import control
+
+            manager = control()
+            cluster = manager.__enter__()
+            client = Client(cluster.endpoint, "test", timeout=600)
+            boot = client.image.oci("docker.io/library/busybox:1.37")
+            base = client.machine.create(boot.id, name="base", wait=True)
+            client.machine.capture(base.id, name="checkpoint", wait=True)
+            client.machine.fork(base.id, name="branch")
+        else:
+            client = Client(endpoint, api_key, timeout=600)
+        graph = Lineage.from_client(client)
+    except (VirtaxError, BadEndpoint, OSError) as error:
+        print(f"lineage  FAIL  {error}")
+        return 1
+    finally:
+        if client is not None:
+            client.close()
+        if manager is not None:
+            manager.__exit__(None, None, None)
+    data = graph.as_dict()
+    print(f"lineage  {data['events']} events, {data['nodes']} objects, {data['removed']} removed")
+    print(graph.to_mermaid())
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            json.dump(data, output, indent=2)
+            output.write("\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax", description="The Python SDK for virtax."
@@ -191,6 +233,11 @@ def main(argv: list[str] | None = None) -> int:
     split.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     split.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    tree = commands.add_parser(
+        "lineage", help="reconstruct fork provenance from Cluster/Events"
+    )
+    tree.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    tree.add_argument("--json", dest="json_path", default=None, help="save the graph as JSON")
     args = parser.parse_args(argv)
 
     if args.command == "version":
@@ -204,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
         return benchmark(endpoint=args.api, rounds=args.rounds, json_path=args.json_path)
     if args.command == "bisect":
         return bisect(args.scenario, endpoint=args.api, json_path=args.json_path)
+    if args.command == "lineage":
+        return lineage(endpoint=args.api, json_path=args.json_path)
     parser.print_help()
     return 0
 

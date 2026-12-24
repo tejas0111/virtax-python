@@ -7,7 +7,7 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 64 s](https://img.shields.io/badge/film-64s%20%2B%20109s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 64 s](https://img.shields.io/badge/film-66s%20%2B%20112s-orange)](docs/demo/virtax-python-film.mp4)
 
 The official `virtax` Python SDK covers the control API. This entry is an
 **independent protocol-level Python client plus a workflow layer on memory
@@ -60,6 +60,7 @@ pip install -e ".[dev]"
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
 python -m virtax bisect examples/bisect-scenario.json  # find the broken migration step
+python -m virtax lineage                               # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
@@ -104,7 +105,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 331 against the fake, 2 cluster tests skipped
+pytest -q                        # 340 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -227,8 +228,9 @@ search over the checkpoint chain finds the first bad step:
 $ python -m virtax bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
-  budget   8 steps executed once, 6 checks (incl. confirmation)
+  budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
   vs replay of prefixes: 36 step executions
+  vs linear in-place:    8 steps + 8 checks, 0 points
   point  8  FAIL  0.005s  mch_…  health: FAILED
   point  0  PASS  0.007s  mch_…  health: OK
   point  4  PASS  0.010s  mch_…  health: OK
@@ -242,8 +244,11 @@ labels, so the chain is inspectable on a real cluster too. `abisect` is the
 async form, `on_probe` streams probes as they happen, and `keep_points=True`
 leaves the chain for inspection. This is a workflow only memory-included
 points make cheap: steps that mutate live processes or sockets need not be
-replayed from a cold boot. See [`docs/BISECT.md`](docs/BISECT.md) for the
-algorithm, work accounting, cleanup rules and prior art.
+replayed from a cold boot. When a cheap check can safely run after every step
+on one machine, a linear pass (8 steps + 8 checks, no points) is simpler and
+cheaper; `bisect` is for expensive, destructive or state-isolated checks, and
+assumes a monotonic failure. See [`docs/BISECT.md`](docs/BISECT.md) for the
+full accounting, confirmation rules and prior art.
 
 ## Warm VMs for tests
 
@@ -374,7 +379,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-331 passed, 2 skipped
+340 passed, 2 skipped
 ```
 
 | File | What it covers |

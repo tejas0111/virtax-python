@@ -13,6 +13,8 @@ branch is removed.
 
 from __future__ import annotations
 
+import asyncio
+import inspect
 import queue
 import threading
 import time
@@ -67,12 +69,39 @@ class Promotion:
         finally:
             self.committed = True
 
+    async def arollback(self) -> None:
+        """The async form of :meth:`rollback`."""
+        try:
+            await self.client.port.point(
+                self.port, to=(self.production.id, self.net, self.inside)
+            )
+        finally:
+            with suppress(VirtaxError):
+                await self.client.machine.stop(self.branch.id)
+            with suppress(VirtaxError):
+                await self.client.machine.remove(self.branch.id, disks="all")
+
+    async def acommit(self) -> None:
+        """The async form of :meth:`commit`."""
+        try:
+            await self.client.machine.stop(self.production.id)
+            await self.client.machine.remove(self.production.id, disks="all")
+        finally:
+            self.committed = True
+
     def __enter__(self) -> Promotion:
         return self
 
     def __exit__(self, *exc: object) -> None:
         if not self.committed:
             self.rollback()
+
+    async def __aenter__(self) -> Promotion:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        if not self.committed:
+            await self.arollback()
 
 
 def canary(
@@ -188,3 +217,103 @@ def canary(
         inside=target_inside,
         url=given.url,
     )
+
+
+async def _arun(client, branch, plan, timeout, verify=None):
+    try:
+        result = await client.machine.exec(branch.id, plan, timeout=timeout)
+        if verify is not None:
+            ok = verify(branch)
+            if inspect.isawaitable(ok):
+                ok = await ok
+            if not result.ok or not ok:
+                return result, RuntimeError("the branch failed verification")
+        return result, None
+    except Exception as error:
+        return None, error
+
+
+async def acanary(
+    client,
+    machine: str,
+    plans: dict[str, list[str]],
+    *,
+    port: str,
+    probe,
+    net: str | None = None,
+    inside: int | None = None,
+    name: str | None = None,
+    timeout: float | None = None,
+    plan_timeout: float | None = 600.0,
+    verify=None,
+) -> Promotion:
+    """The async form of :func:`canary`; call ``await promotion.acommit()``.
+
+    ``probe`` may be a coroutine function or a regular callable. Leaving
+    ``async with`` without calling ``acommit()`` rolls back via ``arollback()``.
+    """
+    if not plans:
+        raise ValueError("give at least one plan")
+    production = await client.machine.get(machine)
+    given = await client.port.get(port)
+    target_net = net or given.net or "eth0"
+    target_inside = inside or given.inside or 80
+    keep: set[str] = set()
+    command_timeout = _command_timeout(timeout, plan_timeout)
+
+    async def attempt(label: str, plan: list[str], branch) -> Outcome:
+        began = time.monotonic()
+        result, error = await _arun(client, branch, plan, command_timeout, verify)
+        return Outcome(
+            plan=label, branch=branch, seconds=time.monotonic() - began,
+            result=result, error=error,
+        )
+
+    async with client.machine.branches(
+        production.id, count=len(plans), name=name, timeout=timeout, keep=keep
+    ) as made:
+        tasks = [
+            asyncio.create_task(attempt(label, plan, branch))
+            for (label, plan), branch in zip(plans.items(), made, strict=True)
+        ]
+        done, pending = await asyncio.wait(tasks, timeout=plan_timeout)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        outcomes = [task.result() for task in done if not task.cancelled()
+                    and task.exception() is None]
+        answered = {each.plan for each in outcomes}
+        for (label, _plan), branch in zip(plans.items(), made, strict=True):
+            if label not in answered:
+                outcomes.append(
+                    Outcome(
+                        plan=label, branch=branch, seconds=plan_timeout or 600.0,
+                        error=RuntimeError("the plan did not finish before the deadline"),
+                    )
+                )
+        successes = [each for each in outcomes if each.ok]
+        if not successes:
+            raise VirtaxError(
+                Failure("conflict", "no-successful-branch", "every plan failed")
+            )
+        winner = min(successes, key=lambda each: each.seconds)
+        keep.add(winner.branch.id)
+
+    promotion = Promotion(
+        client=client, production=production, branch=winner.branch,
+        port=port, net=target_net, inside=target_inside, url=given.url,
+    )
+    try:
+        await client.port.point(port, to=(winner.branch.id, target_net, target_inside))
+        passed = probe(given.url)
+        if inspect.isawaitable(passed):
+            passed = await passed
+    except Exception as error:
+        passed, reason = False, str(error)
+    else:
+        reason = "the probe rejected the branch"
+    if not passed:
+        await promotion.arollback()
+        raise VirtaxError(Failure("conflict", "canary-rejected", reason))
+    return promotion

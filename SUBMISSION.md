@@ -68,14 +68,16 @@ cross-check that plane with the sponsor's own Python SDK.
    ≤⌈log₂(N)⌉+3 health checks instead of re-executing prefixes from cold.
    In the recorded 8-step migration: 8 step executions, 6 checks (incl. confirmation), culprit
    step 6, versus 36 step executions for prefix replay. Sync and async forms,
-   a CLI (`python -m virtax bisect`), provenance labels on points, and exact
-   work accounting.
+   a CLI (`python -m virtax bisect`), provenance labels on points, confirmation
+   on a fresh fork, and honest work accounting (linear in-place, prefix replay,
+   checkpointed search). `virtax.lineage` reconstructs a Mermaid provenance
+   graph from `Cluster/Events` and powers `replay.html`.
 6. **Independent verification**: `scripts/differential.py` runs this SDK and
    the official `virtax` 0.1.19 SDK against the same fake — 17/17 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
    `scripts/record_trace.py` records a six-step workflow as 196 real
    control-plane events; `--verify` re-runs the scenario and checks the
-   recording. `virtax.conformance` runs 13 semantic checks against the fake
+   recording (196 events). `virtax.conformance` runs 13 semantic checks against the fake
    or a real cluster with `--json report.json`.
 
 ## How virtax is used
