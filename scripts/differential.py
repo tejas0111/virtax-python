@@ -31,9 +31,11 @@ OUR_SCENARIO = """
 import json, virtax
 with virtax.connect(API, api_key="test") as client:
     baseline = len(list(client.cluster.events(after=0, follow=False)))
+    net = client.network.create(name="diff-net")
     boot = client.image.oci("docker.io/library/busybox:1.37").id
     machine = client.machine.create(
-        boot, args=["sleep", "300"], name="diff", wait=True
+        boot, args=["sleep", "300"], name="diff",
+        devices=[client.machine.device.net("eth0", net.id)], wait=True,
     )
     out = {}
     out["build"] = client.cluster.version().build
@@ -56,6 +58,25 @@ with virtax.connect(API, api_key="test") as client:
         client.machine.get("mch_0000000000000000000")
     except virtax.VirtaxError as error:
         out["missing_code"] = "NoSuchMachine" if error.code == "no-such-machine" else error.code
+    out["leader"] = client.cluster.nodes().leader
+    extra_net = client.network.create(name="diff-extra")
+    out["network_get"] = client.network.get(extra_net.id).name
+    client.network.remove(extra_net.id)
+    extra_disk = client.disk.create(1024**3, name="diff-disk")
+    out["disk_grow"] = client.disk.grow(extra_disk.id, 2 * 1024**3).size
+    client.disk.remove(extra_disk.id)
+    extra_port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 8080))
+    out["port_inside"] = client.port.point(
+        extra_port.id, to=(machine.id, "eth0", 8081)
+    ).inside
+    client.port.release(extra_port.id)
+    store = client.secret.create_store(name="diff-store", secrets={"K": "v"})
+    out["secret_name"] = client.secret.get(store.id, "K").name
+    client.secret.remove_store(store.id)
+    try:
+        client.disk.get("dsk_0000000000000000000")
+    except virtax.VirtaxError as error:
+        out["missing_disk"] = "NoSuchDisk" if error.code == "no-such-disk" else error.code
     client.machine.stop(fork.id)
     client.machine.remove(fork.id, disks="all")
     client.point.remove(point.id)
@@ -70,9 +91,11 @@ from virtax._dial import dialing
 dialing.port = PORT
 with virtax.Client(API, proof="test") as client:
     baseline = len(list(client.cluster.events(after=0, follow=False)))
+    net = client.network.create(name="diff-net")
     boot = client.image.oci("docker.io/library/busybox:1.37").disk
     arr = client.machine.create(
-        virtax.FromOci(disk=boot), args=["sleep", "300"], name="diff", wait=True
+        virtax.FromOci(disk=boot), args=["sleep", "300"], name="diff",
+        devices=[virtax.NetDevice(name="eth0", network=net.id)], wait=True,
     )
     mid = arr.machine.id
     out = {}
@@ -106,6 +129,27 @@ with virtax.Client(API, proof="test") as client:
         client.machine.get("mch_0000000000000000000")
     except virtax.VirtaxError as error:
         out["missing_code"] = type(error.failure).__name__
+    out["leader"] = client.cluster.nodes().leader
+    extra_net = client.network.create(name="diff-extra")
+    out["network_get"] = client.network.get(extra_net.id).name
+    client.network.remove(extra_net.id)
+    extra_disk = client.disk.create(1024**3, name="diff-disk", wait=True)
+    out["disk_grow"] = client.disk.grow(extra_disk.id, 2 * 1024**3).size
+    client.disk.remove(extra_disk.id)
+    target = virtax.Target(machine=mid, net="eth0", port=8080)
+    extra_port = client.port.allocate("public", "tcp", to=target)
+    moved = client.port.point(
+        extra_port.id, to=virtax.Target(machine=mid, net="eth0", port=8081)
+    )
+    out["port_inside"] = moved.to.port
+    client.port.release(extra_port.id)
+    store = client.secret.create_store(name="diff-store", secrets={"K": b"v"})
+    out["secret_name"] = client.secret.get(virtax.SecretRef(store=store.id, name="K")).name
+    client.secret.remove_store(store.id)
+    try:
+        client.disk.get("dsk_0000000000000000000")
+    except virtax.VirtaxError as error:
+        out["missing_disk"] = type(error.failure).__name__
     client.machine.stop(fid)
     client.machine.remove(fid, disks="all")
     client.point.remove(point)

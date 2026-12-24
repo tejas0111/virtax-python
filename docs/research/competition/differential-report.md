@@ -3,7 +3,7 @@
 The strongest local check on our fake's protocol fidelity is an independent
 implementation of the same API: `virtax` 0.1.19 from PyPI, published by boxd.
 
-`scripts/differential.py` starts our fake control plane, then runs the same 11
+`scripts/differential.py` starts our fake control plane, then runs the same 17
 semantic checks twice in isolated processes - once through this checkout's
 `virtax`, once through the official SDK's `virtax` - against the *same* fake.
 
@@ -19,16 +19,20 @@ Observed on 2026-12-24 with official `virtax` 0.1.19 (both SDKs on Python 3.13):
 | Check | Ours | Official |
 | - | - | - |
 | `cluster.version().build` | `virtax-fake` | `virtax-fake` |
-| `cluster.nodes` members | 3 | 3 |
+| `cluster.nodes` members / leader | 3 / `ctl-0` | 3 / `ctl-0` |
 | `machine.exec(["hostname"])` | `diff` | `diff` |
 | `fs.write` / `fs.read` | `hello\n` | `hello\n` |
 | `machine.capture` -> `point.ready` | ready, boot disk present | ready, boot disk present |
 | `image.point` -> `machine.create` from point | running, file carried over | running, file carried over |
 | `machine.until("running")` | `running` | `running` |
-| events emitted by the scenario | 10 | 10 |
-| missing machine failure | `NoSuchMachine` | `NoSuchMachine` |
+| events emitted by the scenario | 11 | 11 |
+| missing machine / disk failures | `NoSuchMachine` / `NoSuchDisk` | `NoSuchMachine` / `NoSuchDisk` |
+| `network.get` | `diff-extra` | `diff-extra` |
+| `disk.grow` | 2147483648 | 2147483648 |
+| `port.point` to a new inner port | 8081 | 8081 |
+| `secret.get` | `K` | `K` |
 
-11/11 agree. Finding this required fixing a real interop defect in the fake:
+17/17 agree. Finding this required fixing a real interop defect in the fake:
 the official SDK waits for **initial metadata on a bidi stream before sending
 more input**, so streaming handlers now call `context.send_initial_metadata(())`
 when they start, not only when they emit their first response. That property is

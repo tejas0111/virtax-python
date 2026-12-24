@@ -2156,3 +2156,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   `/procurement` is compared); the fake runs simple `sh -c` commands.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped);
   differential conformance against official 0.1.19 still 11/11 agree.
+
+### 2026-12-24 - cycle 148 (17/17 differential agreement with the official SDK)
+
+- **Research**: with 300+ competitors in the Python-SDK lane, no local polish
+  substitutes for a live-cluster run. The strongest local asset is the
+  independent oracle: we expanded `scripts/differential.py` from 11 to 17
+  semantic checks (leader, disk grow, network get, port point, secret get,
+  missing disk failure) against official `virtax` 0.1.19 on the same fake.
+- **Result**: 17/17 agree. Report updated in
+  `docs/research/competition/differential-report.md`.
+- **Honest limit**: this proves our fake agrees with the sponsor's own SDK's
+  reading of the protocol, not that either matches a real cluster. The user's
+  KVM/virtax run remains the decisive step.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped).

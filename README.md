@@ -52,7 +52,7 @@ build and the leader (and never prints the key), and `python -m virtax conforman
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
 An independent-oracle check, `scripts/differential.py`, runs this SDK and the
-official `virtax` 0.1.19 SDK against the same fake: 11/11 semantic checks agree
+official `virtax` 0.1.19 SDK against the same fake: 17/17 semantic checks agree
 ([report](docs/research/competition/differential-report.md)).
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
