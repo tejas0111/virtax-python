@@ -2139,3 +2139,20 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   of the protocol, not that either matches a real cluster. Real proof is still
   `python -m virtax conformance` / `benchmark` on a KVM/virtax server.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (316 passed, 2 skipped).
+
+### 2026-12-24 - cycle 147 (fixing the bridge to a real cluster)
+
+- **Judge**: round fifteen results: 6/6/7, 7/7/8 and 7/7/7 (overall ~6.9,
+  outside the prizes), with one judge ranking us **second** behind Branchbox
+  and crediting `scripts/differential.py`. Several concrete findings fixed:
+- **Bridge fix**: `conformance.py` stopped the machine in `until_check` and
+  then tried to capture that stopped machine in `point_check`, which a real
+  cluster refuses. It now starts the machine again before the point check, and
+  the fake enforces the documented capture rule (running, paused, hibernated).
+- **Deadlines**: `plan_timeout` now reaches the exec call in `explore` and
+  `canary`; `race` takes `plan_timeout` and bounds its joins; `aexplore`'s
+  timeout path handles cancelled tasks safely.
+- **Fidelity**: `compare` skips `/proc` by path boundary, not prefix (so
+  `/procurement` is compared); the fake runs simple `sh -c` commands.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped);
+  differential conformance against official 0.1.19 still 11/11 agree.

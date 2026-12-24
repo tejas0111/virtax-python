@@ -538,3 +538,17 @@ async def test_async_verify_supports_coroutines(aclient):
         aclient, machine.id, {"a": ["hostname"]}, verify=check
     ) as run:
         assert run.of("a").ok
+
+
+def test_explore_passes_plan_timeout_to_exec(client, machine, monkeypatch):
+    seen = []
+    real = client.machine.exec
+
+    def spy(machine_id, command, **options):
+        seen.append(options.get("timeout"))
+        return real(machine_id, command, **options)
+
+    monkeypatch.setattr(client.machine, "exec", spy)
+    with virtax.explore(client, machine.id, {"one": ["hostname"]}, plan_timeout=7) as run:
+        assert run.winner is not None and run.winner.ok
+    assert seen == [7]

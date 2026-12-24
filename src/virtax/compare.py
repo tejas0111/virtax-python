@@ -44,7 +44,9 @@ class Difference:
 
 
 def _skipped(path: str, skip: tuple[str, ...]) -> bool:
-    return path == "/" or path.startswith(skip)
+    return path == "/" or any(
+        path == base or path.startswith(base + "/") for base in skip
+    )
 
 
 def _walk(

@@ -727,3 +727,21 @@ def test_fork_copies_every_point_disk(client, machine, monkeypatch):
     assert len(copies) == len(multi.disks) and set(copies) == set(multi.disks.values())
     assert len(creations) == 1 and set(creations[0]) == {"data"}
     assert creations[0]["data"].startswith("dsk_") and creations[0]["data"] != data.id
+
+
+def test_the_fake_runs_a_simple_sh_c_command(client, machine):
+    assert client.machine.exec(machine.id, ["sh", "-c", "echo hello"]).text == "hello\n"
+
+
+def test_compare_does_not_exclude_names_that_only_start_with_a_skip(client, machine):
+    with client.machine.branches(machine.id, count=2) as (left, right):
+        client.machine.fs.write(left.id, "/procurement", "plan\n")
+        seen = virtax.compare(client, left.id, right.id)
+        assert "/procurement" in seen.only_left
+
+
+def test_a_stopped_machine_cannot_be_captured(client, machine):
+    client.machine.stop(machine.id)
+    with pytest.raises(virtax.VirtaxError) as caught:
+        client.machine.capture(machine.id, wait=True)
+    assert caught.value.failure.class_ == "conflict"

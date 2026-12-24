@@ -168,7 +168,10 @@ def run(
             client.machine.stop(machine.id)
             stopped = client.machine.until(machine.id, "stopped", timeout=timeout)
             assert stopped.phase == "stopped"
-            return "reached stopped"
+            client.machine.start(machine.id)
+            running = client.machine.until(machine.id, "running", timeout=timeout)
+            assert running.phase == "running"
+            return "stopped and started again"
 
         def point_check():
             assert machine is not None

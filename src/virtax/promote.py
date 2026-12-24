@@ -22,7 +22,7 @@ from typing import Any
 
 from . import models
 from .errors import Failure, VirtaxError
-from .speculate import Outcome, _run
+from .speculate import Outcome, _command_timeout, _run
 
 PlanOutcome = Outcome
 
@@ -97,9 +97,11 @@ def canary(
     keep: set[str] = set()
     answers: queue.Queue[Outcome] = queue.Queue()
 
+    command_timeout = _command_timeout(timeout, plan_timeout)
+
     def attempt(label: str, plan: list[str], branch: models.Machine) -> None:
         began = time.monotonic()
-        result, error = _run(client, branch, plan, timeout, verify)
+        result, error = _run(client, branch, plan, command_timeout, verify)
         answers.put(
             Outcome(
                 plan=label,

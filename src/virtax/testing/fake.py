@@ -485,6 +485,12 @@ class Control:
         if not command:
             return b"", b"no command\n", 2
         name, rest = command[0], command[1:]
+        if name in ("sh", "bash") and "-c" in rest:
+            position = rest.index("-c")
+            if position + 1 < len(rest):
+                inner = rest[position + 1].split()
+                if inner:
+                    return self._default_exec(inner, input_, machine)
         if name == "hostname":
             return (machine.name + "\n").encode(), b"", 0
         if name == "whoami":
@@ -893,6 +899,17 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         self.c._maybe_fail(context, "Machine.Capture")
         placed = self.c._machine_or_fail(context, request.machine)
         with self.c._lock:
+            if placed.phase not in (
+                machine_model.Phase.PHASE_RUNNING,
+                machine_model.Phase.PHASE_PAUSED,
+                machine_model.Phase.PHASE_HIBERNATED,
+            ):
+                _fail(
+                    context,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                    "a stopped machine cannot be captured",
+                    machine_model.CannotSave(why="the machine is stopped"),
+                )
             pid = _new("pnt_")
             failure = self.c._point_failure
             self.c._point_failure = None

@@ -131,6 +131,13 @@ follows [Semantic Versioning](https://semver.org/).
 - The fake now sends initial metadata on every streaming handler
   and `scripts/differential.py` runs our SDK and the official 0.1.19 SDK
   against the same fake (11/11 semantic checks agree).
+- `plan_timeout` now bounds the exec call in `explore` and `canary`, and
+  `race` takes `plan_timeout` too; `aexplore`'s timeout path handles
+  cancelled tasks safely.
+- The fake refuses to capture a stopped machine (as the API docs say)
+  and runs simple `sh -c` commands; conformance restarts the machine
+  before capturing a point, so the real-cluster path is not broken.
+- `compare` skips pseudo-filesystems only by exact path or `/` prefix.
 
 ## [0.1.0] - 2026-12-21
 

@@ -92,6 +92,12 @@ class Exploration:
         return next((each for each in self.outcomes if each.plan == plan), None)
 
 
+def _command_timeout(timeout: float | None, plan_timeout: float | None) -> float | None:
+    """The deadline to give to an exec call when either bound is set."""
+    given = [value for value in (timeout, plan_timeout) if value is not None]
+    return min(given) if given else None
+
+
 def _run(
     client,
     branch: models.Machine,
@@ -160,9 +166,11 @@ def explore(
         answers: dict[str, Outcome] = {}
         lock = threading.Lock()
 
+        command_timeout = _command_timeout(timeout, plan_timeout)
+
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
-            result, error = _run(client, branch, plan, timeout, verify)
+            result, error = _run(client, branch, plan, command_timeout, verify)
             with lock:
                 answers[label] = Outcome(
                     plan=label,
@@ -204,6 +212,7 @@ def race(
     name: str | None = None,
     timeout: float | None = None,
     keep_winner: bool = False,
+    plan_timeout: float | None = 600.0,
     verify=None,
 ) -> Outcome | None:
     """Run every plan at once and answer the first success.
@@ -234,7 +243,9 @@ def race(
                 if callable(plan):
                     result = plan(branch)
                 else:
-                    process = client.machine.spawn(branch.id, plan, timeout=timeout)
+                    process = client.machine.spawn(
+                        branch.id, plan, timeout=_command_timeout(timeout, plan_timeout)
+                    )
                     with lock:
                         # A winner may have been found while spawn was still
                         # running: then this process is not in `running` and
@@ -310,8 +321,11 @@ def race(
             with lock:
                 for process in running.values():
                     process.cancel()  # type: ignore[attr-defined]
+            join_deadline = time.monotonic() + (
+                plan_timeout if plan_timeout is not None else 600.0
+            )
             for thread in threads:
-                thread.join()
+                thread.join(timeout=max(0.0, join_deadline - time.monotonic()))
         answer: Outcome | None = winner
         if answer is None:
             succeeded = [each for each in outcomes if each.ok]
@@ -387,12 +401,14 @@ async def aexplore(
                 timeout=plan_timeout,
             )
         except asyncio.TimeoutError:
-            results = [
-                RuntimeError("the plan did not finish before the deadline")
-                if not task.done()
-                else task.result()
-                for task in tasks
-            ]
+            def outcome_of(task):
+                if task.cancelled():
+                    return RuntimeError("the plan was cancelled")
+                if task.done() and task.exception() is not None:
+                    return task.exception()
+                return RuntimeError("the plan did not finish before the deadline")
+
+            results = [outcome_of(task) for task in tasks]
         finally:
             for task in tasks:
                 if not task.done():
