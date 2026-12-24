@@ -2170,3 +2170,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   reading of the protocol, not that either matches a real cluster. The user's
   KVM/virtax run remains the decisive step.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped).
+
+### 2026-12-24 - cycle 150 (checkpoint 3)
+
+- **Checkpoint**: `docs/checkpoint-3.md` records the state at cycle 150, what
+  changed since checkpoint 2, why scores plateaued without KVM, the strategy
+  change to an independent oracle, and the remaining user-only steps.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped),
+  and differential conformance 17/17 against official `virtax` 0.1.19.
