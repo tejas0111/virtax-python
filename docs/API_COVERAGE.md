@@ -96,3 +96,16 @@ API after 0.1.18.
 The core lifecycle, streaming, points/forks, files and errors are covered end
 to end. Every service group has a client path, sync and async, and every row is
 tested directly or indirectly. The protos for the whole API are vendored.
+
+## Workflow layer (built on the control API)
+
+| Operation | RPCs used | Status |
+| - | - | - |
+| `explore`, `race`, `aexplore`, `arace` | Capture + Disk/Copy + Create + Inside/Exec | T |
+| `compare`, `acompare` | Fs/List + Fs/Read | T |
+| `canary`, `acanary`, `Promotion.commit/rollback/acommit/arollback` | Capture + Disk/Copy + Create + Port/Point + Machine/Stop/Remove | T |
+| `bisect`, `abisect` (multi-disk resume, confirmation, provenance labels) | Capture + Disk/Copy + Create + Inside/Exec + Point/Remove | T |
+| `Lineage.from_client`, `afrom_client`, `from_trace`, `cut`, `to_mermaid` | Cluster/Events (`PointCaptured.of`, `PointReady.of`) | T |
+| `virtax_golden`, `virtax_sandbox`, `avirtax_sandbox`, `--virtax-keep-failed` | Capture + Disk/Copy + Create + Machine/Stop/Remove | T |
+| `virtax.testing.StatefulGuest`, `migration_scenario` | Inside/Exec (fake guest handler) | T |
+| `python -m virtax conformance`, `bisect`, `lineage`, `doctor`, `benchmark` | control API (fake or cluster) | T |
