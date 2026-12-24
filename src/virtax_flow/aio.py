@@ -8,6 +8,7 @@ each awaited, and streams read with ``async for``.
 from __future__ import annotations
 
 import asyncio
+import builtins
 import logging
 from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager, suppress
@@ -1071,8 +1072,15 @@ class AsyncMachineOperations(_AsyncGroup):
         name: str | None = None,
         devices: Iterable[model.Device] | None = None,
         timeout: float | None = None,
+        keep_point: bool = False,
+        point_out: builtins.list[models.Point] | None = None,
     ) -> Sequence[models.Machine]:
-        """Fork one point into ``count`` machines that share its memory."""
+        """Fork one point into ``count`` machines that share its memory.
+
+        With ``keep_point=True`` the point is left alive for the caller to
+        remove (needed when branches may still share its memory pages);
+        ``point_out`` receives the captured point.
+        """
         if count < 1:
             raise ValueError("count is at least 1")
         if devices is not None:
@@ -1129,8 +1137,11 @@ class AsyncMachineOperations(_AsyncGroup):
             with suppress(VirtaxError):
                 await self._client.point.remove(point.id)
             raise
-        with suppress(VirtaxError):
-            await self._client.point.remove(point.id)
+        if point_out is not None:
+            point_out.append(point)
+        if not keep_point:
+            with suppress(VirtaxError):
+                await self._client.point.remove(point.id)
         return made
 
     @asynccontextmanager
@@ -1149,8 +1160,10 @@ class AsyncMachineOperations(_AsyncGroup):
         The point made for them is removed too. Ids in ``keep`` are left
         running for the caller to remove.
         """
+        held_points: builtins.list[models.Point] = []
         made = await self.fork_many(
-            machine, count, name=name, devices=devices, timeout=timeout
+            machine, count, name=name, devices=devices, timeout=timeout,
+            keep_point=True, point_out=held_points,
         )
         try:
             yield made
@@ -1164,6 +1177,9 @@ class AsyncMachineOperations(_AsyncGroup):
                     await self.until(one.id, "stopped", timeout=5)
                 with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
+            for point in reversed(held_points):
+                with suppress(VirtaxError):
+                    await self._client.point.remove(point.id)
 
     async def spawn(
         self,

@@ -756,3 +756,18 @@ Concrete fixes:
 - Fixed stale paths/counts/CLI identity in `docs/REVIEW.md`,
   `docs/ARCHITECTURE.md`, `pyproject.toml`, `__main__.py`, and bisect budget
   wording (confirmation re-runs the culprit step).
+
+## Iteration 89 (the twenty-third blind round)
+
+Scores: 7/7/7, 7/7/8, 6/6/8; average ~7.0, build 7–8/10. All three still
+rank outside the prizes solely because no real virtax cluster run has been
+captured here; `.github/workflows/live.yml` provides the one-click path.
+
+Concrete fixes:
+- Point lifetime: `fork_many` now supports `keep_point`/`point_out`, and
+  `branches()` holds its captured point until all branches have been removed
+  (avoids releasing shared memory pages while branches still run on a real
+  cluster); added a test asserting the point lives through the block.
+- Fixed remaining doc drift (`virtax_flow._pb`, `SUBMISSION.md` sync SDK name,
+  `docs/REVIEW.md` PyPI claim, `python-sdks.md` test count).
+- Generous `timeout=600` for image pulls in `bisect` on real clusters.

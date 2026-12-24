@@ -2313,3 +2313,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   skipped; 17/17 differential; 204-event trace verifier; films 116.3 s /
   66.5 s); `python -m virtax_flow bisect examples/bisect-cluster-scenario.json`
   reproduces step 6 of 8 through the real shell command set.
+
+### 2026-12-24 - cycle 160 (round twenty-three fixes; point lifetime)
+
+- **Judge**: round twenty-three scores 7/7/7, 7/7/8, 6/6/8 (~7.0); outside
+  the prizes solely for missing live-cluster evidence.
+- **Fixed**: `branches()` holds its captured point until after branches are
+  removed (safe point/disk lifetime on a real cluster), plus test; fixed
+  remaining doc drift and real-cluster image-pull timeout.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 116.3 s /
+  66.5 s); ruff + mypy clean over 105 source files.

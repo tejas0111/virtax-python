@@ -768,3 +768,12 @@ def test_a_point_captures_every_block_disk_and_a_fork_keeps_them(client, cluster
     for one in (fork, machine):
         answer = client.machine.remove(one.id, disks="all")
         assert len(answer.left) == 2  # boot first, then the extra block disk
+
+
+def test_branches_hold_their_point_until_the_branches_are_gone(client, machine, cluster):
+    with client.machine.branches(machine.id, count=2) as made:
+        points = list(client.point.list(of=machine.id))
+        assert len(points) == 1
+        assert points[0].ready
+        assert len(made) == 2
+    assert list(client.point.list(of=machine.id)) == []

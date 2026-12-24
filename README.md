@@ -109,7 +109,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 351 against the fake, 2 cluster tests skipped
+pytest -q                        # 352 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -135,7 +135,7 @@ flowchart LR
 | - | - |
 | `virtax_flow.client` / `virtax_flow.aio` | Endpoint rules, auth metadata, typed errors, waits, streams, namespaces |
 | `virtax_flow.models` | Pythonic views (`Machine`, `Disk`, `Point`, `PublicPort`, `ExecResult`) with `.raw` for the full protobuf |
-| `virtax._pb` | Stubs generated from the vendored official protos (`proto/`) |
+| `virtax_flow._pb` | Stubs generated from the vendored official protos (`proto/`) |
 | `virtax_flow.testing` | The fake control plane: machine/disk/point/network/port/range/cluster events/exec/fs |
 
 ## What the SDK does with virtax
@@ -403,7 +403,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-351 passed, 2 skipped
+352 passed, 2 skipped
 ```
 
 | File | What it covers |

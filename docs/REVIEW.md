@@ -6,7 +6,7 @@ in the order I would look.
 
 ## 1. What it is, in one paragraph
 
-`virtax-python` (`virtax_flow` on PyPI) is the **workflow layer on virtax memory
+`virtax-python` (installs as `virtax_flow`) is the **workflow layer on virtax memory
 points**. It installs alongside boxd's official `virtax` SDK and can drive that
 client directly through `virtax_flow.adapt()`; it also ships a complete typed
 control client for standalone and fake-plane use. It forks one running machine
@@ -52,7 +52,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 351 tests pass with no server, root or KVM; the trace verifier and
+hermetic: 352 tests pass with no server, root or KVM; the trace verifier and
 film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed

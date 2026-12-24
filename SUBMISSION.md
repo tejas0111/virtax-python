@@ -38,7 +38,7 @@ cross-check that plane with the sponsor's own Python SDK.
 
 ## What was built
 
-1. **The SDK** (`virtax`, sync, and `virtax_flow.aio`, async), covering the whole
+1. **The SDK** (`virtax_flow`, sync, and `virtax_flow.aio`, async), covering the whole
    control API: machines and their lifecycle, disks and OCI images, points,
    forks, branches, networks, public ports, hosts, ranges, SSH gateways, DNS
    zones, certificates and issuers, registry credentials, secret stores,

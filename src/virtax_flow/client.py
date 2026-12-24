@@ -9,6 +9,7 @@ namespace on the client, named as in the TypeScript SDK: ``client.machine``,
 
 from __future__ import annotations
 
+import builtins
 import logging
 import queue
 import threading
@@ -1220,8 +1221,15 @@ class MachineOperations(_Group):
         devices: Iterable[model.Device] | None = None,
         wait: bool = True,
         timeout: float | None = None,
+        keep_point: bool = False,
+        point_out: builtins.list[models.Point] | None = None,
     ) -> Sequence[models.Machine]:
         """Fork one point into ``count`` machines that share its memory.
+
+        With ``keep_point=True`` the point is left alive for the caller to
+        remove (needed when branches may still share its memory pages);
+        ``point_out`` receives the captured point.
+        
 
         One capture, one copy of the boot disk per branch, one machine each:
         the copies share the point's memory pages until they write.
@@ -1291,8 +1299,11 @@ class MachineOperations(_Group):
             with suppress(VirtaxError):
                 self._client.point.remove(point.id)
             raise
-        with suppress(VirtaxError):
-            self._client.point.remove(point.id)
+        if point_out is not None:
+            point_out.append(point)
+        if not keep_point:
+            with suppress(VirtaxError):
+                self._client.point.remove(point.id)
         return made
 
     @contextmanager
@@ -1311,8 +1322,10 @@ class MachineOperations(_Group):
         The point made for them is removed too. Ids in ``keep`` are left
         running for the caller to remove.
         """
+        held_points: builtins.list[models.Point] = []
         made = self.fork_many(
-            machine, count, name=name, devices=devices, wait=True, timeout=timeout
+            machine, count, name=name, devices=devices, wait=True, timeout=timeout,
+            keep_point=True, point_out=held_points,
         )
         try:
             yield made
@@ -1326,6 +1339,10 @@ class MachineOperations(_Group):
                     self.until(one.id, "stopped", timeout=5)
                 with suppress(VirtaxError):
                     self.remove(one.id, disks="all")
+            # Only now that branches are gone, release the point they came from.
+            for point in reversed(held_points):
+                with suppress(VirtaxError):
+                    self._client.point.remove(point.id)
 
     def fork(
         self,
