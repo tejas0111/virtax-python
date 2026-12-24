@@ -3,19 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>virtax-python - the Python SDK for virtax</title>
-<meta name="description" content="A typed, streaming Python client for the virtax control API, with a protocol-faithful fake control plane so tests run without a cluster.">
+<title>virtax-python — many futures from one running machine</title>
+<meta name="description" content="Speculative execution, checkpointed bisect, canary promotion and warm-VM tests for virtax. A typed, streaming Python client with a protocol-faithful control plane for CI.">
+<meta property="og:title" content="virtax-python — many futures from one running machine">
+<meta property="og:description" content="Fork one running machine into many futures and keep the winner. Find the broken step in log2(N) health checks.">
+<meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tejas0111.github.io/virtax-python/">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
-  <a class="wordmark" href="index.html">virtax<span class="signal">-</span>python</a>
+  <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
   <nav aria-label="Main">
-    <a href="#why">Why</a>
+    <a href="#film">Film</a>
+    <a href="#bisect">Bisect</a>
+    <a href="replay.html">Replay</a>
     <a href="#what">What</a>
-    <a href="#fork">Fork</a>
     <a href="docs.html">Docs</a>
     <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
     <a href="#install">Install</a>
@@ -24,53 +32,87 @@
 
 <main id="main">
   <section class="hero">
-    <p class="eyebrow">virtax holiday hackathon &middot; speculative execution on forks</p>
-    <h1>virtax,<br>from Python.</h1>
-    <p class="lede">A typed, streaming client for the virtax control API &mdash; fork one
-      running machine into many futures, keep the winner, and give every test a warm fork.</p>
-    <p class="cta"><a href="#install">Run it in sixty seconds <span aria-hidden="true">&rarr;</span></a></p>
+    <p class="eyebrow">virtax holiday hackathon &middot; the workflow layer on points</p>
+    <h1>Many futures,<br>one running machine.</h1>
+    <p class="lede">The official Python SDK covers the control API. This is what runs on top of it:
+      fork one machine into many futures and keep the winner, find the exact step that broke
+      a migration, give every test a warm fork, and verify all of it in CI without KVM.</p>
+    <p class="cta-row">
+      <a href="#film" class="cta solid">Watch the 64-second film</a>
+      <a href="replay.html" class="cta">Step through a recorded run <span aria-hidden="true">&rarr;</span></a>
+    </p>
 
-    <svg class="rail" viewBox="0 0 640 130" role="img" aria-label="A timeline with four captured points; a branch forks from the second point.">
-      <path class="rail-line" d="M20 34 H620"/>
-      <path class="rail-branch" d="M250 34 C 290 34, 290 98, 330 98 H560"/>
+    <svg class="rail" viewBox="0 0 1000 170" role="img" aria-label="A timeline of captured memory points. One point forks into three speculative branches, and a winner is routed to a public port.">
+      <path class="rail-line" d="M40 46 H960"/>
+      <path class="rail-branch" d="M380 46 C 440 46, 440 112, 500 112 H860"/>
       <g class="rail-point">
-        <circle cx="100" cy="34" r="5"/>
-        <circle cx="250" cy="34" r="5"/>
-        <circle cx="400" cy="34" r="5"/>
-        <circle cx="550" cy="34" r="5"/>
-        <circle cx="330" cy="98" r="5"/>
-        <circle cx="460" cy="98" r="5"/>
+        <circle cx="120" cy="46" r="6"/>
+        <circle cx="380" cy="46" r="8" class="hub"/>
+        <circle cx="620" cy="46" r="6"/>
+        <circle cx="880" cy="46" r="6"/>
+        <circle cx="500" cy="112" r="6"/>
+        <circle cx="680" cy="112" r="6"/>
+        <circle cx="860" cy="112" r="7" class="hub"/>
       </g>
       <g class="rail-label">
-        <text x="100" y="18">boot</text>
-        <text x="250" y="18">deploy</text>
-        <text x="400" y="18">checkout</text>
-        <text x="550" y="18">today</text>
-        <text x="330" y="120" class="signal-text">fork</text>
-        <text x="460" y="120" class="signal-text">canary</text>
+        <text x="120" y="24">boot</text>
+        <text x="380" y="24">capture (memory + disks)</text>
+        <text x="620" y="24">checkout</text>
+        <text x="880" y="24">today</text>
+        <text x="500" y="146" class="signal-text">fork a</text>
+        <text x="680" y="146" class="signal-text">fork b</text>
+        <text x="860" y="146" class="signal-text">winner &rarr; port</text>
       </g>
     </svg>
   </section>
 
-  <section class="terminal" aria-label="A real run of the demo">
-    <div class="term-head"><span></span><span></span><span></span><em>examples/demo.py &mdash; against the fake control plane</em></div>
-    <pre><code><span class="dim">$</span> python examples/demo.py
+  <section id="film" class="film-section">
+    <div class="film-head">
+      <div>
+        <p class="kicker">The product, in 64 seconds</p>
+        <h2>See it run.</h2>
+      </div>
+      <p class="prose">Neural voiceover, timed captions, and a 109-second full cut with chapters
+        (<code>.srt</code> / <code>.vtt</code> included). Every line shown comes from an actual run
+        against the fake control plane.</p>
+    </div>
+    <div class="player">
+      <video controls preload="metadata" poster="assets/cover.jpg" playsinline>
+        <source src="assets/film.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+        <a href="assets/film.mp4">Download the film</a>.
+      </video>
+    </div>
+    <p class="film-links">
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 109 s cut</a>
+      &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">Captions (SRT)</a>
+      &middot; <a href="replay.html">Interactive replay of 189 real events</a>
+    </p>
+  </section>
 
-network   net_b5545f87b9737a059ffb  checkout
-boot disk dsk_29444b63b078b3ede83f  ready=True
-machine   mch_656c548f09ce30263557  checkout-1  running
-exec      hostname -> checkout-1
-file      /srv/index.html -> 'checkout v1'
-point     pnt_eda8680d511ac66f6bdd  ready=True
-          <span class="dim">(memory, devices and disks at one instant)</span>
-fork      mch_8542996f0f697ce42ad4  checkout-canary  running
-          <span class="dim">capture -> copy boot disk -> start: four steps, any of them yours</span>
-compare   original='checkout v1'  fork='checkout v2 (canary)'
-port      198.51.100.0:2000  ->  mch_8542&hellip;:eth0:8080
-
-<span class="dim">typed failures:</span>
-          missing: no-such-machine  (virtax.machine.NoSuchMachine)</code></pre>
-    <p class="caption">A real run. Ids shortened. No KVM, no root, no server.</p>
+  <section id="bisect" class="bisect-section">
+    <p class="kicker">virtax.bisect &middot; checkpointed delta debugging</p>
+    <h2>Find the broken step<br>without replaying the prefix.</h2>
+    <p class="prose">A migration has eight steps and the final health check fails. Replaying prefixes
+      from a cold boot takes <strong>36 step executions</strong>. Instead, execute each step once,
+      capture a memory point after it, and binary-search the checkpoints from warm forks:
+      <strong>8 steps, 5 health checks, step 6 is the culprit</strong>.</p>
+    <div class="ruler" aria-label="Nine captured checkpoints, probed in the order 8, 0, 4, 6, 5">
+      <div class="cell pass"><span>#2</span><b>0</b><small>PASS</small></div>
+      <div class="cell"><span>&middot;</span><b>1</b><small></small></div>
+      <div class="cell"><span>&middot;</span><b>2</b><small></small></div>
+      <div class="cell"><span>&middot;</span><b>3</b><small></small></div>
+      <div class="cell pass"><span>#3</span><b>4</b><small>PASS</small></div>
+      <div class="cell pass"><span>#5</span><b>5</b><small>PASS</small></div>
+      <div class="cell fail culprit"><span>#4</span><b>6</b><small>FAIL</small></div>
+      <div class="cell"><span>&middot;</span><b>7</b><small></small></div>
+      <div class="cell fail"><span>#1</span><b>8</b><small>FAIL</small></div>
+    </div>
+    <pre class="shell"><code>$ python -m virtax bisect examples/bisect-scenario.json
+  result   first bad step: 6 of 8
+  culprit  migrate 6 bad
+  budget   8 steps executed once, 5 checks
+  vs replay of prefixes: 36 step executions</code></pre>
   </section>
 
   <section id="why" class="split">
@@ -81,72 +123,73 @@ port      198.51.100.0:2000  ->  mch_8542&hellip;:eth0:8080
     <div class="prose">
       <p>virtax speaks one gRPC API. <code>vx</code>, the console, TypeScript, Rust and
         since December 2026 the official Python SDK are clients of it.</p>
-      <p>What a client does not give you is a way to use points as a decision:
-        fork one running machine into many futures and keep the winner, give every
-        test a warm fork, and run the whole thing in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>2</span> clients (sync, async) &middot; <span>0</span> KVM needed</p>
+      <p>What a client does not give you is a way to use points as a decision: fork one running
+        machine into many futures and keep the winner, bisect a failing workflow over captured
+        memory, give every test a warm fork, and run all of it in CI without KVM.</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>331</span> tests &middot; <span>17/17</span> differential checks</p>
     </div>
   </section>
 
   <section id="what" class="features">
     <p class="kicker">What</p>
-    <h2>The whole client, not a wrapper.</h2>
+    <h2>The whole client, plus the workflow layer.</h2>
 
     <ol class="feature-list">
       <li>
         <span class="num">01</span>
-        <h3>Machines and phases</h3>
-        <p>Create, start, stop, pause, hibernate, wake, resize, move; wait for a phase by
-          following the cluster's events, not by sleeping.</p>
-        <code>Machine/Create &middot; Cluster/Events &middot; machine.until</code>
-      </li>
-      <li>
-        <span class="num">02</span>
-        <h3>Streaming exec</h3>
-        <p>Run a command in an oci machine with stdin, stdout, stderr, a terminal size and an
-          exit code &mdash; over the API, with no SSH server in the machine.</p>
-        <code>Inside/Exec &middot; machine.exec &middot; machine.spawn</code>
-      </li>
-      <li>
-        <span class="num">03</span>
-        <h3>Files without SSH</h3>
-        <p>Read and write files in chunks, stat, list, make directories, rename and remove.</p>
-        <code>Fs/Read &middot; Fs/Write &middot; machine.fs</code>
-      </li>
-      <li>
-        <span class="num">04</span>
-        <h3>Points and forks</h3>
-        <p>A point is a machine at one instant, memory included. Capture one, copy its boot
-          disk and start a fork that carries on where the original was.</p>
-        <code>Machine/Capture &middot; Disk/Copy &middot; machine.fork</code>
-      </li>
-      <li>
-        <span class="num">05</span>
-        <h3>Typed failures</h3>
-        <p>The API's failure message is parsed out of the details trailer: a class, a code and
-          its fields, the same names the Rust SDK and <code>vx</code> exit codes use.</p>
-        <code>missing &middot; no-such-machine &middot; VirtaxError.failure</code>
-      </li>
-      <li>
-        <span class="num">06</span>
-        <h3>A cluster for your tests</h3>
-        <p>An in-memory control plane that serves the real protobuf services on a real gRPC
-          socket, with an event log and machine files.</p>
-        <code>virtax.testing.control()</code>
-      </li>
-      <li>
-        <span class="num">07</span>
-        <h3>Many futures, one winner</h3>
-        <p>Fork a running machine once per plan, run each branch, and keep the one that
-          wins. The losers cost a copy-on-write disk, not a boot.</p>
+        <h3>Speculative execution</h3>
+        <p>Fork one running machine once per plan, run them in parallel or in sequence, keep the
+          fastest success and clean up the losers.</p>
         <code>virtax.speculate.explore &middot; race &middot; run.best()</code>
       </li>
       <li>
-        <span class="num">08</span>
-        <h3>A warm VM for every test</h3>
-        <p>One golden machine per session, a fork per test, thrown away afterwards &mdash;
-          the pytest fixtures are part of the package.</p>
+        <span class="num">02</span>
+        <h3>Checkpointed bisect</h3>
+        <p>Execute every step once, hold each state as a memory point, and find the first bad step
+          in log&#8322;(N) warm-fork health checks.</p>
+        <code>virtax.bisect &middot; abisect</code>
+      </li>
+      <li>
+        <span class="num">03</span>
+        <h3>Compare and canary</h3>
+        <p>Diff the files two branches changed, route a public port to the winner, probe it and
+          roll back if the probe rejects it.</p>
+        <code>virtax.compare &middot; canary &middot; Promotion</code>
+      </li>
+      <li>
+        <span class="num">04</span>
+        <h3>Warm VMs for tests</h3>
+        <p>One golden machine per session, a fork per test, thrown away afterwards — pytest
+          fixtures shipped inside the package.</p>
         <code>virtax_golden &middot; virtax_sandbox</code>
+      </li>
+      <li>
+        <span class="num">05</span>
+        <h3>Machines and event waits</h3>
+        <p>Create, start, stop, pause, hibernate, wake, resize, move; wait for a phase by following
+          <code>Cluster/Events</code>, not by sleeping.</p>
+        <code>Machine/Create &middot; machine.until</code>
+      </li>
+      <li>
+        <span class="num">06</span>
+        <h3>Streaming exec and files</h3>
+        <p>Run commands with stdin, stdout, stderr and an exit code; read and write files in chunks
+          over the API, with no SSH server in the guest.</p>
+        <code>Inside/Exec &middot; Fs/Read &middot; Fs/Write</code>
+      </li>
+      <li>
+        <span class="num">07</span>
+        <h3>Typed failures and retries</h3>
+        <p><code>grpc-status-details-bin</code> unpacked into typed classes with codes and fields;
+          retries only for failures that changed nothing, never <code>outcome-unknown</code>.</p>
+        <code>MissingError &middot; Retry &middot; ClientConfig</code>
+      </li>
+      <li>
+        <span class="num">08</span>
+        <h3>A control plane for your tests</h3>
+        <p>21 real gRPC servicers over a real socket, with an event log, capturable points,
+          stateful guest models and a verifiable 189-event recording.</p>
+        <code>virtax.testing.control() &middot; replay.html</code>
       </li>
     </ol>
   </section>
@@ -162,13 +205,34 @@ port      198.51.100.0:2000  ->  mch_8542&hellip;:eth0:8080
       <li><span class="num">1</span><h3>Capture</h3><code>machine.capture(m, wait=True)</code><p>The machine is held still for an instant; nothing is copied.</p></li>
       <li><span class="num">2</span><h3>Copy</h3><code>disk.copy(point.disks["boot"])</code><p>Copy-on-write: no time and no space up front.</p></li>
       <li><span class="num">3</span><h3>Start</h3><code>machine.create(point=p, point_disk=d)</code><p>The new machine resumes with the same processes running.</p></li>
-      <li><span class="num">4</span><h3>Route</h3><code>port.allocate(..., to=(fork, "eth0", 8080))</code><p>Send a public port to the fork, or to both.</p></li>
+      <li><span class="num">4</span><h3>Route</h3><code>port.allocate("public", "tcp", to=(fork, "eth0", 8080))</code><p>Send a public port to the fork, or to both.</p></li>
     </ol>
-    <p class="prose">Those four steps are also a decision engine: run the same point many
-      ways and keep the winner.</p>
     <pre class="shell"><code>with virtax.explore(client, machine.id, plans) as run:
     winner = run.best()
     client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+  </section>
+
+  <section class="evidence">
+    <p class="kicker">Independent verification</p>
+    <h2>Not self-certifying.</h2>
+    <div class="evidence-grid">
+      <div>
+        <strong>17 / 17</strong>
+        <p>semantic checks agree between this SDK and the official <code>virtax</code> 0.1.19 SDK
+          against the same fake — and caught a real interop defect in bidi stream metadata.</p>
+      </div>
+      <div>
+        <strong>189 events</strong>
+        <p>recorded from an actual six-step workflow, with a one-command verifier that re-runs
+          the whole scenario and checks the event log and probe order.</p>
+        <p><a href="replay.html">Open the replay &rarr;</a></p>
+      </div>
+      <div>
+        <strong>331 tests</strong>
+        <p>hermetic, over real gRPC sockets; plus <code>python -m virtax conformance</code>
+          (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
+      </div>
+    </div>
   </section>
 
   <section id="install" class="install">
@@ -179,10 +243,12 @@ port      198.51.100.0:2000  ->  mch_8542&hellip;:eth0:8080
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py
+python -m virtax bisect examples/bisect-scenario.json
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>
       <pre class="shell"><code>export VIRTAX_API=https://api.example.com   <span class="dim"># or 10.0.0.10:7400</span>
-export VIRTAX_API_KEY=...                  <span class="dim"># from vx key create</span></code></pre>
+export VIRTAX_API_KEY=...                  <span class="dim"># from vx key create</span>
+python -m virtax conformance --json report.json</code></pre>
       <p class="cta"><a href="docs.html">Read the docs <span aria-hidden="true">&rarr;</span></a></p>
     </div>
     <div class="terminal small">
@@ -202,13 +268,15 @@ with control() as cluster:
   </section>
 
   <section class="honest">
-    <p class="kicker">Limits</p>
+    <p class="kicker">Limits &mdash; read this first</p>
     <h2>What it does not do yet.</h2>
     <p class="prose">It has not run on a real cluster here: this build environment has no
       <code>/dev/kvm</code>, so the suite runs against the protocol-faithful fake (the protos
-      are the official ones). <code>python -m virtax conformance</code> runs 13 semantic checks
-      against the fake or a cluster and saves a JSON report, so the real-cluster proof is one
-      command away. <code>docs/API_COVERAGE.md</code> lists every method and its test.</p>
+      are the official ones). <code>python -m virtax conformance --json report.json</code> runs
+      13 semantic checks against the fake or a cluster and saves the report, so the real-cluster
+      proof is one command away. <code>docs/API_COVERAGE.md</code> lists every method and its test.
+      Every workflow result shown on this site comes from the fake control plane, not from a
+      measurement on virtax hardware.</p>
   </section>
 </main>
 

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay a real run &middot; virtax-python</title>
+<meta name="description" content="Step through a recorded run of virtax-python: a real gRPC event log, memory points, forks, branch diffs, checkpointed bisect, and canary rollback.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
+  <nav aria-label="Main">
+    <a href="index.html">Overview</a>
+    <a href="replay.html" aria-current="page">Replay</a>
+    <a href="docs.html">Docs</a>
+    <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="replay-page">
+  <section class="replay-hero">
+    <p class="eyebrow">Recorded execution &middot; not a mockup</p>
+    <h1>One run, step by step.</h1>
+    <p class="lede">Six workflow steps, <strong id="event-count">189</strong> control-plane events,
+      captured from an actual run of <code>virtax-python</code> over a real gRPC socket.
+      Scrub the timeline to watch memory points, forks, branch diffs, checkpointed bisect
+      and canary rollback happen in order.</p>
+    <p class="honest-badge"><span class="dot"></span>
+      Fake control plane (<code>virtax.testing.control</code>), not a real virtax cluster.
+      Event names, protobuf messages and workflow results are real; no KVM timings are claimed.
+      <a href="#verify">Verify this recording &rarr;</a>
+    </p>
+  </section>
+
+  <section class="replay-controls" aria-label="Playback controls">
+    <div class="step-tabs" id="step-tabs" role="tablist"></div>
+    <div class="transport">
+      <button type="button" id="prev" class="btn" aria-label="Previous step">&larr;</button>
+      <button type="button" id="play" class="btn btn-primary" aria-label="Play or pause">Play</button>
+      <button type="button" id="next" class="btn" aria-label="Next step">&rarr;</button>
+      <label class="speed">Speed
+        <select id="speed">
+          <option value="5000">1&times;</option>
+          <option value="2800" selected>2&times;</option>
+          <option value="1400">4&times;</option>
+        </select>
+      </label>
+      <label class="scrub">Step
+        <input type="range" id="scrub" min="1" max="6" value="1">
+        <output id="scrub-out">1 / 6</output>
+      </label>
+    </div>
+  </section>
+
+  <section class="replay-grid" id="replay-grid">
+    <div class="column main-col">
+      <div class="panel-head">
+        <span class="step-index" id="step-index">01 / 06</span>
+        <h2 id="step-title">A running machine</h2>
+      </div>
+      <p class="step-narration" id="step-narration"></p>
+      <div class="call-line" id="step-call"></div>
+
+      <div class="terminal replay-terminal">
+        <div class="term-head"><span></span><span></span><span></span><em>the code</em></div>
+        <pre><code id="step-code"></code></pre>
+      </div>
+
+      <div class="terminal replay-terminal">
+        <div class="term-head"><span></span><span></span><span></span><em>recorded output</em></div>
+        <pre><code id="step-output"></code></pre>
+      </div>
+
+      <div id="bisect-panel" class="bisect-panel" hidden>
+        <div class="panel-head"><span class="kicker">checkpointed delta debugging</span></div>
+        <h3>Every step once. Binary search over memory points.</h3>
+        <div class="ruler" id="bisect-ruler"></div>
+        <p class="bisect-probes" id="bisect-probes"></p>
+      </div>
+    </div>
+
+    <div class="column side-col">
+      <div class="dag-card">
+        <div class="dag-head">
+          <div>
+            <span class="kicker">live provenance</span>
+            <h3>Control-plane event graph</h3>
+          </div>
+          <label class="toggle"><input type="checkbox" id="show-removed"> show removed</label>
+        </div>
+        <svg id="dag" viewBox="0 0 680 460" role="img" aria-label="Graph of machines, points, disks and ports created so far"></svg>
+        <div class="dag-legend">
+          <span><i class="lg machine"></i> machine</span>
+          <span><i class="lg point"></i> point (memory)</span>
+          <span><i class="lg disk"></i> disk</span>
+          <span><i class="lg port"></i> port</span>
+          <span><i class="lg dead"></i> removed</span>
+        </div>
+      </div>
+      <div id="node-detail" class="node-detail" hidden></div>
+
+      <div class="event-card">
+        <div class="dag-head">
+          <div><span class="kicker">Cluster/Events</span><h3>Event log</h3></div>
+          <span class="counter" id="event-counter"></span>
+        </div>
+        <div class="event-stream" id="event-stream"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="verify" class="verify">
+    <div>
+      <p class="kicker">Prove the recording</p>
+      <h2>Not a screenshot. A re-runnable artifact.</h2>
+      <p class="prose">The trace is generated by <code>scripts/record_trace.py</code> from a real
+        run of the SDK. <code>--verify</code> re-runs the whole scenario and checks the event
+        sequence, branch outcomes, file diff and bisect probe order against what is shown here.</p>
+    </div>
+    <pre class="shell"><code>$ python scripts/record_trace.py --verify
+VERIFIED site/assets/trace.json  (6 steps, 189 events)
+
+$ python -m virtax bisect examples/bisect-scenario.json
+  result   first bad step: 6 of 8
+  budget   8 steps executed once, 5 checks
+  vs replay of prefixes: 36 step executions</code></pre>
+  </section>
+</main>
+
+<footer>
+  <p>Apache-2.0 &middot; a community project, not an official virtax release.</p>
+  <p>Built for the <a href="https://virtax.dev/hackathon/">virtax holiday hackathon</a>.
+    The protos are from <a href="https://github.com/boxd-sh/virtax">boxd-sh/virtax</a>.</p>
+</footer>
+
+<script src="replay.js"></script>
+</body>
+</html>

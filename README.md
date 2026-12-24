@@ -1,16 +1,30 @@
 # virtax-python
 
-**A Python SDK for [virtax](https://virtax.dev) - with speculative execution and warm-VM tests.**
+**Many futures from one running machine - speculative execution, checkpointed
+bisect and warm-VM tests for [virtax](https://virtax.dev).**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
+[![film: 64 s](https://img.shields.io/badge/film-64s%20%2B%20109s-orange)](docs/demo/virtax-python-film.mp4)
 
-`virtax-python` is a Python client for the virtax control API that goes where
-the API's points make possible: fork one running machine into many futures and
-keep the winner, give every test a warm fork, and run all of it against a
-protocol-faithful **fake control plane** with no KVM, no root and no server.
+The official `virtax` Python SDK covers the control API. This entry is the
+**workflow layer on memory points**: fork one running machine into many futures
+and keep the winner, find the exact step that broke a migration in log₂(N)
+health checks, give every test a warm fork, promote a canary behind a probe,
+and run all of it against a protocol-faithful **fake control plane** with no
+KVM, no root and no server.
+
+<p align="center">
+  <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
+</p>
+
+| | |
+| - | - |
+| **Film** | [64 s cut](docs/demo/virtax-python-film-short.mp4) · [109 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Interactive replay** | [Step through 189 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
+| **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
 OCI images, points (snapshots with memory) and forks, networks, public ports,
@@ -41,10 +55,11 @@ print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
 
 ```bash
 pip install -e ".[dev]"
-./scripts/check.sh          # lint, types, tests, the demo, the site's links, the secret scan
+./scripts/check.sh          # lint, types, tests, replay verifier, film, site links, secret scan
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
-python -m http.server -d site  # the landing page and docs on :8000
+python -m virtax bisect examples/bisect-scenario.json  # find the broken migration step
+python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
 Against a cluster, `python -m virtax doctor` checks the address, the connection, the
@@ -88,7 +103,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 320 against the fake, 2 cluster tests skipped
+pytest -q                        # 331 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -200,6 +215,33 @@ forks, tries the plans, routes the winner to a public port behind a probe and
 rolls back if the probe rejects it. `examples/speculate.py` runs it with no
 cluster.
 
+## Find the broken step, without replaying the prefix
+
+`virtax.bisect` is checkpointed delta debugging over running virtax machines.
+Each step runs **once**; its resulting state (memory included) is held as a
+point. A health check then runs on a warm fork resumed from a point, and binary
+search over the checkpoint chain finds the first bad step:
+
+```
+$ python -m virtax bisect examples/bisect-scenario.json
+  result   first bad step: 6 of 8
+  culprit  migrate 6 bad
+  budget   8 steps executed once, 5 checks
+  vs replay of prefixes: 36 step executions
+  point  8  FAIL  0.005s  mch_…  health: FAILED
+  point  0  PASS  0.007s  mch_…  health: OK
+  point  4  PASS  0.010s  mch_…  health: OK
+  point  6  FAIL  0.001s  mch_…  health: FAILED
+  point  5  PASS  0.004s  mch_…  health: OK
+```
+
+Every captured point carries `virtax.bisect.run` and `virtax.bisect.step`
+labels, so the chain is inspectable on a real cluster too. `abisect` is the
+async form, `on_probe` streams probes as they happen, and `keep_points=True`
+leaves the chain for inspection. This is a workflow only memory-included
+points make cheap: steps that mutate live processes or sockets need not be
+replayed from a cold boot.
+
 ## Warm VMs for tests
 
 A point is a machine at an instant, memory included. `virtax_golden` is a machine prepared
@@ -279,15 +321,25 @@ with control() as cluster:                 # 127.0.0.1, a free port
 This is the piece that makes the entry demonstrable without a server: the same
 client code, the same protobuf, the same streaming and error paths.
 
-## Demo
+## Demo and interactive replay
 
-- `python examples/demo.py` runs the full tour against the fake (shown in the video).
-- `python examples/speculate.py` runs three futures of one machine and routes a port to the winner.
-- The video (86 s, 1080p, narrated and captioned): [`docs/demo/virtax-python.mp4`](docs/demo/virtax-python.mp4).
-- The 55-second cut: [`docs/demo/virtax-python-short.mp4`](docs/demo/virtax-python-short.mp4).
-- The video is **captioned and narrated by a synthetic voice** (gTTS), made by
-  `scripts/make_narration.py`; the 55-second cut is narrated too. Every line in it
-  is from a real run, and ids are shortened.
+- The launch film ([64 s cut](docs/demo/virtax-python-film-short.mp4),
+  [109 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+  with neural voiceover (Edge TTS), a quiet procedural score, burned-in
+  captions and matching [SRT](docs/demo/virtax-python-film.srt) /
+  [VTT](docs/demo/virtax-python-film.vtt) files. Built by
+  `scripts/make_film.py --pillow` from `docs/demo/film/` and
+  `scripts/film_render.py`. Every line shown comes from a real run against the
+  fake control plane; no real-cluster timing is claimed.
+- [`replay.html`](site/replay.html), hosted at
+  <https://tejas0111.github.io/virtax-python/replay.html>, steps through
+  **189 recorded control-plane events** from six workflow stages, drawing the
+  provenance graph, the bisect checkpoint ruler and the event log from
+  [`site/assets/trace.json`](site/assets/trace.json). Reproduce or verify it
+  with `python scripts/record_trace.py --verify`.
+- `python examples/demo.py` runs the SDK tour; `python examples/speculate.py`
+  runs three futures and routes a port to the winner;
+  `python -m virtax bisect examples/bisect-scenario.json` finds the culprit step.
 - The landing page: <https://tejas0111.github.io/virtax-python/> (source
   [`site/index.html`](site/index.html)), with docs at
   <https://tejas0111.github.io/virtax-python/docs.html>.
@@ -302,11 +354,16 @@ Everything in this repository was written during the hackathon:
 
 - The Python SDK (sync + async), its models, typed errors, endpoint handling,
   event waits and streaming exec/fs.
-- The in-memory control plane for testing, built on the same protos.
+- The in-memory control plane for testing, built on the same protos, with
+  stateful guest models (`virtax.testing.StatefulGuest`), provenance point
+  labels and complete `PointCaptured.of` / `PointReady.of` events.
+- The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
+  `bisect` (checkpointed delta debugging over memory points).
 - The vendored proto tree, taken from `virtax@0.1.16` on npm and checked
   against `0.1.18` (no schema change), with the three rpc/return name
   collisions `protoc` cannot read fixed (documented in `proto/README.md`).
-- The docs, the landing page and the demo.
+- The docs, the interactive replay (189 verifiable events), the launch film
+  with SRT/VTT captions, and self-hosted typography on the landing page.
 
 No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
@@ -314,7 +371,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-320 passed, 2 skipped
+331 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -322,7 +379,7 @@ $ pytest -q
 | `test_machine.py`, `test_more.py`, `test_sync_gaps.py` | End-to-end: lifecycle, exec, files, points, forks, branches, ports, pins, live move, hotplug |
 | `test_events.py` | Event waits: arrival, timeout, call-off, stream resume, watch, wake after hibernate |
 | `test_streams.py` | Logs, join, call, tunnel, console, environment and services |
-| `test_speculate.py`, `test_promote.py` | The engine: explore, race, preference, failures, async, canary promotion |
+| `test_speculate.py`, `test_promote.py`, `test_bisect.py` | The engine: explore, race, preference, failures, async, canary promotion, checkpointed bisect |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
 | `test_production.py`, `test_async_production.py`, `test_parity.py` | Typed errors, retries, leader fallback, config, and sync/async namespace parity |
@@ -370,6 +427,8 @@ and `mypy` pass in CI.
 | Logs, join, call, tunnel and console work | `tests/test_streams.py` |
 | A warm fork per test | `tests/test_pytest_plugin.py::test_the_sandbox_is_a_warm_fork` |
 | Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_a_success`, `::test_race_keeps_the_fastest_success` |
+| Checkpointed bisect finds the first bad step in log₂(N) checks | `tests/test_bisect.py::test_bisect_finds_the_first_bad_step_with_log_checks`, `::test_async_bisect` |
+| Captured points carry provenance labels and event `of` | `tests/test_bisect.py::test_bisect_keeps_points_when_asked` |
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
 

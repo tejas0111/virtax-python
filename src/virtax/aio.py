@@ -902,13 +902,21 @@ class AsyncMachineOperations(_AsyncGroup):
             raise
 
     async def capture(
-        self, machine: str, *, name: str | None = None, wait: bool = False, timeout: float | None = None
+        self,
+        machine: str,
+        *,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+        wait: bool = False,
+        timeout: float | None = None,
     ) -> models.Point:
         """Take a point (a snapshot with memory) of a running machine."""
         answer = await self._client._call(
             self._client._machine.Capture,
             machine_pb2.CaptureRequest(
-                machine=ids.machine(machine), described=_common.described(name)
+                machine=ids.machine(machine),
+                described=_common.described(name, labels, tags),
             ),
         )
         point = models.Point.from_proto(answer)

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>virtax-python launch film</title>
+<link rel="stylesheet" href="../../../site/assets/fonts/fonts.css">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<div id="stage">
+  <div class="grain"></div>
+  <div class="chrome">
+    <span class="mark"><img src="../../../site/assets/logo.svg" alt="" width="22" height="22"> virtax<span>-python</span></span>
+    <span class="meta" id="chrome-meta">virtax holiday hackathon</span>
+    <span class="progress"><i id="progress-fill"></i></span>
+  </div>
+
+  <!-- 00 · cold open -->
+  <section class="scene dark" data-scene="open">
+    <div class="kicker">speculative execution on memory points</div>
+    <div class="open-code">
+      <div class="code-line" data-line="0"><span class="kw">with</span> <span class="fn">explore</span>(client, machine.id, plans) <span class="kw">as</span> run:</div>
+      <div class="code-line" data-line="1">    winner = run.<span class="fn">best</span>()</div>
+      <div class="code-line" data-line="2">    client.port.<span class="fn">point</span>(port.id, to=winner.branch)</div>
+    </div>
+    <div class="race-rail">
+      <div class="race-row" data-branch="a"><span class="tag">a</span><div class="track"><i></i></div><span class="verdict">OK</span></div>
+      <div class="race-row" data-branch="b"><span class="tag">b</span><div class="track"><i></i></div><span class="verdict">FAILED</span></div>
+      <div class="race-row" data-branch="c"><span class="tag">c</span><div class="track"><i></i></div><span class="verdict">OK</span></div>
+    </div>
+    <div class="open-foot">recorded against the fake control plane &middot; no real-cluster run claimed</div>
+  </section>
+
+  <!-- 01 · positioning -->
+  <section class="scene paper" data-scene="position">
+    <div class="kicker">where this entry fits</div>
+    <h1 class="big">The official Python SDK exists.<br><em>This is what runs on top of it.</em></h1>
+    <div class="two-col">
+      <div class="col-card">
+        <span class="col-num">01 / CLIENT</span>
+        <h3>The protocol floor</h3>
+        <ul>
+          <li>37 official protos, generated stubs</li>
+          <li>21 control services, sync + async</li>
+          <li>Typed failures from <code>grpc-status-details-bin</code></li>
+          <li>Event-driven waits, streaming exec and fs</li>
+        </ul>
+      </div>
+      <div class="col-card accent">
+        <span class="col-num">02 / WORKFLOW LAYER</span>
+        <h3>Decisions over points</h3>
+        <ul>
+          <li><code>explore</code> / <code>race</code> &mdash; many futures, one winner</li>
+          <li><code>bisect</code> &mdash; find the broken step in log&#8322;(N) checks</li>
+          <li><code>compare</code> / <code>canary</code> &mdash; diff, promote, roll back</li>
+          <li>Warm-VM pytest fixtures + hermetic fake plane</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · terminal -->
+  <section class="scene dark" data-scene="terminal">
+    <div class="kicker">real gRPC calls, one session</div>
+    <div class="term-window">
+      <div class="term-bar"><i></i><i></i><i></i><span>examples/demo.py &middot; against the fake control plane</span></div>
+      <div class="term-body" id="term-lines"></div>
+    </div>
+    <div class="foot-note">Every line is from an actual run. Ids shortened. No SSH server inside the guest.</div>
+  </section>
+
+  <!-- 03 · primitive -->
+  <section class="scene paper" data-scene="fork">
+    <div class="kicker">the virtax primitive</div>
+    <h2 class="big">A fork is four steps<br><em>you can change.</em></h2>
+    <div class="steps-rail">
+      <div class="fs-step" data-step="0"><span class="fs-no">1</span><h3>Capture</h3><code>machine.capture(m)</code><p>Running memory, devices, disks &mdash; at one instant.</p></div>
+      <div class="fs-step" data-step="1"><span class="fs-no">2</span><h3>Copy</h3><code>disk.copy(point.disks['boot'])</code><p>Copy-on-write: no full disk clone up front.</p></div>
+      <div class="fs-step" data-step="2"><span class="fs-no">3</span><h3>Start</h3><code>machine.create(point=p, point_disk=d)</code><p>New machine resumes with processes intact.</p></div>
+      <div class="fs-step" data-step="3"><span class="fs-no">4</span><h3>Route</h3><code>port.point(p, to=(fork, 'eth0', 8080))</code><p>Send live traffic to the fork, or back.</p></div>
+    </div>
+    <div class="foot-note">machine.fork() does all four and returns the running fork.</div>
+  </section>
+
+  <!-- 04 · speculate -->
+  <section class="scene paper" data-scene="speculate">
+    <div class="kicker">virtax.speculate</div>
+    <h2 class="big">One running machine.<br><em>Three futures. One winner.</em></h2>
+    <div class="spec-diagram">
+      <div class="spec-origin"><div class="orbit"></div><span>running machine<br><small>one memory point</small></span></div>
+      <div class="spec-branches">
+        <div class="spec-branch" data-plan="a"><span class="tag">plan a</span><div class="bar"><i></i></div><span class="res">ok</span></div>
+        <div class="spec-branch" data-plan="b"><span class="tag">plan b</span><div class="bar"><i></i></div><span class="res">failed</span></div>
+        <div class="spec-branch" data-plan="c"><span class="tag">plan c</span><div class="bar"><i></i></div><span class="res">ok</span></div>
+      </div>
+      <div class="spec-winner">
+        <span class="kicker">run.best()</span>
+        <div class="win-pill">plan a &rarr; public port</div>
+        <p>losers + point cleaned up</p>
+      </div>
+    </div>
+    <div class="foot-note">Copy-on-write disks, not three cold boots.</div>
+  </section>
+
+  <!-- 05 · bisect -->
+  <section class="scene dark" data-scene="bisect">
+    <div class="kicker">virtax.bisect &middot; checkpointed delta debugging</div>
+    <h2 class="big light">Find the broken step<br><em>without replaying the prefix.</em></h2>
+    <div class="bisect-chain" id="bisect-chain"></div>
+    <div class="bisect-ruler" id="bisect-ruler"></div>
+    <div class="bisect-stats">
+      <div><strong>8</strong><span>steps executed once</span></div>
+      <div><strong>5</strong><span>health checks</span></div>
+      <div><strong>36</strong><span>steps if replayed from cold</span></div>
+      <div class="culprit-box"><span>first bad step</span><strong>6</strong><code>migrate 6 bad</code></div>
+    </div>
+    <div class="foot-note">Recorded run: python -m virtax bisect examples/bisect-scenario.json</div>
+  </section>
+
+  <!-- 06 · canary -->
+  <section class="scene paper" data-scene="canary">
+    <div class="kicker">compare + canary</div>
+    <h2 class="big">Diff the states.<br><em>Route, probe, roll back.</em></h2>
+    <div class="canary-grid">
+      <div class="diff-box">
+        <span class="col-num">virtax.compare(left, right)</span>
+        <div class="diff-line"><span>/etc/app.conf</span></div>
+        <div class="diff-line del">- migration=5 status=ok</div>
+        <div class="diff-line add">+ migration=6 status=BAD</div>
+        <div class="diff-line"><span>/etc/migrate/step-6</span></div>
+        <div class="diff-line add">+ BAD</div>
+      </div>
+      <div class="route-box">
+        <span class="col-num">Port/Point</span>
+        <div class="route-row" data-route="prod"><span class="node">prod</span><span class="arrow"></span><span class="target port-target">198.51.100.0:2000</span></div>
+        <div class="route-row" data-route="fork"><span class="node">canary fork</span><span class="arrow"></span><span class="target">198.51.100.0:2000</span></div>
+        <p class="probe-note">probe 200 &rarr; route to fork &nbsp;&middot;&nbsp; probe 500 &rarr; flip back to prod</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · warm tests -->
+  <section class="scene dark" data-scene="tests">
+    <div class="kicker">the pytest kit</div>
+    <h2 class="big light">One boot.<br><em>A warm fork per test.</em></h2>
+    <div class="warm-diagram">
+      <div class="golden"><span>virtax_golden</span><small>session scope</small></div>
+      <div class="warm-forks">
+        <div class="wf" data-wf="0">test_checkout</div>
+        <div class="wf" data-wf="1">test_migrate</div>
+        <div class="wf" data-wf="2">test_rollback</div>
+        <div class="wf" data-wf="3">test_port</div>
+      </div>
+    </div>
+    <div class="test-stats">
+      <code>$ pytest -q &nbsp;&rarr;&nbsp; 331 passed, 2 skipped</code>
+      <p>virtax's published medians: capture 0.118 s &middot; disk copy 0.052 s &middot; start from point 0.087 s &middot; cold boot 0.685 s<br><span>(sponsor's measurements on their hardware, not ours)</span></p>
+    </div>
+  </section>
+
+  <!-- 08 · independent oracle -->
+  <section class="scene paper" data-scene="oracle">
+    <div class="kicker">independent verification</div>
+    <h2 class="big">Not self-certifying.<br><em>Checked against the official SDK.</em></h2>
+    <div class="oracle-flow">
+      <div class="of-box">this SDK</div><span class="of-arrow">&rarr;</span>
+      <div class="of-box">real gRPC socket</div><span class="of-arrow">&rarr;</span>
+      <div class="of-box">same fake</div><span class="of-arrow">&larr;</span>
+      <div class="of-box">official virtax 0.1.19</div>
+    </div>
+    <div class="oracle-result">
+      <div class="score">17 / 17</div>
+      <div><strong>semantic checks agree</strong><p>Caught a real wire defect: initial metadata on bidi streams. Fixed in both paths.</p></div>
+    </div>
+    <div class="foot-note">Also: python -m virtax conformance (13 checks, --json) &middot; interactive replay of 189 real events</div>
+  </section>
+
+  <!-- 09 · close -->
+  <section class="scene dark" data-scene="close">
+    <div class="kicker">honest limits &middot; one command to prove it on hardware</div>
+    <h2 class="big light">No /dev/kvm here.<br><em>No real-cluster run claimed.</em></h2>
+    <div class="close-cmd"><code>$ python -m virtax conformance --json report.json</code></div>
+    <div class="close-links">
+      <div><span>REPOSITORY</span><strong>github.com/tejas0111/virtax-python</strong></div>
+      <div><span>INTERACTIVE REPLAY</span><strong>tejas0111.github.io/virtax-python/replay.html</strong></div>
+    </div>
+    <div class="close-foot">Apache-2.0 &middot; built for the virtax holiday hackathon &middot; not an official virtax release</div>
+  </section>
+
+  <div id="captions" aria-live="off"></div>
+</div>
+<script src="film.js"></script>
+</body>
+</html>

@@ -921,6 +921,9 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 ready=False if failure else not self.c.ready_delay,
                 inside=placed.inside,
             )
+            for key, value in request.described.labels.labels.items():
+                point.labels[key] = value
+            point.tags.extend(request.described.tags.tags)
             if failure:
                 point.failed = failure
             point.made.GetCurrentTime()
@@ -933,7 +936,9 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                     held.frozen = True
             self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
             self.c._emit(
-                cluster_pb2.Event(point_captured=cluster_pb2.PointCaptured(point=pid))
+                cluster_pb2.Event(
+                    point_captured=cluster_pb2.PointCaptured(point=pid, of=placed.id)
+                )
             )
             if point.failed:
                 self.c._emit(
@@ -944,7 +949,11 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                     )
                 )
             elif point.ready:
-                self.c._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=pid)))
+                self.c._emit(
+                    cluster_pb2.Event(
+                        point_ready=cluster_pb2.PointReady(point=pid, of=placed.id)
+                    )
+                )
             else:
                 timer = threading.Timer(self.c.ready_delay, self.c._point_ready, args=(pid,))
                 timer.daemon = True

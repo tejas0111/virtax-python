@@ -12,10 +12,12 @@ The doctor never prints the API key or the request bodies.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from ._version import __version__
 from .benchmark import run as run_benchmark
+from .bisect import bisect as run_bisect
 from .client import Client
 from .conformance import run as run_conformance
 from .endpoint import BadEndpoint
@@ -105,6 +107,64 @@ def benchmark(
     return 0
 
 
+def bisect(
+    scenario: str,
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+) -> int:
+    """Find the first bad step of a JSON scenario (fake or real cluster).
+
+    Scenario format:
+        {"image": "docker.io/library/busybox:1.37",
+         "steps": [["sh", "-c", "..."], ...],
+         "check": ["sh", "-c", "..."]}
+    """
+    with open(scenario, encoding="utf-8") as source:
+        spec = json.load(source)
+    if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
+        print("bisect  FAIL  scenario needs 'steps' and 'check'")
+        return 1
+    fake = endpoint is None
+    client = None
+    try:
+        if fake:
+            from .testing import StatefulGuest, control
+
+            guest = StatefulGuest()
+            manager = control(exec_handler=guest.handler)
+        else:
+            manager = None
+            client = Client(endpoint, api_key, timeout=600)
+        if manager is not None:
+            cluster = manager.__enter__()
+            guest.bind(cluster)
+            client = Client(cluster.endpoint, "test", timeout=600)
+        assert client is not None
+        try:
+            result = run_bisect(
+                client,
+                spec["steps"],
+                spec["check"],
+                image=spec.get("image", "docker.io/library/busybox:1.37"),
+                name=spec.get("name", "bisect"),
+            )
+        finally:
+            client.close()
+            if manager is not None:
+                manager.__exit__(None, None, None)
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        print(f"bisect  FAIL  {error}")
+        return 1
+    print(result.format())
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            json.dump(result.as_dict(), output, indent=2)
+            output.write("\n")
+    return 0 if result.reproduced and result.error is None else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax", description="The Python SDK for virtax."
@@ -125,6 +185,12 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     bench.add_argument("--rounds", type=int, default=3, help="rounds to measure")
     bench.add_argument("--json", dest="json_path", default=None, help="save the result as JSON")
+    split = commands.add_parser(
+        "bisect", help="find the first bad step of a JSON scenario using points"
+    )
+    split.add_argument("scenario", help="JSON file with 'steps' and 'check'")
+    split.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     args = parser.parse_args(argv)
 
     if args.command == "version":
@@ -136,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
         return conformance(endpoint=args.api, json_path=args.json_path)
     if args.command == "benchmark":
         return benchmark(endpoint=args.api, rounds=args.rounds, json_path=args.json_path)
+    if args.command == "bisect":
+        return bisect(args.scenario, endpoint=args.api, json_path=args.json_path)
     parser.print_help()
     return 0
 

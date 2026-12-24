@@ -1,0 +1,290 @@
+/* Interactive replay of a recorded virtax-python run (site/assets/trace.json). */
+(function () {
+  "use strict";
+
+  const KIND_COLOR = {
+    machine: "#161513",
+    point: "#c04014",
+    disk: "#5e6f5b",
+    network: "#6e675c",
+    port: "#c04014",
+  };
+  const LANE = { machine: 110, network: 110, point: 290, disk: 470, port: 470 };
+
+  let trace = null;
+  let state = { index: 0, playing: false, timer: null, selected: null };
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(text) {
+    return String(text).replace(/[&<>"]/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+    })[c]);
+  }
+
+  function idKind(id) {
+    if (typeof id !== "string") return "";
+    const prefix = id.split("_")[0];
+    return ({ mch: "machine", pnt: "point", dsk: "disk", net: "network", prt: "port" })[prefix] || "";
+  }
+
+  function shortId(id) {
+    if (typeof id !== "string") return "";
+    const parts = id.split("_");
+    return parts.length > 1 ? parts[0] + "_" + parts[1].slice(0, 6) : id;
+  }
+
+  /* Replay events up to `index` into a node/edge graph. Parent links on
+     points and machines come from the event itself (`of`); disk copies and
+     resumes are inferred from event order within a step and marked dashed. */
+  function buildGraph(index) {
+    const nodes = new Map();
+    const events = [];
+    let lastPoint = null;
+    let lastDisk = null;
+    for (let s = 0; s <= index; s++) {
+      for (const ev of trace.steps[s].events) {
+        const d = ev.data || {};
+        const entry = { ...ev, step: s + 1 };
+        events.push(entry);
+        const id = d.point || d.machine || d.disk || d.network || null;
+        const kind = idKind(id);
+        if (ev.kind.endsWith("_removed")) {
+          if (nodes.has(id)) nodes.get(id).removed = s + 1;
+          continue;
+        }
+        if (!id || !kind) continue;
+        let node = nodes.get(id);
+        if (!node) {
+          node = { id, kind, created: s + 1, removed: null, parent: null,
+                   inferred: false, events: [], of: d.of || null };
+          nodes.set(id, node);
+        }
+        node.events.push(entry);
+        if (ev.kind === "point_captured") {
+          node.parent = d.of || null;
+          lastPoint = id;
+        } else if (ev.kind === "disk_created") {
+          node.parent = lastPoint;
+          node.inferred = true;
+          lastDisk = id;
+        } else if (ev.kind === "machine_created") {
+          node.parent = lastDisk || lastPoint;
+          node.inferred = Boolean(node.parent);
+        } else if (ev.kind === "network_created") {
+          node.parent = null;
+        }
+      }
+    }
+    return { nodes, events };
+  }
+
+  function renderTabs() {
+    $("step-tabs").innerHTML = trace.steps.map((step, i) => `
+      <button type="button" role="tab" class="step-tab${i === state.index ? " active" : ""}"
+        aria-selected="${i === state.index}" data-step="${i}">
+        <span class="num">${String(i + 1).padStart(2, "0")}</span>
+        <span>${esc(step.title)}</span>
+      </button>`).join("");
+    $("step-tabs").querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => go(Number(btn.dataset.step)));
+    });
+  }
+
+  function renderBisect(step) {
+    const panel = $("bisect-panel");
+    const detail = step.detail || {};
+    if (!detail.probe_order) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const probes = new Map(detail.probes.map((p) => [p.at, p]));
+    const n = detail.steps;
+    const order = detail.probe_order;
+    let ruler = "";
+    for (let i = 0; i <= n; i++) {
+      const probe = probes.get(i);
+      const rank = order.indexOf(i);
+      const cls = probe ? (probe.ok ? "pass" : "fail") : "unprobed";
+      ruler += `<div class="ruler-cell ${cls}${i === detail.first_bad ? " culprit" : ""}"
+        title="checkpoint ${i}${probe ? ": " + (probe.ok ? "PASS" : "FAIL") : ": not probed"}">
+        <span class="ruler-at">${i}</span>
+        <span class="ruler-mark">${rank >= 0 ? "#" + (rank + 1) : "&middot;"}</span>
+        <span class="ruler-state">${probe ? (probe.ok ? "PASS" : "FAIL") : ""}</span>
+      </div>`;
+    }
+    $("bisect-ruler").innerHTML = ruler;
+    $("bisect-probes").innerHTML =
+      `<strong>First bad step: ${detail.first_bad} of ${n}</strong> &mdash; ` +
+      `culprit <code>${esc((detail.culprit || []).join(" "))}</code>. ` +
+      `${detail.steps} step executions, ${detail.checks_run} health checks ` +
+      `vs ${detail.naive_replay_steps} step executions replaying prefixes from cold.`;
+  }
+
+  function renderDag(graph, stepNo) {
+    const svg = $("dag");
+    const focus = [...graph.nodes.values()].filter(
+      (n) => n.created === stepNo || (state.selected && n.id === state.selected)
+    );
+    const parentIds = new Set(focus.map((n) => n.parent).filter(Boolean));
+    for (const id of parentIds) {
+      if (graph.nodes.has(id)) focus.push(graph.nodes.get(id));
+    }
+    const visible = focus.filter((n) => state.showRemoved || !n.removed);
+    const byId = new Map(visible.map((n) => [n.id, n]));
+    const lanes = {};
+    for (const node of visible) {
+      (lanes[node.kind] = lanes[node.kind] || []).push(node);
+    }
+    const positions = new Map();
+    const rowHeight = 54;
+    let maxRows = 1;
+    for (const kind of Object.keys(lanes)) {
+      lanes[kind].forEach((node, i) => positions.set(node.id, { x: LANE[kind], y: 56 + i * rowHeight }));
+      maxRows = Math.max(maxRows, lanes[kind].length);
+    }
+    const height = Math.max(320, 56 + maxRows * rowHeight + 40);
+    svg.setAttribute("viewBox", `0 0 680 ${height}`);
+
+    let out = `<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4"
+      markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L8 4 L0 8 z" fill="#a39b8f"/></marker></defs>`;
+    for (const node of visible) {
+      const parent = node.parent && byId.get(node.parent);
+      if (!parent) continue;
+      const a = positions.get(parent.id), b = positions.get(node.id);
+      const midX = (a.x + b.x) / 2;
+      out += `<path d="M${a.x + 12} ${a.y} C ${midX} ${a.y}, ${midX} ${b.y}, ${b.x - 12} ${b.y}"
+        fill="none" stroke="${node.inferred ? "#a39b8f" : KIND_COLOR[node.kind]}"
+        stroke-width="1.4" ${node.inferred ? 'stroke-dasharray="4 4"' : ""}
+        marker-end="url(#arrow)" opacity="0.8"/>`;
+    }
+    for (const node of visible) {
+      const pos = positions.get(node.id);
+      const color = KIND_COLOR[node.kind] || "#161513";
+      const dead = Boolean(node.removed);
+      const sel = state.selected === node.id;
+      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}" data-id="${esc(node.id)}" tabindex="0">
+        <rect x="${pos.x - 12}" y="${pos.y - 12}" width="24" height="24" rx="5"
+          fill="${dead ? "#f4f1ea" : color}" stroke="${sel ? "#161513" : color}" stroke-width="${sel ? 2.5 : 1.5}"/>
+        <text x="${pos.x + 20}" y="${pos.y - 2}" class="dag-id">${esc(shortId(node.id))}</text>
+        <text x="${pos.x + 20}" y="${pos.y + 13}" class="dag-sub">${esc(node.kind)}${dead ? " · removed @" + node.removed : ""}</text>
+      </g>`;
+    }
+    if (!visible.length) {
+      out += `<text x="40" y="60" class="dag-sub">No control-plane objects created in this step.</text>`;
+    }
+    svg.innerHTML = out;
+    svg.querySelectorAll(".dag-node").forEach((g) => {
+      const show = () => {
+        state.selected = g.dataset.id;
+        renderDag(graph, stepNo);
+        renderDetail(graph.nodes.get(state.selected));
+      };
+      g.addEventListener("click", show);
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
+    });
+    if (state.selected && !byId.has(state.selected)) {
+      $("node-detail").hidden = true;
+    }
+  }
+
+  function renderDetail(node) {
+    const box = $("node-detail");
+    if (!node) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<span class="kicker">${esc(node.kind)}</span>
+      <code>${esc(node.id)}</code>
+      <p>Created in step ${node.created}${node.removed ? ", removed in step " + node.removed : ", still present"}.
+        ${node.parent ? "Derived from <code>" + esc(shortId(node.parent)) + "</code>" +
+          (node.inferred ? " (parent inferred from event order)" : " (<code>PointCaptured.of</code>)") + "." : ""}
+        ${node.events.length} events observed.</p>`;
+  }
+
+  function renderEventStream(events, stepNo) {
+    const upto = events.filter((e) => e.step <= stepNo);
+    $("event-counter").textContent = `${upto.length} of ${trace.counts.events}`;
+    $("event-stream").innerHTML = upto.slice(-60).reverse().map((e) => {
+      const d = e.data || {};
+      const target = d.point || d.machine || d.disk || d.network || "";
+      return `<div class="ev"><span class="ev-step">${String(e.step).padStart(2, "0")}</span>
+        <span class="ev-kind">${esc(e.kind)}</span>
+        <code>${esc(shortId(target))}</code></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const step = trace.steps[state.index];
+    const stepNo = state.index + 1;
+    $("step-index").textContent = `${String(stepNo).padStart(2, "0")} / ${String(trace.steps.length).padStart(2, "0")}`;
+    $("step-title").textContent = step.title;
+    $("step-narration").textContent = step.narration;
+    $("step-call").textContent = step.call || "";
+    $("step-code").textContent = step.code;
+    $("step-output").textContent = step.output.length ? step.output.join("\n") : "(no output)";
+    $("scrub").value = String(stepNo);
+    $("scrub-out").textContent = `${stepNo} / ${trace.steps.length}`;
+    $("play").textContent = state.playing ? "Pause" : "Play";
+    renderTabs();
+    renderBisect(step);
+    const graph = buildGraph(state.index);
+    renderDag(graph, stepNo);
+    renderEventStream(graph.events, stepNo);
+    if (state.selected) renderDetail(graph.nodes.get(state.selected));
+  }
+
+  function go(index) {
+    state.index = Math.max(0, Math.min(trace.steps.length - 1, index));
+    state.selected = null;
+    $("node-detail").hidden = true;
+    render();
+  }
+
+  function stop() {
+    state.playing = false;
+    if (state.timer) clearInterval(state.timer);
+    state.timer = null;
+    $("play").textContent = "Play";
+  }
+
+  function start() {
+    if (state.index === trace.steps.length - 1) go(0);
+    state.playing = true;
+    $("play").textContent = "Pause";
+    state.timer = setInterval(() => {
+      if (state.index >= trace.steps.length - 1) { stop(); return; }
+      go(state.index + 1);
+    }, Number($("speed").value));
+  }
+
+  async function init() {
+    try {
+      const response = await fetch("assets/trace.json");
+      if (!response.ok) throw new Error(response.status);
+      trace = await response.json();
+    } catch (error) {
+      $("step-title").textContent = "Could not load the recording";
+      $("step-narration").textContent =
+        "Open this page through a local HTTP server: python -m http.server -d site";
+      return;
+    }
+    $("event-count").textContent = String(trace.counts.events);
+    $("scrub").max = String(trace.steps.length);
+    $("prev").addEventListener("click", () => { stop(); go(state.index - 1); });
+    $("next").addEventListener("click", () => { stop(); go(state.index + 1); });
+    $("play").addEventListener("click", () => (state.playing ? stop() : start()));
+    $("scrub").addEventListener("input", (e) => { stop(); go(Number(e.target.value) - 1); });
+    $("speed").addEventListener("change", () => { if (state.playing) { stop(); start(); } });
+    $("show-removed").addEventListener("change", (e) => {
+      state.showRemoved = e.target.checked;
+      render();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.key === "ArrowRight") { stop(); go(state.index + 1); }
+      if (e.key === "ArrowLeft") { stop(); go(state.index - 1); }
+      if (e.key === " ") { e.preventDefault(); state.playing ? stop() : start(); }
+    });
+    render();
+  }
+
+  init();
+})();

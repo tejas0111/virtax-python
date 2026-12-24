@@ -18,7 +18,7 @@ demo:
 	. .venv/bin/activate && python examples/demo.py
 
 video:
-	. .venv/bin/activate && python scripts/make_video.py && python scripts/make_video.py --short
+	. .venv/bin/activate && python scripts/make_film.py --pillow && python scripts/make_film.py --pillow --short
 
 site:
 	. .venv/bin/activate && python -m http.server 8000 -d site

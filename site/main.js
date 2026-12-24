@@ -8,14 +8,14 @@ for (const block of document.querySelectorAll("pre.shell")) {
   button.className = "copy";
   button.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(block.innerText);
+      await navigator.clipboard.writeText(block.firstChild.textContent);
       button.textContent = "copied";
       setTimeout(() => (button.textContent = "copy"), 1200);
     } catch {
       button.textContent = "select and copy";
     }
   });
-  block.after(button);
+  block.append(button);
 }
 
 const links = [...document.querySelectorAll(".top nav a")].filter((a) =>
@@ -31,7 +31,7 @@ if (sections.length && "IntersectionObserver" in window) {
         if (!entry.isIntersecting) continue;
         for (const link of links) {
           if (link.getAttribute("href") === `#${entry.target.id}`) {
-            link.setAttribute("aria-current", "true");
+            link.setAttribute("aria-current", "location");
           } else {
             link.removeAttribute("aria-current");
           }

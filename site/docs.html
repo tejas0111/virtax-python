@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs - virtax-python</title>
 <meta name="description" content="Getting started, concepts, reference and a worked tutorial for the Python SDK for virtax.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <style>
   .docs { display: grid; grid-template-columns: 220px 1fr; gap: 64px; padding: 56px 0 96px; }
@@ -86,13 +88,13 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
     <section id="concepts">
       <p class="kicker">Concepts</p>
       <h2>Four primitives and two ideas.</h2>
-      <table>
+      <div class="table-scroll"><table>
         <tr><th>Thing</th><th>What it is</th></tr>
         <tr><td><strong>Machine</strong></td><td>A KVM VM with its own kernel: an <code>oci</code> machine runs a container image, an <code>efi</code> machine boots its own OS. It has a phase (stopped, running, paused, hibernated) and a wanted phase.</td></tr>
         <tr><td><strong>Disk</strong></td><td>Block storage that outlives machines. Copy-on-write copies take no time and no space up front.</td></tr>
         <tr><td><strong>Point</strong></td><td>A machine at one instant: memory, processors, devices and disks. This is the primitive behind forks, templates and rollbacks.</td></tr>
         <tr><td><strong>Network</strong></td><td>A set of machines that reach each other and nothing else. A machine joins with a net device.</td></tr>
-      </table>
+      </table></div>
       <h3>Waiting</h3>
       <p>A call returns when the cluster has agreed to a change, not when the work is done.
         <code>wait=True</code> on create/start/stop, and <code>machine.until(id, phase)</code>,
@@ -139,7 +141,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
     <section id="reference">
       <p class="kicker">Reference</p>
       <h2>What the client exposes.</h2>
-      <table>
+      <div class="table-scroll"><table>
         <tr><th>Namespace</th><th>Operations (sync; the async client covers the core)</th></tr>
         <tr><td><code>client.machine</code></td><td>create, get, list, update, remove, start, stop, pause, resume, hibernate, wake, capture, resize, move, back, until, watch, fork, fork_many, branches, exec, spawn, logs, join, call, tunnel, console, plug, unplug, egress, names, fs, device.net, device.block</td></tr>
         <tr><td><code>client.disk</code></td><td>create, from_image, from_url, copy, grow, get, list, update, ready, remove, pin, unpin</td></tr>
@@ -157,7 +159,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
         <tr><td><code>virtax.speculate</code></td><td>explore, race, aexplore, arace, Outcome, Exploration</td></tr>
         <tr><td><code>python -m virtax</code></td><td>version; doctor (address, connection, build, leader)</td></tr>
         <tr><td><code>virtax</code></td><td>connect, Client, AsyncClient, ClientConfig, Retry, VirtaxError and its subclasses, GiB, MiB, id helpers</td></tr>
-      </table>
+      </table></div>
       <p>Sizes are bytes: <code>virtax.GiB</code> and <code>virtax.MiB</code> are
         exported for memory and disk sizes, as in <code>memory=2 * virtax.GiB</code>.</p>
     </section>

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "open",
+    "min": 6.0,
+    "narration": "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run."
+  },
+  {
+    "id": "position",
+    "min": 8.5,
+    "narration": "The official Python SDK now exists. This entry is the workflow layer on top of it: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests."
+  },
+  {
+    "id": "terminal",
+    "min": 10.5,
+    "narration": "Real gRPC calls over the control API: a network, a boot disk, a machine, streaming exec, files without SSH, a point, and a fork."
+  },
+  {
+    "id": "fork",
+    "min": 8.0,
+    "narration": "In virtax, a fork is four steps you own: capture running memory, copy on write the boot disk, start from the point, and route a port."
+  },
+  {
+    "id": "speculate",
+    "min": 9.0,
+    "narration": "Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up."
+  },
+  {
+    "id": "bisect",
+    "min": 12.5,
+    "narration": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions."
+  },
+  {
+    "id": "canary",
+    "min": 8.0,
+    "narration": "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails."
+  },
+  {
+    "id": "tests",
+    "min": 8.5,
+    "narration": "The pytest kit gives every test a warm fork of one golden machine. Three hundred thirty one tests pass without KVM. Those capture medians are virtax's published numbers, not ours."
+  },
+  {
+    "id": "oracle",
+    "min": 8.5,
+    "narration": "Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect."
+  },
+  {
+    "id": "close",
+    "min": 8.0,
+    "narration": "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo."
+  }
+]

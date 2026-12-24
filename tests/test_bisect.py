@@ -1,0 +1,180 @@
+"""Checkpointed delta debugging over virtax points."""
+
+import math
+
+import pytest
+
+import virtax
+from virtax.bisect import Probe, abisect, bisect
+from virtax.testing import Control
+
+
+def stateful(command, input_, machine):
+    """A tiny stateful guest: set files, and ask whether any file says BAD."""
+    if not command:
+        return {"code": 2, "errors": b"empty command\n"}
+    name = command[0]
+    if name == "set" and len(command) == 3:
+        files = cluster_files
+        files.setdefault(machine.id, {})[command[1].encode()] = command[2].encode()
+        return {"output": f"wrote {command[1]}={command[2]}\n".encode(), "code": 0}
+    if name == "healthy":
+        files = cluster_files.get(machine.id, {})
+        broken = [key.decode() for key, value in files.items() if value == b"BAD"]
+        if broken:
+            return {"output": b"unhealthy\n", "errors": (",".join(broken) + "\n").encode(), "code": 1}
+        return {"output": b"healthy\n", "code": 0}
+    if name == "fail":
+        return {"errors": b"step failed\n", "code": 1}
+    return {"errors": f"{name}: not found\n".encode(), "code": 127}
+
+
+cluster_files: dict[str, dict[bytes, bytes]] = {}
+
+
+@pytest.fixture
+def cluster():
+    global cluster_files
+    with Control(exec_handler=stateful) as running:
+        cluster_files = running._files
+        yield running
+
+
+@pytest.fixture
+def client(cluster):
+    with virtax.connect(cluster.endpoint, api_key="test") as connected:
+        yield connected
+
+
+@pytest.fixture
+def machine(client):
+    boot = client.image.oci("docker.io/library/busybox:1.37")
+    return client.machine.create(boot.id, wait=True)
+
+
+def steps_with_bad(n: int, bad: int):
+    return [
+        ["set", f"/step/{index}", "BAD" if index == bad else "ok"]
+        for index in range(1, n + 1)
+    ]
+
+
+def test_bisect_finds_the_first_bad_step_with_log_checks(client, machine, cluster):
+    steps = steps_with_bad(16, 11)
+    seen: list[Probe] = []
+
+    result = bisect(
+        client,
+        steps,
+        ["healthy"],
+        from_=machine.id,
+        on_probe=seen.append,
+    )
+
+    assert result.reproduced
+    assert result.found
+    assert result.first_bad == 11
+    assert result.culprit == steps[10]
+    assert result.steps == 16
+    assert result.checks_run == len(result.probes) == len(seen)
+    assert result.checks_run <= math.ceil(math.log2(16)) + 2
+    assert result.naive_replay_steps == 16 * 17 // 2
+    assert result.probe_order[0] == 16
+    assert result.probe_order[1] == 0
+    assert result.probes[-1].ok is False
+    assert "first bad step: 11" in result.format()
+    assert result.as_dict()["first_bad"] == 11
+    # All temporary points and branches were cleaned up.
+    assert not cluster._points
+    assert list(cluster._machines) == [machine.id]
+
+
+def test_bisect_keeps_points_when_asked(client, machine, cluster):
+    result = bisect(
+        client, steps_with_bad(4, 2), ["healthy"], from_=machine.id, keep_points=True
+    )
+    assert result.first_bad == 2
+    assert len(result.checkpoints) == 5
+    assert len(cluster._points) == 5
+    assert [cluster._points[point.id].labels["virtax.bisect.step"] for point in result.checkpoints] == [
+        "0", "1", "2", "3", "4"
+    ]
+    for point in reversed(result.checkpoints):
+        client.point.remove(point.id)
+    assert not cluster._points
+
+
+def test_bisect_with_an_image_owns_and_removes_its_base(client, cluster):
+    before = set(cluster._machines)
+    result = bisect(
+        client,
+        steps_with_bad(8, 3),
+        ["healthy"],
+        image="docker.io/library/busybox:1.37",
+    )
+    assert result.first_bad == 3
+    assert set(cluster._machines) == before
+    assert not cluster._points
+
+
+def test_bisect_reports_no_reproduction(client, machine):
+    result = bisect(client, steps_with_bad(5, 0), ["healthy"], from_=machine.id)
+    assert result.reproduced is False
+    assert result.first_bad is None
+    assert result.found is False
+    assert "no reproduction" in result.format()
+
+
+def test_bisect_reports_a_broken_initial_state(client, machine):
+    client.machine.fs.write(machine.id, "/step/0", "BAD")
+    result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
+    assert result.reproduced is True
+    assert result.initial_bad is True
+    assert result.first_bad == 0
+    assert result.culprit is None
+
+
+def test_bisect_accepts_callable_steps_and_checks(client, machine):
+    def make(index, value):
+        def step(branch):
+            return client.machine.exec(branch.id, ["set", f"/step/{index}", value])
+
+        return step
+
+    steps = [make(index, "BAD" if index == 4 else "ok") for index in range(1, 7)]
+    result = bisect(
+        client, steps, lambda branch: client.machine.exec(branch.id, ["healthy"]).ok,
+        from_=machine.id,
+    )
+    assert result.first_bad == 4
+    assert result.as_dict()["culprit"] == "step"
+
+
+def test_bisect_reports_a_failing_step_and_still_cleans_up(client, machine, cluster):
+    result = bisect(
+        client,
+        [["set", "/a", "ok"], ["fail"], ["set", "/c", "ok"]],
+        ["healthy"],
+        from_=machine.id,
+    )
+    assert result.error is not None and "step 2 failed" in result.error
+    assert not cluster._points
+    assert list(cluster._machines) == [machine.id]
+
+
+def test_bisect_needs_steps_and_a_start(client, machine):
+    with pytest.raises(ValueError):
+        bisect(client, [], ["healthy"], from_=machine.id)
+    with pytest.raises(ValueError):
+        bisect(client, [["set", "/a", "ok"]], ["healthy"])
+
+
+async def test_async_bisect(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    steps = [["set", f"/step/{index}", "BAD" if index == 5 else "ok"] for index in range(1, 9)]
+    result = await abisect(aclient, steps, ["healthy"], from_=machine.id)
+    assert result.reproduced
+    assert result.first_bad == 5
+    assert result.culprit == steps[4]
+    assert result.checks_run <= math.ceil(math.log2(8)) + 2

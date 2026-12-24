@@ -2192,3 +2192,29 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   after cleaning up the branch.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped);
   differential conformance 17/17 against official `virtax` 0.1.19.
+
+### 2026-12-24 - cycle 152 (product + film + bisect upgrade)
+
+- **New capability**: `virtax.bisect` / `abisect` — checkpointed delta debugging
+  over captured memory points. Executes every step once, saves a provenance-
+  labeled point after each, and binary-searches warm forks to find the first
+  bad step in ≤⌈log₂(N)⌉+2 checks. CLI `python -m virtax bisect
+  examples/bisect-scenario.json`; 9 new tests in `tests/test_bisect.py`.
+- **Fake fidelity**: `StatefulGuest` stateful exec model, `PointCaptured.of`
+  and `PointReady.of` events, point `labels`/`tags` preserved, async `capture`
+  gained `labels`/`tags` for parity.
+- **Interactive product**: `site/replay.html` + `site/assets/trace.json` — a
+  verifiable recording of 189 real control-plane events from six workflow
+  stages, with step/scrub playback, provenance DAG, bisect checkpoint ruler,
+  event log and `python scripts/record_trace.py --verify`.
+- **Launch film**: replaced the 12 static gTTS slides with a 1080p/24fps
+  motion-designed film (neural Edge TTS voice, procedural score, burned-in
+  captions, SRT/VTT, cover), 64 s cut + 109 s full cut, built by
+  `scripts/make_film.py --pillow` + `scripts/film_render.py` from self-hosted
+  Newsreader / IBM Plex Mono / Inter.
+- **Site**: self-hosted webfonts, logo/favicon/OG metadata, embedded player,
+  bisect ruler, evidence section, mobile tap targets, copy buttons and active
+  nav styling fixed; docs tables made scrollable on phones.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (331 passed, 2
+  skipped; trace verifier; ffprobe film/caption checks; 0 broken links);
+  differential conformance 17/17 against official `virtax` 0.1.19.

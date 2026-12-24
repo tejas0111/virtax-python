@@ -1,0 +1,50 @@
+[
+  {
+    "id": "open",
+    "text": "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run.",
+    "start": 0.0,
+    "voice": 6.384,
+    "duration": 6.934,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/00-open-ee6b0e5f0812.mp3"
+  },
+  {
+    "id": "speculate",
+    "text": "Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.",
+    "start": 6.934,
+    "voice": 9.312,
+    "duration": 9.862,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/01-speculate-727c91e3c2de.mp3"
+  },
+  {
+    "id": "bisect",
+    "text": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.",
+    "start": 16.796,
+    "voice": 14.736,
+    "duration": 15.286,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/02-bisect-5ff82c791f96.mp3"
+  },
+  {
+    "id": "canary",
+    "text": "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.",
+    "start": 32.082,
+    "voice": 6.48,
+    "duration": 8.0,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/03-canary-7d8f67271f0d.mp3"
+  },
+  {
+    "id": "oracle",
+    "text": "Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.",
+    "start": 40.082,
+    "voice": 12.192,
+    "duration": 12.742,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/04-oracle-a096d0e1fa95.mp3"
+  },
+  {
+    "id": "close",
+    "text": "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.",
+    "start": 52.824,
+    "voice": 10.296,
+    "duration": 10.846,
+    "clip": "/data/home/virtax-hackathon/docs/demo/film/voice/05-close-e2326e85c20b.mp3"
+  }
+]

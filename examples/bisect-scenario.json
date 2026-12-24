@@ -1,0 +1,50 @@
+{
+  "name": "migration",
+  "image": "docker.io/library/busybox:1.37",
+  "steps": [
+    [
+      "migrate",
+      "1",
+      "ok"
+    ],
+    [
+      "migrate",
+      "2",
+      "ok"
+    ],
+    [
+      "migrate",
+      "3",
+      "ok"
+    ],
+    [
+      "migrate",
+      "4",
+      "ok"
+    ],
+    [
+      "migrate",
+      "5",
+      "ok"
+    ],
+    [
+      "migrate",
+      "6",
+      "bad"
+    ],
+    [
+      "migrate",
+      "7",
+      "ok"
+    ],
+    [
+      "migrate",
+      "8",
+      "ok"
+    ]
+  ],
+  "check": [
+    "health"
+  ],
+  "expected_first_bad": 6
+}
