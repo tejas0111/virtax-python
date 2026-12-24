@@ -42,14 +42,16 @@ class Promotion:
 
     def rollback(self) -> None:
         """Point the port back to production and remove the winning branch."""
-        with suppress(VirtaxError):
+        try:
             self.client.port.point(
                 self.port, to=(self.production.id, self.net, self.inside)
             )
-        with suppress(VirtaxError):
-            self.client.machine.stop(self.branch.id)
-        with suppress(VirtaxError):
-            self.client.machine.remove(self.branch.id, disks="all")
+        finally:
+            # Even if the repoint failed, try to clean up the branch.
+            with suppress(VirtaxError):
+                self.client.machine.stop(self.branch.id)
+            with suppress(VirtaxError):
+                self.client.machine.remove(self.branch.id, disks="all")
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine."""

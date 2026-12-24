@@ -246,3 +246,15 @@ def test_fail_next_injects_a_failure_beyond_create(cluster, client, machine, met
     cluster.fail_next(method, grpc.StatusCode.UNAVAILABLE)
     with pytest.raises(virtax.UnavailableError):
         call(client, machine)
+
+
+def test_leader_fallback_works_on_a_dead_channel(cluster):
+    first = virtax.connect(cluster.endpoint, api_key="test")
+    second = virtax.connect(cluster.endpoint, api_key="test")
+    try:
+        # The first client's channel is closed; leader discovery must retry
+        # on a fresh channel instead of silently doing nothing.
+        first.close()
+        assert first.follow_leader() == "10.255.255.251:7400"
+    finally:
+        second.close()

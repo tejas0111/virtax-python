@@ -227,8 +227,10 @@ class AsyncClient:
                 ):
                     followed = True
                     switched = False
-                    with suppress(VirtaxError):
+                    try:
                         switched = await self.follow_leader() is not None
+                    except VirtaxError as leader_error:
+                        self._log.warning("leader fallback failed: %s", leader_error)
                     if switched:
                         method = self._fresh(method)
                 if (
@@ -297,17 +299,27 @@ class AsyncClient:
         control-node channel a bare ``host:7400`` endpoint uses, and the key
         travels there as it does on any such endpoint.
         """
-        call = None
-        try:
+        async def leadership():
             call = self._cluster.Leadership(
                 cluster_pb2.LeadershipRequest(), metadata=self._metadata, timeout=timeout
             )
-            answer = await call.read()
-        except grpc.RpcError as error:
-            raise from_rpc_error(error) from None
-        finally:
-            if call is not None:
+            try:
+                return await call.read()
+            finally:
                 call.cancel()
+
+        try:
+            answer = await leadership()
+        except (grpc.RpcError, ValueError):
+            fresh = _make_channel(
+                self._endpoint, self._ca, self._channel_options, self._interceptors
+            )
+            try:
+                self._cluster = cluster_pb2_grpc.ClusterStub(fresh)
+                answer = await leadership()
+            finally:
+                self._cluster = cluster_pb2_grpc.ClusterStub(self._channel)
+                await fresh.close()
         if not isinstance(answer, cluster_pb2.LeadershipAnswer):
             return None
         leader = answer.leader.at
@@ -433,12 +445,23 @@ class AsyncMachineOperations(_AsyncGroup):
         efi: bool = False,
         cpus: int | None = None,
         memory: int | None = None,
+        most_cpus: int | None = None,
+        most_memory: int | None = None,
         command: Sequence[str] | None = None,
         args: Sequence[str] | None = None,
+        workdir: str | None = None,
+        user: str | None = None,
+        when_it_ends: str | None = None,
         env: Mapping[str, Any] | None = None,
+        env_from: Iterable[str] | None = None,
+        files: Iterable[Mapping[str, Any]] | None = None,
+        services: Iterable[tuple[str, Mapping[str, Any] | None]] | None = None,
         devices: Iterable[model.Device] | None = None,
         point_disks: Mapping[str, str] | None = None,
         name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        tags: Iterable[str] | None = None,
+        on: str | None = None,
         wait: bool = False,
         timeout: float | None = None,
     ) -> models.Machine:
@@ -447,7 +470,7 @@ class AsyncMachineOperations(_AsyncGroup):
         if from_ is not None and ids.kind(from_) == "point" and point is None:
             point, from_ = from_, None
         if point is not None and any(
-            given is not None for given in (cpus, memory)
+            given is not None for given in (cpus, memory, most_cpus, most_memory)
         ):
             raise ValueError("a machine from a point takes the point's size: no cpus or memory")
         if point is not None and from_ is None:
@@ -460,10 +483,23 @@ class AsyncMachineOperations(_AsyncGroup):
             start = _common.efi_start(from_, cpus, memory)
         else:
             start = _common.oci_start(
-                from_, cpus, memory, command=command, args=args, env=env
+                from_,
+                cpus,
+                memory,
+                most_cpus,
+                most_memory,
+                command=command,
+                args=args,
+                workdir=workdir,
+                user=user,
+                when_it_ends=when_it_ends,
+                env=env,
+                env_from=env_from,
+                files=files,
+                service_list=services,
             )
         request = machine_pb2.CreateRequest(
-            start=start, described=_common.described(name)
+            start=start, described=_common.described(name, labels, tags)
         )
         if devices:
             request.devices.extend(devices)
@@ -473,6 +509,8 @@ class AsyncMachineOperations(_AsyncGroup):
                 for disk_name, disk_id in point_disks.items()
                 if disk_name != "boot"
             )
+        if on is not None:
+            request.on = on
         placed = await self._client._call(self._client._machine.Create, request)
         machine = models.Machine.from_proto(placed)
         if wait:
@@ -522,10 +560,13 @@ class AsyncMachineOperations(_AsyncGroup):
             self._client._machine.Start, machine_pb2.StartRequest(machine=ids.machine(machine))
         )
 
-    async def stop(self, machine: str):
-        return await self._client._call(
-            self._client._machine.Stop, machine_pb2.StopRequest(machine=ids.machine(machine))
-        )
+    async def stop(
+        self, machine: str, *, force: bool = False, grace: float | None = None
+    ):
+        request = machine_pb2.StopRequest(machine=ids.machine(machine), force=force)
+        if grace is not None:
+            request.grace = int(grace)
+        return await self._client._call(self._client._machine.Stop, request)
 
     async def remove(self, machine: str, *, disks: str | None = None):
         if disks not in (None, "none", "boot", "all"):

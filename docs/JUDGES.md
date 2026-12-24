@@ -605,3 +605,9 @@ Scores: 7/6/7, 6/6/7, 7/7/8; average ~6.9, outside the prizes. Fixed the
 async verification defects that two judges reproduced (`_run_async` inverted
 `verify`; `arace` ignored it for commands), added `plan_timeout` to the async
 forms and async support to `--virtax-keep-failed`.
+
+## Iteration 81 (the sixteenth blind round)
+
+Scores: 7/6/7, 7/6/7, 6/6/7; average ~6.6, outside the prizes. Fixed the
+concrete gaps: async create/stop parameter parity, async `plan_timeout` on
+commands, leader discovery on a dead channel, and non-silent canary rollback.

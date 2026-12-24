@@ -138,6 +138,11 @@ follows [Semantic Versioning](https://semver.org/).
   and runs simple `sh -c` commands; conformance restarts the machine
   before capturing a point, so the real-cluster path is not broken.
 - `compare` skips pseudo-filesystems only by exact path or `/` prefix.
+- Async `create` and `stop` take the full sync option set; async
+  `aexplore`/`arace` apply `plan_timeout` to exec/spawn deadlines.
+- `follow_leader` retries leadership discovery on a fresh channel when
+  the current one is closed or unavailable, and logs fallback failures.
+- `Promotion.rollback()` no longer hides a failed port repoint.
 
 ## [0.1.0] - 2026-12-21
 

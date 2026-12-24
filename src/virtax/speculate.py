@@ -375,7 +375,9 @@ async def aexplore(
                 if callable(plan):
                     result = await _run_async(plan, branch, verify)
                 else:
-                    result = await client.machine.exec(branch.id, plan, timeout=timeout)
+                    result = await client.machine.exec(
+                        branch.id, plan, timeout=_command_timeout(timeout, plan_timeout)
+                    )
                     await _verify_async(branch, result, verify)
             except Exception as caught:
                 error = caught
@@ -465,7 +467,11 @@ async def arace(
                 if callable(plan):
                     result = await _run_async(plan, branch, verify)
                 else:
-                    process = await client.machine.spawn(branch.id, plan, timeout=timeout)
+                    process = await client.machine.spawn(
+                        branch.id,
+                        plan,
+                        timeout=_command_timeout(timeout, plan_timeout),
+                    )
                     running[branch.id] = process
                     if stopping:
                         process.cancel()

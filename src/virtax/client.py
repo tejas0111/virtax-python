@@ -223,8 +223,10 @@ class Client:
                 ):
                     followed = True
                     switched = False
-                    with suppress(VirtaxError):
+                    try:
                         switched = self.follow_leader() is not None
+                    except VirtaxError as leader_error:
+                        self._log.warning("leader fallback failed: %s", leader_error)
                     if switched:
                         # The bound method belongs to the old channel.
                         method = self._fresh(method)
@@ -290,19 +292,36 @@ class Client:
         control-node channel a bare ``host:7400`` endpoint uses, and the key
         travels there as it does on any such endpoint.
         """
-        call = None
+        def leadership():
+            call = None
+            try:
+                call = self._cluster.Leadership(
+                    cluster_pb2.LeadershipRequest(),
+                    metadata=self._metadata,
+                    timeout=timeout,
+                )
+                return next(iter(call))
+            finally:
+                if call is not None:
+                    call.cancel()
+
         try:
-            call = self._cluster.Leadership(
-                cluster_pb2.LeadershipRequest(), metadata=self._metadata, timeout=timeout
-            )
-            answer = next(iter(call))
+            answer = leadership()
+        except (grpc.RpcError, ValueError):
+            # The current channel is unavailable - that is often why we are
+            # here. Try once on a fresh channel to the same endpoint before
+            # giving up on leader discovery.
+            fresh = _make_channel(self._endpoint, self._ca, self._channel_options)
+            if self._interceptors:
+                fresh = grpc.intercept_channel(fresh, *self._interceptors)
+            try:
+                self._cluster = cluster_pb2_grpc.ClusterStub(fresh)
+                answer = leadership()
+            finally:
+                self._cluster = cluster_pb2_grpc.ClusterStub(self._channel)
+                fresh.close()
         except StopIteration:
             return None
-        except grpc.RpcError as error:
-            raise from_rpc_error(error) from None
-        finally:
-            if call is not None:
-                call.cancel()
         leader = answer.leader.at
         if not leader:
             return None

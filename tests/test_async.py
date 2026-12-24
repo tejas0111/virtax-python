@@ -254,3 +254,18 @@ async def test_async_list_filters(aclient):
     assert [each.id for each in await aclient.disk.list(name=boot.name)] == [boot.id]
     point = await aclient.machine.capture(machine.id, name="filtered-point", wait=True)
     assert [each.id for each in await aclient.point.list(of=machine.id)] == [point.id]
+
+
+async def test_async_create_and_stop_accept_the_sync_options(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(
+        boot.id,
+        name="async-opts",
+        cpus=1,
+        memory=1024**3,
+        args=["sleep", "300"],
+        labels={"env": "test"},
+        wait=True,
+    )
+    assert machine.name == "async-opts"
+    assert (await aclient.machine.stop(machine.id, grace=5)).wanted == 0

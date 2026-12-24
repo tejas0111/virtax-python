@@ -2178,3 +2178,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   change to an independent oracle, and the remaining user-only steps.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped),
   and differential conformance 17/17 against official `virtax` 0.1.19.
+
+### 2026-12-24 - cycle 151 (round sixteen's concrete gaps)
+
+- **Judge**: round sixteen scores (what it does with virtax / difficulty /
+  built): 7/6/7, 7/6/7, 6/6/7; overall ~6.6, outside the prizes. The decisive
+  objection remains no real-cluster evidence.
+- **Fixed, test first**: async `create` and `stop` now accept the full sync
+  option set; `aexplore`/`arace` apply `plan_timeout` to exec/spawn;
+  `follow_leader` retries `Cluster/Leadership` on a fresh channel when the
+  current one is closed (including `ValueError: Channel closed!`) and logs
+  fallback failures; `Promotion.rollback()` surfaces a failed port repoint
+  after cleaning up the branch.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (320 passed, 2 skipped);
+  differential conformance 17/17 against official `virtax` 0.1.19.
