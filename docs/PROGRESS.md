@@ -2094,3 +2094,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   leaking its thread; `Control.fail_next` is wired into ten key RPCs, not two;
   the stale ADR about fake coverage was corrected.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (312 passed, 2 skipped).
+
+### 2026-12-24 - cycle 144 (the fake can stream interactively now)
+
+- **Built, test first**: `Control(stream_handler=...)` takes a generator that
+  reads stdin chunks as they arrive and yields output chunks before the client
+  closes its input. `Inside/Exec` now feeds requests on a thread and streams
+  responses as they are produced; cancellation closes the input, and the
+  canned `exec_handler` path is unchanged.
+- **Test**: `test_a_stream_handler_echoes_stdin_before_it_closes` writes two
+  chunks to `spawn` and reads two echoed responses before calling `end()`.
+  This exercises the interactive streaming path that the fake previously
+  could not model.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (313 passed, 2 skipped).

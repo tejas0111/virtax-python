@@ -122,6 +122,8 @@ follows [Semantic Versioning](https://semver.org/).
 - `Promotion.commit()` never rolls back onto a stopped production machine if
   removing it fails.
 - `Control.fail_next` now injects failures across ten key RPCs, not only two.
+- `Control(stream_handler=...)` models incremental, interactive bidi exec:
+  output can be emitted for each stdin chunk before the input closes.
 
 ## [0.1.0] - 2026-12-21
 

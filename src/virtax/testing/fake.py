@@ -23,6 +23,7 @@ they do against a cluster.
 from __future__ import annotations
 
 import ipaddress
+import queue
 import secrets
 import threading
 from collections.abc import Callable, Iterator
@@ -87,6 +88,9 @@ from .._pb.virtax.machine import machine_pb2 as machine_model
 from .._pb.virtax.machine import model_pb2 as model
 
 ExecHandler = Callable[[list[str], bytes, cluster_model.Placed], dict[str, Any]]
+StreamHandler = Callable[
+    [list[str], Iterator[bytes], cluster_model.Placed], Iterator[dict[str, Any]]
+]
 
 # The issuer names the fake's cluster offers.
 ISSUERS = ("default", "letsencrypt")
@@ -160,6 +164,7 @@ class Control:
         address: str = "127.0.0.1",
         port: int = 0,
         exec_handler: ExecHandler | None = None,
+        stream_handler: StreamHandler | None = None,
         api_key: str | None = None,
     ):
         self._lock = threading.RLock()
@@ -225,6 +230,7 @@ class Control:
         self._disk_failure: str | None = None
         self._point_failure: str | None = None
         self._exec_handler = exec_handler
+        self._stream_handler = stream_handler
         self._ranges = [
             ingress_model.Range(
                 name="public",
@@ -1705,14 +1711,78 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         start = first.start
         machine = self.c._inside_machine(context, start.machine)
         command = list(start.exec.command)
+        # Feed stdin on a thread, so the handler can emit output before the
+        # client closes its request half. This models interactive and
+        # cancellable bidi streams rather than waiting for all input first.
+        stdin: queue.Queue[object] = queue.Queue()
+
+        def feed() -> None:
+            try:
+                for request in request_iterator:
+                    if request.WhichOneof("request") != "typed":
+                        continue
+                    kind = request.typed.WhichOneof("typed")
+                    if kind == "bytes":
+                        stdin.put(request.typed.bytes)
+                    elif kind == "end":
+                        stdin.put(None)
+                        return
+                    elif kind == "signal":
+                        stdin.put(f"SIGNAL:{inside_pb2.Signal.Name(request.typed.signal)}")
+                    elif kind == "resize":
+                        stdin.put(
+                            f"RESIZE:{request.typed.resize.columns}x{request.typed.resize.rows}"
+                        )
+            except grpc.RpcError:
+                # The client cancelled the stream: close the input.
+                pass
+            finally:
+                stdin.put(None)
+
+        threading.Thread(target=feed, daemon=True).start()
+
+        def chunks() -> Iterator[bytes]:
+            while True:
+                item = stdin.get()
+                if item is None or isinstance(item, str):
+                    return
+                assert isinstance(item, bytes)
+                yield item
+
+        stream_handler = self.c._stream_handler
+        if stream_handler is not None:
+            done = object()
+            out: queue.Queue[object] = queue.Queue()
+
+            def produce() -> None:
+                try:
+                    for answer in stream_handler(command, chunks(), machine):
+                        out.put(answer)
+                    out.put(done)
+                except Exception as error:
+                    out.put(error)
+
+            threading.Thread(target=produce, daemon=True).start()
+            try:
+                while context.is_active():
+                    try:
+                        item = out.get(timeout=0.2)
+                    except queue.Empty:
+                        continue
+                    if item is done:
+                        return
+                    if isinstance(item, Exception):
+                        raise item
+                    if isinstance(item, dict):
+                        yield from self._written(item, start.machine)
+                stdin.put(None)
+                return
+            finally:
+                stdin.put(None)
+
         typed_in = bytearray()
-        for request in request_iterator:
-            if request.WhichOneof("request") != "typed":
-                continue
-            if request.typed.WhichOneof("typed") == "bytes":
-                typed_in += request.typed.bytes
-            elif request.typed.WhichOneof("typed") == "end":
-                break
+        for item in chunks():
+            typed_in += item
         kept_as = getattr(start.exec, "as")
         if start.exec.keep and kept_as:
             self.c._kept.setdefault(start.machine, {})[kept_as] = command
@@ -1741,21 +1811,34 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         else:
             output, errors, code = self.c._default_exec(command, bytes(typed_in), machine)
             signal = None
+        written = self._written(
+            {"output": output, "errors": errors, "code": code, "signal": signal},
+            start.machine,
+        )
+        yield from written
+
+    def _written(
+        self, answer: dict[str, Any], machine_id: str
+    ) -> list[inside_pb2.Written]:
+        output, errors = answer.get("output", b""), answer.get("errors", b"")
+        code, signal = answer.get("code"), answer.get("signal")
         if isinstance(output, str):
             output = output.encode()
         if isinstance(errors, str):
             errors = errors.encode()
         for stream, text in (("STREAM_OUTPUT", output), ("STREAM_ERRORS", errors)):
             for line in (text or b"").decode("utf-8", "replace").splitlines():
-                self.c._logs.setdefault(start.machine, []).append((stream, line))
+                self.c._logs.setdefault(machine_id, []).append((stream, line))
+        result: list[inside_pb2.Written] = []
         if output:
-            yield inside_pb2.Written(output=output)
+            result.append(inside_pb2.Written(output=output))
         if errors:
-            yield inside_pb2.Written(errors=errors)
+            result.append(inside_pb2.Written(errors=errors))
         if signal:
-            yield inside_pb2.Written(exited=inside_pb2.Exited(signal=signal))
-        else:
-            yield inside_pb2.Written(exited=inside_pb2.Exited(code=code))
+            result.append(inside_pb2.Written(exited=inside_pb2.Exited(signal=signal)))
+        elif code is not None:
+            result.append(inside_pb2.Written(exited=inside_pb2.Exited(code=code)))
+        return result
 
     def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
         self.c._inside_machine(context, request.machine)
@@ -1989,11 +2072,15 @@ class _FsService(fs_pb2_grpc.FsServicer):
 def control(
     exec_handler: ExecHandler | None = None,
     *,
+    stream_handler: StreamHandler | None = None,
     address: str = "127.0.0.1",
     port: int = 0,
 ) -> Iterator[Control]:
     """Run a fake control plane for the ``with`` block."""
-    cluster = Control(address=address, port=port, exec_handler=exec_handler)
+    cluster = Control(
+        address=address, port=port, exec_handler=exec_handler,
+        stream_handler=stream_handler,
+    )
     try:
         yield cluster
     finally:

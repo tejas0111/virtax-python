@@ -122,3 +122,30 @@ def test_a_finished_command_stops_its_input_feeder(client):
     assert len(list(process.read())) == 1
     assert process._ended
     assert outgoing.get_nowait() is None
+
+
+def test_a_stream_handler_echoes_stdin_before_it_closes(client, machine):
+    from virtax.testing import control
+
+    def echo_stream(command, chunks, placed):
+        for piece in chunks:
+            yield {"output": b"echo:" + piece}
+        yield {"code": 0}
+
+    with control(stream_handler=echo_stream) as cluster:
+        connected = virtax.connect(cluster.endpoint, api_key="test")
+        try:
+            boot = connected.image.oci("docker.io/library/busybox:1.37")
+            target = connected.machine.create(boot.id, wait=True)
+            process = connected.machine.spawn(target.id, ["interactive"])
+            reader = process.read()
+            process.write(b"one\n")
+            first = next(reader)
+            assert first.output == b"echo:one\n"
+            process.write(b"two\n")
+            second = next(reader)
+            assert second.output == b"echo:two\n"
+            process.end()
+            assert process.wait().ok
+        finally:
+            connected.close()
