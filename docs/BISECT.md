@@ -86,6 +86,27 @@ from the previous checkpoint, so a transient failure is reported as
 `reproduced=False, confirmed=False` rather than a false cause; it does not
 guarantee correctness for non-monotonic failures.
 
+## A cost model for deciding
+
+Let `s` be step cost, `c` check cost, and let virtax's published medians be
+`C = 0.118 s` (capture), `D = 0.052 s` (disk copy) and `S = 0.087 s` (start
+from point) — the sponsor's hardware, not measurements here.
+
+- Linear in-place: `N·s + N·c`, zero points.
+- `bisect`: `N·s` (checkpoint chain) + `(N+1)·C` (points) + `~2N·(D+S)`
+  (warm-fork resumes and disk copies) + `(⌈log₂(N)⌉+3)·c`.
+
+So `bisect` wins when checks are expensive or unsafe mid-workflow:
+
+```
+c · (N - ⌈log₂(N)⌉ - 3)  >  (N+1)·C + 2N·(D+S)
+```
+
+For `N = 8` with those medians, the point/fork overhead is about **3.3 s**, so
+a check needs to cost roughly **0.9 s or more** (or be destructive/isolating)
+to beat linear in-place. The 8-step demo uses a ~2 ms check, which is why this
+doc and the CLI report linear in-place as the cheaper practical baseline.
+
 ## Provenance
 
 Each captured point is labeled `virtax_flow.bisect.run=<name>` and
