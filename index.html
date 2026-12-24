@@ -204,11 +204,11 @@ with control() as cluster:
   <section class="honest">
     <p class="kicker">Limits</p>
     <h2>What it does not do yet.</h2>
-    <p class="prose">It has not run on a real cluster: this build environment has no
-      <code>/dev/kvm</code>, so the tests run against the protocol-faithful fake (the protos
-      are the official ones). A few individual methods are still unwrapped, and the async
-      client is tested group by group - <code>docs/API_COVERAGE.md</code> lists both. The README
-      says exactly what was run and what was not.</p>
+    <p class="prose">It has not run on a real cluster here: this build environment has no
+      <code>/dev/kvm</code>, so the suite runs against the protocol-faithful fake (the protos
+      are the official ones). <code>python -m virtax conformance</code> runs 13 semantic checks
+      against the fake or a cluster and saves a JSON report, so the real-cluster proof is one
+      command away. <code>docs/API_COVERAGE.md</code> lists every method and its test.</p>
   </section>
 </main>
 
