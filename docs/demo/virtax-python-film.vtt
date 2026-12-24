@@ -1,41 +1,41 @@
 WEBVTT
 
 1
-00:00:00.120 --> 00:00:06.304
-Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run.
+00:00:00.120 --> 00:00:07.768
+Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run against the fake control plane.
 
 2
-00:00:07.054 --> 00:00:18.350
+00:00:08.518 --> 00:00:19.814
 The official Python SDK now exists. This entry is the workflow layer on top of it: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests.
 
 3
-00:00:19.100 --> 00:00:29.820
+00:00:20.564 --> 00:00:31.284
 Real gRPC calls over the control API: a network, a boot disk, a machine, streaming exec, files without SSH, a point, and a fork.
 
 4
-00:00:30.570 --> 00:00:39.682
+00:00:32.034 --> 00:00:41.146
 In virtax, a fork is four steps you own: capture running memory, copy on write the boot disk, start from the point, and route a port.
 
 5
-00:00:40.432 --> 00:00:49.544
+00:00:41.896 --> 00:00:51.008
 Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.
 
 6
-00:00:50.294 --> 00:01:04.830
-And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.
+00:00:51.758 --> 00:01:07.710
+And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.
 
 7
-00:01:05.580 --> 00:01:11.860
+00:01:08.460 --> 00:01:14.740
 Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
 
 8
-00:01:13.580 --> 00:01:24.708
+00:01:16.460 --> 00:01:27.588
 The pytest kit gives every test a warm fork of one golden machine. Three hundred thirty one tests pass without KVM. Those capture medians are virtax's published numbers, not ours.
 
 9
-00:01:25.458 --> 00:01:37.450
+00:01:28.338 --> 00:01:40.330
 Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.
 
 10
-00:01:38.200 --> 00:01:48.296
+00:01:41.080 --> 00:01:51.176
 No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.

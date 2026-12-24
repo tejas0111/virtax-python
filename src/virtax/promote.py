@@ -54,12 +54,18 @@ class Promotion:
                 self.client.machine.remove(self.branch.id, disks="all")
 
     def commit(self) -> None:
-        """Promote the branch to production by removing the old machine."""
-        # Once commit starts, rollback must never repoint traffic to the old
-        # machine even if stopping or removing it fails halfway.
-        self.committed = True
-        self.client.machine.stop(self.production.id)
-        self.client.machine.remove(self.production.id, disks="all")
+        """Promote the branch to production by removing the old machine.
+
+        Promotion is irreversible once traffic has moved to the branch, so
+        ``committed`` is set in ``finally``: rollback will never repoint the
+        port at a production machine that may already be gone. A failure while
+        stopping or removing the old machine propagates to the caller.
+        """
+        try:
+            self.client.machine.stop(self.production.id)
+            self.client.machine.remove(self.production.id, disks="all")
+        finally:
+            self.committed = True
 
     def __enter__(self) -> Promotion:
         return self
@@ -100,10 +106,11 @@ def canary(
     answers: queue.Queue[Outcome] = queue.Queue()
 
     command_timeout = _command_timeout(timeout, plan_timeout)
+    cancel = threading.Event()
 
     def attempt(label: str, plan: list[str], branch: models.Machine) -> None:
         began = time.monotonic()
-        result, error = _run(client, branch, plan, command_timeout, verify)
+        result, error = _run(client, branch, plan, command_timeout, verify, cancel)
         answers.put(
             Outcome(
                 plan=label,
@@ -127,6 +134,10 @@ def canary(
         deadline = began + (plan_timeout if plan_timeout is not None else 600.0)
         for thread in threads:
             thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        if any(thread.is_alive() for thread in threads):
+            cancel.set()
+            for thread in threads:
+                thread.join(timeout=1.0)
         outcomes = []
         while not answers.empty():
             outcomes.append(answers.get_nowait())

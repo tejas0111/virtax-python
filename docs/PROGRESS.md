@@ -2209,7 +2209,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   event log and `python scripts/record_trace.py --verify`.
 - **Launch film**: replaced the 12 static gTTS slides with a 1080p/24fps
   motion-designed film (neural Edge TTS voice, procedural score, burned-in
-  captions, SRT/VTT, cover), 64 s cut + 109 s full cut, built by
+  captions, SRT/VTT, cover), 66 s cut + 112 s full cut, built by
   `scripts/make_film.py --pillow` + `scripts/film_render.py` from self-hosted
   Newsreader / IBM Plex Mono / Inter.
 - **Site**: self-hosted webfonts, logo/favicon/OG metadata, embedded player,
@@ -2218,3 +2218,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (331 passed, 2
   skipped; trace verifier; ffprobe film/caption checks; 0 broken links);
   differential conformance 17/17 against official `virtax` 0.1.19.
+
+### 2026-12-24 - cycle 153 (round seventeen fixes)
+
+- **Judge**: round seventeen scores 7/6/8, 6/7/8, 6/6/7 (~7.0, build quality
+  8/10); outside the prizes, with the absence of a real-cluster run as the
+  decisive objection.
+- **Fixed**: bisect exception propagation + culprit confirmation + branch
+  cleanup on failed capture; cooperative cancellation in `explore`/`canary`;
+  non-silent `Promotion.commit()`; deterministic trace recording (196 events,
+  a OK / b FAIL / c OK, 6 bisect checks); film rendered from trace.json with
+  honest opening narration and relative timings paths; import-name collision
+  documented; differential conformance in the default gate.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (333 passed, 2
+  skipped; 17/17 differential; trace verifier; films 111.8 s / 66.5 s);
+  mypy over 103 source files.

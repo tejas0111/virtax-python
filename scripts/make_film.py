@@ -334,7 +334,7 @@ def mix_audio(timings: list[dict], silent: Path, final: Path, prefix: str) -> No
     filters = ["[0:a]volume=0.85[bed]"]
     labels = ["[bed]"]
     for index, item in enumerate(timings, 1):
-        clip = Path(item["clip"])
+        clip = ROOT / item["clip"]
         inputs += ["-i", str(clip)]
         delay = int(round(item["start"] * 1000))
         filters.append(f"[{index}:a]adelay={delay}|{delay},volume=1.35[v{index}]")
@@ -382,7 +382,7 @@ def main() -> int:
             "id": scene["id"], "text": scene["narration"],
             "start": round(at, 3), "voice": round(voice, 3),
             "duration": round(duration, 3),
-            "clip": str(clips[scene["id"]]) if scene["id"] in clips else None,
+            "clip": str(clips[scene["id"]].relative_to(ROOT)) if scene["id"] in clips else None,
         })
         at += duration
     (FILM / "timings.json").write_text(json.dumps(timings, indent=2) + "\n", encoding="utf-8")

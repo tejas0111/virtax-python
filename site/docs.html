@@ -31,11 +31,11 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="wordmark" href="index.html">virtax<span class="signal">-</span>python</a>
+  <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
   <nav aria-label="Main">
     <a href="index.html#why">Why</a>
     <a href="index.html#what">What</a>
-    <a href="index.html#fork">Fork</a>
+    <a href="replay.html">Replay</a>
     <a href="docs.html" aria-current="page">Docs</a>
     <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
     <a href="index.html#install">Install</a>
@@ -129,6 +129,16 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
         print(outcome.plan, outcome.ok, outcome.seconds)
     winner = run.best()        # the fastest success
     client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+      <h3>Checkpointed bisect</h3>
+      <p>When a check fails at the end of a stateful workflow, <code>bisect</code> finds the
+        first step that broke it. Each step runs once and its resulting state is captured as
+        a memory point; binary search over warm forks from those points needs at most
+        ⌈log₂(N)⌉+2 checks, with no prefix replay. <code>abisect</code> is the async form.</p>
+      <pre><code>from virtax.bisect import bisect
+
+result = bisect(client, steps, ["health"], from_=machine.id)
+assert result.first_bad == 6
+print(result.format())</code></pre>
       <h3>Retries and the leader</h3>
       <p>Failures that changed nothing (<code>no-leader</code>, <code>api-unreachable</code>)
         are retried with backoff; <code>outcome-unknown</code> never is. With

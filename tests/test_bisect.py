@@ -77,8 +77,11 @@ def test_bisect_finds_the_first_bad_step_with_log_checks(client, machine, cluste
     assert result.culprit == steps[10]
     assert result.steps == 16
     assert result.checks_run == len(result.probes) == len(seen)
-    assert result.checks_run <= math.ceil(math.log2(16)) + 2
+    assert result.checks_run <= math.ceil(math.log2(16)) + 3
     assert result.naive_replay_steps == 16 * 17 // 2
+    assert result.confirmed is True
+    assert result.as_dict()["confirmed"] is True
+    assert all(probe.cleaned_up for probe in result.probes)
     assert result.probe_order[0] == 16
     assert result.probe_order[1] == 0
     assert result.probes[-1].ok is False
@@ -150,14 +153,14 @@ def test_bisect_accepts_callable_steps_and_checks(client, machine):
     assert result.as_dict()["culprit"] == "step"
 
 
-def test_bisect_reports_a_failing_step_and_still_cleans_up(client, machine, cluster):
-    result = bisect(
-        client,
-        [["set", "/a", "ok"], ["fail"], ["set", "/c", "ok"]],
-        ["healthy"],
-        from_=machine.id,
-    )
-    assert result.error is not None and "step 2 failed" in result.error
+def test_bisect_propagates_a_failing_step_and_still_cleans_up(client, machine, cluster):
+    with pytest.raises(RuntimeError, match="step 2 failed"):
+        bisect(
+            client,
+            [["set", "/a", "ok"], ["fail"], ["set", "/c", "ok"]],
+            ["healthy"],
+            from_=machine.id,
+        )
     assert not cluster._points
     assert list(cluster._machines) == [machine.id]
 
@@ -177,4 +180,27 @@ async def test_async_bisect(aclient):
     assert result.reproduced
     assert result.first_bad == 5
     assert result.culprit == steps[4]
-    assert result.checks_run <= math.ceil(math.log2(8)) + 2
+    assert result.checks_run <= math.ceil(math.log2(8)) + 3
+
+
+def test_bisect_confirms_the_culprit_on_a_fresh_fork(client, machine):
+    """A transient failure must not be reported as a deterministic culprit."""
+    calls = {"health": 0}
+
+    def flaky_check(branch):
+        calls["health"] += 1
+        # The first check (final state) fails; every later check passes.
+        return calls["health"] > 1
+
+    result = bisect(
+        client, steps_with_bad(8, 5), flaky_check, from_=machine.id, confirm=True
+    )
+    assert result.reproduced is False
+    assert result.confirmed is False
+    assert result.first_bad is None
+    assert "did not reproduce" in (result.error or "")
+
+
+def test_bisect_propagates_unexpected_errors(client, machine):
+    with pytest.raises(TypeError):
+        bisect(client, steps_with_bad(3, 2), 12345, from_=machine.id)

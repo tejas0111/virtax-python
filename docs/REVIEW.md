@@ -6,38 +6,51 @@ in the order I would look.
 
 ## 1. What it is, in one paragraph
 
-`virtax-python` is a Python client for the virtax control API - every service
-group, sync and async - plus the two things that make it more than a port: a
-**protocol-faithful fake control plane** you can run in CI with no KVM, and a
-**speculative execution engine** that forks one running machine into many
-futures and keeps the winner. On top of that, a warm-VM pytest kit: one golden
-machine per session, a fork per test.
+`virtax-python` is the **workflow layer on virtax memory points**, built on a
+complete typed Python client for the control API (every service group, sync and
+async). It forks one running machine into many futures and keeps the winner
+(`speculate`), finds the exact step that broke a stateful migration by binary
+searching captured memory points (`bisect`), diffs branches and promotes a
+canary behind a probe (`compare`, `canary`), and gives every test a warm fork
+(pytest fixtures). All of it runs in CI against a protocol-faithful fake
+control plane that serves the real protos over a real gRPC socket — and is
+cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
+196-event recorded trace.
 
-## 2. Run it (one minute, no cluster)
+## 2. See it and run it (two minutes, no cluster)
+
+- Film: [66 s cut](../docs/demo/virtax-python-film-short.mp4) ·
+  [112 s full cut](../docs/demo/virtax-python-film.mp4) ·
+  [captions](../docs/demo/virtax-python-film.srt)
+- Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
+  (`python scripts/record_trace.py --verify` re-runs the recording)
 
 ```bash
 pip install -e ".[dev]"
-python examples/demo.py        # the SDK tour
-python examples/speculate.py   # three futures, one winner
-./scripts/check.sh             # every gate
+python examples/demo.py                                 # the SDK tour
+python examples/speculate.py                            # three futures, one winner
+python -m virtax bisect examples/bisect-scenario.json   # first bad step in log2(N) checks
+./scripts/check.sh                                      # every gate
 ```
 
 ## 3. The three things worth reading
 
 | What | Where | Why it is the hard part |
 | - | - | - |
-| Waits that follow events | `src/virtax/client.py` (`until`, `watch`), `src/virtax/_events.py` | The stream must open before the call, must resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a follower thread does it; the async client starts the read early and rechecks after a silent spell) |
-| Typed failures | `src/virtax/errors.py` | A gRPC code is only a class; the `Any` in `grpc-status-details-bin` is the exact failure, with fields |
-| The fake | `src/virtax/testing/fake.py` | It runs the real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, permanent failures, files, and the API's own error messages |
+| Checkpointed bisect | `src/virtax/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py` | Executes each step once, holds memory-included points, binary-searches warm forks: 8 step executions + 5 checks vs 36 for prefix replay. Provenance labels, exact work accounting, sync/async, CLI. |
+| Event-driven waits & typed failures | `src/virtax/client.py` (`until`, `watch`), `src/virtax/_events.py`, `src/virtax/errors.py` | The event stream must open before the call, resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a daemon follower thread does it). `google.rpc.Status` `Any` details become typed failures with fields. |
+| The fake + independent oracle | `src/virtax/testing/fake.py`, `scripts/differential.py`, `scripts/record_trace.py` | 21 real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, stateful guest models and API failure details; 17/17 semantic checks agree with boxd's official `virtax` 0.1.19 SDK, and the check caught a real bidi-stream metadata defect. |
 
-Then `src/virtax/speculate.py` (the engine) and `docs/API_COVERAGE.md` (what
-each namespace covers, and what is honestly not covered).
+Then `src/virtax/speculate.py`, `src/virtax/promote.py`, `src/virtax/compare.py`,
+and `docs/API_COVERAGE.md` (what each namespace covers, and what is honestly
+not covered).
 
 ## 4. How the claims are checked
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: it never needs a server, root or KVM.
+hermetic: 331 tests pass with no server, root or KVM; the trace verifier and
+film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed
 
@@ -45,7 +58,8 @@ hermetic: it never needs a server, root or KVM.
   `/dev/kvm`. `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to do it.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
-- The fake models the API's behaviour, not a cluster's performance.
+- The fake models the API's behaviour, not a cluster's performance. No KVM
+  timings appear in the film or replay.
 
 ## 6. What is new
 

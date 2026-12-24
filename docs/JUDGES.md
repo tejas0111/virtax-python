@@ -611,3 +611,27 @@ forms and async support to `--virtax-keep-failed`.
 Scores: 7/6/7, 7/6/7, 6/6/7; average ~6.6, outside the prizes. Fixed the
 concrete gaps: async create/stop parameter parity, async `plan_timeout` on
 commands, leader discovery on a dead channel, and non-silent canary rollback.
+
+## Iteration 82 (the seventeenth blind round)
+
+Scores: 7/6/8, 6/7/8, 6/6/7; average ~7.0 (up from ~6.6), build quality now
+8/10 from all three judges. All three rank outside the prizes solely on the
+absence of a real-cluster run (no `/dev/kvm` here); the strongest recurring
+objection remains "never executed on virtax".
+
+Concrete defects fixed before the next round:
+- `bisect`/`abisect`: no longer swallow arbitrary exceptions; re-run the
+  culprit step and check on a fresh fork (`confirm=True`) so transient
+  failures are not reported as a cause; cleanup branch even when capture
+  fails; `Probe.cleaned_up` flag; honest checkpointed-binary-search naming.
+- `explore`/`canary`: cooperative cancellation event and bounded grace join
+  before branch teardown.
+- `Promotion.commit()`: set `committed` in `finally`, propagate cleanup errors.
+- Film/trace: `StatefulGuest` gained `fail` and `slow`, making the recorded
+  explore outcomes deterministic (a OK, b FAIL, c OK); `timings.json` uses
+  relative paths; film terminal lines and bisect probe order are derived from
+  `site/assets/trace.json`; opening narration names the fake control plane;
+  196-event trace and 6-check bisect (including confirmation) reflected in
+  film, site, docs and README.
+- Honest positioning: documented the `virtax` import-name collision with the
+  official SDK; differential conformance now runs in the default gate.

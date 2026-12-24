@@ -9,8 +9,9 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
 [![film: 64 s](https://img.shields.io/badge/film-64s%20%2B%20109s-orange)](docs/demo/virtax-python-film.mp4)
 
-The official `virtax` Python SDK covers the control API. This entry is the
-**workflow layer on memory points**: fork one running machine into many futures
+The official `virtax` Python SDK covers the control API. This entry is an
+**independent protocol-level Python client plus a workflow layer on memory
+points**: fork one running machine into many futures
 and keep the winner, find the exact step that broke a migration in log₂(N)
 health checks, give every test a warm fork, promote a canary behind a probe,
 and run all of it against a protocol-faithful **fake control plane** with no
@@ -22,8 +23,8 @@ KVM, no root and no server.
 
 | | |
 | - | - |
-| **Film** | [64 s cut](docs/demo/virtax-python-film-short.mp4) · [109 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
-| **Interactive replay** | [Step through 189 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
+| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [112 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Interactive replay** | [Step through 196 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
 | **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
@@ -217,7 +218,7 @@ cluster.
 
 ## Find the broken step, without replaying the prefix
 
-`virtax.bisect` is checkpointed delta debugging over running virtax machines.
+`virtax.bisect` is checkpointed binary search over running virtax machines.
 Each step runs **once**; its resulting state (memory included) is held as a
 point. A health check then runs on a warm fork resumed from a point, and binary
 search over the checkpoint chain finds the first bad step:
@@ -226,13 +227,14 @@ search over the checkpoint chain finds the first bad step:
 $ python -m virtax bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
-  budget   8 steps executed once, 5 checks
+  budget   8 steps executed once, 6 checks (incl. confirmation)
   vs replay of prefixes: 36 step executions
   point  8  FAIL  0.005s  mch_…  health: FAILED
   point  0  PASS  0.007s  mch_…  health: OK
   point  4  PASS  0.010s  mch_…  health: OK
   point  6  FAIL  0.001s  mch_…  health: FAILED
   point  5  PASS  0.004s  mch_…  health: OK
+  point  6  FAIL  0.008s  mch_…  health: FAILED   # confirmation on a fresh fork
 ```
 
 Every captured point carries `virtax.bisect.run` and `virtax.bisect.step`
@@ -240,7 +242,8 @@ labels, so the chain is inspectable on a real cluster too. `abisect` is the
 async form, `on_probe` streams probes as they happen, and `keep_points=True`
 leaves the chain for inspection. This is a workflow only memory-included
 points make cheap: steps that mutate live processes or sockets need not be
-replayed from a cold boot.
+replayed from a cold boot. See [`docs/BISECT.md`](docs/BISECT.md) for the
+algorithm, work accounting, cleanup rules and prior art.
 
 ## Warm VMs for tests
 
@@ -323,8 +326,8 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The launch film ([64 s cut](docs/demo/virtax-python-film-short.mp4),
-  [109 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+- The launch film ([66 s cut](docs/demo/virtax-python-film-short.mp4),
+  [112 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by
@@ -333,7 +336,7 @@ client code, the same protobuf, the same streaming and error paths.
   fake control plane; no real-cluster timing is claimed.
 - [`replay.html`](site/replay.html), hosted at
   <https://tejas0111.github.io/virtax-python/replay.html>, steps through
-  **189 recorded control-plane events** from six workflow stages, drawing the
+  **196 recorded control-plane events** from six workflow stages, drawing the
   provenance graph, the bisect checkpoint ruler and the event log from
   [`site/assets/trace.json`](site/assets/trace.json). Reproduce or verify it
   with `python scripts/record_trace.py --verify`.
@@ -358,11 +361,11 @@ Everything in this repository was written during the hackathon:
   stateful guest models (`virtax.testing.StatefulGuest`), provenance point
   labels and complete `PointCaptured.of` / `PointReady.of` events.
 - The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
-  `bisect` (checkpointed delta debugging over memory points).
+  `bisect` (checkpointed binary search over memory points).
 - The vendored proto tree, taken from `virtax@0.1.16` on npm and checked
   against `0.1.18` (no schema change), with the three rpc/return name
   collisions `protoc` cannot read fixed (documented in `proto/README.md`).
-- The docs, the interactive replay (189 verifiable events), the launch film
+- The docs, the interactive replay (196 verifiable events), the launch film
   with SRT/VTT captions, and self-hosted typography on the landing page.
 
 No virtax source was changed; the SDK is built on the API as the hackathon asks.
@@ -449,6 +452,10 @@ site's links, the secret scan).
 
 ## Not covered yet (the honest small print)
 
+- **Namespace collision**: this package installs the `virtax` import name, so
+  it cannot be installed alongside the official `virtax` SDK in one Python
+  environment. Use a separate virtualenv; `scripts/differential.py` isolates
+  both SDKs in separate subprocesses to compare them against the same fake.
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
 - Windows and macOS are untested; the suite runs on Linux x86-64.

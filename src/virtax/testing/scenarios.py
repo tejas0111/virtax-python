@@ -19,12 +19,14 @@ Commands understood by the model:
     append PATH VALUE  append a line to a file
     cat PATH           read a file (exit 1 if absent)
     migrate N ok|bad   apply migration step N, optionally poisoning state
+    fail               exit 1 with a constraint error (a failed plan)
     health             exit 0 while the state is healthy, 1 if any value is BAD
     hostname, echo ... pass-through conveniences
 """
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 
@@ -69,6 +71,11 @@ class StatefulGuest:
                 "output": f"migration {rest[0]}: {rest[1]}\n".encode(),
                 "code": 0,
             }
+        if name == "slow" and not rest:
+            time.sleep(0.05)
+            return {"output": b"slow plan: OK\n", "code": 0}
+        if name == "fail" and not rest:
+            return {"output": b"plan: FAILED\n", "errors": b"constraint\n", "code": 1}
         if name == "health" and not rest:
             broken = [key.decode() for key, value in state.items() if value == b"BAD"]
             if broken:

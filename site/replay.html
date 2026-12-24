@@ -27,7 +27,7 @@
   <section class="replay-hero">
     <p class="eyebrow">Recorded execution &middot; not a mockup</p>
     <h1>One run, step by step.</h1>
-    <p class="lede">Six workflow steps, <strong id="event-count">189</strong> control-plane events,
+    <p class="lede">Six workflow steps, <strong id="event-count">196</strong> control-plane events,
       captured from an actual run of <code>virtax-python</code> over a real gRPC socket.
       Scrub the timeline to watch memory points, forks, branch diffs, checkpointed bisect
       and canary rollback happen in order.</p>
@@ -78,7 +78,7 @@
       </div>
 
       <div id="bisect-panel" class="bisect-panel" hidden>
-        <div class="panel-head"><span class="kicker">checkpointed delta debugging</span></div>
+        <div class="panel-head"><span class="kicker">checkpointed binary search</span></div>
         <h3>Every step once. Binary search over memory points.</h3>
         <div class="ruler" id="bisect-ruler"></div>
         <p class="bisect-probes" id="bisect-probes"></p>
@@ -124,11 +124,11 @@
         sequence, branch outcomes, file diff and bisect probe order against what is shown here.</p>
     </div>
     <pre class="shell"><code>$ python scripts/record_trace.py --verify
-VERIFIED site/assets/trace.json  (6 steps, 189 events)
+VERIFIED site/assets/trace.json  (6 steps, 196 events)
 
 $ python -m virtax bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
-  budget   8 steps executed once, 5 checks
+  budget   8 steps executed once, 6 checks (incl. confirmation)
   vs replay of prefixes: 36 step executions</code></pre>
   </section>
 </main>

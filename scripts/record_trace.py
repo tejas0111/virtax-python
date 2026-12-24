@@ -143,8 +143,8 @@ def record() -> dict[str, Any]:
             def explore_step():
                 plans = {
                     "a": ["migrate", "1", "ok"],
-                    "b": ["migrate", "1", "bad"],
-                    "c": ["set", "/srv/variant", "c"],
+                    "b": ["fail"],
+                    "c": ["slow"],
                 }
                 with virtax.explore(client, machine_id, plans) as run:
                     for outcome in run.outcomes:

@@ -104,12 +104,17 @@ def _run(
     plan: Plan,
     timeout: float | None,
     verify=None,
+    cancel: threading.Event | None = None,
 ) -> tuple[models.ExecResult | None, Exception | None]:
+    if cancel is not None and cancel.is_set():
+        return None, RuntimeError("the plan was cancelled before it finished")
     try:
         if callable(plan):
             result = plan(branch)
         else:
             result = client.machine.exec(branch.id, plan, timeout=timeout)
+        if cancel is not None and cancel.is_set():
+            return result, RuntimeError("the plan was cancelled before it finished")
         if verify is not None and not result.ok:
             return result, RuntimeError("the plan's command failed")
         if verify is not None and not verify(branch):
@@ -155,7 +160,9 @@ def explore(
     The branches and their point are removed when the block ends. A plan that
     does not finish within ``plan_timeout`` seconds is reported as an error
     outcome rather than hanging the call. ``verify(branch)`` can reject a
-    branch whose command succeeded but whose resulting state is wrong.
+    branch whose command succeeded but whose resulting state is wrong. Thread
+    cancellation is cooperative: commands receive an exec deadline, and
+    callables are signalled to stop before branch cleanup.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -165,12 +172,13 @@ def explore(
         run = Exploration(branches=list(made))
         answers: dict[str, Outcome] = {}
         lock = threading.Lock()
+        cancel = threading.Event()
 
         command_timeout = _command_timeout(timeout, plan_timeout)
 
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
-            result, error = _run(client, branch, plan, command_timeout, verify)
+            result, error = _run(client, branch, plan, command_timeout, verify, cancel)
             with lock:
                 answers[label] = Outcome(
                     plan=label,
@@ -190,6 +198,12 @@ def explore(
         deadline = began + (plan_timeout if plan_timeout is not None else 600.0)
         for thread in threads:
             thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        if any(thread.is_alive() for thread in threads):
+            # Signal cooperative cancellation before cleanup removes the
+            # branches, and give in-flight commands a short grace to unwind.
+            cancel.set()
+            for thread in threads:
+                thread.join(timeout=1.0)
         with lock:
             run.outcomes = [
                 answers.get(label)

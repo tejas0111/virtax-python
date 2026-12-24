@@ -2,7 +2,7 @@
   {
     "id": "open",
     "min": 6.0,
-    "narration": "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run."
+    "narration": "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run against the fake control plane."
   },
   {
     "id": "position",
@@ -27,7 +27,7 @@
   {
     "id": "bisect",
     "min": 12.5,
-    "narration": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions."
+    "narration": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions."
   },
   {
     "id": "canary",

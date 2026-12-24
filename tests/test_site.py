@@ -23,16 +23,23 @@ def blocks(name: str) -> list[str]:
     return [html.unescape(re.sub(r"<[^>]+>", "", each)).strip() for each in found]
 
 
+def block_with(items: list[str], marker: str) -> str:
+    """Find a code block by its contents, not by its position on the page."""
+    matches = [item for item in items if marker in item]
+    assert len(matches) == 1, (marker, len(matches))
+    return matches[0]
+
+
 INDEX = blocks("index.html")
 DOCS = blocks("docs.html")
 
 
 def test_the_self_contained_site_examples_run():
     namespace: dict = {}
-    # index 4: the fake control plane snippet
-    exec(compile(INDEX[4], "site/index.html", "exec"), namespace)
-    # docs 6: the tutorial as one program
-    exec(compile(DOCS[6], "site/docs.html", "exec"), namespace)
+    exec(compile(block_with(INDEX, "from virtax.testing import control"),
+                 "site/index.html", "exec"), namespace)
+    exec(compile(block_with(DOCS, "from virtax.testing import control"),
+                 "site/docs.html", "exec"), namespace)
 
 
 def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
@@ -52,9 +59,13 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
         "plans": {"a": ["hostname"], "b": ["whoami"]},
     }
     try:
-        # docs 2: the first machine; docs 3: the typed error;
-        # index 1 and docs 7: the speculative snippets; docs 5: explore and race
-        for source in (DOCS[2], DOCS[3], INDEX[1], DOCS[7], DOCS[5]):
+        for source in (
+            block_with(DOCS, 'client.network.create(name="web")'),
+            block_with(DOCS, "except virtax.VirtaxError"),
+            block_with(INDEX, "with virtax.explore(client, machine.id, plans)"),
+            block_with(DOCS, '"a": ["sh", "-c", "migrate --variant a"]'),
+            block_with(DOCS, "from virtax.speculate import explore, race"),
+        ):
             exec(compile(source, "site", "exec"), namespace)
     finally:
         client.close()

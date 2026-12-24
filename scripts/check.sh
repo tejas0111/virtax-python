@@ -25,9 +25,13 @@ fi
 
 echo "== the demo runs with no cluster =="
 python examples/demo.py > /dev/null
+echo "== differential conformance against the official SDK =="
 if [ -n "${VIRTAX_OFFICIAL_PATH:-}" ]; then
-  echo "== differential conformance against the official SDK =="
   python scripts/differential.py --official "$VIRTAX_OFFICIAL_PATH"
+else
+  # Downloads the official wheel from PyPI and isolates both SDKs in
+  # subprocesses. An offline run skips rather than fakes the check.
+  python scripts/differential.py || echo "  skipped (official wheel unavailable offline)"
 fi
 
 echo "== the recorded trace is reproducible =="

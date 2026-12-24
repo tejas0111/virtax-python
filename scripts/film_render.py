@@ -9,7 +9,9 @@ captions. No browser or GPU required, so it is reproducible on any sandbox.
 
 from __future__ import annotations
 
+import json
 import math
+import re
 from pathlib import Path
 from typing import Callable
 
@@ -182,24 +184,42 @@ def caption(frame: Frame, text: str, dark: bool, s: float, d: float) -> None:
         frame.text((W - w) / 2, y0 + 9 + i * 32, line, face, PAPER, a)
 
 
-TERMINAL = [
-    ("$ python examples/demo.py", "prompt"),
-    ("network   net_b5545f…  checkout", ""),
-    ("boot disk dsk_29444b…  ready=True", ""),
-    ("machine   mch_656c54…  checkout-1  running", "ok"),
-    ("exec      hostname -> checkout-1", ""),
-    ("file      /srv/index.html -> 'checkout v1'", ""),
-    ("point     pnt_eda868…  ready=True", "signal"),
-    ("          (memory, devices and disks at one instant)", "dim"),
-    ("fork      mch_854299…  checkout-canary  running", "ok"),
-    ("          capture -> copy boot disk -> start", "dim"),
-    ("compare   original='checkout v1'  fork='checkout v2'", ""),
-    ("port      198.51.100.0:2000 -> fork:eth0:8080", "signal"),
-    ("typed     missing: no-such-machine", "dim"),
-]
+def _load_trace() -> dict:
+    return json.loads((ROOT / "site" / "assets" / "trace.json").read_text(encoding="utf-8"))
+
+
+TRACE = _load_trace()
+
+
+def _trace_lines(step_id: str) -> list[str]:
+    return next(step["output"] for step in TRACE["steps"] if step["id"] == step_id)
+
+
+def _short_ids(text: str) -> str:
+    return re.sub(r"((?:mch|dsk|pnt|net|prt)_[0-9a-f]{6})[0-9a-f]+", r"\1…", text)
+
+
+# Terminal lines come from the same recorded trace as the replay, with ids
+# shortened for the screen. No transcript is invented for the film.
+TERMINAL: list[tuple[str, str]] = [("$ python -m virtax trace-run  # recorded workflow", "prompt")]
+for _line in (
+    _trace_lines("01-boot")
+    + _trace_lines("02-explore") + _trace_lines("03-compare")
+    + _trace_lines("05-canary")[:3]
+):
+    _styled = "signal" if _line.strip().startswith(("winner", "canary", "rollback")) else (
+        "dim" if _line.startswith(" ") else ""
+    )
+    TERMINAL.append((_short_ids(_line), _styled))
 
 # Exact checkpoint probe order recorded in site/assets/trace.json.
-PROBES = {8: (1, "FAIL"), 0: (2, "PASS"), 4: (3, "PASS"), 6: (4, "FAIL"), 5: (5, "PASS")}
+_bisect = next(step["detail"] for step in TRACE["steps"] if step["id"] == "04-bisect")
+PROBES: dict[int, tuple[int, str]] = {}
+PROBE_RANKS: dict[int, list[int]] = {}
+for _rank, _probe in enumerate(_bisect["probes"], 1):
+    PROBES.setdefault(_probe["at"], (_rank, "PASS" if _probe["ok"] else "FAIL"))
+    PROBE_RANKS.setdefault(_probe["at"], []).append(_rank)
+CHECKS_RUN = len(_bisect["probes"])
 
 
 def scene_open(f: Frame, s: float, d: float) -> None:
@@ -280,7 +300,7 @@ def scene_terminal(f: Frame, s: float, d: float) -> None:
     for i, (text, style) in enumerate(TERMINAL):
         at = 0.5 + i * step
         a = reveal(s, at, 0.3)
-        y = 258 + i * 44
+        y = 254 + i * 42
         if at <= s < at + step:
             f.rect((130, y - 4, W - 130, y + 38), fill=(44, 41, 36))
         color = {"prompt": PANEL_INK, "signal": PEACH, "ok": GREEN, "dim": DIM, "": PANEL_INK}[style]
@@ -362,11 +382,12 @@ def scene_bisect(f: Frame, s: float, d: float) -> None:
                outline=SIGNAL if i == 6 else (58, 54, 48), width=2 if i == 6 else 1, alpha=a)
         f.rect((x, 448, x + 180, 452), fill=SIGNAL if p and p[1] == "FAIL" else
                (SAGE if p else (58, 54, 48)), alpha=a)
-        f.text(x + 72, 462, f"#{p[0]}" if p else "·", F["mono12"], PEACH, a)
+        ranks = ",".join(f"#{r}" for r in PROBE_RANKS.get(i, [])) or "·"
+        f.text(x + 60, 462, ranks, F["mono12"], PEACH, a)
         f.text(x + 82, 486, str(i), mono(22), PAPER, a)
         if p:
             f.text(x + 68, 520, p[1], F["mono12"], PEACH if p[1] == "FAIL" else GREEN, a)
-    stats = [("8", "steps executed once", PAPER), ("5", "health checks", PAPER),
+    stats = [("8", "steps executed once", PAPER), (str(CHECKS_RUN), "health checks (incl. confirmation)", PAPER),
              ("36", "steps if replayed from cold", PAPER)]
     for i, (num, label, color) in enumerate(stats):
         x = 112 + i * 430

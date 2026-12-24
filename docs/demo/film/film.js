@@ -67,6 +67,8 @@
     const ruler = $("#bisect-ruler");
     // The exact probe order recorded by scripts/record_trace.py.
     const probes = { 8: [1, "FAIL"], 0: [2, "PASS"], 4: [3, "PASS"], 6: [4, "FAIL"], 5: [5, "PASS"] };
+    // probe #6 re-runs the culprit step and check for confirmation
+    document.querySelector('[data-rcell="6"] .rank').textContent = "#4,#6";
     ruler.innerHTML = Array.from({ length: 9 }, (_, i) => {
       const p = probes[i];
       return `<div class="rcell${p ? (p[1] === "PASS" ? " pass" : " fail") : ""}${i === 6 ? " culprit" : ""}"

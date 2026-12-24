@@ -158,9 +158,9 @@ follows [Semantic Versioning](https://semver.org/).
   event log, machine files and the API's typed failures.
 - The suite: 209 tests against the fake, one real-cluster smoke test
   (skipped without `VIRTAX_API`); ruff and mypy clean.
-- Added `virtax.bisect` / `abisect`: checkpointed delta debugging over memory
+- Added `virtax.bisect` / `abisect`: checkpointed binary search over memory
   points, with a CLI, provenance point labels and exact work accounting.
 - Fake control plane: `StatefulGuest`, `PointCaptured.of` / `PointReady.of`,
   point labels and tags; async `capture` gained label/tag parity.
-- Added a verifiable 189-event interactive replay (`site/replay.html`,
+- Added a verifiable 196-event interactive replay (`site/replay.html`,
   `scripts/record_trace.py --verify`) and a 64s/109s narrated launch film.

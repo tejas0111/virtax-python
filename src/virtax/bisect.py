@@ -1,4 +1,4 @@
-"""Checkpointed delta debugging for running virtax machines.
+"""Checkpointed binary search for the first bad step of a running machine.
 
 Find the first step that broke a working machine without re-running the prefix:
 
@@ -12,7 +12,7 @@ Find the first step that broke a working machine without re-running the prefix:
             ["sh", "-c", "echo v2 > /etc/app.conf"],
             ["sh", "-c", "echo bad > /etc/broken"],
         ],
-        check=["sh", "-c", "cat /etc/broken"],   # exit 0 means broken
+        check=["healthy"],   # exit 0 means the check passes
     )
     print(result.first_bad, result.culprit)      # 3, ['sh', '-c', ...]
 
@@ -25,7 +25,10 @@ from a cold machine ``1 + 2 + ... + n`` times.
 Because points freeze running memory, this works for stateful workflows whose
 steps cannot be repeated or inspected in place - migrations, config changes,
 package installs, rewrites of an in-memory cache. It is a workflow only a
-point-based hypervisor makes cheap.
+point-based hypervisor makes cheap. The predicate must be monotonic (once
+broken, later checkpoints stay broken); ``confirm=True`` re-runs the culprit
+step and check on a fresh fork so transient failures are not reported as a
+cause. See ``docs/BISECT.md``.
 """
 
 from __future__ import annotations
@@ -53,6 +56,7 @@ class Probe:
     seconds: float
     branch: str
     text: str = ""
+    cleaned_up: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -60,6 +64,7 @@ class Probe:
             "ok": self.ok,
             "seconds": round(self.seconds, 6),
             "branch": self.branch,
+            "cleaned_up": self.cleaned_up,
             "text": self.text[:400],
         }
 
@@ -78,6 +83,7 @@ class BisectResult:
     naive_replay_steps: int = 0
     seconds: float = 0.0
     initial_bad: bool = False
+    confirmed: bool | None = None
     error: str | None = None
 
     @property
@@ -98,6 +104,7 @@ class BisectResult:
             "first_bad": self.first_bad,
             "reproduced": self.reproduced,
             "initial_bad": self.initial_bad,
+            "confirmed": self.confirmed,
             "culprit": culprit,
             "steps": self.steps,
             "checks_run": self.checks_run,
@@ -217,6 +224,7 @@ def bisect(
     name: str | None = None,
     timeout: float | None = None,
     keep_points: bool = False,
+    confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
 ) -> BisectResult:
     """Find the first step in ``steps`` that makes ``check`` fail.
@@ -225,8 +233,14 @@ def bisect(
     creates a temporary boot machine. ``steps`` are commands (a word list or a
     shell string) or callables taking the branch machine. ``check`` is a
     command whose exit code is the predicate, or a callable returning a truthy
-    value for "passes". A command ``check`` is inverted from ``steps`` by
-    convention: pass means exit code 0, fail means non-zero.
+    value for "passes". For commands, exit code 0 means pass (and for a step,
+    that it succeeded); non-zero means fail.
+
+    The failure is assumed monotonic: once broken, later checkpoints stay
+    broken. With ``confirm=True`` (the default), the culprit step and check are
+    re-run on a fresh fork from the previous checkpoint; a transient failure is
+    reported as ``reproduced=False, confirmed=False`` instead of a false cause.
+    Unexpected exceptions propagate after cleanup.
 
     All temporary branches are removed, and the checkpoint chain is removed
     unless ``keep_points=True``. ``on_probe(probe)`` is called as each health
@@ -270,16 +284,18 @@ def bisect(
         for index, action in enumerate(steps, 1):
             branch = _resume(client, points[-1], f"{label}-step-{index}", timeout)
             try:
-                outcome = _run_action(client, branch, action, timeout)
-                if hasattr(outcome, "ok") and not outcome.ok:
-                    raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
-            finally:
-                points.append(
-                    client.machine.capture(
-                        branch.id, name=f"{label}-{index}",
-                        labels=_labels(label, index), wait=True, timeout=timeout,
+                try:
+                    outcome = _run_action(client, branch, action, timeout)
+                    if hasattr(outcome, "ok") and not outcome.ok:
+                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
+                finally:
+                    points.append(
+                        client.machine.capture(
+                            branch.id, name=f"{label}-{index}",
+                            labels=_labels(label, index), wait=True, timeout=timeout,
+                        )
                     )
-                )
+            finally:
                 _cleanup(client, branch.id)
 
         def check_point(at: int) -> bool:
@@ -329,28 +345,34 @@ def bisect(
                 lo = mid
             else:
                 hi = mid
+        confirmed = True
+        if confirm:
+            # Re-run the culprit step and the check on a fresh fork so a
+            # transient failure is never reported as a deterministic cause.
+            branch = _resume(client, points[hi - 1], f"{label}-confirm", timeout)
+            started = time.monotonic()
+            try:
+                _run_action(client, branch, steps[hi - 1], timeout)
+                outcome = _run_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
+            finally:
+                seconds = time.monotonic() - started
+                _cleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds)
+            confirmed = not ok
         return BisectResult(
-            first_bad=hi,
-            reproduced=True,
-            culprit=steps[hi - 1],
+            first_bad=hi if confirmed else None,
+            reproduced=confirmed,
+            confirmed=confirmed,
+            culprit=steps[hi - 1] if confirmed else None,
             probes=tuple(probes),
             checkpoints=tuple(points),
             steps=n,
             checks_run=len(probes),
             naive_replay_steps=n * (n + 1) // 2,
             seconds=time.monotonic() - begun,
-        )
-    except Exception as error:
-        return BisectResult(
-            first_bad=None,
-            reproduced=False,
-            probes=tuple(probes),
-            checkpoints=tuple(points),
-            steps=len(steps),
-            checks_run=len(probes),
-            naive_replay_steps=len(steps) * (len(steps) + 1) // 2,
-            seconds=time.monotonic() - begun,
-            error=f"{type(error).__name__}: {error}",
+            error=None if confirmed else "the failure did not reproduce when the culprit step was re-run",
         )
     finally:
         if owns_base and base is not None:
@@ -371,6 +393,7 @@ async def abisect(
     name: str | None = None,
     timeout: float | None = None,
     keep_points: bool = False,
+    confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
@@ -423,16 +446,18 @@ async def abisect(
         for index, action in enumerate(steps, 1):
             branch = await _aresume(client, points[-1], f"{label}-step-{index}", timeout)
             try:
-                outcome = await _arun_action(client, branch, action, timeout)
-                if hasattr(outcome, "ok") and not outcome.ok:
-                    raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
-            finally:
-                points.append(
-                    await client.machine.capture(
-                        branch.id, name=f"{label}-{index}",
-                        labels=_labels(label, index), wait=True, timeout=timeout,
+                try:
+                    outcome = await _arun_action(client, branch, action, timeout)
+                    if hasattr(outcome, "ok") and not outcome.ok:
+                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
+                finally:
+                    points.append(
+                        await client.machine.capture(
+                            branch.id, name=f"{label}-{index}",
+                            labels=_labels(label, index), wait=True, timeout=timeout,
+                        )
                     )
-                )
+            finally:
                 await _acleanup(client, branch.id)
 
         async def check_point(at: int) -> bool:
@@ -460,12 +485,26 @@ async def abisect(
                 lo = mid
             else:
                 hi = mid
-        return result(first_bad=hi, reproduced=True, culprit=steps[hi - 1])
-    except Exception as error:
+        confirmed = True
+        if confirm:
+            branch = await _aresume(client, points[hi - 1], f"{label}-confirm", timeout)
+            started = time.monotonic()
+            try:
+                await _arun_action(client, branch, steps[hi - 1], timeout)
+                outcome = await _arun_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
+            finally:
+                seconds = time.monotonic() - started
+                await _acleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds)
+            confirmed = not ok
         return result(
-            first_bad=None,
-            reproduced=False,
-            error=f"{type(error).__name__}: {error}",
+            first_bad=hi if confirmed else None,
+            reproduced=confirmed,
+            confirmed=confirmed,
+            culprit=steps[hi - 1] if confirmed else None,
+            error=None if confirmed else "the failure did not reproduce when the culprit step was re-run",
         )
     finally:
         if owns_base and base is not None:
