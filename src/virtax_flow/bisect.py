@@ -493,7 +493,7 @@ def bisect(
                 for copy_id in reversed(probe_copies):
                     _remove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = step_ok and not ok
+            confirmed = (not step_ok) or (not ok)
         return BisectResult(
             first_bad=hi if confirmed is not False else None,
             reproduced=confirmed if confirmed is not None else True,
@@ -656,7 +656,7 @@ async def abisect(
                 for copy_id in reversed(probe_copies):
                     await _aremove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = step_ok and not ok
+            confirmed = (not step_ok) or (not ok)
         return result(
             first_bad=hi if confirmed is not False else None,
             reproduced=confirmed if confirmed is not None else True,

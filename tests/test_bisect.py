@@ -227,9 +227,11 @@ def test_bisect_confirmation_checks_the_step_exit_code(client, machine):
         return client.machine.exec(branch.id, ["set", "/etc/x", "BAD"])
 
     result = bisect(client, [step] * 8, ["healthy"], from_=machine.id, confirm=True)
-    assert result.reproduced is False
-    assert result.confirmed is False
-    assert "culprit step failed on confirmation" in (result.error or "")
+    # A step that deterministically fails on re-run is itself the culprit.
+    assert result.reproduced is True
+    assert result.confirmed is True
+    assert result.first_bad is not None
+    assert any("culprit step failed on confirmation" in probe.text for probe in result.probes)
 
 
 def test_bisect_confirm_false_does_not_claim_confirmation(client, machine):

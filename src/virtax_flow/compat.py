@@ -18,7 +18,9 @@ The adapter implements only the operations the workflows call; for full
 control-API access, keep using the official client directly. Official methods
 such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
 `inside.exec` do not expose the same per-call `timeout` arguments, so those
-workflow timeouts are not enforced when driving an official client.
+workflow timeouts are not enforced when driving an official client. `race` and
+`arace` require `Machine/Spawn` cancellation, which the adapter does not
+implement; use `explore` for parallel plans on an official client.
 """
 
 from __future__ import annotations

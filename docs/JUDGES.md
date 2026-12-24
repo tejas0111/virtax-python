@@ -801,3 +801,15 @@ live-cluster evidence. Concrete fixes:
 - With `keep_points=True`, frozen copies are no longer deleted while points
   still hold them.
 - Fixed README film badge (`69 s + 119 s`).
+
+## Iteration 92 (the twenty-fifth blind round, final report)
+
+Third judge: 7/6/7 (~6.7); outside the prizes for the same structural reason
+(no live-cluster run). Concrete fixes:
+- Confirmation now treats a deterministically failing culprit step as a
+  confirmed culprit (`confirmed=True`, `first_bad=hi`) instead of reporting
+  `reproduced=False`; updated test.
+- `compat.py` and `docs/COEXISTENCE.md` now state explicitly which workflows
+  the official-client adapter supports (bisect, explore, compare, canary,
+  Lineage) and that `race`/`arace` and several workflow timeouts are not
+  available on that path.

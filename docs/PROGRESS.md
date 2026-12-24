@@ -2336,3 +2336,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
   69.4 s).
+
+### 2026-12-24 - cycle 162 (round twenty-five fixes)
+
+- **Judge**: round twenty-five scores 7/7/8, 7/7/8, 7/6/7 (~7.22); outside
+  the prizes solely without a live-cluster artifact.
+- **Fixed**: complete probe disk-copy cleanup across both SDKs; confirmation
+  now reports a deterministically failing culprit step as confirmed; honest
+  adapter capability/timeout limits documented; README film badge corrected.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); ruff + mypy clean over 105 source files.
