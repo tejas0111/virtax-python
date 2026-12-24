@@ -7,7 +7,7 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 66 s](https://img.shields.io/badge/film-66s%20%2B%20112s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 66 s](https://img.shields.io/badge/film-66s%20%2B%20115s-orange)](docs/demo/virtax-python-film.mp4)
 
 The official `virtax` Python SDK covers the control API. This entry is an
 **independent protocol-level Python client plus a workflow layer on memory
@@ -23,7 +23,7 @@ KVM, no root and no server.
 
 | | |
 | - | - |
-| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [112 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [115 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Interactive replay** | [Step through 196 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
 | **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
@@ -332,7 +332,7 @@ client code, the same protobuf, the same streaming and error paths.
 ## Demo and interactive replay
 
 - The launch film ([66 s cut](docs/demo/virtax-python-film-short.mp4),
-  [112 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+  [115 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by

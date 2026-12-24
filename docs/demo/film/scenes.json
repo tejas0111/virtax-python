@@ -7,7 +7,7 @@
   {
     "id": "position",
     "min": 8.5,
-    "narration": "The official Python SDK now exists. This entry is the workflow layer on top of it: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests."
+    "narration": "The official Python SDK now exists. This entry is an independent protocol-level client plus the workflow layer on virtax points: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests."
   },
   {
     "id": "terminal",
