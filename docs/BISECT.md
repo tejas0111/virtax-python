@@ -72,7 +72,7 @@ There are three honest baselines, all reported by `BisectResult.format()`:
 
 For the 8-step demo: linear in-place is 8 steps + 8 checks with no points;
 prefix replay is 36 step executions; `bisect` is 8 steps + 6 checks + 9 points
-and 18 temporary branch resumes. **When the check is cheap and safe to run
+and 14 temporary branch resumes. **When the check is cheap and safe to run
 after every step on the same machine, linear in-place is simpler and cheaper —
 use that.** `bisect` earns its points when `check` is expensive, destructive,
 or needs an isolated process/socket state (a test suite, a migration

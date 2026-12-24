@@ -233,7 +233,8 @@ def race(
 
     The losing branches are cancelled, and their commands are waited for to
     unwind before the branches are removed. A plan that is a command runs
-    through ``spawn`` so it can be cancelled; a callable is run as it is.
+    through ``spawn`` so it can be cancelled; a callable is signalled to stop
+    cooperatively before branch teardown.
     Every branch is removed when it returns, the winner's too, unless
     ``keep_winner`` is true: then the caller owns the winning machine and must
     remove it.
@@ -255,7 +256,11 @@ def race(
             error: Exception | None = None
             try:
                 if callable(plan):
+                    if stopping.is_set():
+                        raise RuntimeError("the plan was cancelled before it finished")
                     result = plan(branch)
+                    if stopping.is_set():
+                        raise RuntimeError("the plan was cancelled before it finished")
                 else:
                     process = client.machine.spawn(
                         branch.id, plan, timeout=_command_timeout(timeout, plan_timeout)
@@ -335,9 +340,10 @@ def race(
             with lock:
                 for process in running.values():
                     process.cancel()  # type: ignore[attr-defined]
-            join_deadline = time.monotonic() + (
-                plan_timeout if plan_timeout is not None else 600.0
-            )
+            # Only a short grace is needed once the winner is chosen: commands
+            # were cancelled above and callables are cooperative. Do not hold
+            # branch teardown for the full plan_timeout.
+            join_deadline = time.monotonic() + 2.0
             for thread in threads:
                 thread.join(timeout=max(0.0, join_deadline - time.monotonic()))
         answer: Outcome | None = winner

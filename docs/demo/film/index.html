@@ -21,7 +21,7 @@
     <div class="open-code">
       <div class="code-line" data-line="0"><span class="kw">with</span> <span class="fn">explore</span>(client, machine.id, plans) <span class="kw">as</span> run:</div>
       <div class="code-line" data-line="1">    winner = run.<span class="fn">best</span>()</div>
-      <div class="code-line" data-line="2">    client.port.<span class="fn">point</span>(port.id, to=winner.branch)</div>
+      <div class="code-line" data-line="2">    client.port.<span class="fn">point</span>(port.id, to=(winner.branch.id, "eth0", 8080))</div>
     </div>
     <div class="race-rail">
       <div class="race-row" data-branch="a"><span class="tag">a</span><div class="track"><i></i></div><span class="verdict">OK</span></div>
@@ -153,7 +153,7 @@
       </div>
     </div>
     <div class="test-stats">
-      <code>$ pytest -q &nbsp;&rarr;&nbsp; 331 passed, 2 skipped</code>
+      <code>$ pytest -q &nbsp;&rarr;&nbsp; 341 passed, 2 skipped</code>
       <p>virtax's published medians: capture 0.118 s &middot; disk copy 0.052 s &middot; start from point 0.087 s &middot; cold boot 0.685 s<br><span>(sponsor's measurements on their hardware, not ours)</span></p>
     </div>
   </section>

@@ -102,7 +102,7 @@ with explore(client, machine.id, {
     client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
 
 result = bisect(client, steps, ["health"], from_=machine.id)
-assert result.first_bad == 6     # 8 steps once, 5 checks, not 36 replay steps
+assert result.first_bad == 6     # 8 steps once, 6 checks (incl. confirmation), not 36 replay steps
 ```
 
 Each branch resumes from the same running memory; the alternatives cost a

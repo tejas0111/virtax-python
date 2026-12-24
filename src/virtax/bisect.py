@@ -19,7 +19,7 @@ Find the first step that broke a working machine without re-running the prefix:
 Every step is executed **once**. Each step's resulting state is held as a
 virtax point (memory included); the check then runs on a warm fork resumed
 from a point. Binary search over the checkpoint chain locates the first bad
-step in at most ``ceil(log2(n)) + 2`` checks, instead of re-executing prefixes
+step in at most ``ceil(log2(n)) + 3`` checks (including confirmation), instead of re-executing prefixes
 from a cold machine ``1 + 2 + ... + n`` times.
 
 Because points freeze running memory, this works for stateful workflows whose

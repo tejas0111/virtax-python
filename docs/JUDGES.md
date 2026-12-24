@@ -655,3 +655,21 @@ Scores: 7/7/7, 7/7/7, 7/6/8; average ~7.0. Concrete findings fixed:
 - Regenerated films and docs with consistent numbers (340 tests, 196 events,
   66.5 s / 111.8 s cuts), and derived film terminal lines and probe order from
   `site/assets/trace.json`.
+
+## Iteration 84 (the nineteenth blind round)
+
+Scores: 7/7/8, 7/6/8, 7/7/8; average ~7.33, build quality 8/10 from all
+three judges. All rank outside the prizes because no real virtax cluster run
+exists here; the import-name collision and bisect's practical baseline are the
+other recurring objections.
+
+Concrete findings fixed:
+- `race` now signals cooperative cancellation to callable plans and uses a
+  2 s grace join instead of holding teardown for `plan_timeout`; new test.
+- Corrected all stale numbers across README, SUBMISSION, docs, site and film
+  (341 tests, 196 events, 6 bisect checks, 14 branch resumes, 66.5 s / 111.8 s
+  films); fixed `bisect.py` module docstring `+2` → `+3`.
+- Fixed tofu glyphs in the film's oracle scene (vector arrows now) and the
+  invalid `port.point(to=winner.branch)` snippet in the film deck.
+- Exported `site/assets/provenance.mmd` from `virtax.lineage` and linked it
+  from the interactive replay.

@@ -552,3 +552,19 @@ def test_explore_passes_plan_timeout_to_exec(client, machine, monkeypatch):
     with virtax.explore(client, machine.id, {"one": ["hostname"]}, plan_timeout=7) as run:
         assert run.winner is not None and run.winner.ok
     assert seen == [7]
+
+
+def test_race_does_not_wait_for_a_slow_losing_callable(client, machine):
+    import time
+
+    def slow(branch):
+        time.sleep(3.0)
+        return client.machine.exec(branch.id, ["hostname"])
+
+    def fast(branch):
+        return client.machine.exec(branch.id, ["hostname"])
+
+    began = time.monotonic()
+    winner = virtax.race(client, machine.id, {"slow": slow, "fast": fast})
+    assert winner is not None and winner.plan == "fast"
+    assert time.monotonic() - began < 2.5

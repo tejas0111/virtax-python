@@ -232,7 +232,8 @@ def scene_open(f: Frame, s: float, d: float) -> None:
     for i, parts in enumerate([
         [("with ", PEACH), ("explore", GREEN), ("(client, machine.id, plans) as run:", PANEL_INK)],
         [("    winner = run.", PANEL_INK), ("best", GREEN), ("()", PANEL_INK)],
-        [("    client.port.", PANEL_INK), ("point", GREEN), ("(port.id, to=winner.branch)", PANEL_INK)],
+        [("    client.port.", PANEL_INK), ("point", GREEN),
+         ('(port.id, to=(winner.branch.id, "eth0", 8080))', PANEL_INK)],
     ]):
         a = reveal(s, 0.3 + i * 0.55)
         x = 152
@@ -457,7 +458,7 @@ def scene_tests(f: Frame, s: float, d: float) -> None:
         f.text(x + 26, y + 24, "↳ " + name, mono(19), PAPER, a)
     sa = reveal(s, 4.0, 0.5)
     f.rect((112, 690, 1320, 750), fill=PANEL_BOX, outline=PANEL_RULE, alpha=sa)
-    f.text(140, 708, "$ pytest -q   →   340 passed, 2 skipped", mono(21), GREEN, sa)
+    f.text(140, 708, "$ pytest -q   →   341 passed, 2 skipped", mono(21), GREEN, sa)
     f.text(112, 782, "virtax's published medians: capture 0.118 s · disk copy 0.052 s · start from point 0.087 s · cold boot 0.685 s",
            F["mono14"], DIM, sa)
     f.text(112, 812, "(sponsor's measurements on their hardware, not ours)", F["mono14"], MUTED, sa)
@@ -475,8 +476,15 @@ def scene_oracle(f: Frame, s: float, d: float) -> None:
         f.text(x + 26, 454, label, mono(19), INK, a)
         x += w
         if i < 3:
-            f.text(x + 16, 450, "→" if i < 2 else "←", serif(28), SIGNAL, a)
-            x += 66
+            mid_y = 469
+            start, end = x + 18, x + 58
+            if i < 2:
+                f.line([(start, mid_y), (end, mid_y)], SIGNAL, 2, a)
+                f.line([(end - 10, mid_y - 7), (end, mid_y), (end - 10, mid_y + 7)], SIGNAL, 2, a)
+            else:
+                f.line([(end, mid_y), (start, mid_y)], SIGNAL, 2, a)
+                f.line([(start + 10, mid_y - 7), (start, mid_y), (start + 10, mid_y + 7)], SIGNAL, 2, a)
+            x = end + 12
     a = reveal(s, 3.0, 0.6)
     f.line([(112, 570), (W - 112, 570)], RULE, 1, a)
     f.text(112, 610, "17 / 17", serif(116), SIGNAL, a)

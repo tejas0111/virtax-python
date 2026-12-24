@@ -2246,3 +2246,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (340 passed, 2
   skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
   66.5 s); ruff and mypy clean over 104 source files.
+
+### 2026-12-24 - cycle 155 (round nineteen fixes)
+
+- **Judge**: round nineteen scores 7/7/8, 7/6/8, 7/7/8 (~7.33); build quality
+  8/10 from all three; outside the prizes without a live-cluster run.
+- **Fixed**: `race` cooperative cancellation + bounded grace join; consistent
+  numbers across all docs/site/film artifacts; vector arrows and valid API
+  snippet in the film; Mermaid provenance export linked from the replay.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (341 passed, 2
+  skipped; 17/17 differential; 196-event trace verifier; films 111.8 s /
+  66.5 s); fresh clone + README quickstart verified from public `main`.
