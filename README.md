@@ -461,6 +461,7 @@ site's links, the secret scan).
   it cannot be installed alongside the official `virtax` SDK in one Python
   environment. Use a separate virtualenv; `scripts/differential.py` isolates
   both SDKs in separate subprocesses to compare them against the same fake.
+  See [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
 - Windows and macOS are untested; the suite runs on Linux x86-64.
