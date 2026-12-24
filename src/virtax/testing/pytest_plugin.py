@@ -53,8 +53,19 @@ def pytest_addoption(parser) -> None:
 
 
 def keep_failed(client, machine, name: str):
-    """Capture a point of a failed sandbox, so the failure can be restarted."""
-    return client.machine.capture(machine.id, name=f"failed {name}"[:60], wait=True)
+    """Capture a point of a failed sandbox, so the failure can be restarted.
+
+    Works for both the sync and async sandbox fixtures.
+    """
+    import asyncio
+    import inspect
+
+    def call():
+        return client.machine.capture(machine.id, name=f"failed {name}"[:60], wait=True)
+
+    if inspect.iscoroutinefunction(client.machine.capture):
+        return asyncio.run(call())
+    return call()
 
 
 @pytest.hookimpl(hookwrapper=True)

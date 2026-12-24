@@ -598,3 +598,10 @@ the 24-entry field. Fixed the concrete findings: a branch verifier beyond exit
 code, bounded plan joins, an atomic commit flag, a non-leaking stream-start
 probe, broader failure injection and a stale ADR. The unclosed gap is the
 live-cluster run.
+
+## Iteration 80 (the fourteenth blind round)
+
+Scores: 7/6/7, 6/6/7, 7/7/8; average ~6.9, outside the prizes. Fixed the
+async verification defects that two judges reproduced (`_run_async` inverted
+`verify`; `arace` ignored it for commands), added `plan_timeout` to the async
+forms and async support to `--virtax-keep-failed`.

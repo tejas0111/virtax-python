@@ -124,6 +124,10 @@ follows [Semantic Versioning](https://semver.org/).
 - `Control.fail_next` now injects failures across ten key RPCs, not only two.
 - `Control(stream_handler=...)` models incremental, interactive bidi exec:
   output can be emitted for each stdin chunk before the input closes.
+- Fixed async verification: `_run_async` no longer inverts `verify`,
+  `arace` applies it to command plans too, both support coroutine
+  verifiers, and `plan_timeout` is available on the async forms.
+- `--virtax-keep-failed` works with the async sandbox fixture too.
 
 ## [0.1.0] - 2026-12-21
 

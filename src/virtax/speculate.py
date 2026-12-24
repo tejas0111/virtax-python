@@ -125,9 +125,11 @@ async def _run_async(plan: Callable, branch: models.Machine, verify=None):
     if verify is not None:
         if hasattr(result, "ok") and not result.ok:
             raise RuntimeError("the plan's command failed")
-        if verify(branch):
-            return result
-        raise RuntimeError("the branch failed verification")
+        verified = verify(branch)
+        if inspect.isawaitable(verified):
+            verified = await verified
+        if not verified:
+            raise RuntimeError("the branch failed verification")
     return result
 
 
@@ -320,6 +322,18 @@ def race(
         return answer
 
 
+async def _verify_async(branch: models.Machine, result, verify) -> None:
+    if verify is None:
+        return
+    if hasattr(result, "ok") and not result.ok:
+        raise RuntimeError("the plan's command failed")
+    verified = verify(branch)
+    if inspect.isawaitable(verified):
+        verified = await verified
+    if not verified:
+        raise RuntimeError("the branch failed verification")
+
+
 @asynccontextmanager
 async def aexplore(
     client,
@@ -328,6 +342,7 @@ async def aexplore(
     *,
     name: str | None = None,
     timeout: float | None = None,
+    plan_timeout: float | None = 600.0,
     verify=None,
 ) -> AsyncIterator[Exploration]:
     """The async form of :func:`explore` (a plan may be a coroutine function)."""
@@ -347,8 +362,7 @@ async def aexplore(
                     result = await _run_async(plan, branch, verify)
                 else:
                     result = await client.machine.exec(branch.id, plan, timeout=timeout)
-                    if verify is not None and (not result.ok or not verify(branch)):
-                        raise RuntimeError("the branch failed verification")
+                    await _verify_async(branch, result, verify)
             except Exception as caught:
                 error = caught
             return Outcome(
@@ -368,7 +382,17 @@ async def aexplore(
             for label, plan, branch in pairs
         ]
         try:
-            results = await asyncio.gather(*tasks, return_exceptions=True)
+            results = await asyncio.wait_for(
+                asyncio.gather(*tasks, return_exceptions=True),
+                timeout=plan_timeout,
+            )
+        except asyncio.TimeoutError:
+            results = [
+                RuntimeError("the plan did not finish before the deadline")
+                if not task.done()
+                else task.result()
+                for task in tasks
+            ]
         finally:
             for task in tasks:
                 if not task.done():
@@ -399,6 +423,7 @@ async def arace(
     name: str | None = None,
     timeout: float | None = None,
     keep_winner: bool = False,
+    plan_timeout: float | None = 600.0,
     verify=None,
 ) -> Outcome | None:
     """The async form of :func:`race`: every plan at once, the fastest success.
@@ -422,7 +447,7 @@ async def arace(
             error: Exception | None = None
             try:
                 if callable(plan):
-                    result = await _run_async(plan, branch)
+                    result = await _run_async(plan, branch, verify)
                 else:
                     process = await client.machine.spawn(branch.id, plan, timeout=timeout)
                     running[branch.id] = process
@@ -447,6 +472,7 @@ async def arace(
                             else:
                                 signal = written.exited.signal
                     result = models.ExecResult(bytes(output), bytes(errors), code, signal)
+                    await _verify_async(branch, result, verify)
             except Exception as caught:
                 error = caught
             return Outcome(
@@ -463,10 +489,14 @@ async def arace(
         }
         winner: Outcome | None = None
         finished: list[Outcome] = []
+        deadline = time.monotonic() + (plan_timeout if plan_timeout is not None else 600.0)
         try:
             while tasks and winner is None:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    break
                 done, tasks = await asyncio.wait(
-                    tasks, return_when=asyncio.FIRST_COMPLETED
+                    tasks, timeout=left, return_when=asyncio.FIRST_COMPLETED
                 )
                 for task in done:
                     if task.cancelled():

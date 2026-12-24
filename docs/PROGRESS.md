@@ -2107,3 +2107,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   This exercises the interactive streaming path that the fake previously
   could not model.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (313 passed, 2 skipped).
+
+### 2026-12-24 - cycle 145 (async verification fixed and tested)
+
+- **Judge**: round fourteen scored 7/6/7, 6/6/7 and 7/7/8 (overall ~6.9,
+  outside the prizes). Two judges independently found that `arace` ignored
+  `verify`, and one found `_run_async` inverted it.
+- **Fixed, test first**: `_run_async` now rejects when `verify` returns false
+  (and awaits coroutine verifiers); `aexplore` and `arace` apply the same
+  verification to command plans; both take `plan_timeout`, matching the sync
+  forms; `--virtax-keep-failed` detects an async client and captures its point.
+- **Tests**: async verifiers accept a good branch and reject a bad one in both
+  `aexplore` and `arace`, plus a coroutine verifier test.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (315 passed, 2 skipped).

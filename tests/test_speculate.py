@@ -506,3 +506,35 @@ def test_a_verifier_can_reject_a_branch_whose_command_succeeded(client, machine)
         assert not run.of("bad").ok
         assert "verification" in str(run.of("bad").error)
         assert run.best().plan == "good"
+
+
+async def test_async_verify_accepts_good_and_rejects_bad(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    def check(branch):
+        return branch.name.endswith("-0")
+
+    async with aexplore(
+        aclient, machine.id, {"a": ["hostname"], "b": ["hostname"]}, verify=check
+    ) as run:
+        assert run.of("a").ok
+        assert not run.of("b").ok
+
+    winner = await arace(
+        aclient, machine.id, {"a": ["hostname"], "b": ["hostname"]}, verify=check
+    )
+    assert winner is not None and winner.ok and winner.plan == "a"
+
+
+async def test_async_verify_supports_coroutines(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    async def check(branch):
+        return True
+
+    async with aexplore(
+        aclient, machine.id, {"a": ["hostname"]}, verify=check
+    ) as run:
+        assert run.of("a").ok
