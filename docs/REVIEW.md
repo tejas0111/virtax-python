@@ -6,9 +6,11 @@ in the order I would look.
 
 ## 1. What it is, in one paragraph
 
-`virtax-python` is the **workflow layer on virtax memory points**, built on a
-complete typed Python client for the control API (every service group, sync and
-async). It forks one running machine into many futures and keeps the winner
+`virtax-python` (`virtax_flow` on PyPI) is the **workflow layer on virtax memory
+points**. It installs alongside boxd's official `virtax` SDK and can drive that
+client directly through `virtax_flow.adapt()`; it also ships a complete typed
+control client for standalone and fake-plane use. It forks one running machine
+into many futures and keeps the winner
 (`speculate`), finds the exact step that broke a stateful migration by binary
 searching captured memory points (`bisect`), diffs branches and promotes a
 canary behind a probe (`compare`, `canary`), and gives every test a warm fork
@@ -39,6 +41,7 @@ python -m virtax_flow bisect examples/bisect-scenario.json   # first bad step in
 | - | - | - |
 | Checkpointed bisect | `src/virtax/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py` | Executes each step once, holds memory-included points, binary-searches warm forks: 8 step executions + 6 checks (incl. confirmation) vs 36 for prefix replay. Provenance labels, exact work accounting, sync/async, CLI. |
 | Event-driven waits & typed failures | `src/virtax/client.py` (`until`, `watch`), `src/virtax/_events.py`, `src/virtax/errors.py` | The event stream must open before the call, resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a daemon follower thread does it). `google.rpc.Status` `Any` details become typed failures with fields. |
+| Official-SDK adapter | `src/virtax_flow/compat.py`, `tests/test_compat.py` | `adapt(official)` runs `bisect`, `explore`, `compare`, `canary` and `Lineage` on boxd's official `virtax.Client` in the same virtualenv; official interop exposed and fixed a point/disk-hold cleanup bug |
 | Provenance, the fake + independent oracle | `src/virtax/testing/fake.py`, `scripts/differential.py`, `src/virtax/lineage.py`, `scripts/record_trace.py` | 21 real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, stateful guest models and API failure details; 17/17 semantic checks agree with boxd's official `virtax` 0.1.19 SDK, and the check caught a real bidi-stream metadata defect. |
 
 Then `src/virtax/speculate.py`, `src/virtax/promote.py`, `src/virtax/compare.py`,
