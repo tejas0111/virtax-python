@@ -64,7 +64,11 @@ python examples/lineage.py                             # Mermaid fork provenance
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
-Against a cluster, `python -m virtax_flow doctor` checks the address, the connection, the
+Against a cluster, **Actions → "live cluster proof" → Run workflow** provisions
+a real single-node virtax 0.1.19 on a GitHub-hosted KVM runner and uploads
+`conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json`
+([`docs/RUNNING_ON_A_CLUSTER.md`](docs/RUNNING_ON_A_CLUSTER.md)).
+`python -m virtax_flow doctor` checks the address, the connection, the
 build and the leader (and never prints the key), and `python -m virtax_flow conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.

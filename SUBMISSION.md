@@ -138,8 +138,11 @@ the virtax protos themselves (vendored, third-party, under their license).
   `docs/COEXISTENCE.md`.
 - No real cluster was available in this build environment (no `/dev/kvm`).
   The SDK is tested against the fake and the official protos;
-  `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to verify it on a
-  server. Every number shown in the film and replay is from the fake control
+  `docs/RUNNING_ON_A_CLUSTER.md` is the path to verify it: **Actions → "live cluster
+  proof" → Run workflow** provisions a real virtax 0.1.19 cluster on a
+  GitHub-hosted KVM runner and uploads `conformance.json`, `benchmark.json`,
+  `bisect.json` and `lineage.json` with no server or secrets of your own.
+  Every number shown in the film and replay is from the fake control
   plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
   captions and matching SRT/VTT files; the 66 s cut is narrated too.

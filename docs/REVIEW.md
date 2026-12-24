@@ -58,7 +58,9 @@ film checks are part of `./scripts/check.sh`.
 ## 5. What is not claimed
 
 - No run on a real virtax cluster is claimed: this build environment has no
-  `/dev/kvm`. `docs/RUNNING_ON_A_CLUSTER.md` is the ten-minute path to do it.
+  `/dev/kvm`. `.github/workflows/live.yml` provisions a real virtax 0.1.19
+  cluster on a GitHub-hosted KVM runner on demand and uploads conformance,
+  benchmark, bisect and lineage JSON; see `docs/RUNNING_ON_A_CLUSTER.md`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance. No KVM

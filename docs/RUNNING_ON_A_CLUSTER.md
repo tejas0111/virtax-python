@@ -1,5 +1,20 @@
 # Running it on a real cluster
 
+## Fastest path: one GitHub Action, no server of your own
+
+`.github/workflows/live.yml` provisions a **real single-node virtax 0.1.19
+cluster on a GitHub-hosted KVM runner** and then runs `doctor`, `conformance`,
+`benchmark`, `bisect`, `lineage`, and `pytest -m cluster`, uploading
+`conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json` as the
+`real-cluster-evidence` artifact. Open **Actions → live cluster proof → Run
+workflow**. No secrets or personal hardware are required; it follows the
+official `one-server` install recipe used by several other hackathon entries.
+
+There is also `.github/workflows/cluster.yml` if you already have a cluster
+and want to point `VIRTAX_API` / `VIRTAX_API_KEY` repository secrets at it.
+
+## By hand on your own server
+
 The SDK is built against the official protos and tested against a
 protocol-faithful fake, because this build environment has no `/dev/kvm`. To
 see it drive virtax itself, you need one Linux server with KVM and kernel 6.17+
