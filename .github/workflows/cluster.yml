@@ -28,4 +28,16 @@ jobs:
         env:
           VIRTAX_API: ${{ secrets.VIRTAX_API }}
           VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
-        run: pytest tests/test_cluster.py -v
+        run: pytest tests/test_cluster.py -v -s
+      - name: Save the conformance report
+        env:
+          VIRTAX_API: ${{ secrets.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
+        if: always()
+        run: python -m virtax conformance --json conformance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-report
+          path: conformance.json
+          if-no-files-found: ignore

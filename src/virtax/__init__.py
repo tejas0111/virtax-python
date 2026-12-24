@@ -30,6 +30,8 @@ from .aio import connect as aconnect
 from .client import Client, Process, connect
 from .compare import Difference, acompare, compare
 from .config import ClientConfig, Retry
+from .conformance import Report
+from .conformance import run as conformance
 from .errors import (
     ConflictError,
     ExhaustedError,
@@ -76,6 +78,7 @@ __all__ = [
     "Process",
     "PublicPort",
     "Range",
+    "Report",
     "Retry",
     "UnavailableError",
     "VirtaxError",
@@ -85,6 +88,7 @@ __all__ = [
     "aexplore",
     "arace",
     "compare",
+    "conformance",
     "connect",
     "explore",
     "id",

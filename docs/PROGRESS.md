@@ -1997,3 +1997,19 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Still blocked**: this sandbox has no KVM, so the workflow has to run where
   the user's cluster is reachable.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (294 passed, 1 skipped).
+
+### 2026-12-24 - cycle 137 (one command proves the semantics, fake or cluster)
+
+- **Built, test first**: `virtax.conformance` - 13 named semantic checks
+  (version, leader, nodes, events, network, OCI image, disk, machine
+  create/exec/fs, `until`, point and fork, port, typed failure, secret store),
+  each self-cleaning and reporting its own pass/fail with timing. `python -m
+  virtax conformance [--json report.json]` runs them against whatever
+  `VIRTAX_API` names, so a real-cluster run produces a report instead of a
+  claim. `tests/test_cluster.py` now includes the suite, and the on-demand
+  cluster workflow uploads `conformance.json`.
+- **Tests**: the suite passes against the fake; a failed check does not hide
+  the rest; the CLI saves valid JSON and returns 1 on failure.
+- **Still blocked**: no KVM here, so the report against virtax itself has to
+  come from the user's server.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (297 passed, 2 skipped).

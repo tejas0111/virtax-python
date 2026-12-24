@@ -20,6 +20,19 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+def test_conformance_on_a_cluster():
+    """Every semantic claim, checked on the real cluster with a JSON report."""
+    import virtax.conformance
+
+    client = virtax.connect()
+    try:
+        report = virtax.conformance.run(client, timeout=600)
+    finally:
+        client.close()
+    print(report.format())
+    assert report.ok, report.format()
+
+
 def test_smoke_on_a_cluster():
     client = virtax.connect()
     network = client.network.create(name="hackathon-smoke")

@@ -48,7 +48,9 @@ python -m http.server -d site  # the landing page and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
 Against a cluster, `python -m virtax doctor` checks the address, the connection, the
-build and the leader (and never prints the key).
+build and the leader (and never prints the key), and `python -m virtax conformance`
+runs 13 semantic checks with a pass/fail table and `--json report.json` - the
+same checks run against the fake or a real cluster.
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 
@@ -83,7 +85,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 294 against the fake, 1 cluster test skipped
+pytest -q                        # 297 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -307,7 +309,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-294 passed, 1 skipped
+297 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -323,7 +325,7 @@ $ pytest -q
 | `test_properties.py` | Hypothesis properties for the parsers |
 | `test_pytest_plugin.py` | The fixtures, including the warm fork per test |
 | `test_docs.py`, `test_site.py` | The documentation and site examples, executed |
-| `test_cli.py` | `python -m virtax version` and `doctor` |
+| `test_cli.py`, `test_conformance.py` | `python -m virtax version`, `doctor`, `conformance`, and all 13 semantic checks |
 | `test_cluster.py` | The smoke test on a real cluster (skipped without `VIRTAX_API`) |
 
 A pytest plugin registers itself when the package is installed, so tests of code

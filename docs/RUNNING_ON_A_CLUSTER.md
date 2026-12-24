@@ -39,13 +39,21 @@ It makes a network, a boot disk from busybox, a machine, runs `hostname`,
 writes and reads a file, captures a point, and removes everything it made.
 Expected: `1 passed`.
 
+`python -m virtax conformance` runs the same 13 semantic checks against
+whichever endpoint `VIRTAX_API` names (the fake or a real cluster) and prints
+a pass/fail table with timings; `--json report.json` saves a machine-readable
+report. The checks cover version, leader, nodes, events, networks, OCI images,
+disks, machines, `until`, points and forks, ports, typed failures and secrets.
+Each check cleans up after itself and reports its own failure.
+
 ## Run it from GitHub Actions
 
-`.github/workflows/cluster.yml` runs the same smoke test on demand. Add
-`VIRTAX_API` and `VIRTAX_API_KEY` as repository secrets, then run the
-**cluster** workflow from the Actions tab (or `gh workflow run cluster.yml`).
-It refuses to run when either secret is missing. If the cluster is not
-reachable from GitHub's runners, use a self-hosted runner inside its network.
+`.github/workflows/cluster.yml` runs `tests/test_cluster.py` - including the
+conformance suite - on demand with `VIRTAX_API` and `VIRTAX_API_KEY` repository
+secrets, and uploads `conformance.json` as an artifact. It refuses to run when
+either secret is missing, so a skipped test cannot look like a pass. If the
+cluster is not reachable from GitHub's runners, use a self-hosted runner inside
+its network.
 
 ## 4. Run the quickstart by hand
 
