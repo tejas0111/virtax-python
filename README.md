@@ -60,7 +60,7 @@ pip install -e ".[dev]"
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
 python -m virtax bisect examples/bisect-scenario.json  # find the broken migration step
-python -m virtax lineage                               # Mermaid fork provenance from events
+python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
