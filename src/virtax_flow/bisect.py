@@ -179,22 +179,32 @@ def _check_text(result: Any) -> str:
     return str(result) if result is not None else ""
 
 
-def _cleanup(client, machine: str, disks: str = "all") -> None:
+def _cleanup(client, machine: str, disks: str = "all") -> bool:
+    """Stop and remove a temporary branch; return whether cleanup succeeded."""
+    cleaned = True
     with suppress(VirtaxError):
         client.machine.stop(machine)
     with suppress(VirtaxError):
         client.machine.until(machine, "stopped", timeout=5)
-    with suppress(VirtaxError):
+    try:
         client.machine.remove(machine, disks=disks)
+    except VirtaxError:
+        cleaned = False
+    return cleaned
 
 
-async def _acleanup(client, machine: str, disks: str = "all") -> None:
+async def _acleanup(client, machine: str, disks: str = "all") -> bool:
+    """The async form of :func:`_cleanup`."""
+    cleaned = True
     with suppress(VirtaxError):
         await client.machine.stop(machine)
     with suppress(VirtaxError):
         await client.machine.until(machine, "stopped", timeout=5)
-    with suppress(VirtaxError):
+    try:
         await client.machine.remove(machine, disks=disks)
+    except VirtaxError:
+        cleaned = False
+    return cleaned
 
 
 def _resume(client, point: models.Point, name: str, timeout: float | None,
@@ -344,9 +354,11 @@ def bisect(
     label = name or "bisect"
 
     def probe(at: int, branch: models.Machine, ok: bool, text: str,
-              seconds: float, check_seconds: float | None = None) -> None:
+              seconds: float, check_seconds: float | None = None,
+              cleaned_up: bool = True) -> None:
         entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
-                      text=text, check_seconds=check_seconds)
+                      text=text, check_seconds=check_seconds,
+                      cleaned_up=cleaned_up)
         probes.append(entry)
         if on_probe is not None:
             on_probe(entry)
@@ -399,8 +411,8 @@ def bisect(
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
-                _cleanup(client, branch.id)
-            probe(at, branch, ok, text, seconds, check_seconds)
+                cleaned_up = _cleanup(client, branch.id)
+            probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
         n = len(steps)
@@ -456,8 +468,8 @@ def bisect(
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
-                _cleanup(client, branch.id)
-            probe(hi, branch, ok, text, seconds, check_seconds)
+                cleaned_up = _cleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
             confirmed = step_ok and not ok
         return BisectResult(
             first_bad=hi if confirmed is not False else None,
@@ -515,9 +527,11 @@ async def abisect(
     label = name or "bisect"
 
     def probe(at: int, branch: models.Machine, ok: bool, text: str,
-              seconds: float, check_seconds: float | None = None) -> None:
+              seconds: float, check_seconds: float | None = None,
+              cleaned_up: bool = True) -> None:
         entry = Probe(at=at, ok=ok, seconds=seconds, branch=branch.id,
-                      text=text, check_seconds=check_seconds)
+                      text=text, check_seconds=check_seconds,
+                      cleaned_up=cleaned_up)
         probes.append(entry)
         if on_probe is not None:
             on_probe(entry)
@@ -578,8 +592,8 @@ async def abisect(
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
-                await _acleanup(client, branch.id)
-            probe(at, branch, ok, text, seconds, check_seconds)
+                cleaned_up = await _acleanup(client, branch.id)
+            probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
         n = len(steps)
@@ -611,8 +625,8 @@ async def abisect(
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
-                await _acleanup(client, branch.id)
-            probe(hi, branch, ok, text, seconds, check_seconds)
+                cleaned_up = await _acleanup(client, branch.id)
+            probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
             confirmed = step_ok and not ok
         return result(
             first_bad=hi if confirmed is not False else None,

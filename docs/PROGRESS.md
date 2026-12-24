@@ -2324,3 +2324,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 116.3 s /
   66.5 s); ruff + mypy clean over 105 source files.
+
+### 2026-12-24 - cycle 161 (round twenty-four fixes; honest framing)
+
+- **Judge**: round twenty-four scores 7/7/8, 8/6/8, 7/7/7 (~7.22); outside
+  the prizes for lack of a live-cluster artifact.
+- **Fixed**: measured `Probe.cleaned_up`; honest three-baseline bisect framing
+  in README/site/film/CLI; removed internal judging-strategy notes from public
+  research docs; refreshed research baseline row; regenerated films and
+  chapters (69.4 s / 119.2 s).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (352 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s).

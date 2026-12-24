@@ -14,7 +14,7 @@
     { id: "speculate", theme: "paper", min: 9.0, narration:
       "Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up." },
     { id: "bisect", theme: "dark", min: 12.5, narration:
-      "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions." },
+      "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, five health checks, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler." },
     { id: "canary", theme: "paper", min: 8.0, narration:
       "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails." },
     { id: "tests", theme: "dark", min: 8.5, narration:

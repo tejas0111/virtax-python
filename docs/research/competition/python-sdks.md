@@ -8,11 +8,11 @@ published the official Python SDK, `virtax` on PyPI (0.1.18 on 22 Dec, 0.1.19 on
 third entry, `virtax-py`, is a thin client. The Python slot is now crowded; the
 remaining case for this entry is workflow depth, not being first or only.
 
-Baseline for the comparison (this entry, not a competitor): `virtax-sdk` 0.1.0,
-import name `virtax`, <https://github.com/tejas0111/virtax-python> - sync + async,
+Baseline for the comparison (this entry, not a competitor): `virtax-flow` 0.1.0,
+import name `virtax_flow` (coexists with the official `virtax` SDK), <https://github.com/tejas0111/virtax-python> - sync + async,
 shipped real-socket fake control plane, pytest plugin with warm-VM fixtures,
 `speculate`/`race` with `keep_winner`, 352 tests passing against the fake plus 2
-cluster test skipped.
+cluster tests skipped; `adapt()` runs five workflow families on the official client.
 
 ## The short table
 

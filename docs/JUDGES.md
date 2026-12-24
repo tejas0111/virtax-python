@@ -771,3 +771,22 @@ Concrete fixes:
 - Fixed remaining doc drift (`virtax_flow._pb`, `SUBMISSION.md` sync SDK name,
   `docs/REVIEW.md` PyPI claim, `python-sdks.md` test count).
 - Generous `timeout=600` for image pulls in `bisect` on real clusters.
+
+## Iteration 90 (the twenty-fourth blind round)
+
+Scores: 7/7/8, 8/6/8, 7/7/7; average ~7.22, build 7–8/10. All three rank
+outside the prizes solely because no real virtax cluster run exists in the
+repo; `.github/workflows/live.yml` is ready but unrun (no `GITHUB_TOKEN` here).
+
+Concrete fixes:
+- `Probe.cleaned_up` is now measured from the actual branch removal result
+  rather than hardcoded `True`.
+- Honest bisect framing now leads with the linear in-place baseline
+  (8 steps + 8 checks, 0 points) in README, site, film narration and CLI,
+  stating explicitly that checkpointed bisect pays off only for expensive,
+  destructive or state-isolated checks.
+- Removed internal judging-strategy / pitch sections from public
+  `docs/research/competition/` notes and refreshed our entry's baseline row
+  (`virtax-flow`, import `virtax_flow`, 352 tests, `adapt()`).
+- Regenerated films (69.4 s / 119.2 s) and chapter markers with the honest
+  narration.

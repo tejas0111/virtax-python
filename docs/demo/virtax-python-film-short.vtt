@@ -9,17 +9,17 @@ Fork one running machine into many futures, and keep the winner. Every line you 
 Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.
 
 3
-00:00:18.380 --> 00:00:34.332
-And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.
+00:00:18.380 --> 00:00:37.140
+And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.
 
 4
-00:00:35.082 --> 00:00:41.362
+00:00:37.890 --> 00:00:44.170
 Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
 
 5
-00:00:43.082 --> 00:00:55.074
+00:00:45.890 --> 00:00:57.882
 Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.
 
 6
-00:00:55.824 --> 00:01:05.920
+00:00:58.632 --> 00:01:08.728
 No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.

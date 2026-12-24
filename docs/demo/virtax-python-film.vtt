@@ -21,21 +21,21 @@ In virtax, a fork is four steps you own: capture running memory, copy on write t
 Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.
 
 6
-00:00:56.126 --> 00:01:12.078
-And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.
+00:00:56.126 --> 00:01:14.886
+And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.
 
 7
-00:01:12.828 --> 00:01:19.108
+00:01:15.636 --> 00:01:21.916
 Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
 
 8
-00:01:20.828 --> 00:01:32.124
+00:01:23.636 --> 00:01:34.932
 The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours.
 
 9
-00:01:32.874 --> 00:01:44.866
+00:01:35.682 --> 00:01:47.674
 Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.
 
 10
-00:01:45.616 --> 00:01:55.712
+00:01:48.424 --> 00:01:58.520
 No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.

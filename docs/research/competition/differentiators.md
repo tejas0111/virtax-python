@@ -233,32 +233,3 @@ streams and event waits in both.
 but "sync and async" is not a differentiator in 2026, and the public virtax
 docs already describe a Python SDK with both. The entry's own coverage table
 is evidence from its suite against its fake, not an independent check.
-
-## What this means for the pitch
-
-- Do **not** say "only virtax makes this possible". Memory forks plus
-  best-of-N exist outside virtax (PandaStack, crucible, FlashVMM, Morph,
-  Archil, E2B, Modal, Daytona). The defensible line is "the only Python SDK in
-  the virtax family that packages these workflows", not "the only one in the
-  industry".
-- Do **not** lead with `keep_winner` or with sync+async. Both are table
-  stakes; they are supporting facts, not the pitch.
-- The demo advantage is real: the fake control plane lets all of it run with
-  no KVM, no root and no server, which is why the claims can be shown rather
-  than asserted.
-
-## The three strongest differentiators to lead the pitch with
-
-1. **Warm VM per test (rare).** A pytest plugin where every test gets a fork
-   of one prepared machine instead of a boot, with a golden/sandbox pair,
-   async twins, and an override that points the same kit at a real cluster.
-   This is the most concrete, most immediately useful claim, and the closest
-   to a developer's daily pain.
-2. **Speculative execution with a winner (rare).** `explore`/`race` over
-   memory-included forks, with scoring, preference, async forms, cleanup and
-   `keep_winner`. This is the "wow" workflow and the one that shows what
-   memory-included forks are for.
-3. **A protocol-faithful fake control plane over a real socket (table stakes
-   as an idea, but the proof layer).** It is what makes 1 and 2 demonstrable
-   in CI and in the video: same client code, same protobuf, same streaming and
-   error paths, no cluster. Lead with it as the proof, not as the novelty.

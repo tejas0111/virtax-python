@@ -7,7 +7,7 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 66 s](https://img.shields.io/badge/film-66s%20%2B%20116s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 69 s](https://img.shields.io/badge/film-66s%20%2B%20116s-orange)](docs/demo/virtax-python-film.mp4)
 
 This entry installs as **`virtax_flow`**, alongside the official `virtax` Python
 SDK. It is a **workflow layer on memory points** that can drive either its own
@@ -23,7 +23,7 @@ protocol-faithful **fake control plane** with no KVM, no root and no server.
 
 | | |
 | - | - |
-| **Film** | [66 s cut](docs/demo/virtax-python-film-short.mp4) · [116 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Film** | [69 s cut](docs/demo/virtax-python-film-short.mp4) · [119 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
 | **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
@@ -253,8 +253,8 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
+  vs linear in-place:    8 steps + 8 checks, 0 points (cheaper for cheap checks)
   vs replay of prefixes: 36 step executions
-  vs linear in-place:    8 steps + 8 checks, 0 points
   point  8  FAIL  0.008s (check 0.003s)  mch_…  health: FAILED
   point  0  PASS  0.009s (check 0.003s)  mch_…  health: OK
   point  4  PASS  0.006s (check 0.002s)  mch_…  health: OK
@@ -355,8 +355,8 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The launch film ([66 s cut](docs/demo/virtax-python-film-short.mp4),
-  [116 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+- The launch film ([69 s cut](docs/demo/virtax-python-film-short.mp4),
+  [119 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by

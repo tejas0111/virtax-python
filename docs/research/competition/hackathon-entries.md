@@ -202,30 +202,7 @@ what the client makes testable:
   the wire format;
 - speculative execution (`explore`, `race`, keep the winner) and warm-VM pytest
   fixtures built directly on points and forks;
-- 290+ tests against the fake, 1 cluster test skipped, per the README.
+- 352 tests against the fake, 1 cluster test skipped, per the README.
 
 That combination is the virtax-native story: points and forks are not just a
 feature we wrap, they are how the SDK is tested and how a user's tests get fast.
-
-**Where the field is ahead of us.** About 14 entries publish live-cluster
-measurements, demo videos or both, and several publish benchmark tables and
-reproduction scripts. Our public README currently shows a fake-based suite with
-the cluster test skipped. Before 2 January the single biggest gap to close is a
-recorded live-cluster run (install, fork, exec, hibernate/wake) with numbers and
-a video, because that is the norm among the serious entries, not a bonus.
-
-**What judges are likely to reward.** The rules say they judge what an entry
-does with virtax, how hard the problem is and how well it is built. The deep
-entries cluster around two extremes: systems that use points/forks as a kernel
-primitive (Ramify, Multiverse, later, Understudy, Holdfast, Rewind, shade) and
-applications that turn them into a product (vxpg, WarmBranch, vxdock, Branchbox).
-We sit between: a client and a testing substrate. That is a legitimate third
-shape, but it needs the live proof and the demo to be seen as engineering rather
-than plumbing.
-
-**Bottom line.** The field is deeper than a first hackathon usually is: several
-entries have weeks' worth of systems work in a few days, and PostgreSQL
-branching is especially crowded. In the Python-SDK lane there is one strong
-competitor and one thin one. Our differentiators (protocol-faithful fake,
-speculation, warm-VM tests, full API coverage) are real but mostly provable
-without a cluster; a live-cluster demo is what will make them legible to judges.

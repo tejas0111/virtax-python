@@ -17,16 +17,16 @@
   },
   {
     "id": "bisect",
-    "text": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. Replaying prefixes from cold would take thirty six step executions.",
+    "text": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.",
     "start": 18.26,
-    "voice": 16.152,
-    "duration": 16.702,
-    "clip": "docs/demo/film/voice/02-bisect-8ce199c62305.mp3"
+    "voice": 18.96,
+    "duration": 19.51,
+    "clip": "docs/demo/film/voice/02-bisect-780989a9f395.mp3"
   },
   {
     "id": "canary",
     "text": "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.",
-    "start": 34.962,
+    "start": 37.77,
     "voice": 6.48,
     "duration": 8.0,
     "clip": "docs/demo/film/voice/03-canary-7d8f67271f0d.mp3"
@@ -34,7 +34,7 @@
   {
     "id": "oracle",
     "text": "Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect.",
-    "start": 42.962,
+    "start": 45.77,
     "voice": 12.192,
     "duration": 12.742,
     "clip": "docs/demo/film/voice/04-oracle-a096d0e1fa95.mp3"
@@ -42,7 +42,7 @@
   {
     "id": "close",
     "text": "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.",
-    "start": 55.704,
+    "start": 58.512,
     "voice": 10.296,
     "duration": 10.846,
     "clip": "docs/demo/film/voice/05-close-e2326e85c20b.mp3"
