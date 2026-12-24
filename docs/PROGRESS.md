@@ -2026,3 +2026,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: a passing probe promotes and retires the old machine; a failing
   probe restores the port and leaves the machine set unchanged.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (299 passed, 2 skipped).
+
+### 2026-12-24 - cycle 139 (a gate for sync/async drift)
+
+- **Built, test first**: `tests/test_parity.py` compares the public methods of
+  every sync namespace with its async counterpart. It is a concrete answer to
+  the recurring "two clients can drift" objection: any missing method fails
+  the gate with the exact diff. All 20+ namespaces currently match.
+- **Also checked**: the instabox MCP has no `INSTABOX_API_KEY`, so no other
+  sandbox with KVM can be listed from here. Real-cluster proof still needs
+  the user's server.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (300 passed, 2 skipped).

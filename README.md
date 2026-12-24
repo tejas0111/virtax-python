@@ -85,7 +85,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 299 against the fake, 2 cluster tests skipped
+pytest -q                        # 300 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -311,7 +311,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-299 passed, 2 skipped
+300 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -322,7 +322,7 @@ $ pytest -q
 | `test_speculate.py`, `test_promote.py` | The engine: explore, race, preference, failures, async, canary promotion |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
-| `test_production.py`, `test_async_production.py` | Typed errors, retries, leader fallback, config, sync and async |
+| `test_production.py`, `test_async_production.py`, `test_parity.py` | Typed errors, retries, leader fallback, config, and sync/async namespace parity |
 | `test_errors.py`, `test_endpoint.py`, `test_ids.py`, `test_units.py`, `test_common.py`, `test_models.py` | The units under the client |
 | `test_properties.py` | Hypothesis properties for the parsers |
 | `test_pytest_plugin.py` | The fixtures, including the warm fork per test |
