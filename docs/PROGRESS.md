@@ -2285,3 +2285,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (344 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 114.8 s /
   66.5 s); 0 failures in 60 repeated streaming tests.
+
+### 2026-12-24 - cycle 158 (package rename + official-SDK adapter)
+
+- **Judge**: round twenty-one scores 7/6/7, 7/7/8, 7/8/7 (~7.2); the import
+  collision was called a shipping defect in every round.
+- **Pivot**: renamed installed package to `virtax_flow` (`virtax-flow` on
+  PyPI-style metadata) and added `virtax_flow.compat.adapt(official_client)`.
+  Official `virtax==0.1.19` is now a dev dependency; fresh clone installs
+  both side by side and passes 349 tests including 4 official-client interop
+  tests (bisect, explore+lineage, compare, canary).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED on both the working
+  tree and a fresh public clone (349 passed, 2 skipped; 17/17 differential;
+  204-event trace verifier; 116.3 s / 66.5 s films; ruff + mypy clean over
+  105 source files).

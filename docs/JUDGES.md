@@ -707,3 +707,27 @@ Concrete findings fixed:
 - Fixed `site/index.html` snippet (`virtax_flow.speculate.explore`) and lede so it
   no longer claims to run on top of the official SDK.
 - Synchronized all numbers to 344 tests, 204 events, 66.5 s / 114.8 s films.
+
+## Iteration 87 (the twenty-first blind round fixes + strategy pivot)
+
+Scores: 7/6/7, 7/7/8, 7/8/7 (~7.2); outside the prizes. The recurring
+import-name collision was the top non-cluster objection across five rounds.
+
+Strategy change: renamed the installed package from `virtax` to `virtax_flow`
+(distribution `virtax-flow`), so it installs **alongside** official
+`virtax==0.1.19` in one environment; added `virtax_flow.compat.adapt()` and
+`tests/test_compat.py` proving bisect, explore, compare, canary and lineage
+run on the official client. This turns "shadowing defect" into "coexisting
+workflow layer on the sponsor's SDK".
+
+Other concrete fixes from round 21:
+- Fixed the flaky async bidi stream race (`AsyncProcess` short-command EOF);
+  0 failures in 60 repeated targeted runs.
+- `bisect` with `confirm=False` returns `confirmed=None`; `Probe.seconds`
+  now includes warm-fork resume with separate `check_seconds`.
+- Official-SDK interop exposed a disk-freeze/leak bug: checkpoint-chain
+  branches now remove with `disks="none"` and all copied disks are deleted
+  after points are removed; added a leak test and re-recorded the trace
+  (204 events).
+- Synchronized all artifacts to 349 tests, 204 events, 66.5 s / 116.3 s
+  films; fixed site lede and `virtax_flow.speculate.explore` snippet.
