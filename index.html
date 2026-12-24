@@ -38,7 +38,7 @@
       fork one machine into many futures and keep the winner, find the exact step that broke
       a migration, give every test a warm fork, and verify all of it in CI without KVM.</p>
     <p class="cta-row">
-      <a href="#film" class="cta solid">Watch the 64-second film</a>
+      <a href="#film" class="cta solid">Watch the 66-second film</a>
       <a href="replay.html" class="cta">Step through a recorded run <span aria-hidden="true">&rarr;</span></a>
     </p>
 
@@ -72,7 +72,7 @@
         <p class="kicker">The product, in 64 seconds</p>
         <h2>See it run.</h2>
       </div>
-      <p class="prose">Neural voiceover, timed captions, and a 109-second full cut with chapters
+      <p class="prose">Neural voiceover, timed captions, and a 112-second full cut with chapters
         (<code>.srt</code> / <code>.vtt</code> included). Every line shown comes from an actual run
         against the fake control plane.</p>
     </div>
@@ -86,17 +86,17 @@
     <p class="film-links">
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 109 s cut</a>
       &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">Captions (SRT)</a>
-      &middot; <a href="replay.html">Interactive replay of 189 real events</a>
+      &middot; <a href="replay.html">Interactive replay of 196 real events</a>
     </p>
   </section>
 
   <section id="bisect" class="bisect-section">
-    <p class="kicker">virtax.bisect &middot; checkpointed delta debugging</p>
+    <p class="kicker">virtax.bisect &middot; checkpointed binary search</p>
     <h2>Find the broken step<br>without replaying the prefix.</h2>
     <p class="prose">A migration has eight steps and the final health check fails. Replaying prefixes
       from a cold boot takes <strong>36 step executions</strong>. Instead, execute each step once,
       capture a memory point after it, and binary-search the checkpoints from warm forks:
-      <strong>8 steps, 5 health checks, step 6 is the culprit</strong>.</p>
+      <strong>8 steps, 6 health checks (incl. confirmation), step 6 is the culprit</strong>.</p>
     <div class="ruler" aria-label="Nine captured checkpoints, probed in the order 8, 0, 4, 6, 5">
       <div class="cell pass"><span>#2</span><b>0</b><small>PASS</small></div>
       <div class="cell"><span>&middot;</span><b>1</b><small></small></div>
@@ -111,7 +111,7 @@
     <pre class="shell"><code>$ python -m virtax bisect examples/bisect-scenario.json
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
-  budget   8 steps executed once, 5 checks
+  budget   8 steps executed once, 6 checks (incl. confirmation)
   vs replay of prefixes: 36 step executions</code></pre>
   </section>
 
@@ -188,7 +188,7 @@
         <span class="num">08</span>
         <h3>A control plane for your tests</h3>
         <p>21 real gRPC servicers over a real socket, with an event log, capturable points,
-          stateful guest models and a verifiable 189-event recording.</p>
+          stateful guest models and a verifiable 196-event recording.</p>
         <code>virtax.testing.control() &middot; replay.html</code>
       </li>
     </ol>
@@ -222,7 +222,7 @@
           against the same fake — and caught a real interop defect in bidi stream metadata.</p>
       </div>
       <div>
-        <strong>189 events</strong>
+        <strong>196 events</strong>
         <p>recorded from an actual six-step workflow, with a one-command verifier that re-runs
           the whole scenario and checks the event log and probe order.</p>
         <p><a href="replay.html">Open the replay &rarr;</a></p>

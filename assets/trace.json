@@ -1,12 +1,12 @@
 {
   "version": 1,
   "generated_by": "scripts/record_trace.py",
-  "generated_at": "2026-12-24T20:00:17+00:00",
+  "generated_at": "2026-12-24T21:42:13+00:00",
   "oracle": "virtax.testing.control() with StatefulGuest over a real gRPC socket",
   "disclaimer": "Recorded against the in-memory fake control plane, not a real virtax cluster. Event names, protobuf messages, ids and workflow logic are real; timings are not KVM measurements.",
   "counts": {
     "steps": 6,
-    "events": 189
+    "events": 196
   },
   "steps": [
     {
@@ -15,8 +15,8 @@
       "narration": "Start one running machine with the state your workflow depends on.",
       "code": "machine = client.machine.create(boot.id, name='golden', wait=True)\nclient.machine.exec(machine.id, ['set', '/etc/app.conf', 'checkout v1'])",
       "output": [
-        "boot disk   dsk_92a7140fcca3250b4c35",
-        "machine     mch_80e1caf3fe9fafe3569d  golden  running",
+        "boot disk   dsk_eb28edfd191c8c212b2e",
+        "machine     mch_c1913385c893ecb6b3a0  golden  running",
         "exec        set /etc/app.conf 'checkout v1'"
       ],
       "call": "Machine.Create \u2192 Cluster/Events \u2192 Inside/Exec",
@@ -24,32 +24,32 @@
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_92a7140f"
+            "disk": "dsk_eb28edfd"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_92a7140f"
+            "disk": "dsk_eb28edfd"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_80e1caf3"
+            "machine": "mch_c1913385"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_80e1caf3",
+            "machine": "mch_c1913385",
             "to": 1
           }
         }
       ],
       "detail": {
-        "machine": "mch_80e1caf3",
-        "boot": "dsk_92a7140f"
+        "machine": "mch_c1913385",
+        "boot": "dsk_eb28edfd"
       }
     },
     {
@@ -58,163 +58,163 @@
       "narration": "Capture one memory point, fork three branches, keep the winner.",
       "code": "with virtax.explore(client, machine.id, plans) as run:\n    winner = run.best()",
       "output": [
-        "a  OK    mch_78d30c96f90eea2d756b  migration 1: ok",
-        "       b  OK    mch_c21592e193baa5c13641  migration 1: bad",
-        "       c  OK    mch_b4074e5cd9ce078e314a  set /srv/variant=c",
-        "winner    c  (mch_b4074e5cd9ce078e314a)"
+        "a  OK    mch_2d8a3a7a1e0828984a0d  migration 1: ok",
+        "       b  FAIL  mch_5afb7356b8d62eb7a573  constraint",
+        "       c  OK    mch_56be95b18ec1b088963e  slow plan: OK",
+        "winner    a  (mch_2d8a3a7a1e0828984a0d)"
       ],
       "call": "Machine/Capture \u2192 Disk/Copy \u2192 Machine/Create \u00d73",
       "events": [
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_5d87ce43",
-            "of": "mch_80e1caf3"
+            "point": "pnt_4ceb9b41",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_5d87ce43",
-            "of": "mch_80e1caf3"
+            "point": "pnt_4ceb9b41",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_c322de4a"
+            "disk": "dsk_2b9492a0"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_c322de4a"
+            "disk": "dsk_2b9492a0"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_78d30c96"
+            "machine": "mch_2d8a3a7a"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_78d30c96",
+            "machine": "mch_2d8a3a7a",
             "to": 1
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_2bec2c5f"
+            "disk": "dsk_b84be5a7"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_2bec2c5f"
+            "disk": "dsk_b84be5a7"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_c21592e1"
+            "machine": "mch_5afb7356"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_c21592e1",
+            "machine": "mch_5afb7356",
             "to": 1
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_bfb4d60c"
+            "disk": "dsk_e8eec793"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_bfb4d60c"
+            "disk": "dsk_e8eec793"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_b4074e5c"
+            "machine": "mch_56be95b1"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_b4074e5c",
+            "machine": "mch_56be95b1",
             "to": 1
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_5d87ce43"
+            "point": "pnt_4ceb9b41"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_78d30c96",
+            "machine": "mch_2d8a3a7a",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_78d30c96"
+            "machine": "mch_2d8a3a7a"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_c322de4a"
+            "disk": "dsk_2b9492a0"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_c21592e1",
+            "machine": "mch_5afb7356",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_c21592e1"
+            "machine": "mch_5afb7356"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_2bec2c5f"
+            "disk": "dsk_b84be5a7"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_b4074e5c",
+            "machine": "mch_56be95b1",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_b4074e5c"
+            "machine": "mch_56be95b1"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_bfb4d60c"
+            "disk": "dsk_e8eec793"
           }
         }
       ],
@@ -228,25 +228,25 @@
           {
             "plan": "a",
             "ok": true,
-            "branch": "mch_78d30c96"
+            "branch": "mch_2d8a3a7a"
           },
           {
             "plan": "b",
-            "ok": true,
-            "branch": "mch_c21592e1"
+            "ok": false,
+            "branch": "mch_5afb7356"
           },
           {
             "plan": "c",
             "ok": true,
-            "branch": "mch_b4074e5c"
+            "branch": "mch_56be95b1"
           }
         ],
-        "winner": "c",
-        "winner_branch": "mch_b4074e5c",
+        "winner": "a",
+        "winner_branch": "mch_2d8a3a7a",
         "branches": [
-          "mch_78d30c96",
-          "mch_c21592e1",
-          "mch_b4074e5c"
+          "mch_2d8a3a7a",
+          "mch_5afb7356",
+          "mch_56be95b1"
         ]
       }
     },
@@ -256,8 +256,8 @@
       "narration": "Compare two branches' file trees through the API, no SSH.",
       "code": "seen = virtax.compare(client, left.id, right.id)\nassert seen.changed == ('/etc/app.conf', '/etc/migrate/step-1')",
       "output": [
-        "left      mch_ec234603d152e5bd8709  migration 1 ok",
-        "right     mch_dc3b7ada67c1b10cb6c4  migration 1 bad",
+        "left      mch_34ff8854f39ae82589a7  migration 1 ok",
+        "right     mch_137f60853b4f58f3bd34  migration 1 bad",
         "same      0 files identical"
       ],
       "call": "Fs/List \u2192 Fs/Read",
@@ -265,115 +265,115 @@
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_37c66455",
-            "of": "mch_80e1caf3"
+            "point": "pnt_15db2aa4",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_37c66455",
-            "of": "mch_80e1caf3"
+            "point": "pnt_15db2aa4",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_f3a3a6fc"
+            "disk": "dsk_21296e00"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_f3a3a6fc"
+            "disk": "dsk_21296e00"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_ec234603"
+            "machine": "mch_34ff8854"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_ec234603",
+            "machine": "mch_34ff8854",
             "to": 1
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_67ce5884"
+            "disk": "dsk_e90684e8"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_67ce5884"
+            "disk": "dsk_e90684e8"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_dc3b7ada"
+            "machine": "mch_137f6085"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_dc3b7ada",
+            "machine": "mch_137f6085",
             "to": 1
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_37c66455"
+            "point": "pnt_15db2aa4"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_ec234603",
+            "machine": "mch_34ff8854",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_ec234603"
+            "machine": "mch_34ff8854"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_f3a3a6fc"
+            "disk": "dsk_21296e00"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_dc3b7ada",
+            "machine": "mch_137f6085",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_dc3b7ada"
+            "machine": "mch_137f6085"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_67ce5884"
+            "disk": "dsk_e90684e8"
           }
         }
       ],
       "detail": {
-        "left": "mch_ec234603",
-        "right": "mch_dc3b7ada",
+        "left": "mch_34ff8854",
+        "right": "mch_137f6085",
         "changed": [],
         "same": 0
       }
@@ -387,718 +387,763 @@
         "virtax bisect",
         "  result   first bad step: 6 of 8",
         "  culprit  migrate 6 bad",
-        "  budget   8 steps executed once, 5 checks",
+        "  budget   8 steps executed once, 6 checks",
         "  vs replay of prefixes: 36 step executions",
-        "  point  8  FAIL  0.005s  mch_30f56cf65e6f51b9330d  health: FAILED",
-        "  point  0  PASS  0.007s  mch_528c2b0f6efca6d4eaec  health: OK",
-        "  point  4  PASS  0.010s  mch_bfc4d2dac8b3ecdecec3  health: OK",
-        "  point  6  FAIL  0.007s  mch_2a6d90fe66a279fd534e  health: FAILED",
-        "  point  5  PASS  0.004s  mch_558fe09b265898258870  health: OK"
+        "  point  8  FAIL  0.001s  mch_3f89cf2277177fc9baae  health: FAILED",
+        "  point  0  PASS  0.076s  mch_6681796391c01837f6e5  health: OK",
+        "  point  4  PASS  0.002s  mch_360a415f6064946e9933  health: OK",
+        "  point  6  FAIL  0.001s  mch_df117cf14872bd723b6e  health: FAILED",
+        "  point  5  PASS  0.002s  mch_2d94ba5436df4ee3bca7  health: OK",
+        "  point  6  FAIL  0.004s  mch_9780b0d886fa4d3621c9  health: FAILED"
       ],
       "call": "Machine/Capture \u00d79 \u2192 Machine/Create from point \u2192 Inside/Exec",
       "events": [
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_621b58e3",
-            "of": "mch_80e1caf3"
+            "point": "pnt_cbf0f287",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_621b58e3",
-            "of": "mch_80e1caf3"
+            "point": "pnt_cbf0f287",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_6a39af3e"
+            "disk": "dsk_14d6e952"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_6a39af3e"
+            "disk": "dsk_14d6e952"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_dbc8c393"
+            "machine": "mch_62d668d8"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_dbc8c393",
+            "machine": "mch_62d668d8",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_38636cd7",
-            "of": "mch_dbc8c393"
+            "point": "pnt_ca7bf4ad",
+            "of": "mch_62d668d8"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_38636cd7",
-            "of": "mch_dbc8c393"
+            "point": "pnt_ca7bf4ad",
+            "of": "mch_62d668d8"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_dbc8c393",
+            "machine": "mch_62d668d8",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_dbc8c393"
+            "machine": "mch_62d668d8"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_eaeea1ce"
+            "disk": "dsk_0519517a"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_eaeea1ce"
+            "disk": "dsk_0519517a"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_fba9d35c"
+            "machine": "mch_59255d60"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_fba9d35c",
+            "machine": "mch_59255d60",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_9e602070",
-            "of": "mch_fba9d35c"
+            "point": "pnt_4165a969",
+            "of": "mch_59255d60"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_9e602070",
-            "of": "mch_fba9d35c"
+            "point": "pnt_4165a969",
+            "of": "mch_59255d60"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_fba9d35c",
+            "machine": "mch_59255d60",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_fba9d35c"
+            "machine": "mch_59255d60"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_b4abcc1b"
+            "disk": "dsk_92d121d3"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_b4abcc1b"
+            "disk": "dsk_92d121d3"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_6de03195"
+            "machine": "mch_c61d5ab5"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_6de03195",
+            "machine": "mch_c61d5ab5",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_1ac15ae3",
-            "of": "mch_6de03195"
+            "point": "pnt_4dff7814",
+            "of": "mch_c61d5ab5"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_1ac15ae3",
-            "of": "mch_6de03195"
+            "point": "pnt_4dff7814",
+            "of": "mch_c61d5ab5"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_6de03195",
+            "machine": "mch_c61d5ab5",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_6de03195"
+            "machine": "mch_c61d5ab5"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_ede86eaa"
+            "disk": "dsk_67478e24"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_ede86eaa"
+            "disk": "dsk_67478e24"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_96b37b5f"
+            "machine": "mch_52208f45"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_96b37b5f",
+            "machine": "mch_52208f45",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_bf40f759",
-            "of": "mch_96b37b5f"
+            "point": "pnt_7c134ab5",
+            "of": "mch_52208f45"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_bf40f759",
-            "of": "mch_96b37b5f"
+            "point": "pnt_7c134ab5",
+            "of": "mch_52208f45"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_96b37b5f",
+            "machine": "mch_52208f45",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_96b37b5f"
+            "machine": "mch_52208f45"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_b387a5cc"
+            "disk": "dsk_a9487800"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_b387a5cc"
+            "disk": "dsk_a9487800"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_9412ff46"
+            "machine": "mch_b4e380e8"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_9412ff46",
+            "machine": "mch_b4e380e8",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_951dc150",
-            "of": "mch_9412ff46"
+            "point": "pnt_abf976e1",
+            "of": "mch_b4e380e8"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_951dc150",
-            "of": "mch_9412ff46"
+            "point": "pnt_abf976e1",
+            "of": "mch_b4e380e8"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_9412ff46",
+            "machine": "mch_b4e380e8",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_9412ff46"
+            "machine": "mch_b4e380e8"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_ea30138d"
+            "disk": "dsk_cfc9c2fb"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_ea30138d"
+            "disk": "dsk_cfc9c2fb"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_896ac178"
+            "machine": "mch_d2cabefe"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_896ac178",
+            "machine": "mch_d2cabefe",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_4b618f6e",
-            "of": "mch_896ac178"
+            "point": "pnt_d91dbd6d",
+            "of": "mch_d2cabefe"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_4b618f6e",
-            "of": "mch_896ac178"
+            "point": "pnt_d91dbd6d",
+            "of": "mch_d2cabefe"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_896ac178",
+            "machine": "mch_d2cabefe",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_896ac178"
+            "machine": "mch_d2cabefe"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_b0797804"
+            "disk": "dsk_c48bd443"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_b0797804"
+            "disk": "dsk_c48bd443"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_887dac3b"
+            "machine": "mch_8e60b0d5"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_887dac3b",
+            "machine": "mch_8e60b0d5",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_6de8806b",
-            "of": "mch_887dac3b"
+            "point": "pnt_86664c67",
+            "of": "mch_8e60b0d5"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_6de8806b",
-            "of": "mch_887dac3b"
+            "point": "pnt_86664c67",
+            "of": "mch_8e60b0d5"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_887dac3b",
+            "machine": "mch_8e60b0d5",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_887dac3b"
+            "machine": "mch_8e60b0d5"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_93caf297"
+            "disk": "dsk_6aa503ba"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_93caf297"
+            "disk": "dsk_6aa503ba"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_a4974249"
+            "machine": "mch_5782c757"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_a4974249",
+            "machine": "mch_5782c757",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_578a3766",
-            "of": "mch_a4974249"
+            "point": "pnt_f7c68f5d",
+            "of": "mch_5782c757"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_578a3766",
-            "of": "mch_a4974249"
+            "point": "pnt_f7c68f5d",
+            "of": "mch_5782c757"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_a4974249",
+            "machine": "mch_5782c757",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_a4974249"
+            "machine": "mch_5782c757"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_46dbc3ed"
+            "disk": "dsk_a27eba71"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_46dbc3ed"
+            "disk": "dsk_a27eba71"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_30f56cf6"
+            "machine": "mch_3f89cf22"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_30f56cf6",
+            "machine": "mch_3f89cf22",
             "to": 1
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_30f56cf6",
+            "machine": "mch_3f89cf22",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_30f56cf6"
+            "machine": "mch_3f89cf22"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_46dbc3ed"
+            "disk": "dsk_a27eba71"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_ed526efd"
+            "disk": "dsk_367be7c5"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_ed526efd"
+            "disk": "dsk_367be7c5"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_528c2b0f"
+            "machine": "mch_66817963"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_528c2b0f",
+            "machine": "mch_66817963",
             "to": 1
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_528c2b0f",
+            "machine": "mch_66817963",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_528c2b0f"
+            "machine": "mch_66817963"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_ed526efd"
+            "disk": "dsk_367be7c5"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_c3ab7160"
+            "disk": "dsk_4615e6d5"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_c3ab7160"
+            "disk": "dsk_4615e6d5"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_bfc4d2da"
+            "machine": "mch_360a415f"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_bfc4d2da",
+            "machine": "mch_360a415f",
             "to": 1
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_bfc4d2da",
+            "machine": "mch_360a415f",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_bfc4d2da"
+            "machine": "mch_360a415f"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_c3ab7160"
+            "disk": "dsk_4615e6d5"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_96f026f4"
+            "disk": "dsk_2ec43d98"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_96f026f4"
+            "disk": "dsk_2ec43d98"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_2a6d90fe"
+            "machine": "mch_df117cf1"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_2a6d90fe",
+            "machine": "mch_df117cf1",
             "to": 1
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_2a6d90fe",
+            "machine": "mch_df117cf1",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_2a6d90fe"
+            "machine": "mch_df117cf1"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_96f026f4"
+            "disk": "dsk_2ec43d98"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_b08b6152"
+            "disk": "dsk_d8b5cdf7"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_b08b6152"
+            "disk": "dsk_d8b5cdf7"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_558fe09b"
+            "machine": "mch_2d94ba54"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_558fe09b",
+            "machine": "mch_2d94ba54",
             "to": 1
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_558fe09b",
+            "machine": "mch_2d94ba54",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_558fe09b"
+            "machine": "mch_2d94ba54"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_b08b6152"
+            "disk": "dsk_d8b5cdf7"
+          }
+        },
+        {
+          "kind": "disk_created",
+          "data": {
+            "disk": "dsk_cbd93334"
+          }
+        },
+        {
+          "kind": "disk_ready",
+          "data": {
+            "disk": "dsk_cbd93334"
+          }
+        },
+        {
+          "kind": "machine_created",
+          "data": {
+            "machine": "mch_9780b0d8"
+          }
+        },
+        {
+          "kind": "machine_phase",
+          "data": {
+            "machine": "mch_9780b0d8",
+            "to": 1
+          }
+        },
+        {
+          "kind": "machine_phase",
+          "data": {
+            "machine": "mch_9780b0d8",
+            "from": 1
+          }
+        },
+        {
+          "kind": "machine_removed",
+          "data": {
+            "machine": "mch_9780b0d8"
+          }
+        },
+        {
+          "kind": "disk_removed",
+          "data": {
+            "disk": "dsk_cbd93334"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_578a3766"
+            "point": "pnt_f7c68f5d"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_6de8806b"
+            "point": "pnt_86664c67"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_4b618f6e"
+            "point": "pnt_d91dbd6d"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_951dc150"
+            "point": "pnt_abf976e1"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_bf40f759"
+            "point": "pnt_7c134ab5"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_1ac15ae3"
+            "point": "pnt_4dff7814"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_9e602070"
+            "point": "pnt_4165a969"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_38636cd7"
+            "point": "pnt_ca7bf4ad"
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_621b58e3"
+            "point": "pnt_cbf0f287"
           }
         }
       ],
@@ -1110,62 +1155,76 @@
           "bad"
         ],
         "steps": 8,
-        "checks_run": 5,
+        "checks_run": 6,
         "naive_replay_steps": 36,
         "probe_order": [
           8,
           0,
           4,
           6,
-          5
+          5,
+          6
         ],
         "probes": [
           {
             "at": 8,
             "ok": false,
-            "seconds": 0.004562,
-            "branch": "mch_30f56cf6",
+            "seconds": 0.001158,
+            "branch": "mch_3f89cf22",
+            "cleaned_up": true,
             "text": "health: FAILED\n"
           },
           {
             "at": 0,
             "ok": true,
-            "seconds": 0.007458,
-            "branch": "mch_528c2b0f",
+            "seconds": 0.075637,
+            "branch": "mch_66817963",
+            "cleaned_up": true,
             "text": "health: OK\n"
           },
           {
             "at": 4,
             "ok": true,
-            "seconds": 0.010316,
-            "branch": "mch_bfc4d2da",
+            "seconds": 0.001604,
+            "branch": "mch_360a415f",
+            "cleaned_up": true,
             "text": "health: OK\n"
           },
           {
             "at": 6,
             "ok": false,
-            "seconds": 0.006912,
-            "branch": "mch_2a6d90fe",
+            "seconds": 0.00113,
+            "branch": "mch_df117cf1",
+            "cleaned_up": true,
             "text": "health: FAILED\n"
           },
           {
             "at": 5,
             "ok": true,
-            "seconds": 0.004347,
-            "branch": "mch_558fe09b",
+            "seconds": 0.001563,
+            "branch": "mch_2d94ba54",
+            "cleaned_up": true,
             "text": "health: OK\n"
+          },
+          {
+            "at": 6,
+            "ok": false,
+            "seconds": 0.003777,
+            "branch": "mch_9780b0d8",
+            "cleaned_up": true,
+            "text": "health: FAILED\n"
           }
         ],
         "checkpoints": [
-          "pnt_621b58e3",
-          "pnt_38636cd7",
-          "pnt_9e602070",
-          "pnt_1ac15ae3",
-          "pnt_bf40f759",
-          "pnt_951dc150",
-          "pnt_4b618f6e",
-          "pnt_6de8806b",
-          "pnt_578a3766"
+          "pnt_cbf0f287",
+          "pnt_ca7bf4ad",
+          "pnt_4165a969",
+          "pnt_4dff7814",
+          "pnt_7c134ab5",
+          "pnt_abf976e1",
+          "pnt_d91dbd6d",
+          "pnt_86664c67",
+          "pnt_f7c68f5d"
         ]
       }
     },
@@ -1175,9 +1234,9 @@
       "narration": "Route a public port to the winning fork and flip it back on a failed probe.",
       "code": "port.point(port.id, to=(fork.id, 'eth0', 8080))\n# probe fails\nport.point(port.id, to=(prod.id, 'eth0', 8080))",
       "output": [
-        "network   net_b60d275e26bbd2ddfbf6  web",
-        "prod      mch_6bd42e32e5a08aaa8435  /etc/app.conf=v1",
-        "fork      mch_bc3c8c4ffe55b086b0e5  canary",
+        "network   net_c7e0a929c67c59160709  web",
+        "prod      mch_5430f556c9b758b88324  /etc/app.conf=v1",
+        "fork      mch_9a358c68f3fdc2bd60b4  canary",
         "port      8080:2000 -> prod:eth0:8080",
         "canary    8080:2000 -> canary:eth0:8080",
         "rollback  8080:2000 -> prod:eth0:8080"
@@ -1187,73 +1246,73 @@
         {
           "kind": "network_created",
           "data": {
-            "network": "net_b60d275e"
+            "network": "net_c7e0a929"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_6bd42e32"
+            "machine": "mch_5430f556"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_6bd42e32",
+            "machine": "mch_5430f556",
             "to": 1
           }
         },
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_608090b0",
-            "of": "mch_6bd42e32"
+            "point": "pnt_89db9ba5",
+            "of": "mch_5430f556"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_608090b0",
-            "of": "mch_6bd42e32"
+            "point": "pnt_89db9ba5",
+            "of": "mch_5430f556"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_6f5d2ae4"
+            "disk": "dsk_7b040eed"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_6f5d2ae4"
+            "disk": "dsk_7b040eed"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_bc3c8c4f"
+            "machine": "mch_9a358c68"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_bc3c8c4f",
+            "machine": "mch_9a358c68",
             "to": 1
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_608090b0"
+            "point": "pnt_89db9ba5"
           }
         }
       ],
       "detail": {
-        "port": "prt_a71ab795",
+        "port": "prt_b0161599",
         "address": "8080:2000",
-        "prod": "mch_6bd42e32",
-        "canary": "mch_bc3c8c4f"
+        "prod": "mch_5430f556",
+        "canary": "mch_9a358c68"
       }
     },
     {
@@ -1262,9 +1321,9 @@
       "narration": "One golden machine per session, a fresh fork per test, removed afterwards.",
       "code": "with client.machine.branches(golden.id, count=3) as forks:\n    ...",
       "output": [
-        "sandbox   mch_1ae21f8c23e2367ed294  test-0  warm fork of golden",
-        "sandbox   mch_0469287ad0c880a8904e  test-1  warm fork of golden",
-        "sandbox   mch_50416b8b6bcf558517e1  test-2  warm fork of golden",
+        "sandbox   mch_19b29de83819c31a6104  test-0  warm fork of golden",
+        "sandbox   mch_0afd7ffce92cb7a381ef  test-1  warm fork of golden",
+        "sandbox   mch_1b6f058b60efd78507d6  test-2  warm fork of golden",
         "teardown  stop + remove all three branches and their disks"
       ],
       "call": "Machine/Capture \u2192 Disk/Copy \u2192 Machine/Create \u00d73 \u2192 cleanup",
@@ -1272,161 +1331,161 @@
         {
           "kind": "point_captured",
           "data": {
-            "point": "pnt_912fa091",
-            "of": "mch_80e1caf3"
+            "point": "pnt_0c5c5bec",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "point_ready",
           "data": {
-            "point": "pnt_912fa091",
-            "of": "mch_80e1caf3"
+            "point": "pnt_0c5c5bec",
+            "of": "mch_c1913385"
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_ca2b51d5"
+            "disk": "dsk_004804de"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_ca2b51d5"
+            "disk": "dsk_004804de"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_1ae21f8c"
+            "machine": "mch_19b29de8"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_1ae21f8c",
+            "machine": "mch_19b29de8",
             "to": 1
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_dfbd20bf"
+            "disk": "dsk_357561ca"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_dfbd20bf"
+            "disk": "dsk_357561ca"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_0469287a"
+            "machine": "mch_0afd7ffc"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_0469287a",
+            "machine": "mch_0afd7ffc",
             "to": 1
           }
         },
         {
           "kind": "disk_created",
           "data": {
-            "disk": "dsk_bad6df55"
+            "disk": "dsk_209f2e63"
           }
         },
         {
           "kind": "disk_ready",
           "data": {
-            "disk": "dsk_bad6df55"
+            "disk": "dsk_209f2e63"
           }
         },
         {
           "kind": "machine_created",
           "data": {
-            "machine": "mch_50416b8b"
+            "machine": "mch_1b6f058b"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_50416b8b",
+            "machine": "mch_1b6f058b",
             "to": 1
           }
         },
         {
           "kind": "point_removed",
           "data": {
-            "point": "pnt_912fa091"
+            "point": "pnt_0c5c5bec"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_1ae21f8c",
+            "machine": "mch_19b29de8",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_1ae21f8c"
+            "machine": "mch_19b29de8"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_ca2b51d5"
+            "disk": "dsk_004804de"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_0469287a",
+            "machine": "mch_0afd7ffc",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_0469287a"
+            "machine": "mch_0afd7ffc"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_dfbd20bf"
+            "disk": "dsk_357561ca"
           }
         },
         {
           "kind": "machine_phase",
           "data": {
-            "machine": "mch_50416b8b",
+            "machine": "mch_1b6f058b",
             "from": 1
           }
         },
         {
           "kind": "machine_removed",
           "data": {
-            "machine": "mch_50416b8b"
+            "machine": "mch_1b6f058b"
           }
         },
         {
           "kind": "disk_removed",
           "data": {
-            "disk": "dsk_bad6df55"
+            "disk": "dsk_209f2e63"
           }
         }
       ],
       "detail": {
         "sandboxes": [
-          "mch_1ae21f8c",
-          "mch_0469287a",
-          "mch_50416b8b"
+          "mch_19b29de8",
+          "mch_0afd7ffc",
+          "mch_1b6f058b"
         ]
       }
     }
