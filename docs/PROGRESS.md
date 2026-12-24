@@ -2120,3 +2120,22 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Tests**: async verifiers accept a good branch and reject a bad one in both
   `aexplore` and `arace`, plus a coroutine verifier test.
 - **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (315 passed, 2 skipped).
+
+### 2026-12-24 - cycle 146 (strategy change: an independent oracle without KVM)
+
+- **Strategy**: after ten-plus cycles without a score gain, the structural
+  objection is that the fake is self-authored and no cluster is available.
+  Rather than more polish, we used the sponsor's own official Python SDK
+  (`virtax` 0.1.19 on PyPI) as an independent oracle.
+- **Found and fixed a real interop defect**: the official SDK waits for initial
+  metadata on bidi streams before sending more input. Our fake only sent
+  metadata with its first response, so `inside.exec` deadlocked it. All
+  streaming handlers now announce their start; a CI test protects the property.
+- **Built**: `scripts/differential.py` runs 11 semantic checks twice in isolated
+  processes - our SDK and official 0.1.19 - against the same fake. Result:
+  **11/11 agree**. Report: `docs/research/competition/differential-report.md`.
+  `scripts/check.sh` runs it when `VIRTAX_OFFICIAL_PATH` is set.
+- **Honest limit**: this proves our fake agrees with the official SDK's reading
+  of the protocol, not that either matches a real cluster. Real proof is still
+  `python -m virtax conformance` / `benchmark` on a KVM/virtax server.
+- **Verified**: `./scripts/check.sh` - ALL CHECKS PASSED (316 passed, 2 skipped).

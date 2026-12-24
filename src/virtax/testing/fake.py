@@ -780,6 +780,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
     def Console(
         self, request_iterator: Iterator[machine_pb2.ConsoleRequest], context
     ) -> Iterator[machine_pb2.Chunk]:
+        context.send_initial_metadata(())
         first = next(request_iterator)
         self.c._machine_or_fail(context, first.machine)
         for request in request_iterator:
@@ -851,6 +852,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             return answer
 
     def Moving(self, request: machine_pb2.MovingRequest, context) -> Iterator[machine_pb2.MoveProgress]:
+        context.send_initial_metadata(())
         placed = self.c._machine_or_fail(context, request.machine)
         if not placed.HasField("moving"):
             return
@@ -1590,6 +1592,7 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
     def Leadership(
         self, request: cluster_pb2.LeadershipRequest, context
     ) -> Iterator[cluster_pb2.LeadershipAnswer]:
+        context.send_initial_metadata(())
         yield cluster_pb2.LeadershipAnswer(
             leader=cluster_model.Control(name="ctl-0", at=self.c.leader_at or "10.255.255.251")
         )
@@ -1710,6 +1713,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         first = next(request_iterator)
         start = first.start
         machine = self.c._inside_machine(context, start.machine)
+        context.send_initial_metadata(())
         command = list(start.exec.command)
         # Feed stdin on a thread, so the handler can emit output before the
         # client closes its request half. This models interactive and
@@ -1841,6 +1845,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         return result
 
     def Logs(self, request: inside_pb2.LogsRequest, context) -> Iterator[inside_pb2.Line]:
+        context.send_initial_metadata(())
         self.c._inside_machine(context, request.machine)
         with self.c._changed:
             everything = list(self.c._logs.get(request.machine, []))
@@ -1863,6 +1868,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         first = next(request_iterator)
         start = first.start
         self.c._inside_machine(context, start.machine)
+        context.send_initial_metadata(())
         command = self.c._kept.get(start.machine, {}).get(start.exec)
         if command is None:
             _fail(
@@ -1897,6 +1903,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         self, request_iterator: Iterator[inside_pb2.CallRequest], context
     ) -> Iterator[inside_pb2.Chunk]:
         payload = bytearray()
+        context.send_initial_metadata(())
         for request in request_iterator:
             if request.WhichOneof("request") == "chunk":
                 payload += request.chunk.bytes
@@ -1905,6 +1912,7 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
     def Tunnel(
         self, request_iterator: Iterator[inside_pb2.TunnelRequest], context
     ) -> Iterator[inside_pb2.Chunk]:
+        context.send_initial_metadata(())
         payload = bytearray()
         for request in request_iterator:
             if request.WhichOneof("request") == "chunk":
@@ -1949,6 +1957,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         return self._entry(start.path, bytes(data), start.mode or 0o644)
 
     def Read(self, request: fs_pb2.ReadRequest, context) -> Iterator[fs_pb2.Read]:
+        context.send_initial_metadata(())
         self.c._inside_machine(context, request.machine)
         with self.c._lock:
             data = self.c._files.get(request.machine, {}).get(request.path)
@@ -1992,6 +2001,7 @@ class _FsService(fs_pb2_grpc.FsServicer):
         return self._entry(request.path, data or b"", mode)
 
     def List(self, request: fs_pb2.ListRequest, context) -> Iterator[fs_pb2.Entry]:
+        context.send_initial_metadata(())
         self.c._inside_machine(context, request.machine)
         prefix = request.path.rstrip(b"/") + b"/"
         with self.c._lock:

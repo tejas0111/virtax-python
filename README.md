@@ -51,6 +51,9 @@ Against a cluster, `python -m virtax doctor` checks the address, the connection,
 build and the leader (and never prints the key), and `python -m virtax conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
+An independent-oracle check, `scripts/differential.py`, runs this SDK and the
+official `virtax` 0.1.19 SDK against the same fake: 11/11 semantic checks agree
+([report](docs/research/competition/differential-report.md)).
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 
@@ -85,7 +88,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 315 against the fake, 2 cluster tests skipped
+pytest -q                        # 316 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -311,7 +314,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-315 passed, 2 skipped
+316 passed, 2 skipped
 ```
 
 | File | What it covers |

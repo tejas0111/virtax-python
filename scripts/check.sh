@@ -25,6 +25,10 @@ fi
 
 echo "== the demo runs with no cluster =="
 python examples/demo.py > /dev/null
+if [ -n "${VIRTAX_OFFICIAL_PATH:-}" ]; then
+  echo "== differential conformance against the official SDK =="
+  python scripts/differential.py --official "$VIRTAX_OFFICIAL_PATH"
+fi
 
 echo "== the site's local links =="
 python - <<'PY'

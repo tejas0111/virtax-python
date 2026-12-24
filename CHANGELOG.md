@@ -128,6 +128,9 @@ follows [Semantic Versioning](https://semver.org/).
   `arace` applies it to command plans too, both support coroutine
   verifiers, and `plan_timeout` is available on the async forms.
 - `--virtax-keep-failed` works with the async sandbox fixture too.
+- The fake now sends initial metadata on every streaming handler
+  and `scripts/differential.py` runs our SDK and the official 0.1.19 SDK
+  against the same fake (11/11 semantic checks agree).
 
 ## [0.1.0] - 2026-12-21
 

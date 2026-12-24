@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Differential conformance: our SDK and the official virtax SDK, same fake.
+
+    python scripts/differential.py
+    python scripts/differential.py --official /path/to/extracted/official/virtax
+
+This starts our fake control plane, then runs the same semantic scenario twice
+in isolated Python processes: once with this checkout's `virtax`, once with the
+official `virtax` wheel from PyPI. It compares what each SDK observes on the
+wire. This is an independent-oracle check on the fake's protocol fidelity; it
+does not claim a real-cluster run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OFFICIAL_VERSION = "0.1.19"
+
+# Each SDK has its own ergonomics; this script normalises both to the same
+# observation keys. Both run against the exact same fake control plane.
+OUR_SCENARIO = """
+import json, virtax
+with virtax.connect(API, api_key="test") as client:
+    baseline = len(list(client.cluster.events(after=0, follow=False)))
+    boot = client.image.oci("docker.io/library/busybox:1.37").id
+    machine = client.machine.create(
+        boot, args=["sleep", "300"], name="diff", wait=True
+    )
+    out = {}
+    out["build"] = client.cluster.version().build
+    out["nodes"] = len(client.cluster.nodes().members)
+    out["hostname"] = client.machine.exec(machine.id, ["hostname"]).text.strip()
+    client.machine.fs.write(machine.id, "/etc/hi", "hello\\n")
+    out["file"] = client.machine.fs.read_text(machine.id, "/etc/hi")
+    point = client.machine.capture(machine.id, name="diff", wait=True)
+    out["point_ready"] = point.ready
+    out["has_boot"] = "boot" in point.disks
+    copy = client.image.point(point.id)
+    fork = client.machine.create(
+        point=point.id, point_disk=copy.id, name="diff-fork", wait=True
+    )
+    out["fork_phase"] = fork.phase
+    out["fork_file"] = client.machine.fs.read_text(fork.id, "/etc/hi")
+    out["until"] = client.machine.until(machine.id, "running").phase
+    out["events"] = len(list(client.cluster.events(after=0, follow=False))) - baseline
+    try:
+        client.machine.get("mch_0000000000000000000")
+    except virtax.VirtaxError as error:
+        out["missing_code"] = "NoSuchMachine" if error.code == "no-such-machine" else error.code
+    client.machine.stop(fork.id)
+    client.machine.remove(fork.id, disks="all")
+    client.point.remove(point.id)
+    client.machine.stop(machine.id)
+    client.machine.remove(machine.id, disks="all")
+    print(json.dumps(out))
+"""
+
+OFFICIAL_SCENARIO = """
+import json, virtax
+from virtax._dial import dialing
+dialing.port = PORT
+with virtax.Client(API, proof="test") as client:
+    baseline = len(list(client.cluster.events(after=0, follow=False)))
+    boot = client.image.oci("docker.io/library/busybox:1.37").disk
+    arr = client.machine.create(
+        virtax.FromOci(disk=boot), args=["sleep", "300"], name="diff", wait=True
+    )
+    mid = arr.machine.id
+    out = {}
+    out["build"] = client.cluster.version().build
+    out["nodes"] = len(client.cluster.nodes().members)
+    with client.inside.exec(mid, ["hostname"]) as cmd:
+        cmd.end()
+        out["hostname"] = b"".join(
+            part.bytes for part in cmd if isinstance(part, virtax.Output)
+        ).decode().strip()
+    client.fs.write(mid, "/etc/hi", b"hello\\n")
+    out["file"] = b"".join(
+        part.bytes for part in client.fs.read(mid, "/etc/hi")
+        if isinstance(part, virtax.Chunk)
+    ).decode()
+    p = client.machine.capture(mid)
+    point = client.point.ready(p)
+    out["point_ready"] = point.ready
+    out["has_boot"] = any(one.name == "boot" for one in point.disks)
+    copy = client.image.point(point)
+    arr2 = client.machine.create(copy, name="diff-fork", wait=True)
+    fid = arr2.machine.id
+    out["fork_phase"] = client.machine.get(fid).phase
+    out["fork_file"] = b"".join(
+        part.bytes for part in client.fs.read(fid, "/etc/hi")
+        if isinstance(part, virtax.Chunk)
+    ).decode()
+    out["until"] = client.machine.until(mid, "running").phase
+    out["events"] = len(list(client.cluster.events(after=0, follow=False))) - baseline
+    try:
+        client.machine.get("mch_0000000000000000000")
+    except virtax.VirtaxError as error:
+        out["missing_code"] = type(error.failure).__name__
+    client.machine.stop(fid)
+    client.machine.remove(fid, disks="all")
+    client.point.remove(point)
+    client.machine.stop(mid)
+    client.machine.remove(mid, disks="all")
+    print(json.dumps(out))
+"""
+
+
+def official_package(dest: Path, version: str) -> Path:
+    target = dest / "pkg"
+    if (target / "virtax" / "__init__.py").exists():
+        return target
+    wheel = dest / f"virtax-{version}-py3-none-any.whl"
+    if not wheel.exists():
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "download",
+                "--no-deps",
+                "-d",
+                str(dest),
+                f"virtax=={version}",
+            ],
+            check=True,
+            capture_output=True,
+        )
+        wheel = next(dest.glob(f"virtax-{version}-*.whl"))
+    target.mkdir(exist_ok=True)
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(target)
+    return target
+
+
+def run_scenario(code: str, pythonpath: str, endpoint: str, port: int) -> dict:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = pythonpath
+    env["VIRTAX_API"] = endpoint
+    env["VIRTAX_API_KEY"] = "test"
+    text = code.replace("API", repr(endpoint)).replace("PORT", str(port))
+    result = subprocess.run(
+        [sys.executable, "-u", "-c", text],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"scenario failed:\n{result.stdout}\n{result.stderr}")
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--official", default=None, help="extracted official virtax package dir")
+    parser.add_argument("--version", default=OFFICIAL_VERSION)
+    parser.add_argument("--json", dest="json_path", default=None)
+    args = parser.parse_args(argv)
+
+    from virtax.testing import Control
+
+    with tempfile.TemporaryDirectory(prefix="virtax-diff-") as scratch:
+        official = Path(args.official) if args.official else official_package(
+            Path(scratch), args.version
+        )
+        with Control() as cluster:
+            port = int(cluster.endpoint.rsplit(":", 1)[1])
+            ours = run_scenario(
+                OUR_SCENARIO, str(ROOT / "src"), cluster.endpoint, port
+            )
+            theirs = run_scenario(
+                OFFICIAL_SCENARIO, str(official), "127.0.0.1", port
+            )
+    differences = {
+        key: {"ours": ours.get(key), "official": theirs.get(key)}
+        for key in sorted(set(ours) | set(theirs))
+        if ours.get(key) != theirs.get(key)
+    }
+    print("differential conformance (both SDKs against the same fake)")
+    print(f"  official SDK: {args.version}")
+    for key in sorted(set(ours) | set(theirs)):
+        mark = "ok  " if ours.get(key) == theirs.get(key) else "DIFF"
+        print(f"  {mark} {key:<14} ours={ours.get(key)!r}  official={theirs.get(key)!r}")
+    if args.json_path:
+        Path(args.json_path).write_text(
+            json.dumps(
+                {"ours": ours, "official": theirs, "differences": differences},
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    return 0 if not differences else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

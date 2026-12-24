@@ -172,3 +172,46 @@ def test_list_filters_are_honoured(client, machine):
     host = client.host.create("x.example.com", to=(machine.id, 80))
     assert [each.id for each in client.host.list(certificate=host.certificate)] == [host.id]
 
+
+
+def test_streaming_handlers_announce_their_start(client):
+    import queue
+
+    from virtax._pb.virtax.control import inside_pb2, machine_pb2
+
+    machine = client.machine.create(
+        client.image.oci("docker.io/library/busybox:1.37").id, wait=True
+    )
+    sent: queue.Queue = queue.Queue()
+    sent.put(
+        inside_pb2.ExecRequest(
+            start=inside_pb2.ExecStart(
+                machine=machine.id, exec=inside_pb2.Exec(command=["hostname"])
+            )
+        )
+    )
+
+    def requests():
+        while True:
+            item = sent.get()
+            if item is None:
+                return
+            yield item
+
+    # The official SDK waits for initial metadata before it sends more input.
+    call = client._inside.Exec(
+        requests(), metadata=client._metadata, timeout=None
+    )
+    assert call.initial_metadata() is not None
+    sent.put(inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True)))
+    assert next(iter(call)).output.decode().strip() == machine.name
+    call.cancel()
+    sent.put(None)
+
+    console = client._machine.Console(
+        iter([machine_pb2.ConsoleRequest(machine=machine.id)]),
+        metadata=client._metadata,
+        timeout=None,
+    )
+    assert console.initial_metadata() is not None
+    console.cancel()
