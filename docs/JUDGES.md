@@ -1337,3 +1337,9 @@ without a live-cluster run. No new code defects; all three reproduced the
 Scores: 7/6/8, 6/6/8, 6/6/8; average ~6.67, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 137 (the seventieth blind round)
+
+Scores: 7/7/6, 6/6/8, 6/6/7; average ~6.56, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
