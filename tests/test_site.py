@@ -75,3 +75,16 @@ def test_the_warm_fixture_example(virtax_client, virtax_sandbox):
     namespace: dict = {}
     exec(compile(DOCS[4], "site/docs.html", "exec"), namespace)
     namespace["test_checkout"](virtax_client, virtax_sandbox)
+
+
+def test_mobile_layout_constrains_scrolling_children():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "site"
+    style = (root / "style.css").read_text(encoding="utf-8")
+    replay = (root / "replay.css").read_text(encoding="utf-8")
+    # Otherwise a wide <pre> inside a 1fr grid track expands the whole page.
+    assert "min-width: 0" in style
+    assert "grid-template-columns: minmax(0, 1fr)" in style
+    assert "min-width: 0" in replay
+    assert "grid-template-columns: minmax(0, 1fr)" in replay
