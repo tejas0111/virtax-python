@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
@@ -331,6 +332,34 @@ def summary(trace: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def normalized_events(trace: dict[str, Any]) -> list[dict[str, Any]]:
+    """Full event stream with random ids replaced by first-seen order tokens.
+
+    This lets `--verify` check every event's kind and payload for exact
+    reproducibility, not just an aggregate summary.
+    """
+    ids: dict[str, str] = {}
+    out: list[dict[str, Any]] = []
+
+    def norm(value: Any) -> Any:
+        if isinstance(value, str) and re.fullmatch(
+            r"(mch|dsk|pnt|net|prt|sto|hst|gwy|rng|zon)_[0-9a-f]{8}", value
+        ):
+            if value not in ids:
+                ids[value] = f"<{value.split('_')[0]}:{len(ids)}>"
+            return ids[value]
+        if isinstance(value, dict):
+            return {key: norm(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [norm(item) for item in value]
+        return value
+
+    for step in trace["steps"]:
+        for event in step["events"]:
+            out.append({"step": step["id"], "kind": event["kind"], "data": norm(event["data"])})
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--verify", action="store_true", help="re-record and check invariants")
@@ -348,7 +377,15 @@ def main() -> int:
                 if left[key] != right[key]:
                     print(f"  {key}: saved={left[key]}  fresh={right[key]}")
             return 1
-        print(f"VERIFIED {TARGET}  ({len(fresh['steps'])} steps, {fresh['counts']['events']} events)")
+        saved_events, fresh_events = normalized_events(saved), normalized_events(fresh)
+        if saved_events != fresh_events:
+            print(f"FAIL  normalized event streams differ ({len(saved_events)} vs {len(fresh_events)} events)")
+            for index, (one, two) in enumerate(zip(saved_events, fresh_events)):
+                if one != two:
+                    print(f"  first difference at event {index}: saved={one} fresh={two}")
+                    break
+            return 1
+        print(f"VERIFIED {TARGET}  ({len(fresh['steps'])} steps, {fresh['counts']['events']} exact events)")
         return 0
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     TARGET.write_text(json.dumps(fresh, indent=2) + "\n", encoding="utf-8")

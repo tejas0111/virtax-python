@@ -2517,3 +2517,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; 89% coverage;
   ruff + mypy clean over 106 files).
+
+### 2026-12-25 - cycle 178 (round 40; exact trace verification)
+
+- **Judge**: round forty scores 6/6/7, 7/7/8, 7/6/7 (~6.78); outside the
+  prizes solely without a live-cluster run.
+- **Fixed**: `record_trace.py --verify` now compares the full normalized
+  204-event stream (not just a derived summary): `VERIFIED ... 204 exact events`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
+  skipped; 27/27 differential; exact trace verifier; ruff + mypy clean over
+  106 files).

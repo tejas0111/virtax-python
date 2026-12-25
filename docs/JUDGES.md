@@ -998,3 +998,12 @@ a live-cluster run. Concrete fixes:
 - Removed overclaims about "no server of your own" and "runs on either client"
   in `README.md`, `docs/RUNNING_ON_A_CLUSTER.md` and `site/index.html`:
   documents the KVM/kernel 6.17+ runner caveat and sync-only official adapter.
+
+## Iteration 107 (the fortieth blind round)
+
+Scores: 6/6/7, 7/7/8, 7/6/7; average ~6.78, outside the prizes solely without
+a live-cluster run. No new code defects; one verification-strength note
+(`--verify` compared a derived summary rather than full trace equality).
+Fixed now: `scripts/record_trace.py --verify` normalizes random ids and checks
+**all 204 events** (step, kind, payload) for exact reproducibility in addition
+to the summary.
