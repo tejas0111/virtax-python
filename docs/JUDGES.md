@@ -1288,3 +1288,11 @@ after a failed step (cleanup still runs; `tests/test_bisect.py` verifies).
 Scores: 7/6/8, 8/7/8, 7/6/8; average ~7.11, outside the prizes solely
 without a live-cluster run. No new code defects; README coverage statement
 count changed to "~8,100" so it does not drift with every commit.
+
+## Iteration 131 (the sixty-fourth blind round)
+
+Scores: 7/7/8, 7/6/8, 7/6/7; average ~7.0, outside the prizes solely
+without a live-cluster run. Two minor fixes:
+- `_calibrate` / `_acalibrate` now include branch cleanup time in
+  `CostModel.fork` (previously excluded).
+- `planner.plan` docstring aligned with the `n <= 32` exhaustive DP cap.

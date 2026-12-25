@@ -54,6 +54,8 @@ def _calibrate(client, base: str, steps: Sequence[Action], check: Action,
     step_sec = 0.0
     capture2_sec = 0.0
     check_sec = 0.0
+    cleanup_sec = 0.0
+    fork_sec = 0.0
     try:
         branch = _resume(client, point0, f"{label}-cal-step", timeout, copies)
         fork_sec = time.monotonic() - begun - point_sec
@@ -73,7 +75,9 @@ def _calibrate(client, base: str, steps: Sequence[Action], check: Action,
         check_sec = time.monotonic() - check_began
     finally:
         if branch is not None:
+            cleanup_began = time.monotonic()
             _cleanup(client, branch.id, disks="none")
+            cleanup_sec = time.monotonic() - cleanup_began
         # Remove points before their frozen disk copies.
         for point in (point1, point0):
             if point is not None:
@@ -84,7 +88,7 @@ def _calibrate(client, base: str, steps: Sequence[Action], check: Action,
     return CostModel(
         step_seconds=(step_sec,) * len(steps),
         point=(point_sec + capture2_sec) / 2,
-        fork=fork_sec,
+        fork=fork_sec + cleanup_sec,
         check=check_sec,
     )
 
@@ -102,6 +106,8 @@ async def _acalibrate(client, base: str, steps: Sequence[Action], check: Action,
     step_sec = 0.0
     capture2_sec = 0.0
     check_sec = 0.0
+    cleanup_sec = 0.0
+    fork_sec = 0.0
     try:
         branch = await _aresume(client, point0, f"{label}-cal-step", timeout, copies)
         fork_sec = time.monotonic() - begun - point_sec
@@ -120,7 +126,9 @@ async def _acalibrate(client, base: str, steps: Sequence[Action], check: Action,
         check_sec = time.monotonic() - check_began
     finally:
         if branch is not None:
+            cleanup_began = time.monotonic()
             await _acleanup(client, branch.id, disks="none")
+            cleanup_sec = time.monotonic() - cleanup_began
         for point in (point1, point0):
             if point is not None:
                 with suppress(VirtaxError):
@@ -130,7 +138,7 @@ async def _acalibrate(client, base: str, steps: Sequence[Action], check: Action,
     return CostModel(
         step_seconds=(step_sec,) * len(steps),
         point=(point_sec + capture2_sec) / 2,
-        fork=fork_sec,
+        fork=fork_sec + cleanup_sec,
         check=check_sec,
     )
 

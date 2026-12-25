@@ -277,7 +277,8 @@ def plan(
     """Choose the cheapest checkpoint strategy for ``costs``.
 
     ``strategy="auto"`` evaluates linear, every uniform stride, and
-    DP-optimized variable partitions (up to 64 steps), scoring each with the
+    DP-optimized variable partitions (exhaustive for N <= 32, geometric stride
+    ladder above that), scoring each with the
     exact expected cost. ``strategy="linear"``, ``"segmented"`` and
     ``"checkpointed"`` force the corresponding family.
     """
