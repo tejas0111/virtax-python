@@ -3,7 +3,7 @@
 import ipaddress
 from contextlib import suppress
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from virtax_flow import ids
@@ -19,6 +19,7 @@ IPV4 = st.builds(lambda value: str(ipaddress.IPv4Address(value)), st.integers(0,
 PORT = st.integers(1, 65535)
 
 
+@settings(deadline=None)
 @given(HOSTNAME)
 def test_a_bare_name_is_plaintext_on_7400(host):
     endpoint = Endpoint.parse(host)
@@ -26,12 +27,14 @@ def test_a_bare_name_is_plaintext_on_7400(host):
     assert not endpoint.secure
 
 
+@settings(deadline=None)
 @given(st.text())
 def test_endpoint_parse_only_ever_refuses(text):
     with suppress(BadEndpoint):
         Endpoint.parse(text)
 
 
+@settings(deadline=None)
 @given(st.sampled_from(sorted(ids.PREFIXES)), st.text(min_size=1))
 def test_every_id_helper_round_trips(kind, body):
     value = ids.PREFIXES[kind] + body
@@ -39,6 +42,7 @@ def test_every_id_helper_round_trips(kind, body):
     assert ids.kind(value) == kind
 
 
+@settings(deadline=None)
 @given(IPV4, PORT)
 def test_an_egress_rule_keeps_its_address_and_port(address, port):
     egress = parse_egress(f"allow {address} tcp {port}")
@@ -47,12 +51,14 @@ def test_an_egress_rule_keeps_its_address_and_port(address, port):
     assert rule.ports[0].port == port
 
 
+@settings(deadline=None)
 @given(st.text())
 def test_egress_only_ever_refuses(text):
     with suppress(ValueError):
         parse_egress(text)
 
 
+@settings(deadline=None)
 @given(st.text(alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", min_size=1))
 def test_a_failure_code_is_kebab_case(name):
     code = code_of(f"virtax.some.Where.{name}")

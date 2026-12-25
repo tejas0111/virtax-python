@@ -32,6 +32,16 @@ blind reviews found, and are new relative to the five rows below:
    budget in `BisectResult.plan`. None of the surveyed entries turns the
    `O(N)` frozen-point storage limit into a tunable, verified strategy
    constraint. `live.yml` exercises `--max-points 4` on a real cluster.
+1. **Guest state fidelity observer (`guest/state_agent.py`, `virtax_flow.state`)** — a
+   deployable stdlib-only in-guest agent that reads real `/proc` processes,
+   listening sockets, memory and file hashes, plus `state_fidelity` (capture →
+   fork → inspect → diff) and `bisect_state` (checkpointed binary search with
+   an in-guest state predicate). No surveyed entry ships a guest agent that
+   empirically measures what a virtax memory point preserves across a fork;
+   this directly targets the official roadmap's "guest services" idea. **Unique
+   among the surveyed entries** (real-cluster measurement is produced by
+   `live.yml` → `state-fidelity.json`, and is not claimed until run). See
+   `docs/GUEST_STATE.md`.
 2. **Live dual-SDK wire conformance (`scripts/differential.py --api`)** — a
    read-only comparison of `virtax_flow` and boxd's official `virtax` client
    against the *same live cluster* (build, node count, ranges, event kinds),

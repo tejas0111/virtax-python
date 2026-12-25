@@ -15,6 +15,9 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Sequence
+from contextlib import suppress
+from pathlib import Path
 
 from ._version import __version__
 from .benchmark import run as run_benchmark
@@ -311,6 +314,12 @@ def main(argv: list[str] | None = None) -> int:
         "--max-points", type=int, default=None,
         help="cap live frozen memory points / point disks (storage budget)",
     )
+    state_cmd = commands.add_parser(
+        "state-fidelity", help="measure real guest state preserved across a memory point and fork"
+    )
+    state_cmd.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    state_cmd.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    state_cmd.add_argument("--paths", nargs="*", default=[], help="files to hash inside the guest")
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
@@ -339,11 +348,60 @@ def main(argv: list[str] | None = None) -> int:
             strategy=args.strategy, segment_size=args.segment_size,
             max_points=args.max_points,
         )
+    if args.command == "state-fidelity":
+        return state_fidelity_cmd(
+            endpoint=args.api, json_path=args.json_path, paths=args.paths
+        )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path)
     if args.command == "minimize":
         return minimize(args.scenario, endpoint=args.api, json_path=args.json_path)
     parser.print_help()
+    return 0
+
+
+
+
+def state_fidelity_cmd(
+    endpoint: str | None = None,
+    *,
+    paths: Sequence[str] = (),
+    json_path: str | None = None,
+) -> int:
+    """Measure real /proc processes, sockets, memory and file hashes across a fork."""
+    import json
+    import os
+
+    from .state import state_fidelity as measure
+
+    api = endpoint or os.environ.get("VIRTAX_API")
+    if not api:
+        print("state-fidelity  FAIL  give --api or set VIRTAX_API")
+        return 1
+    api_key = os.environ.get("VIRTAX_API_KEY", "")
+    with Client(api, api_key, timeout=600) as client:
+        boot = client.image.oci("python:3.13-slim", timeout=600)
+        machine = client.machine.create(
+            boot.id, args=["sleep", "3600"], wait=True, timeout=600
+        )
+        try:
+            report = measure(client, machine.id, paths, timeout=600)
+        finally:
+            with suppress(VirtaxError):
+                client.machine.stop(machine.id)
+            with suppress(VirtaxError):
+                client.machine.remove(machine.id, disks="all")
+    diff = report["diff"]
+    print(
+        f"state-fidelity  {'IDENTICAL' if diff['identical'] else 'DIFF'}  "
+        f"processes={len(report['after']['processes'])} "
+        f"sockets={len(report['after']['sockets'])} "
+        f"rss_delta={diff['memory_delta_kb']}kB "
+        f"files_changed={len(diff['files_changed'])} "
+        f"hostname_changed={diff['hostnames_differ']}"
+    )
+    if json_path:
+        Path(json_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 0
 
 

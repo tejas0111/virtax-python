@@ -1504,3 +1504,23 @@ kinds) so `differential.json` on a real cluster is a substantive wire oracle.
 Scores: 6/6/7, 6/7/8, 7/7/7; average ~6.89, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 425-test gate, 30/30 parity, 27/27 fake differential and 204 exact events.
+
+## Iteration 154 (the eighty-seventh blind round + guest-state differentiator)
+
+Scores: 7/7/7, 8/7/8, 7/6/7; average ~7.22, outside the prizes solely
+without a live-cluster run. Hypothesis property tests now use `deadline=None`
+so slow CI hosts do not produce spurious failures.
+
+Novel differentiator built to directly address "no real guest-state evidence":
+- `guest/state_agent.py` + `guest/state_agent.Dockerfile`: deployable
+  stdlib-only in-guest observer reading real `/proc` processes, listening
+  sockets, memory and sha256 file hashes (also a JSON line server for
+  `Inside/Call`).
+- `src/virtax_flow/state.py`: `inspect_state`, `compare_states`,
+  `state_fidelity` (capture → fork → inspect → diff) and `bisect_state`
+  (checkpointed binary search with an **in-guest state predicate** on warm
+  forks). Fake models the command against its dict state for hermetic tests;
+  real measurements are explicitly not claimed until `live.yml` runs.
+- `python -m virtax_flow state-fidelity --json state-fidelity.json` wired into
+  `live.yml`, plus `docs/GUEST_STATE.md` and differentiator audit entry
+  (marked unique among surveyed entries, evidence pending user-side run).

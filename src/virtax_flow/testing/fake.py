@@ -490,6 +490,50 @@ class Control:
     ) -> tuple[bytes, bytes, int]:
         if not command:
             return b"", b"no command\n", 2
+        if (
+            command[0] == "python3"
+            and len(command) > 1
+            and command[1] == "/tmp/virtax_flow_state.py"
+            and "inspect" in command
+        ):
+            # Modelled equivalent of guest/state_agent.py: reads the fake's
+            # files/processes/sockets so the SDK's inspection/diff/bisect path
+            # is exercised hermetically (not real /proc state).
+            import hashlib
+            import json
+
+            at = command.index("--paths") if "--paths" in command else len(command)
+            paths = command[at + 1 :]
+            files = self._files.get(machine.id, {})
+            procs = self._processes.get(machine.id, {})
+            socks = self._sockets.get(machine.id, {})
+            snapshot = {
+                "schema": 1,
+                "hostname": machine.name,
+                "boot_id": "virtax-fake-boot",
+                "processes": [
+                    {"pid": index + 1, "comm": str(name), "state": str(status),
+                     "ppid": 0, "rss_kb": 1024}
+                    for index, (name, status) in enumerate(sorted(procs.items()))
+                ],
+                "sockets": [
+                    {"proto": "tcp", "port": int(port), "state": "LISTEN"}
+                    for port in sorted(socks)
+                ],
+                "memory": {
+                    "mem_total_kb": 1048576,
+                    "mem_available_kb": 1048576 - 1024 * len(procs),
+                    "rss_kb": 1024 * len(procs),
+                },
+                "files": {
+                    str(path): (
+                        hashlib.sha256(files[path.encode()]).hexdigest()
+                        if path.encode() in files else "MISSING"
+                    )
+                    for path in paths
+                },
+            }
+            return json.dumps(snapshot, separators=(",", ":")).encode(), b"", 0
         name, rest = command[0], command[1:]
         if name in ("sh", "bash") and "-c" in rest:
             position = rest.index("-c")

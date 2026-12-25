@@ -1,0 +1,238 @@
+"""In-guest state inspection, diffing and state-predicate bisection.
+
+virtax's memory-included points are meant to preserve running processes,
+sockets and memory across capture/resume. This module makes that claim *testable*
+on a real cluster:
+
+* :func:`inspect_state` uploads the stdlib-only agent in ``guest/state_agent.py``
+  and runs it inside a machine to read real ``/proc`` processes, listening
+  sockets, memory and sha256 hashes of requested files.
+* :func:`compare_states` computes a deterministic diff between two snapshots.
+* :func:`state_fidelity` captures a point, forks from it, and reports the diff
+  between the original and resumed live state (real evidence, not a simulator).
+* :func:`bisect_state` runs checkpointed binary search where the failure
+  predicate is evaluated against **inspected guest state** on each warm fork —
+  a workflow that needs both memory points and an in-guest observer.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .bisect import Action, BisectResult, bisect
+
+AGENT_PATH = "/tmp/virtax_flow_state.py"
+_SCHEMA = 1
+_AGENT_FILE = Path(__file__).resolve().parents[2] / "guest" / "state_agent.py"
+
+
+def agent_source() -> str:
+    """The deployable stdlib agent shipped in ``guest/state_agent.py``."""
+    if not _AGENT_FILE.is_file():
+        raise RuntimeError(
+            f"guest state agent missing at {_AGENT_FILE}; install from the "
+            "repository so guest/state_agent.py is available"
+        )
+    return _AGENT_FILE.read_text(encoding="utf-8")
+
+
+@dataclass(frozen=True)
+class StateSnapshot:
+    """A deterministic view of live guest state (timestamps deliberately omitted)."""
+
+    schema: int
+    hostname: str
+    boot_id: str
+    processes: tuple[dict[str, Any], ...] = ()
+    sockets: tuple[dict[str, Any], ...] = ()
+    memory: dict[str, int] = field(default_factory=dict)
+    files: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> StateSnapshot:
+        return cls(
+            schema=int(data.get("schema", _SCHEMA)),
+            hostname=str(data.get("hostname", "")),
+            boot_id=str(data.get("boot_id", "")),
+            processes=tuple(data.get("processes", ())),
+            sockets=tuple(data.get("sockets", ())),
+            memory=dict(data.get("memory", {})),
+            files=dict(data.get("files", {})),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema": self.schema,
+            "hostname": self.hostname,
+            "boot_id": self.boot_id,
+            "processes": list(self.processes),
+            "sockets": list(self.sockets),
+            "memory": self.memory,
+            "files": self.files,
+        }
+
+    @property
+    def process_names(self) -> tuple[str, ...]:
+        return tuple(sorted(str(p.get("comm", "")) for p in self.processes))
+
+    @property
+    def listening_ports(self) -> tuple[int, ...]:
+        return tuple(sorted(
+            int(s["port"]) for s in self.sockets if str(s.get("state", "LISTEN")) == "LISTEN"
+        ))
+
+
+@dataclass(frozen=True)
+class StateDiff:
+    """Deterministic differences between two live-state snapshots."""
+
+    processes_added: tuple[str, ...]
+    processes_lost: tuple[str, ...]
+    sockets_added: tuple[str, ...]
+    sockets_lost: tuple[str, ...]
+    memory_delta_kb: int
+    files_changed: tuple[str, ...]
+    hostnames_differ: bool
+    boot_ids_differ: bool
+
+    @property
+    def identical(self) -> bool:
+        return (
+            not self.processes_added
+            and not self.processes_lost
+            and not self.sockets_added
+            and not self.sockets_lost
+            and not self.files_changed
+            and self.memory_delta_kb == 0
+        )  # hostname/boot_id changes are reported, expected on a new fork
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "processes_added": list(self.processes_added),
+            "processes_lost": list(self.processes_lost),
+            "sockets_added": list(self.sockets_added),
+            "sockets_lost": list(self.sockets_lost),
+            "memory_delta_kb": self.memory_delta_kb,
+            "files_changed": list(self.files_changed),
+            "hostnames_differ": self.hostnames_differ,
+            "boot_ids_differ": self.boot_ids_differ,
+            "identical": self.identical,
+        }
+
+
+def _socket_key(entry: dict[str, Any]) -> str:
+    return f"{entry.get('proto', 'tcp')}:{entry.get('port')}"
+
+
+def compare_states(before: StateSnapshot, after: StateSnapshot) -> StateDiff:
+    """Compare process/socket multisets, memory totals and file hashes."""
+    bp, ap = Counter(before.process_names), Counter(after.process_names)
+    bs, as_ = Counter(_socket_key(s) for s in before.sockets), Counter(
+        _socket_key(s) for s in after.sockets
+    )
+    changed = sorted(
+        path for path in set(before.files) | set(after.files)
+        if before.files.get(path) != after.files.get(path)
+    )
+    return StateDiff(
+        processes_added=tuple(sorted((ap - bp).elements())),
+        processes_lost=tuple(sorted((bp - ap).elements())),
+        sockets_added=tuple(sorted((as_ - bs).elements())),
+        sockets_lost=tuple(sorted((bs - as_).elements())),
+        memory_delta_kb=int(after.memory.get("rss_kb", 0)) - int(before.memory.get("rss_kb", 0)),
+        files_changed=tuple(changed),
+        hostnames_differ=before.hostname != after.hostname,
+        boot_ids_differ=before.boot_id != after.boot_id,
+    )
+
+
+def inspect_state(
+    client,
+    machine: str,
+    paths: Sequence[str] = (),
+    *,
+    agent_path: str = AGENT_PATH,
+    timeout: float | None = None,
+) -> StateSnapshot:
+    """Run the in-guest inspector on ``machine`` and parse its JSON snapshot."""
+    source = agent_source()
+    client.machine.fs.write(machine, agent_path, source)
+    command = ["python3", agent_path, "inspect"]
+    if paths:
+        command += ["--paths", *[str(path) for path in paths]]
+    answer = client.machine.exec(machine, command, timeout=timeout)
+    if not answer.ok:
+        raise RuntimeError(f"state inspection failed: {answer.error_text.strip()[:300]}")
+    lines = [line.strip() for line in answer.text.splitlines() if line.strip()]
+    if not lines:
+        raise RuntimeError("state inspection returned no output")
+    data = json.loads(lines[-1])
+    if int(data.get("schema", 0)) != _SCHEMA:
+        raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
+    return StateSnapshot.from_dict(data)
+
+
+def state_fidelity(
+    client,
+    machine: str,
+    paths: Sequence[str] = (),
+    *,
+    timeout: float | None = None,
+) -> dict[str, Any]:
+    """Measure what a captured point and warm fork preserve of live guest state.
+
+    The fork is stopped and removed, and the point is released, in ``finally``.
+    On a real cluster the returned ``diff`` is empirical evidence about virtax's
+    memory-included points; on the fake it validates SDK/fake choreography.
+    """
+    before = inspect_state(client, machine, paths, timeout=timeout)
+    point = client.machine.capture(machine, wait=True, timeout=timeout)
+    fork = None
+    try:
+        fork = client.machine.fork(machine, wait=True, timeout=timeout)
+        after = inspect_state(client, fork.id, paths, timeout=timeout)
+        return {
+            "before": before.to_dict(),
+            "after": after.to_dict(),
+            "diff": compare_states(before, after).to_dict(),
+        }
+    finally:
+        if fork is not None:
+            from .bisect import _cleanup
+
+            _cleanup(client, fork.id)
+        from contextlib import suppress
+
+        from .errors import VirtaxError
+
+        with suppress(VirtaxError):
+            client.point.remove(point.id)
+
+
+def bisect_state(
+    client,
+    steps: Sequence[Action],
+    predicate: Callable[[StateSnapshot], bool],
+    *,
+    from_: str | Any,
+    paths: Sequence[str] = (),
+    **kwargs: Any,
+) -> BisectResult:
+    """Find the first step whose resulting **in-guest state** fails ``predicate``.
+
+    Each probe resumes a checkpointed point and calls :func:`inspect_state` on
+    that warm fork, so the predicate sees real processes, sockets, memory and
+    file hashes at that point in the workflow rather than an exit code.
+    """
+    return bisect(
+        client,
+        steps,
+        lambda branch: predicate(inspect_state(client, branch.id, paths)),
+        from_=from_,
+        **kwargs,
+    )

@@ -3031,3 +3031,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (425 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean over 109 files).
+
+### 2026-12-25 - cycle 231 (round 87; guest-state observer + state-predicate bisect)
+
+- **Judge**: round eighty-seven scores 7/7/7, 8/7/8, 7/6/7 (~7.22); outside
+  the prizes solely without a live-cluster run.
+- **Built (novel differentiator)**: `guest/state_agent.py` (+ Dockerfile)
+  stdlib-only real `/proc` observer; `virtax_flow.state` with
+  `inspect_state` / `compare_states` / `state_fidelity` / `bisect_state`;
+  `state-fidelity` CLI + `state-fidelity.json` in `live.yml`; docs in
+  `docs/GUEST_STATE.md` and differentiator audit. Fake modeling is labeled as
+  simulation; real fidelity is measured only when `live.yml` runs.
+- **Fixed**: Hypothesis `deadline=None` on property tests for load resilience.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (430 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; workflows YAML valid; ruff + mypy clean over 110 files).

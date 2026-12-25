@@ -121,6 +121,7 @@ jobs:
           python -m virtax_flow benchmark --json benchmark.json
           python scripts/differential.py --api "$VIRTAX_API" --json differential.json
           python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4 --json bisect.json
+          python -m virtax_flow state-fidelity --json state-fidelity.json
           python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
           pytest -q -m cluster
           echo "CLUSTER VERSION: $(vx version)" > cluster-info.txt
@@ -135,6 +136,7 @@ jobs:
             benchmark.json
             differential.json
             bisect.json
+            state-fidelity.json
             lineage.json
             cluster-info.txt
           if-no-files-found: error
