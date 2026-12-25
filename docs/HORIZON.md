@@ -76,6 +76,8 @@ At every boundary, including baseline, Horizon snapshots the acknowledged IDs
 from each `old_reader` `lines_present` list before any `undo` or `downgrade`
 action runs. It checks those IDs against the directories after rollback, so
 clearing or rewriting the ledger cannot hide a missing record.
+If either reader needs a ledger that is missing, the horizon is `inconclusive`
+(exit `3`). Seed an empty ledger when there are no acknowledged IDs yet.
 
 Forward steps are `{"id", "do": [action...], "undo": [action...]}` where
 actions are shared with [Schedule Explorer](SCHEDULES.md): `cmd`, `copy`, `append`, `write`,
@@ -87,7 +89,7 @@ actions are shared with [Schedule Explorer](SCHEDULES.md): `cmd`, `copy`, `appen
 - `status`: `safe` (all boundaries pass both), `rollback-window` (an old
   reader failure with possibly a later passing island), `rollback-failure`
   (a downgrade/undo action failed), `forward-failure` (a forward step failed),
-  or `inconclusive` (the new-reader control failed at some boundary).
+  or `inconclusive` (the control failed or reader evidence was unavailable).
 - `guaranteed_prefix`: highest boundary index with every boundary 0..k passing
   both checks.
 - `first_rollback_failure`, `recovery_boundary`, `passing_islands`: rollback

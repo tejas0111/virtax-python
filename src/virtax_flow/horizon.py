@@ -26,6 +26,7 @@ from typing import Any
 
 from . import models
 from .actions import (
+    EvidenceMissing,
     evaluate_invariant,
     run_action,
     snapshot_invariant,
@@ -249,7 +250,7 @@ def rollback_horizon(
                     ok, control_text = evaluate_invariant(
                         client, control_child.id, new_reader, timeout
                     )
-                except (VirtaxError, ValueError) as error:
+                except (EvidenceMissing, VirtaxError, ValueError) as error:
                     control = "invalid"
                     control_text = f"control unavailable: {error}"
                 else:
@@ -267,7 +268,7 @@ def rollback_horizon(
                     frozen_reader = snapshot_invariant(
                         client, rollback_child.id, old_reader, timeout
                     )
-                except (VirtaxError, ValueError) as error:
+                except (EvidenceMissing, VirtaxError, ValueError) as error:
                     rollback_error_kind = "unavailable"
                     rollback_text = f"rollback expectations unavailable: {error}"
                 else:
@@ -288,7 +289,7 @@ def rollback_horizon(
                             ok, rollback_text = evaluate_invariant(
                                 client, rollback_child.id, frozen_reader, timeout
                             )
-                        except (VirtaxError, ValueError) as error:
+                        except (EvidenceMissing, VirtaxError, ValueError) as error:
                             rollback_error_kind = "unavailable"
                             rollback_text = f"rollback reader unavailable: {error}"
                         else:

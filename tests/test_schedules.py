@@ -78,6 +78,15 @@ def test_checkpoint_failure_preserves_borrowed_inventory(seeded):
     assert (set(cluster._machines), set(cluster._disks), set(cluster._points)) == before
 
 
+def test_missing_ledger_invalidates_exploration_and_replay(seeded):
+    client, machine, _ = seeded
+    invariant = {"lines_present": {"list": "/ack/typo", "in": "/db"}}
+    report = explore_schedules(client, actors(), invariant, from_=machine.id, max_forks=1)
+    assert report.outcomes[0].status == "invalid"
+    replay = replay_schedule(client, actors(), invariant, report.outcomes[0].order, from_=machine.id)
+    assert replay.status == "invalid" and not replay.reproduced
+
+
 def test_replay_legality_and_unavailable_invariant(seeded, monkeypatch):
     client, machine, _ = seeded
     invariant = {"fs_exists": "/count"}

@@ -80,11 +80,14 @@ print(report.format())
 ```
 
 Step actions: `{"cmd": [...]}` (exec), `{"copy": [src, dst]}`,
-`{"increment": [src, dst]}`, `{"write": [path, text]}`. The invariant is
+`{"increment": [src, dst]}`, `{"write": [path, text]}`. Example invariants include
 `{"cmd": [...]}` (exit 0 passes), `{"equals": [path, expected]}`, or
 `{"fs_exists": path}`. Step ids are unique; `after: [ids]` adds per-step
 edges. The Python API checks for cycles and unknown ids before any cluster
 mutation; the CLI validates the scenario before provisioning.
+
+For `lines_present`, a missing acknowledgement ledger makes the schedule
+or replay outcome `invalid`. An existing empty ledger means no IDs are due.
 
 ## Engine and safety
 

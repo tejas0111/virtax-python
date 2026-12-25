@@ -34,6 +34,10 @@ from .errors import VirtaxError
 _MISSING_CODES = {"not-found", "no-such-file", "no-such-path", "missing"}
 
 
+class EvidenceMissing(RuntimeError):
+    """The ledger needed to determine acknowledged IDs is missing."""
+
+
 def is_missing_error(error: BaseException) -> bool:
     """A missing machine also raises MissingError; only accept file lookup codes."""
     return isinstance(error, VirtaxError) and error.code in _MISSING_CODES
@@ -181,7 +185,7 @@ def _expected_ids(client, machine: str, spec: Mapping[str, Any]) -> list[str]:
     except VirtaxError as error:
         if not is_missing_error(error):
             raise
-        return []
+        raise EvidenceMissing(f"missing acknowledgement ledger: {spec['list']}") from error
     return [line.strip() for line in lines if line.strip()]
 
 
@@ -275,6 +279,7 @@ def evaluate_invariant(
 
 
 __all__ = [
+    "EvidenceMissing",
     "evaluate_invariant",
     "run_action",
     "snapshot_invariant",

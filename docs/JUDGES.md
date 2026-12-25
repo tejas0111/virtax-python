@@ -1720,3 +1720,10 @@ state-fidelity false confidence (ignored PIDs/boot_id, CLI exit 0 on DIFF,
 live proof did not assert equality): fixed PID/boot_id equality, CLI DIFF exit
 1, backend+cleanup JSON, proof assertions, guest-hooks verified required when
 image configured. Tests 892 -> 899.
+
+## Iteration 173 (round 104: Astra 8/8/7, Iceman 7/6/7, Beam 8/8/8 [24/30 best])
+
+Outside prizes solely for zero live-cluster evidence. Astra reproduced a missing
+ledger false-safe (`/ack/typo` → safe); fixed with `EvidenceMissing` →
+inconclusive exit 3, schedule/replay invalid, explicit expected IDs intact.
+Tests 899 -> 903.

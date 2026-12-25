@@ -3,7 +3,12 @@
 import pytest
 
 from virtax_flow import connect
-from virtax_flow.actions import evaluate_invariant, validate_invariant
+from virtax_flow.actions import (
+    EvidenceMissing,
+    evaluate_invariant,
+    snapshot_invariant,
+    validate_invariant,
+)
 from virtax_flow.errors import Failure, VirtaxError
 from virtax_flow.horizon import rollback_horizon
 from virtax_flow.testing import Control
@@ -20,8 +25,15 @@ def guest():
         yield client, machine.id
 
 
-def test_nested_reader_freezes_missing_baseline_and_pre_undo_ids(guest):
+def test_snapshot_requires_ledger(guest):
     client, machine = guest
+    with pytest.raises(EvidenceMissing, match="/ack/ids"):
+        snapshot_invariant(client, machine, {"lines_present": LEDGER}, None)
+
+
+def test_nested_reader_freezes_empty_baseline_and_pre_undo_ids(guest):
+    client, machine = guest
+    client.machine.fs.write(machine, "/ack/ids", "")
     report = rollback_horizon(
         client,
         [{"do": [{"write": ["/ack/ids", "order-42\n"]}],

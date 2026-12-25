@@ -3,7 +3,7 @@ import json
 import pytest
 
 from virtax_flow._pb.virtax.cluster import services_pb2
-from virtax_flow.actions import evaluate_invariant, run_action
+from virtax_flow.actions import EvidenceMissing, evaluate_invariant, run_action
 from virtax_flow.errors import Failure, InvalidError, MissingError, VirtaxError
 from virtax_flow.guest_service import GuestServiceCore
 
@@ -92,8 +92,11 @@ def test_invariants_distinguish_outage_from_missing(client, machine, monkeypatch
     with pytest.raises(VirtaxError, match="down"):
         evaluate_invariant(client, machine.id, invariant, None)
     failure = Failure("missing", "not-found", "no such file")
-    passed, _ = evaluate_invariant(client, machine.id, invariant, None)
-    assert passed == (invariant.get("lines_present", {}).get("list") == "/file")
+    if invariant.get("lines_present", {}).get("list") == "/file":
+        with pytest.raises(EvidenceMissing, match="/file"):
+            evaluate_invariant(client, machine.id, invariant, None)
+    else:
+        assert not evaluate_invariant(client, machine.id, invariant, None)[0]
 
 
 def test_append_only_creates_on_missing(client, machine, monkeypatch):

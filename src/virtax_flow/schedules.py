@@ -37,7 +37,13 @@ from itertools import pairwise
 from typing import Any
 
 from . import models
-from .actions import evaluate_invariant, run_action, validate_action, validate_invariant
+from .actions import (
+    EvidenceMissing,
+    evaluate_invariant,
+    run_action,
+    validate_action,
+    validate_invariant,
+)
 from .bisect import _cleanup, _remove_disk_quietly, _resume
 from .errors import VirtaxError
 
@@ -570,7 +576,7 @@ def explore_schedules(
                         checked_ok, text = evaluate_invariant(
                             client, branch.id, invariant, timeout
                         )
-                    except (VirtaxError, ValueError) as error:
+                    except (EvidenceMissing, VirtaxError, ValueError) as error:
                         status = "invalid"
                         text = f"invariant unavailable: {error}"
                     else:
@@ -741,7 +747,7 @@ def replay_schedule(
         if valid:
             try:
                 passed, text = evaluate_invariant(client, branch.id, invariant, timeout)
-            except (VirtaxError, ValueError) as error:
+            except (EvidenceMissing, VirtaxError, ValueError) as error:
                 status = "invalid"
                 text = f"invariant unavailable: {error}"
             else:
