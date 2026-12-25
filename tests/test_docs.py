@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text()
@@ -53,14 +54,85 @@ def test_live_proof_script_covers_every_workflow_artifact():
     artifacts = [
         "conformance.json", "benchmark.json", "differential.json",
         "bisect.json", "state-fidelity.json", "lineage.json",
+        "schedules.json", "horizon.json", "guest-hooks.json",
     ]
+    upload = workflow.split("name: real-cluster-evidence", 1)[1]
+    assert re.findall(r"^ +([\w.-]+\.(?:json|txt))$", upload, re.M) == [*artifacts, "cluster-info.txt"]
     for name in artifacts:
-        assert name in workflow and name in body, name
+        assert f"--json {name}" in workflow and f"--json {name}" in body, name
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTAX_API", "VIRTAX_API_KEY")}
     result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
     assert result.returncode != 0
     assert "VIRTAX_API:" in result.stderr
     assert not any((ROOT / name).exists() for name in artifacts)
+
+
+def test_live_guest_service_image_validation(tmp_path):
+    import subprocess
+
+    workflow = (ROOT / ".github/workflows/live.yml").read_text()
+    start = workflow.index('          if [[ -n "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE"')
+    block = textwrap.dedent(workflow[start:workflow.index("          ./virtax-install up", start)])
+    config = tmp_path / "cluster.toml"
+    for image in ("", 'bad"image', "bad'image", "a\nb", "registry:5000/team/flow:1"):
+        result = subprocess.run(
+            ["bash", "-euc", block], env={"VIRTAX_FLOW_GUEST_SERVICE_IMAGE": image}, cwd=tmp_path,
+        )
+        if image.startswith("registry"):
+            assert result.returncode == 0 and f'image = "{image}"' in config.read_text()
+        else:
+            assert (result.returncode != 0) == bool(image)
+            assert not config.exists()
+
+
+def test_live_guest_hooks_proof():
+    workflow = (ROOT / ".github/workflows/live.yml").read_text()
+    install = workflow.split("./virtax-install up", 1)[0]
+    assert "${{ inputs.guest_service_image }}" in install
+    assert "[[cluster.guest_services]]" in install
+    assert 'name = "virtax-flow"' in install
+    command = 'command = ["python3", "/opt/virtax-flow/guest_launcher.py"]'
+    assert command in install and command in (ROOT / "docs/GUEST_SERVICE.md").read_text()
+    assert 'hooks = ["before-capture", "after-start-from-point", "after-wake"]' in install
+    for body in (workflow, (ROOT / "scripts/prove-live.sh").read_text()):
+        assert 'guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json' in body
+        assert 'assert hooks["status"] in ("verified", "unavailable")' in body
+        assert 'assert hooks["backend"]["simulated"] is False' in body
+        assert 'assert hooks["cleanup_ok"] is True' in body
+        assert 'assert not hooks["moments"]' in body
+
+
+def test_live_proofs_require_real_schedules_and_horizon_findings():
+    for path in (".github/workflows/live.yml", "scripts/prove-live.sh"):
+        body = (ROOT / path).read_text()
+        for command, example in (("schedules", "schedules-lost-update"), ("horizon", "horizon-rollback")):
+            prefix = f"python -m virtax_flow {command} "
+            lines = [line.strip() for line in body.splitlines() if prefix in line]
+            assert len(lines) == 1
+            assert "--simulate" not in lines[0]
+            assert f'{prefix}examples/{example}.json --api "$VIRTAX_API" --json {command}.json' in lines[0]
+            assert f'{command} = json.loads(Path("{command}.json").read_text())' in body
+        assert body.count('test "$rc" -eq 1') == 2
+        for check in (
+            'schedules["status"] == "violation"', 'schedules["total_legal"] == 6',
+            'schedules["pass_count"] == 2', 'schedules["fail_count"] == 4',
+            'schedules["witness"] is not None', 'schedules["swap"] is not None',
+            'horizon["status"] == "rollback-window"', 'horizon["first_rollback_failure"] == 2',
+            'horizon["recovery_boundary"] == 3', 'report["cleanup_ok"] is True',
+            'backend["simulated"] is False',
+        ):
+            assert f"assert {check}" in body, path
+        assert "for report in (schedules, horizon):" in body
+
+
+def test_cluster_credentials_gate_tests_reports_and_uploads():
+    body = (ROOT / ".github/workflows/cluster.yml").read_text()
+    steps = body.split("id: credentials", 1)[1].split("\n      - ")[1:]
+    assert len(steps) == 5
+    for step in steps:
+        assert re.search(r"if: .*steps.credentials.outcome == 'success'", step)
+    check = (ROOT / "scripts/check.sh").read_text()
+    assert "activate; fi\nunset VIRTAX_API VIRTAX_API_KEY VIRTAX_CA" in check
 
 
 def test_live_install_workflow_checks_kvm_kernel_and_example_addresses():
@@ -70,6 +142,20 @@ def test_live_install_workflow_checks_kvm_kernel_and_example_addresses():
     for escaped in (r"192\.0\.2\.10", r"203\.0\.113\.10"):
         assert escaped in body, f"starter example address {escaped} not replaced"
     assert 'mode=remote' in body
+    assert "One runner label" in body
+    assert "::error::cluster did not become ready" in body.split("done", 1)[1]
+
+
+def test_live_cluster_info_uses_connected_sdk_in_both_modes():
+    body = (ROOT / ".github/workflows/live.yml").read_text()
+    assert "vx cluster version" not in body and "vx version" not in body
+    info = body.split("python - <<'PY' > cluster-info.txt", 1)[1].split("\n          PY", 1)[0]
+    compile(textwrap.dedent(info), "cluster-info", "exec")
+    for needle in (
+        "with virtax_flow.connect() as client:", "client.cluster.version()", "client.cluster.nodes()",
+        "version.build", "version.rules", "len(nodes.members)",
+    ):
+        assert needle in info
 
 
 def test_live_workflow_shell_blocks_are_valid_bash():
@@ -101,13 +187,16 @@ def test_live_workflow_shell_blocks_are_valid_bash():
         script = "\n".join(block)
         result = subprocess.run(["bash", "-n"], input=script, text=True, capture_output=True)
         assert result.returncode == 0, result.stderr
+        assert not result.stderr
+    for name in ("prove-live.sh", "check.sh"):
+        subprocess.run(["bash", "-n", ROOT / "scripts" / name], check=True)
 
 
 def test_live_install_handles_firewalls_ufw_and_fedora():
     body = (ROOT / ".github/workflows/live.yml").read_text()
     for needle in (
         "install-virtax-install.sh", "systemctl start sshd", "ufw allow 7400/tcp",
-        "firewall-cmd --reload", "vx cluster version", "if-no-files-found: warn",
+        "firewall-cmd --reload", "if-no-files-found: warn",
         "VIRTAX_API_KEY<<VIRTAX_ENV_EOF",
     ):
         assert needle in body, needle

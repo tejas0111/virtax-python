@@ -45,6 +45,7 @@ class Boundary:
     rollback: str  # "pass" | "fail" | "invalid"
     control_text: str = ""
     rollback_text: str = ""
+    rollback_error_kind: str = ""
     seconds: float = 0.0
 
     def as_dict(self) -> dict[str, Any]:
@@ -55,6 +56,7 @@ class Boundary:
             "rollback": self.rollback,
             "control_text": self.control_text[:400],
             "rollback_text": self.rollback_text[:400],
+            "rollback_error_kind": self.rollback_error_kind,
             "seconds": round(self.seconds, 6),
         }
 
@@ -72,6 +74,7 @@ class HorizonReport:
     seconds: float = 0.0
     cleanup_ok: bool = True
     cleanup_errors: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -86,6 +89,7 @@ class HorizonReport:
             "seconds": round(self.seconds, 6),
             "cleanup_ok": self.cleanup_ok,
             "cleanup_errors": list(self.cleanup_errors),
+            "warnings": list(self.warnings),
         }
 
     def format(self) -> str:
@@ -114,6 +118,7 @@ class HorizonReport:
                 f"  forward  step {self.forward_failure.get('step')!r} failed: "
                 f"{str(self.forward_failure.get('detail', ''))[:120]}"
             )
+        lines.extend(f"  warning  {warning}" for warning in self.warnings)
         if not self.cleanup_ok:
             lines.append("  cleanup  FAIL  " + "; ".join(self.cleanup_errors))
         return "\n".join(lines)
@@ -144,7 +149,22 @@ def _parse_steps(steps: Sequence[Mapping[str, Any]]) -> list[HorizonStep]:
 
 
 def _parse_actions(actions: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    if isinstance(actions, (str, bytes)) or not isinstance(actions, Sequence):
+        raise ValueError("downgrade must be a list of actions")
     return [validate_action(action, "downgrade") for action in actions]
+
+
+def validate_horizon_spec(
+    steps: Sequence[Mapping[str, Any]],
+    new_reader: Mapping[str, Any],
+    old_reader: Mapping[str, Any],
+    downgrade: Sequence[Mapping[str, Any]] = (),
+) -> tuple[list[HorizonStep], list[dict[str, Any]]]:
+    """Validate and normalize the scenario without touching a cluster."""
+    parsed = _parse_steps(steps)
+    validate_invariant(new_reader)
+    validate_invariant(old_reader)
+    return parsed, _parse_actions(downgrade)
 
 
 def _cleanup_child(client, machine_id: str, copies: list[str], errors: list[str]) -> None:
@@ -180,10 +200,7 @@ def rollback_horizon(
     timeout: float | None = None,
 ) -> HorizonReport:
     """Scan every forward boundary for old-reader compatibility after rollback."""
-    parsed = _parse_steps(steps)
-    validate_invariant(new_reader)
-    validate_invariant(old_reader)
-    downgrade_actions = _parse_actions(downgrade)
+    parsed, downgrade_actions = validate_horizon_spec(steps, new_reader, old_reader, downgrade)
 
     begun = time.monotonic()
     errors: list[str] = []
@@ -191,7 +208,7 @@ def rollback_horizon(
     owned_root = False
     if source.startswith("pnt_"):
         root_id = source
-        root_point = client.point.get(root_id)
+        root_point = client.point.ready(root_id, timeout=60.0 if timeout is None else timeout, strict=True)
     else:
         root_point = client.machine.capture(
             source, name="horizon-root", wait=True, timeout=timeout
@@ -214,6 +231,7 @@ def rollback_horizon(
         control_text = ""
         rollback = "invalid"
         rollback_text = ""
+        rollback_error_kind = ""
         try:
             control_copies: list[str] = []
             control_child = None
@@ -221,10 +239,15 @@ def rollback_horizon(
                 control_child = _resume(
                     client, point, f"horizon-control-{index}", timeout, control_copies
                 )
-                ok, control_text = evaluate_invariant(
-                    client, control_child.id, new_reader, timeout
-                )
-                control = "pass" if ok else "fail"
+                try:
+                    ok, control_text = evaluate_invariant(
+                        client, control_child.id, new_reader, timeout
+                    )
+                except (VirtaxError, ValueError) as error:
+                    control = "invalid"
+                    control_text = f"control unavailable: {error}"
+                else:
+                    control = "pass" if ok else "fail"
             finally:
                 if control_child is not None:
                     _cleanup_child(client, control_child.id, control_copies, errors)
@@ -256,10 +279,18 @@ def rollback_horizon(
                             rollback_text = f"downgrade: {detail}"
                             break
                 if valid:
-                    ok, rollback_text = evaluate_invariant(
-                        client, rollback_child.id, old_reader, timeout
-                    )
-                    rollback = "pass" if ok else "fail"
+                    try:
+                        ok, rollback_text = evaluate_invariant(
+                            client, rollback_child.id, old_reader, timeout
+                        )
+                    except (VirtaxError, ValueError) as error:
+                        rollback = "invalid"
+                        rollback_error_kind = "unavailable"
+                        rollback_text = f"rollback reader unavailable: {error}"
+                    else:
+                        rollback = "pass" if ok else "fail"
+                else:
+                    rollback_error_kind = "action"
             finally:
                 if rollback_child is not None:
                     _cleanup_child(
@@ -274,6 +305,7 @@ def rollback_horizon(
             rollback=rollback,
             control_text=control_text,
             rollback_text=rollback_text,
+            rollback_error_kind=rollback_error_kind,
             seconds=time.monotonic() - started,
         )
 
@@ -304,7 +336,7 @@ def rollback_horizon(
             _cleanup_point(client, root_id, errors)
 
     control_bad = any(boundary.control != "pass" for boundary in boundaries)
-    rollback_invalid = any(boundary.rollback == "invalid" for boundary in boundaries)
+    rollback_errors = {boundary.rollback_error_kind for boundary in boundaries}
     first_failure: int | None = None
     for boundary in boundaries:
         if boundary.control == "pass" and boundary.rollback == "fail":
@@ -329,9 +361,9 @@ def rollback_horizon(
 
     if forward_failure is not None:
         status = "forward-failure"
-    elif control_bad:
+    elif control_bad or "unavailable" in rollback_errors:
         status = "inconclusive"
-    elif rollback_invalid:
+    elif "action" in rollback_errors:
         status = "rollback-failure"
     elif first_failure is not None:
         status = "rollback-window"
@@ -350,7 +382,11 @@ def rollback_horizon(
         seconds=time.monotonic() - begun,
         cleanup_ok=not errors,
         cleanup_errors=tuple(errors),
+        warnings=(
+            "using a machine source; mutating before-capture hooks can change the seed; "
+            "prefer a ready point",
+        ) if owned_root else (),
     )
 
 
-__all__ = ["Boundary", "HorizonReport", "HorizonStep", "rollback_horizon"]
+__all__ = ["Boundary", "HorizonReport", "HorizonStep", "rollback_horizon", "validate_horizon_spec"]

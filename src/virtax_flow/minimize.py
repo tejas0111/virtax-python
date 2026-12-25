@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import models
-from .bisect import Action, _check_text, _run_action
+from .bisect import Action, _check_text, _remove_disk_quietly, _run_action
 from .errors import VirtaxError
 
 
@@ -64,6 +64,8 @@ class MinimizeResult:
     history: tuple[Reduction, ...] = field(default_factory=tuple)
     status: str = "minimized"
     reason: str = ""
+    cleanup_ok: bool = True
+    cleanup_errors: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -74,6 +76,8 @@ class MinimizeResult:
             "budget_exhausted": self.budget_exhausted,
             "status": self.status,
             "reason": self.reason,
+            "cleanup_ok": self.cleanup_ok,
+            "cleanup_errors": list(self.cleanup_errors),
             "seconds": round(self.seconds, 6),
             "history": [item.as_dict() for item in self.history],
         }
@@ -91,6 +95,8 @@ class MinimizeResult:
         lines.append(f"  budget   {self.probes} probes in {self.seconds:.3f}s")
         if self.budget_exhausted:
             lines.append("  note     probe budget exhausted; subset may not be minimal")
+        if not self.cleanup_ok:
+            lines.append("  cleanup  FAIL  " + "; ".join(self.cleanup_errors))
         return "\n".join(lines)
 
 
@@ -124,6 +130,7 @@ def minimize(
     base = from_.id if isinstance(from_, models.Machine) else from_
     begun = time.monotonic()
     history: list[Reduction] = []
+    cleanup_errors: list[str] = []
     all_steps = tuple(range(1, len(steps) + 1))
 
     def probe(candidate: Sequence[int]) -> str:
@@ -154,8 +161,17 @@ def minimize(
                 client.machine.stop(branch.id)
             with suppress(VirtaxError):
                 client.machine.until(branch.id, "stopped", timeout=5)
-            with suppress(VirtaxError):
-                client.machine.remove(branch.id, disks="all")
+            try:
+                removed = client.machine.remove(branch.id, disks="none")
+            except VirtaxError as error:
+                cleanup_errors.append(f"machine {branch.id}: {error}")
+            else:
+                # fork attaches independent copies of every point disk.
+                for disk in reversed(removed.left):
+                    try:
+                        _remove_disk_quietly(client, disk)
+                    except VirtaxError as error:
+                        cleanup_errors.append(f"disk {disk}: {error}")
         entry = Reduction(
             candidate=tuple(candidate), reproduced=kind == "target", seconds=seconds,
             branch=branch.id, text=text, kind=kind,
@@ -183,6 +199,7 @@ def minimize(
             reproduced=reproduced, budget_exhausted=exhausted,
             seconds=time.monotonic() - begun, history=tuple(history),
             status=status, reason=reason,
+            cleanup_ok=not cleanup_errors, cleanup_errors=tuple(cleanup_errors),
         )
 
     full = probe(all_steps)

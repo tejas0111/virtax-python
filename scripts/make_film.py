@@ -19,12 +19,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import contextlib
 import hashlib
 import http.server
 import json
 import math
 import os
-import re
 import socket
 import struct
 import subprocess
@@ -66,7 +66,7 @@ def generate_voice(scenes: list[dict]) -> dict[str, Path]:
         key = hashlib.sha256((VOICE_NAME + VOICE_RATE + text).encode()).hexdigest()[:12]
         target = VOICE / f"{index:02d}-{scene['id']}-{key}.mp3"
         if not target.exists() or target.stat().st_size == 0:
-            async def synth() -> None:
+            async def synth(text: str, target: Path, scene: dict) -> None:
                 last = None
                 for attempt in range(4):
                     try:
@@ -81,7 +81,7 @@ def generate_voice(scenes: list[dict]) -> dict[str, Path]:
                 from gtts import gTTS
                 gTTS(text).save(str(target))
                 print(f"  fallback gTTS for {scene['id']} ({last})")
-            asyncio.run(synth())
+            asyncio.run(synth(text, target, scene))
         clips[scene["id"]] = target
     return clips
 
@@ -122,7 +122,7 @@ def write_score(path: Path, duration: float, starts: list[float]) -> None:
 
 
 def srt_time(t: float) -> str:
-    ms = int(round(t * 1000))
+    ms = round(t * 1000)
     h, ms = divmod(ms, 3600000)
     m, ms = divmod(ms, 60000)
     s, ms = divmod(ms, 1000)
@@ -250,10 +250,8 @@ def render_chunk(http_port: int, durations: list[float],
             frames.append(cdp.png())
         return frames
     finally:
-        try:
+        with contextlib.suppress(Exception):
             cdp.close()
-        except Exception:
-            pass
         chromium.terminate()
         try:
             chromium.wait(timeout=3)
@@ -283,7 +281,7 @@ def render_frames(timings: list[dict], output: Path, cover: Path | None = None) 
 
     server, http_port = start_server()
     try:
-        for round_number in range(8):
+        for _ in range(8):
             frame = 0
             while frame < count:
                 path = spool / f"frame_{frame:05d}.jpg"
@@ -336,7 +334,7 @@ def mix_audio(timings: list[dict], silent: Path, final: Path, prefix: str) -> No
     for index, item in enumerate(timings, 1):
         clip = ROOT / item["clip"]
         inputs += ["-i", str(clip)]
-        delay = int(round(item["start"] * 1000))
+        delay = round(item["start"] * 1000)
         filters.append(f"[{index}:a]adelay={delay}|{delay},volume=1.35[v{index}]")
         labels.append(f"[v{index}]")
     filters.append(
@@ -404,7 +402,7 @@ def main() -> int:
     write_captions(timings, name)
     mix_audio(timings, silent, final, name)
     silent.unlink(missing_ok=True)
-    print(f"done -> {final}  ({total:.1f}s, {W}×{H}, {FPS} fps)")
+    print(f"done -> {final}  ({total:.1f}s, {W}\u00d7{H}, {FPS} fps)")
     return 0
 
 

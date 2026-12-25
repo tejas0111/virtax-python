@@ -20,10 +20,9 @@ It also serves two byte methods through the control API's `Inside/Call`
 | `/virtax.flow.State/Hooks` | empty | configures + hook audit log |
 
 `virtax_flow.state.inspect_state` uses this guest-service transport
-automatically when the cluster offers a guest service named `virtax-flow`
+automatically when the cluster registers `virtax-flow` **and the machine has it attached**
 (override with `service=` / `transport="guest"` or `"exec"`); otherwise it
-keeps the `Fs/Write` + `Inside/Exec` fallback so it works on clusters where
-the operator has not registered the service.
+uses `Fs/Write` + `Inside/Exec`. This fallback needs `python3` in the machine.
 
 ## Why it matters: consistent captures
 
@@ -47,36 +46,47 @@ Configure per machine (JSON passed as the service config):
 }
 ```
 
-- On `before-capture`, the service fsyncs each existing configured path and
-  runs `before_capture` commands in order until the hook budget (default 4 s,
-  under init's 5 s limit; the worker waits 10 s in all).
+- On `before-capture`, commands run in order **before** flushing their writes.
+  Fsync is best-effort over accessible configured paths
+  when enabled. Missing paths appear in `fsync_missing` without failing the
+  hook. Other open or fsync errors appear in `fsync_errors` and fail the hook
+  (`done=false`). Commands and flushing share a 4 s default budget, capped at
+  4.9 s and shortened for RPC deadlines. Init waits 5 s per service; the worker
+  waits 10 s in all. A timed-out flush may finish later in the background.
 - On `after-start-from-point` and `after-wake`, it runs the matching commands.
 - A failing or slow command is recorded in the audit log and reported as
   `done=false`; it never raises out of the hook and virtax continues the
-  point/start/wake regardless.
-- Every hook call and Configure is recorded (bounded to the last 1000 hooks)
-  and readable via `/virtax.flow.State/Hooks`.
+  point/start/wake regardless. Check application consistency separately.
+- `/virtax.flow.State/Hooks` returns the last 200 `Configure` calls and the
+  last 1000 hook calls.
 
 ## Install on a cluster
 
-1. Build and push the image (`guest/virtax-flow-guest.Dockerfile`), or use any
-   OCI image that has `pip install virtax-flow` and Python.
+1. Build and push the service image from the repository root using
+   `guest/virtax-flow-guest.Dockerfile`. Use an **OCI machine boot image** with
+   `python3` (Python 3.13) and glibc matching the service image, such as
+   `python:3.13-slim`, the `guest-hooks` default. EFI machines cannot take
+   guest services. Init mounts the image files under `/virtax/services/<name>/`
+   without changing the machine root. The machine's interpreter runs the launcher,
+   which finds `usr/local/lib/python*/site-packages` under that mount and imports
+   `virtax_flow` and its dependencies there. Native gRPC libraries need the matching ABI.
 2. In `cluster.toml` on the operator side:
 
    ```toml
    [[cluster.guest_services]]
    name = "virtax-flow"
    image = "registry.example.com/virtax-flow-guest:0.1.0"
-   command = ["python", "-m", "virtax_flow", "guest-service"]
+   command = ["python3", "/opt/virtax-flow/guest_launcher.py"]
    hooks = ["before-capture", "after-start-from-point", "after-wake"]
    ```
 
-   Apply with `virtax-install up cluster.toml`.
+   Apply with `virtax-install up cluster.toml`. Init appends the socket path;
+   the launcher supplies the `guest-service` subcommand.
 3. Give machines the service and config:
 
    ```python
    machine = client.machine.create(
-       boot.id,
+       boot.id, command=["sleep", "infinity"],
        services=[("virtax-flow", {"paths": ["/etc/app.conf"],
                                    "before_capture": ["sync"]})],
        wait=True,
@@ -106,15 +116,23 @@ python -m virtax_flow guest-service /tmp/virtax-flow.sock --paths /etc/hostname
 - each hook gets 5 seconds; `cluster.guest_hook_log` records machine, service,
   moment, ok and duration.
 
-Tests in `tests/test_guest_service.py` cover the real unix-socket gRPC server
+`guest-hooks --simulate` records commands without running a host shell. Simple
+`exit N` commands model failure; other commands simulate success.
+
+Tests in `tests/test_guest_service.py` cover the mounted launcher with only
+`PATH` and the appended socket, the real unix-socket gRPC server
 against `virtax.init.Guest` stubs, the CLI entry point, fake hook ordering,
 audit logging and the `inspect_state` transport switch.
 
 ## Limits
 
-- This is verified against a protocol-faithful fake and real local gRPC, not
-  yet on a real virtax cluster; only `live.yml` / `prove-live.sh` with the
-  service registered can produce real-cluster capture-hook evidence.
+- Local Unix-socket and fake tests do not establish live deployment. In install
+  mode `live.yml` registers the optional `guest_service_image`; remote mode
+  requires prior registration. Run `guest-hooks` to check the config update,
+  separate capture and fork hooks, inherited config and seeded file hash.
+  The source cannot answer while asleep, so the verifier checks the ordered
+  hibernation and wake entries together after wake. `state-fidelity.json`
+  alone cannot establish that hooks ran.
 - Hook commands are operator-supplied and run with `shell=True` inside the
   guest; configure them with the same trust as the service image.
 - The observer reports real `/proc` state of the machine it runs in; it does

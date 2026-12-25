@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pillow renderer for the launch film (deterministic, 24 fps, 1920×1080).
+"""Pillow renderer for the launch film (deterministic, 24 fps, 1920x1080).
 
 A pure-Python motion renderer of the same storyboard as docs/demo/film/:
 self-hosted Newsreader / IBM Plex Mono / Inter, smooth cubic easing, animated
@@ -10,10 +10,9 @@ captions. No browser or GPU required, so it is reproducible on any sandbox.
 from __future__ import annotations
 
 import json
-import math
 import re
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -83,7 +82,7 @@ def reveal(s: float, at: float, dur: float = 0.45) -> float:
 
 def mix(a: tuple[int, int, int], b: tuple[int, int, int], p: float) -> tuple[int, int, int]:
     p = clamp(p)
-    return tuple(int(round(x + (y - x) * p)) for x, y in zip(a, b))
+    return tuple(round(x + (y - x) * p) for x, y in zip(a, b, strict=False))
 
 
 def wrap(draw: ImageDraw.ImageDraw, text: str, face, width: int) -> list[str]:
@@ -225,9 +224,6 @@ CHECKS_RUN = len(_bisect["probes"])
 def scene_open(f: Frame, s: float, d: float) -> None:
     kicker(f, "speculative execution on memory points", 116, reveal(s, 0.1))
     f.rect((112, 170, 1292, 404), fill=PANEL_BOX, outline=PANEL_RULE, radius=6, alpha=reveal(s, 0.2))
-    code = [
-        ("with ", "kw"), ("explore", "fn"), ("(client, machine.id, plans) as run:", "txt"),
-    ]
     y = 200
     for i, parts in enumerate([
         [("with ", PEACH), ("explore", GREEN), ("(client, machine.id, plans) as run:", PANEL_INK)],
@@ -587,7 +583,7 @@ def render_pillow(timings: list[dict], output: Path, cover: Path | None = None) 
         code = encoder.wait()
     if code != 0:
         raise RuntimeError(f"ffmpeg failed with {code}")
-    print(f"silent -> {output}  ({total:.1f}s, {W}×{H}, {FPS} fps)")
+    print(f"silent -> {output}  ({total:.1f}s, {W}\u00d7{H}, {FPS} fps)")
 
 
 def starts_of(timings: list[dict]) -> list[float]:

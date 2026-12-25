@@ -253,6 +253,7 @@ def cluster_differential(
     import re
 
     import virtax
+
     import virtax_flow
 
     def snake(name: str) -> str:

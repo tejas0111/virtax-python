@@ -40,7 +40,8 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
-from . import models
+from . import _common, models
+from ._pb.virtax.machine import model_pb2 as model
 from .errors import Failure, VirtaxError
 
 Action = Sequence[str] | str | Callable[..., Any]
@@ -198,7 +199,7 @@ def _cleanup(client, machine: str, disks: str = "all") -> bool:
     cleaned = True
     with suppress(VirtaxError):
         client.machine.stop(machine)
-    with suppress(VirtaxError):
+    with suppress(VirtaxError, TimeoutError):
         client.machine.until(machine, "stopped", timeout=5)
     try:
         client.machine.remove(machine, disks=disks)
@@ -212,7 +213,7 @@ async def _acleanup(client, machine: str, disks: str = "all") -> bool:
     cleaned = True
     with suppress(VirtaxError):
         await client.machine.stop(machine)
-    with suppress(VirtaxError):
+    with suppress(VirtaxError, TimeoutError):
         await client.machine.until(machine, "stopped", timeout=5)
     try:
         await client.machine.remove(machine, disks=disks)
@@ -244,6 +245,20 @@ async def _aremove_disk_quietly(client, disk_id: str) -> None:
             raise
 
 
+def _resume_devices(point: models.Point, extra: dict[str, str]) -> list[model.Device]:
+    """Restore adapters without reusing addresses, and mount only writable copies."""
+    devices: list[model.Device] = []
+    mounts: dict[str, str] = {}
+    if point.raw is not None:
+        for device in point.raw.shape.devices:
+            if device.HasField("net"):
+                devices.append(_common.net_device(device.net.name, device.net.network))
+            elif device.HasField("block") and device.block.HasField("mount_at"):
+                mounts[device.block.name] = device.block.mount_at
+    devices.extend(_common.block_device(key, disk, mounts.get(key)) for key, disk in extra.items())
+    return devices
+
+
 def _resume(client, point: models.Point, name: str, timeout: float | None,
             copies: list[str] | None = None) -> models.Machine:
     """Start a machine from a point, copying every disk the point holds.
@@ -257,6 +272,7 @@ def _resume(client, point: models.Point, name: str, timeout: float | None,
             Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
         )
     made: list[str] = []
+    machine = None
     try:
         boot_copy = ""
         extra: dict[str, str] = {}
@@ -270,17 +286,21 @@ def _resume(client, point: models.Point, name: str, timeout: float | None,
                 boot_copy = ready.id
             else:
                 extra[disk_name] = ready.id
-        return client.machine.create(
+        machine = client.machine.create(
             point=point.id,
             point_disk=boot_copy,
-            point_disks=extra or None,
+            devices=_resume_devices(point, extra),
             name=name,
-            wait=True,
+            wait=False,
             timeout=timeout,
         )
+        return client.machine.until(machine.id, "running", timeout=timeout)
     except BaseException:
+        if machine is not None:
+            with suppress(Exception):
+                _cleanup(client, machine.id)
         for copy_id in made:
-            with suppress(VirtaxError):
+            with suppress(Exception):
                 client.disk.remove(copy_id)
         if copies is not None:
             for copy_id in made:
@@ -300,6 +320,7 @@ async def _aresume(
             Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
         )
     made: list[str] = []
+    machine = None
     try:
         boot_copy = ""
         extra: dict[str, str] = {}
@@ -313,17 +334,21 @@ async def _aresume(
                 boot_copy = ready.id
             else:
                 extra[disk_name] = ready.id
-        return await client.machine.create(
+        machine = await client.machine.create(
             point=point.id,
             point_disk=boot_copy,
-            point_disks=extra or None,
+            devices=_resume_devices(point, extra),
             name=name,
-            wait=True,
+            wait=False,
             timeout=timeout,
         )
+        return await client.machine.until(machine.id, "running", timeout=timeout)
     except BaseException:
+        if machine is not None:
+            with suppress(Exception):
+                await _acleanup(client, machine.id)
         for copy_id in made:
-            with suppress(VirtaxError):
+            with suppress(Exception):
                 await client.disk.remove(copy_id)
         if copies is not None:
             for copy_id in made:

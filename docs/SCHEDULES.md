@@ -1,6 +1,6 @@
 # Schedule Explorer: find a failing interleaving of concurrent actors
 
-`virtax_flow schedules` turns virtax memory points into a bounded model checker
+`python -m virtax_flow schedules` turns virtax memory points into a bounded model checker
 for multi-actor workflows. You give it:
 
 - two or more **actors**, each an ordered list of steps;
@@ -13,8 +13,8 @@ dependency DAG), runs each on a fresh fork of a warm machine, and reports
 - pass / fail / invalid counts, how many legal schedules exist, and what was
   left unexplored under `--max-forks`;
 - a failing **witness** schedule;
-- when a passing and a failing schedule exist, a pair differing by **one
-  adjacent swap** of two independent steps (the minimal counterexample);
+- when an adjacent passing/failing pair is present among checked schedules,
+  the **one adjacent swap** of independent steps that changes the result;
 - how many step executions prefix checkpoint caching saved under
   `--max-points`.
 
@@ -28,7 +28,7 @@ before anyone has observed a trace.
 counter stored in a guest file (`/count`) with read and commit steps:
 
 ```text
-$ python -m virtax_flow schedules examples/schedules-lost-update.json --simulate
+$ python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 virtax schedules (model check)
   result   violation: 2 pass, 4 fail, 0 invalid (6/6 schedules checked)
   work     19 step executions, 3 cache hits, 3 checkpoints
@@ -44,9 +44,10 @@ legal schedule, `all-pass`. Replay a single order from a fresh fork with:
 
 ```text
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate \
-  --replay A.read,B.read,A.commit,B.commit
+  --replay A.read,B.read,A.commit,B.commit  # expected exit 1
 ```
 
+With `--replay`, exit 1 means the selected order reproduced the violation.
 On a real cluster omit `--simulate` and pass `--api` or set `VIRTAX_API` /
 `VIRTAX_API_KEY`. The steps use SDK-native operations (guest file copy,
 increment, write, exec), so the same scenario runs unchanged against virtax's
@@ -57,6 +58,7 @@ increment, write, exec), so the same scenario runs unchanged against virtax's
 ```python
 from virtax_flow.schedules import explore_schedules, replay_schedule
 
+client.machine.fs.write(machine.id, "/count", "0")
 report = explore_schedules(
     client,
     actors={
@@ -81,7 +83,8 @@ Step actions: `{"cmd": [...]}` (exec), `{"copy": [src, dst]}`,
 `{"increment": [src, dst]}`, `{"write": [path, text]}`. The invariant is
 `{"cmd": [...]}` (exit 0 passes), `{"equals": [path, expected]}`, or
 `{"fs_exists": path}`. Step ids are unique; `after: [ids]` adds per-step
-edges. Cycles and unknown ids are rejected before any cluster mutation.
+edges. The Python API checks for cycles and unknown ids before any cluster
+mutation; the CLI validates the scenario before provisioning.
 
 ## Engine and safety
 
@@ -95,11 +98,21 @@ edges. Cycles and unknown ids are rejected before any cluster mutation.
 - **Classification**: a step that fails (non-zero exit, unreadable file,
   non-integer increment) makes the schedule `invalid`, never a violation.
   Only the invariant failing counts as `fail`.
-- **Cleanup**: every branch, copied disk, cached point and the owned root point
-  are released; cleanup failures are reported (`cleanup_ok=false`, CLI exit 4).
+- **Cleanup**: the explorer attempts to release every branch, copied disk,
+  cached point and owned root point. It reports failures with `cleanup_ok=false`
+  and CLI exit 4.
 - **Exit codes**: `0` all checked schedules pass; `1` invariant violation
   found; `2` invalid input/target; `3` incomplete/invalid exploration; `4`
   cleanup failure.
+
+## Live proof
+
+Both `.github/workflows/live.yml` and `scripts/prove-live.sh` run the lost-update
+scenario against the cluster and require exit 1. They validate `schedules.json`:
+`status="violation"`, `total_legal=6`, `pass_count=2`, `fail_count=4`, non-null
+`witness` and `swap`, `cleanup_ok=true` and `backend.simulated=false`.
+These are acceptance criteria. The demo above uses the fake control plane;
+no real-cluster run has taken place in this sandbox.
 
 ## Limits
 
@@ -109,5 +122,3 @@ edges. Cycles and unknown ids are rejected before any cluster mutation.
 - The search is bounded by `max_forks`; large actor sets explode
   combinatorially, and `total_legal` is reported as unknown above 200,000
   orders.
-- Verified against the protocol-faithful fake; a real-cluster measurement
-  requires `live.yml` / `prove-live.sh` or `--api` against a cluster.

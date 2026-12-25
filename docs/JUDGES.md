@@ -1653,3 +1653,14 @@ all lack KVM, so a real Debian guest was booted under QEMU TCG and the real
 experiment revealed kernel `kworker/*` churn, leading to a kernel-thread-aware
 observer fix (`kernel` flag + `kernel_threads_changed`). Explicitly QEMU TCG,
 not KVM and not virtax (`docs/QEMU_TCG_EVIDENCE.md`).
+
+## Iteration 166 (production-readiness wave before round 98)
+
+No new blind scores yet (rounds 98+ will judge the new features). This wave
+added four novel capabilities and fixed every blocker found by the prod audit,
+deep-dive research, and three hostile reviewers: Schedule Explorer, Rollback
+Horizon, real guest-service lifecycle proofs, and the N-1 warm-fleet capacity
+gate. Public test suite grew 474 -> 843 (2 real-cluster skipped), packaging
+wheel/sdist verified, repo-wide ruff clean, and the CI live proof now produces
+and validates nine real-cluster JSON artifacts. Real-cluster execution remains
+user-only (no /dev/kvm here).

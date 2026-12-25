@@ -32,15 +32,31 @@ pip install -e ".[dev]"
 python examples/demo.py                                 # the SDK tour
 python examples/speculate.py                            # three futures, one winner
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed   # first bad step in log2(N) checks
+python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
+python -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
 ./scripts/check.sh                                      # every gate
 ```
 
-## 3. The three things worth reading
+The last two demos deliberately expose a violation on the fake plane. For
+capture evidence, follow [state fidelity](GUEST_STATE.md) from the observer
+to the diff, then check the [guest service](GUEST_SERVICE.md) hook log.
+
+For the [capacity gate](CAPACITY.md), start with the [fleet manifest](../examples/capacity-fleet.json).
+Then read `test_reads_canonical_order_and_joint_loss` in `tests/test_capacity_gate.py`:
+the baseline fits, but losing a worker exposes a shared warm bottleneck even
+though the pool still fits. This is a local fixture, not a cluster measurement.
+
+## 3. What to read and how to check it
 
 | What | Where | Why it is the hard part |
 | - | - | - |
 | Cost-based bisect planner | `src/virtax_flow/planner.py`, `src/virtax_flow/planned.py`, `docs/BISECT.md`, `tests/test_planner.py`, `tests/test_planner_bisect.py` | Measures capture/fork/step/check costs on the target client and chooses linear, strided checkpoints or the full chain by exact expected-work simulation; CLI `--strategy auto` |
-| Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py` | Executes each step once, holds memory-included points, binary-searches warm forks: 8 step executions + 6 checks (incl. confirmation) vs 36 for prefix replay. Provenance labels, exact work accounting, sync/async, CLI. |
+| Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py`, `tests/test_lineage.py` | Binary search on warm forks: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points vs 36 executions for prefix replay. |
+| [Schedule Explorer](SCHEDULES.md) | `tests/test_schedules.py` | In the lost-update demo, 2 schedules pass and 4 fail. Replay the witness and compare the adjacent swap. |
+| [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
+| [Guest service](GUEST_SERVICE.md) | `tests/test_guest_service.py` | Local Unix-socket gRPC verifies the protocol; fake lifecycle dispatch checks hook ordering. |
+| [N-1 warm-fleet capacity gate](CAPACITY.md) | `tests/test_capacity_gate.py`, `tests/test_capacity_flow.py` | Check strict parsing, pin and ARM eligibility, the incomplete-capacity veto and the exhaustive placement oracle. See the [claim-to-test map](../README.md#every-claim-has-a-test). |
+| [State fidelity](GUEST_STATE.md) | `tests/test_state.py` | Compare processes, listening sockets, file hashes and memory across a capture and fork. Real fidelity requires cluster measurements. |
 | Event-driven waits & typed failures | `src/virtax_flow/client.py` (`until`, `watch`), `src/virtax_flow/_events.py`, `src/virtax_flow/errors.py` | The event stream must open before the call, resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a daemon follower thread does it). `google.rpc.Status` `Any` details become typed failures with fields. |
 | Official-SDK adapter | `src/virtax_flow/compat.py`, `tests/test_compat.py` | `adapt(official)` runs `bisect`, `explore`, `compare`, `canary` and `Lineage` on boxd's official `virtax.Client` in the same virtualenv; official interop exposed and fixed a point/disk-hold cleanup bug |
 | Provenance, the fake + independent oracle | `src/virtax_flow/testing/fake.py`, `scripts/differential.py`, `src/virtax_flow/lineage.py`, `scripts/record_trace.py` | 21 real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, stateful guest models and API failure details; 27/27 semantic checks agree with boxd's official `virtax` 0.1.19 SDK, and the check caught a real bidi-stream metadata defect. |
@@ -53,8 +69,10 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 474 tests pass with no server, root or KVM; the trace verifier and
-film checks are part of `./scripts/check.sh`.
+hermetic: 843 passed, 2 skipped without a cluster, root or KVM. See
+`tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
+film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
+`VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
 
 ## 5. What is not claimed
 
@@ -64,9 +82,16 @@ film checks are part of `./scripts/check.sh`.
   own with `VIRTAX_API` / `VIRTAX_API_KEY` secrets (no KVM needed), or
   `mode=install` provisions a real virtax 0.1.19 cluster on demand on a
   KVM-capable runner (set the `runner` input; standard `ubuntu-24.04` usually
-  lacks writable `/dev/kvm`), uploading conformance, benchmark, differential,
-  bisect, state-fidelity and lineage JSON. It has **0 runs** so far; see
-  `docs/RUNNING_ON_A_CLUSTER.md`.
+  lacks writable `/dev/kvm`). The [full proof](RUNNING_ON_A_CLUSTER.md)
+  targets eight reports: conformance, benchmark, differential, bisect,
+  state fidelity, lineage, schedules and horizon. Both Actions modes add
+  SDK-generated `cluster-info.txt`.
+- `live.yml` and `scripts/prove-live.sh` require exit 1 for both deliberate
+  failures and validate the [schedule witness](SCHEDULES.md#live-proof) and
+  [rollback window](HORIZON.md#live-proof), cleanup and non-simulated backend.
+  Guest hook verification still needs a registered, enabled service.
+- The [N−1 capacity gate](research/CAPACITY_GATE_DESIGN.md) is pending
+  verification and is outside the eight-report proof.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance. No KVM

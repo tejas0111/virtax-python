@@ -7,6 +7,7 @@ import json
 import pytest
 
 from virtax_flow import connect
+from virtax_flow.errors import Failure, VirtaxError
 from virtax_flow.horizon import rollback_horizon
 from virtax_flow.testing import Control
 
@@ -43,6 +44,37 @@ def seeded():
         client.machine.fs.write(machine.id, "/db/v1/order-41", "ok")
         client.machine.fs.write(machine.id, "/ack/ids", "")
         yield client, machine, cluster
+
+
+def test_unavailable_old_reader_is_inconclusive(seeded, monkeypatch):
+    client, machine, _ = seeded
+
+    def evaluate(client, branch, reader, timeout):
+        if reader == OLD_READER:
+            raise VirtaxError(Failure("unavailable", "unavailable", "busy"))
+        return True, "ok"
+
+    monkeypatch.setattr("virtax_flow.horizon.evaluate_invariant", evaluate)
+    report = rollback_horizon(
+        client, STEPS[:1], new_reader=NEW_READER, old_reader=OLD_READER, from_=machine.id,
+    )
+    assert report.status == "inconclusive" and report.first_rollback_failure is None
+    for boundary in report.boundaries:
+        assert boundary.control == "pass" and boundary.rollback == "invalid"
+        assert boundary.as_dict()["rollback_error_kind"] == "unavailable"
+
+
+def test_unavailable_readers_are_invalid(seeded, monkeypatch):
+    client, machine, _ = seeded
+
+    def unavailable(*args):
+        raise ValueError("reader unavailable")
+
+    monkeypatch.setattr("virtax_flow.horizon.evaluate_invariant", unavailable)
+    report = rollback_horizon(
+        client, STEPS[:1], new_reader=NEW_READER, old_reader=OLD_READER, from_=machine.id,
+    )
+    assert report.boundaries[0].control == report.boundaries[0].rollback == "invalid"
 
 
 def test_rollback_horizon_finds_window_and_recovery(seeded):

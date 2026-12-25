@@ -66,26 +66,43 @@ python examples/lineage.py                             # Mermaid fork provenance
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
-Against a cluster, **Actions → "live cluster proof" → Run workflow** provisions
-a real single-node virtax 0.1.19 on a KVM-capable runner and uploads
-`conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json`
-([`docs/RUNNING_ON_A_CLUSTER.md`](docs/RUNNING_ON_A_CLUSTER.md)); set the
-workflow's `runner` input if the default GitHub-hosted image lacks `/dev/kvm`
-or a 6.17+ kernel, or set `mode=remote` with `VIRTAX_API` / `VIRTAX_API_KEY`
-secrets to run the same evidence against a cluster you own.
+
+**Actions → "live cluster proof" → Run workflow** defaults to `mode=remote`:
+set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
+needs no KVM. With `mode=install`, choose a KVM-capable `runner` with kernel
+6.17+ to provision a single-node virtax 0.1.19 cluster. Both modes and
+`./scripts/prove-live.sh` target the same nine reports:
+`conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
+`state-fidelity.json`, `lineage.json`, `schedules.json`, `horizon.json` and
+`guest-hooks.json`. Schedules and horizon must exit 1 and match the expected
+failures on a non-simulated backend with successful cleanup. `guest-hooks --optional`
+reports `verified` only with hook evidence, or `unavailable` if the service is
+absent. For install mode, supply a pullable [guest service image](docs/FINAL_HANDOFF.md)
+via `guest_service_image`. Both Actions modes also save
+SDK-reported cluster details in `cluster-info.txt`. No live proof has run in
+this sandbox. See [cluster setup](docs/RUNNING_ON_A_CLUSTER.md).
+
 `python -m virtax_flow doctor` checks the address, the connection, the
 build and the leader (and never prints the key), and `python -m virtax_flow conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
 `python -m virtax_flow state-fidelity --json state-fidelity.json` measures real
 `/proc` processes, sockets, memory and file hashes across a captured memory
-point and a warm fork using the deployable agent in `guest/state_agent.py`
-(the same observer is available as a real virtax guest service - `docs/GUEST_SERVICE.md`).
-`python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
-enumerates every legal interleaving of concurrent actors on memory forks,
-returns a failing witness and a one-adjacent-swap counterexample, and caches
-shared prefixes as points under `--max-points` (`docs/SCHEDULES.md`).
-([`docs/GUEST_STATE.md`](docs/GUEST_STATE.md)).
+point and a warm fork. See [state fidelity](docs/GUEST_STATE.md) and the
+[guest service](docs/GUEST_SERVICE.md) for deployment and capture hooks.
+
+- [Schedule Explorer](docs/SCHEDULES.md): `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
+  checks all six interleavings on the fake plane (2 pass, 4 fail) and shows
+  how one adjacent swap loses an update. `--max-points` bounds prefix caching.
+- [Rollback Horizon](docs/HORIZON.md): `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
+  shows the old reader losing an acknowledged record at boundary 2 and
+  recovering at boundary 3 on the fake plane.
+- [N-1 warm-fleet capacity gate](docs/CAPACITY.md): check whether all requested
+  forks fit together now and after any one candidate worker loss. Replace the
+  [example point IDs](examples/capacity-fleet.json) with equal-RAM points from
+  your cluster, then run the read-only command
+  `python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
+
 A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
 official `virtax` 0.1.19 SDK against the same fake: 27/27 semantic checks agree
 ([report](docs/research/competition/differential-report.md)). It validates
@@ -125,7 +142,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 474 against the fake, 2 cluster tests skipped
+pytest -q                        # 843 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -285,7 +302,7 @@ async form, `on_probe` streams probes as they happen, and `keep_points=True`
 leaves the chain for inspection. For **non-monotonic** failures caused by a step
 interaction, `virtax_flow.minimize()` applies classic ddmin over warm forks of
 the starting point and returns a minimal failing subset (`python -m
-virtax_flow minimize examples/bisect-scenario.json`). This is a workflow only memory-included
+virtax_flow minimize examples/bisect-scenario.json --simulate`). This is a workflow only memory-included
 points make cheap: steps that mutate live processes or sockets need not be
 replayed from a cold boot. When a cheap check can safely run after every step
 on one machine, a linear pass (8 steps + 8 checks, no points) is simpler and
@@ -398,7 +415,8 @@ client code, the same protobuf, the same streaming and error paths.
   with `python scripts/record_trace.py --verify`.
 - `python examples/demo.py` runs the SDK tour; `python examples/speculate.py`
   runs three futures and routes a port to the winner;
-  `python -m virtax_flow bisect examples/bisect-scenario.json --simulate` finds the culprit step on the fake; against a cluster use `--api` or `VIRTAX_API`.
+  `python -m virtax_flow bisect examples/bisect-scenario.json --simulate` finds the culprit step on the fake. Against a cluster, run
+  `python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4`.
 - The landing page: <https://tejas0111.github.io/virtax-python/> (source
   [`site/index.html`](site/index.html)), with docs at
   <https://tejas0111.github.io/virtax-python/docs.html>.
@@ -431,7 +449,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-474 passed, 2 skipped
+843 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -462,11 +480,11 @@ def test_my_tool(virtax_client):
 
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
-`./scripts/check.sh --coverage` measures **90%** line coverage
-(8,335 statements, generated stubs excluded). Measure it that way, not with
+`./scripts/check.sh --coverage` measures line coverage (generated stubs
+excluded). Measure it that way, not with
 `pytest --cov`: the package's own pytest plugin imports `virtax_flow` before
 pytest-cov starts, so `--cov` misses module-level lines and reports a much
-lower number. Coverage moves with the suite, so the number is dated. `ruff`
+lower number. `ruff`
 and `mypy` pass in CI.
 
 ## Every claim has a test
@@ -485,9 +503,18 @@ and `mypy` pass in CI.
 | A disk or point that can never be ready fails | `tests/test_machine.py::test_a_disk_that_cannot_be_ready_fails_the_wait`, `::test_a_point_that_cannot_be_ready_fails_the_wait` |
 | Logs, join, call, tunnel and console work | `tests/test_streams.py` |
 | A warm fork per test | `tests/test_pytest_plugin.py::test_the_sandbox_is_a_warm_fork` |
-| Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_a_success`, `::test_race_keeps_the_fastest_success` |
+| Exploration ranks outcomes; a race returns the first success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_a_success`, `::test_race_keeps_the_fastest_success` |
 | Checkpointed bisect finds the first bad step in log₂(N) checks | `tests/test_bisect.py::test_bisect_finds_the_first_bad_step_with_log_checks`, `::test_async_bisect` |
-| Captured points carry provenance labels and event `of` | `tests/test_bisect.py::test_bisect_keeps_points_when_asked` |
+| Bisect checkpoints carry step labels | `tests/test_bisect.py::test_bisect_keeps_points_when_asked` |
+| Capture events identify their source via `of` | `tests/test_lineage.py::test_lineage_reads_real_events_and_computes_a_causal_cut` |
+| Guest service answers Unix-socket gRPC calls and handles fake lifecycle hooks | `tests/test_guest_service.py` |
+| Schedule Explorer finds and replays lost updates | `tests/test_schedules.py` |
+| Rollback Horizon detects a compatibility break and recovery | `tests/test_horizon.py` |
+| The capacity parser rejects malformed manifests before connecting | `tests/test_capacity_gate.py::test_strict_manifest`, `::test_preflight` |
+| Warm eligibility checks point pins, ARM compatibility and candidate capacity completeness | `tests/test_capacity_gate.py::test_pin_rules_and_warnings`, `::test_arm`, `::test_candidate_set_and_completeness_veto` |
+| Joint placement, min-cuts and uncertainty bounds agree with an exhaustive small-graph oracle | `tests/test_capacity_flow.py::test_exhaustive_graphs_and_losses`, `::test_uncertainty_completions` |
+| State fidelity compares guest snapshots across a capture and fork | `tests/test_state.py` |
+| CLI simulation requires explicit `--simulate` | `tests/test_cli.py::test_cli_requires_explicit_target_or_simulate`, `::test_cli_rejects_fake_build_without_simulate` |
 | The planner picks the cheapest strategy from measured costs | `tests/test_planner.py`, `tests/test_planner_bisect.py`, `tests/test_cli.py::test_bisect_cli_auto_plans_from_measured_costs` |
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |

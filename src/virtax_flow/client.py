@@ -1084,7 +1084,8 @@ class MachineOperations(_Group):
         return _read_written(call, self._client)
 
     def call(
-        self, machine: str, service: str, method: str, request: bytes = b""
+        self, machine: str, service: str, method: str, request: bytes = b"",
+        *, timeout: float | None = None,
     ) -> bytes:
         """Call a guest service's method and answer what it wrote."""
         def requests() -> Iterator[inside_pb2.CallRequest]:
@@ -1096,7 +1097,7 @@ class MachineOperations(_Group):
             if request:
                 yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
 
-        call = self._client._bidi(self._client._inside.Call, requests(), timeout=None)
+        call = self._client._bidi(self._client._inside.Call, requests(), timeout=timeout)
         return b"".join(chunk.bytes for chunk in self._client._iter(call))
 
     def tunnel(

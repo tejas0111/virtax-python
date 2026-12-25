@@ -3310,3 +3310,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Docs**: `docs/HORIZON.md`, README quickstart, SUBMISSION summary.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (474 passed, 2
   skipped, 0 warnings; 115 files mypy clean; 8 new horizon tests).
+
+### 2026-12-25 - cycle 250 (prod-grade hardening wave: schedules/horizon/capacity/guest hooks)
+
+- **Novel features completed & integrated**:
+  - Schedule Explorer (`schedules`) model checker + `--replay` (6 orders, 4 lost updates, adjacent-swap witness, prefix point cache, lookahead completeness).
+  - Rollback Horizon (`horizon`) old-reader compatibility scan per boundary (window at 2, recovery at 3, control inconclusive classification, borrowed roots, warnings).
+  - Real virtax guest service (`guest_service.py`, `virtax.init.Guest` Configure/Hook, state/audit methods) + `guest-hooks` CLI lifecycle verifier, mounted-image `guest_launcher.py`, per-operation audit deltas, config-changed proof, quiesce→fsync bounded budget, process-group kill, single-flight fsync, RPC deadlines.
+  - Read-only N−1 warm-fleet capacity gate (`capacity-gate`): strict manifest parser, two-pass read allowlist, Dinic max-flow/min-cut, known/possible bounds, rules 1-9, pin evidence possible-only demotion, 16 MiB output guard, canonical JSON + 4 exits.
+  - Fake control plane fidelity: per-machine guest runtime clones, transactional Configure, Inside.Call validation/framing, point topology capture/restore, placement release/re-select, pending point failure on source loss, 10 s aggregate hook ceiling, capacity seeding + read interceptor.
+  - Prod hardening: explicit `--simulate` target isolation, machine-id-before-wait cleanup, precise cleanup diagnostics, JSON write error handling, tireless minimize cleanup/semantics, packaging wheel/sdist test + CI package job, repo-wide ruff clean, hermetic check.sh, 9-artifact live proof with optional guest_service_image + SDK cluster-info + credential gating.
+- **Docs**: CAPACITY.md, REAL_CLUSTER_RECORDING.md, GUEST_SERVICE.md, SCHEDULES.md, HORIZON.md, deep-dive/production-gap research, README/SUBMISSION/site/REVIEW synced to 843 passed, 2 skipped.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (843 passed, 2 real-cluster skipped; ruff over src tests examples scripts; mypy 116+ files; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).

@@ -5,7 +5,7 @@ import math
 import pytest
 
 import virtax_flow
-from virtax_flow.bisect import Probe, abisect, bisect
+from virtax_flow.bisect import Probe, _resume, abisect, bisect
 from virtax_flow.testing import Control
 
 
@@ -240,6 +240,29 @@ def test_bisect_confirms_the_culprit_on_a_fresh_fork(client, machine):
 def test_bisect_propagates_unexpected_errors(client, machine):
     with pytest.raises(TypeError):
         bisect(client, steps_with_bad(3, 2), 12345, from_=machine.id)
+
+
+def test_resume_timeout_removes_placed_machine_and_copies(client, machine, monkeypatch):
+    data = client.disk.create(1024**3, wait=True)
+    client.machine.plug(machine.id, client.machine.device.block("data", data.id, mount_at="/data"))
+    point = client.machine.capture(machine.id, wait=True)
+    disks = {disk.id for disk in client.disk.list()}
+    until = client.machine.until
+    failure = TimeoutError("running deadline")
+
+    def fail_running(mid, phase, timeout=None):
+        if phase == "running":
+            raise failure
+        return until(mid, phase, timeout=timeout)
+
+    monkeypatch.setattr(client.machine, "until", fail_running)
+    copies = []
+    with pytest.raises(TimeoutError) as error:
+        _resume(client, point, "late", 2, copies)
+    assert error.value is failure
+    assert [m.id for m in client.machine.list()] == [machine.id]
+    assert {disk.id for disk in client.disk.list()} == disks
+    assert copies == []
 
 
 def test_bisect_resumes_all_point_disks_not_only_boot(client, machine, monkeypatch):

@@ -5,18 +5,35 @@
 `.github/workflows/live.yml` defaults to `mode=remote`: add `VIRTAX_API` and
 `VIRTAX_API_KEY` as repository secrets and click **Actions → live cluster proof
 → Run workflow** on any runner. Alternatively `mode=install` provisions a
-**real single-node virtax 0.1.19 cluster** on a KVM-capable runner. Either way
-it runs `doctor`, `conformance`, `benchmark`, the read-only
-live dual-SDK wire check (`scripts/differential.py --api`, 13 read-only
-  observations: build, nodes, ranges, networks, machines/phases, disks/sizes,
-  points, ports, totals, pool reserve, event kinds), storage-bounded
-`bisect --max-points 4`, `lineage`, and `pytest -m cluster`, uploading
-`conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
-`state-fidelity.json` (empirical guest state diff across a real memory point
-and fork) and `lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: warn` so a failed early step reports its real
-error instead of a second "no files" failure; the job itself still fails). Open **Actions → live cluster proof → Run
-workflow**. `mode=install` needs no secrets and follows the official
-`one-server` install recipe used by several other hackathon entries.
+**single-node virtax 0.1.19 cluster** on a KVM-capable runner using the
+official `one-server` recipe. Install mode needs no cluster secrets.
+
+Both modes run `doctor`, the nine report commands and `pytest -q -m cluster`.
+With both environment variables set locally, `./scripts/prove-live.sh` runs
+the same checks. A successful proof produces nine JSON reports:
+
+- `conformance.json`, `benchmark.json` and `differential.json` cover API
+  behavior, fork timings and read-only comparisons between the two SDKs.
+- `bisect.json`, `state-fidelity.json` and `lineage.json` cover bounded bisect
+  (`--max-points 4`), guest state across capture and fork, and event provenance.
+- `schedules.json` and `horizon.json` record the deliberate lost update and
+  rollback failure. Both commands must exit 1. Both proof paths validate the
+  [schedule witness and swap](SCHEDULES.md#live-proof), the [rollback failure
+  and recovery boundaries](HORIZON.md#live-proof), cleanup and a non-simulated backend.
+- `guest-hooks.json` records `guest-hooks --optional`. Both paths require
+  successful cleanup and a non-simulated backend. `verified` requires all three
+  lifecycle moments; `unavailable` requires empty hook and configuration logs
+  and does not verify hooks. For install mode, set `guest_service_image` to a
+  [pullable OCI image with the launcher](FINAL_HANDOFF.md). The machine must
+  provide Python 3.13 and matching glibc (`python:3.13-slim` by default).
+  EFI machines cannot take guest services. For remote mode, register the
+  [guest service](GUEST_SERVICE.md#install-on-a-cluster) on the cluster first
+  if you want hook evidence.
+
+Actions bundles the reports as `real-cluster-evidence` with `cluster-info.txt`.
+Both modes use the Python SDK to record the build, rules and member count.
+Check the job result: a failed run can upload partial evidence. No real-cluster
+proof has run in this sandbox.
 
 **Runner caveat:** the default `runner` input is `ubuntu-24.04`, whose
 standard GitHub-hosted image has neither a writable `/dev/kvm` nor virtax's
@@ -31,9 +48,6 @@ QEMU/KVM attempt on Google Colab). `mode=install` follows the official
 `one-server` installer and firewall guidance verbatim (arch-aware installer,
 ufw/firewalld port rules, starter 64GiB pool size), so allow about 64GiB of
 free disk on that host.
-
-There is also `.github/workflows/cluster.yml` for a shorter remote smoke test
-with those two secrets.
 
 ## By hand on your own server
 
@@ -63,6 +77,20 @@ export VIRTAX_API_KEY=$(cat ~/virtax/.virtax-state/api-key)
 vx node list                                  # the cluster answers
 ```
 
+### Optional: check warm capacity (read-only)
+
+For an existing fleet, replace the [example IDs](../examples/capacity-fleet.json)
+with equal-RAM points on your cluster. Run this operator command separately
+from the live workflow:
+
+```bash
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
+```
+
+The [N-1 gate](CAPACITY.md) checks the full batch after each candidate worker
+loss. A single worker cannot cover its own loss. The command makes no writes;
+real-cluster pin and memory accounting semantics still need confirmation.
+
 ## 3. Run the smoke test
 
 From this repository:
@@ -89,12 +117,14 @@ to report timings from the fake, since a fake has no hypervisor.
 
 ## Run it from GitHub Actions
 
-`.github/workflows/cluster.yml` runs `tests/test_cluster.py` - including the
-conformance suite - on demand with `VIRTAX_API` and `VIRTAX_API_KEY` repository
-secrets, then runs `conformance` and `benchmark` and uploads both JSON reports
-as artifacts. It refuses to run when either secret is missing, so a skipped
-test cannot look like a pass. If the cluster is not reachable from GitHub's
-runners, use a self-hosted runner inside its network.
+The shorter `.github/workflows/cluster.yml` smoke workflow checks that both
+`VIRTAX_API` and `VIRTAX_API_KEY` secrets are present before running
+`tests/test_cluster.py`, generating reports or uploading them. It produces
+only `conformance.json` and `benchmark.json`. For a private cluster, use
+`live.yml` with a self-hosted runner inside its network.
+
+For hermetic checks, `./scripts/check.sh` unsets `VIRTAX_API`,
+`VIRTAX_API_KEY` and `VIRTAX_CA` even when your shell targets a live cluster.
 
 ## 4. Run the quickstart by hand
 

@@ -23,8 +23,8 @@ Python, plus two byte methods callable through the control API's
 
 On ``before-capture`` the service runs the configured quiesce commands in
 order within the hook time budget (init waits 5 seconds per hook) and fsyncs
-the configured paths, so a memory point captures application-consistent
-state. On ``after-start-from-point`` and ``after-wake`` it runs the configured
+the configured paths. Applications must verify consistency separately.
+On ``after-start-from-point`` and ``after-wake`` it runs the configured
 resume commands (identity rewrite, service registration, cache reset).
 Failures are recorded in the audit log and reported as ``done=False``; they
 never raise out of a hook, because virtax continues the capture regardless.
@@ -33,6 +33,7 @@ never raise out of a hook, because virtax continues the capture regardless.
 from __future__ import annotations
 
 import json
+import math
 import os
 import signal
 import subprocess
@@ -78,6 +79,7 @@ _ALLOWED_CONFIG = {
 }
 # init waits 5 seconds for each hook; stay under it so the answer arrives.
 DEFAULT_HOOK_TIMEOUT_SECONDS = 4.0
+MAX_HOOK_TIMEOUT_SECONDS = 4.9
 MAX_AUDIT_ENTRIES = 1000
 _INSPECT_METHOD = "/virtax.flow.State/Inspect"
 _HOOKS_METHOD = "/virtax.flow.State/Hooks"
@@ -124,15 +126,37 @@ class GuestServiceCore:
         self.audit: deque[dict[str, Any]] = deque(maxlen=MAX_AUDIT_ENTRIES)
         self.configures: deque[dict[str, Any]] = deque(maxlen=200)
         self._lock = threading.Lock()
+        self._flush_worker: threading.Thread | None = None
+
+    def clone(self, *, keep_history: bool = False) -> GuestServiceCore:
+        """Start fresh, retaining history only for a same-machine config update."""
+        candidate = GuestServiceCore(self.service)
+        if keep_history:
+            with self._lock:
+                candidate.audit.extend(self.audit)
+                candidate.configures.extend(self.configures)
+        return candidate
 
     def configure(self, config_json: str, machine: str, why: Any) -> bool:
         """Apply init's Configure call: validate config JSON and remember the machine."""
-        data = json.loads(config_json) if config_json.strip() else {}
+        try:
+            data = json.loads(config_json) if config_json.strip() else {}
+        except (json.JSONDecodeError, TypeError) as error:
+            raise ValueError(f"invalid config JSON: {error}") from None
         if not isinstance(data, dict):
             raise ValueError("config must be a JSON object")
         unknown = sorted(set(data) - _ALLOWED_CONFIG)
         if unknown:
             raise ValueError(f"unknown config keys: {', '.join(unknown)}")
+        raw_timeout = data.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
+        if raw_timeout is None or isinstance(raw_timeout, bool):
+            raise ValueError("hook_timeout_seconds must be a finite positive number")
+        try:
+            timeout_seconds = float(raw_timeout)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("hook_timeout_seconds must be a finite positive number") from None
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("hook_timeout_seconds must be a finite positive number")
         config: dict[str, Any] = {
             "paths": _string_list(data.get("paths"), "paths"),
             "before_capture": _string_list(data.get("before_capture"), "before_capture"),
@@ -140,13 +164,9 @@ class GuestServiceCore:
                 data.get("after_start_from_point"), "after_start_from_point"
             ),
             "after_wake": _string_list(data.get("after_wake"), "after_wake"),
-            "hook_timeout_seconds": float(
-                data.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
-            ),
+            "hook_timeout_seconds": min(timeout_seconds, MAX_HOOK_TIMEOUT_SECONDS),
             "fsync": bool(data.get("fsync", True)),
         }
-        if config["hook_timeout_seconds"] <= 0:
-            raise ValueError("hook_timeout_seconds must be positive")
         name = _WHY_NAMES.get(why, str(why))
         with self._lock:
             self.machine = str(machine or self.machine)
@@ -157,22 +177,73 @@ class GuestServiceCore:
             )
         return True
 
-    def _fsync_paths(self, paths: list[str]) -> None:
+    def _fsync_paths(self, paths: list[str]) -> tuple[list[str], list[str]]:
+        """Best-effort fsync; return (errors, missing_paths)."""
+        errors: list[str] = []
+        missing: list[str] = []
         for raw in paths:
             path = Path(raw)
             try:
                 fd = os.open(str(path), os.O_RDONLY)
-            except OSError:
+            except FileNotFoundError:
+                missing.append(str(path))
+                continue
+            except (OSError, ValueError) as error:
+                errors.append(f"open {path}: {error}")
                 continue
             try:
                 os.fsync(fd)
-            except OSError:
-                pass
+            except OSError as error:
+                errors.append(f"fsync {path}: {error}")
             finally:
-                os.close(fd)
+                try:
+                    os.close(fd)
+                except OSError as error:
+                    errors.append(f"close {path}: {error}")
+        return errors, missing
 
-    def hook(self, moment: Any) -> bool:
+    def _run_command(self, command: str, remaining: float) -> int:
+        deadline = time.monotonic() + remaining
+        proc = subprocess.Popen(
+            command, shell=True, start_new_session=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            return proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            with suppress(ProcessLookupError):
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            proc.wait()
+            raise
+
+    def _flush(self, paths: list[str], deadline: float) -> tuple[list[str], list[str]]:
+        # An open or fsync may block in the kernel. Keep late results out of the audit.
+        result: list[tuple[list[str], list[str]]] = []
+
+        def flush() -> None:
+            try:
+                result.append(self._fsync_paths(paths))
+            except Exception as error:
+                result.append(([f"fsync: {error}"], []))
+            finally:
+                with self._lock:
+                    self._flush_worker = None
+
+        if time.monotonic() < deadline:
+            with self._lock:
+                if self._flush_worker is not None:
+                    return ["fsync still in progress from an earlier hook"], []
+                worker = threading.Thread(target=flush, daemon=True)
+                worker.start()
+                self._flush_worker = worker
+            worker.join(max(0.0, deadline - time.monotonic()))
+            if result and time.monotonic() < deadline:
+                return result[0]
+        return ["fsync timeout: hook budget exhausted"], []
+
+    def hook(self, moment: Any, *, max_budget: float | None = None) -> bool:
         """Run the commands configured for a hook moment within its time budget."""
+        started = time.monotonic()
         if moment not in _HOOK_NAMES:
             raise ValueError(f"unknown hook moment: {moment}")
         name = _HOOK_NAMES[moment]
@@ -185,11 +256,12 @@ class GuestServiceCore:
             paths = list(self.config.get("paths", []))
             fsync = bool(self.config.get("fsync", True))
             machine = self.machine
-        started = time.monotonic()
+        if max_budget is not None:
+            timeout_total = min(timeout_total, max_budget)
         deadline = started + timeout_total
         results: list[dict[str, Any]] = []
-        if name == "before-capture" and fsync and paths:
-            self._fsync_paths(paths)
+        fsync_errors: list[str] = []
+        fsync_missing: list[str] = []
         for command in commands:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -199,14 +271,7 @@ class GuestServiceCore:
                 continue
             began = time.monotonic()
             try:
-                completed = subprocess.run(
-                    command,
-                    shell=True,
-                    timeout=remaining,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
+                code = self._run_command(command, remaining)
             except subprocess.TimeoutExpired:
                 results.append(
                     {
@@ -218,7 +283,7 @@ class GuestServiceCore:
                     }
                 )
                 continue
-            except OSError as error:
+            except Exception as error:  # a hook must never raise out of the service
                 results.append(
                     {
                         "command": command,
@@ -232,20 +297,26 @@ class GuestServiceCore:
             results.append(
                 {
                     "command": command,
-                    "ok": completed.returncode == 0,
-                    "returncode": completed.returncode,
+                    "ok": code == 0,
+                    "returncode": code,
                     "duration_ms": round((time.monotonic() - began) * 1000, 2),
                 }
             )
-        ok = all(result["ok"] for result in results)
+        if name == "before-capture" and fsync and paths:
+            fsync_errors, fsync_missing = self._flush(paths, deadline)
+        expired = time.monotonic() >= deadline
+        ok = all(result["ok"] for result in results) and not fsync_errors and not expired
         entry = {
             "moment": name,
             "machine": machine,
             "ok": ok,
             "returncode": next(
                 (result["returncode"] for result in results if not result["ok"]), 0
-            ),
+            ) if not fsync_errors and not expired else -1,
+            "budget_exhausted": expired,
             "commands": results,
+            "fsync_errors": fsync_errors,
+            "fsync_missing": fsync_missing,
             "duration_ms": round((time.monotonic() - started) * 1000, 2),
         }
         with self._lock:
@@ -294,17 +365,21 @@ class _Guest(guest_pb2_grpc.GuestServicer):
     ) -> guest_pb2.ConfigureAnswer:
         try:
             configured = self.core.configure(request.config, request.machine, request.why)
-        except ValueError as error:
+        except (ValueError, TypeError) as error:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
+            return guest_pb2.ConfigureAnswer(configured=False)
         return guest_pb2.ConfigureAnswer(configured=configured)
 
     def Hook(
         self, request: guest_pb2.HookRequest, context: grpc.ServicerContext
     ) -> guest_pb2.HookAnswer:
         try:
-            done = self.core.hook(request.moment)
-        except ValueError as error:
+            remaining = getattr(context, "time_remaining", lambda: None)()
+            budget = None if remaining is None else max(0.0, remaining - 0.05)
+            done = self.core.hook(request.moment, max_budget=budget)
+        except (ValueError, TypeError) as error:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
+            return guest_pb2.HookAnswer(done=False)
         return guest_pb2.HookAnswer(done=done)
 
 
@@ -323,7 +398,7 @@ class _FlowHandler(grpc.GenericRpcHandler):
             except KeyError:
                 context.abort(grpc.StatusCode.NOT_FOUND, f"no method {method}")
                 return b""
-            except ValueError as error:
+            except (ValueError, TypeError) as error:
                 context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
                 return b""
 

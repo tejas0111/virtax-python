@@ -3,7 +3,7 @@
 #   [[cluster.guest_services]]
 #   name = "virtax-flow"
 #   image = "registry.example.com/virtax-flow-guest:0.1.0"
-#   command = ["python", "-m", "virtax_flow", "guest-service"]
+#   command = ["python3", "/opt/virtax-flow/guest_launcher.py"]
 #   hooks = ["before-capture", "after-start-from-point", "after-wake"]
 #
 # Build from the repository root:
@@ -13,5 +13,6 @@ WORKDIR /opt/virtax-flow
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install --no-cache-dir . && useradd --system --uid 10001 --create-home flow
+COPY guest/guest_launcher.py /opt/virtax-flow/guest_launcher.py
 USER flow
-ENTRYPOINT ["python", "-m", "virtax_flow", "guest-service"]
+ENTRYPOINT ["python3", "/opt/virtax-flow/guest_launcher.py"]

@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
+import sys
 import time
+from pathlib import Path
 
 import grpc
 import pytest
@@ -53,6 +58,87 @@ def test_core_hook_failure_is_recorded_without_raising(tmp_path):
     assert core.hook(init_pb2.HOOK_BEFORE_CAPTURE) is False
     entry = core.audit[-1]
     assert entry["ok"] is False and entry["returncode"] == 3
+
+
+def test_quiesce_creates_file_before_flush(tmp_path):
+    path = tmp_path / "created"
+    core = GuestServiceCore()
+    core.configure(json.dumps({"before_capture": [f"touch {path}"], "paths": [str(path)]}), "m", 0)
+    assert core.hook(init_pb2.HOOK_BEFORE_CAPTURE)
+    assert path.exists() and not core.audit[-1]["fsync_missing"]
+
+
+def test_rpc_deadline_bounds_slow_flush(free_socket, monkeypatch):
+    target, path = free_socket
+    core = GuestServiceCore()
+    core.configure('{"paths":["/slow"],"hook_timeout_seconds":60}', "m", 0)
+    assert core.config["hook_timeout_seconds"] < 5
+
+    def slow(paths):
+        time.sleep(1)
+        return [], []
+
+    monkeypatch.setattr(core, "_fsync_paths", slow)
+    server = serve_unix(path, core)
+    try:
+        with grpc.insecure_channel(target) as channel:
+            grpc.channel_ready_future(channel).result(timeout=5)
+            answer = guest_pb2_grpc.GuestStub(channel).Hook(
+                guest_pb2.HookRequest(moment=init_pb2.HOOK_BEFORE_CAPTURE), timeout=0.3
+            )
+            assert not answer.done
+            assert "timeout" in core.audit[-1]["fsync_errors"][0]
+    finally:
+        server.stop()
+
+
+@pytest.mark.parametrize("timeout", [None, True, False, "nan", "inf", 0, -1, 10**400])
+def test_invalid_timeout_preserves_configuration(free_socket, timeout):
+    target, path = free_socket
+    core = GuestServiceCore()
+    core.configure('{"hook_timeout_seconds": 2}', "original", 0)
+    server = serve_unix(path, core)
+    try:
+        with grpc.insecure_channel(target) as channel, pytest.raises(grpc.RpcError) as caught:
+            guest_pb2_grpc.GuestStub(channel).Configure(guest_pb2.ConfigureRequest(
+                machine="replacement", config=json.dumps({"hook_timeout_seconds": timeout})
+            ), timeout=5)
+        assert caught.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+        assert core.machine == "original" and core.config["hook_timeout_seconds"] == 2
+        assert len(core.configures) == 1
+    finally:
+        server.stop()
+
+
+def test_hook_binary_output_and_launch_failure_are_audited(monkeypatch):
+    core = GuestServiceCore()
+    core.configure(json.dumps({"after_wake": [r"printf '\377'"]}), "machine", 0)
+    assert core.hook(init_pb2.HOOK_AFTER_WAKE)
+
+    def fail(*args, **kwargs):
+        raise OSError("cannot launch")
+
+    monkeypatch.setattr("subprocess.Popen", fail)
+    assert not core.hook(init_pb2.HOOK_AFTER_WAKE)
+    assert [entry["ok"] for entry in core.audit] == [True, False]
+    assert "cannot launch" in core.audit[-1]["commands"][0]["error"]
+
+
+def test_fsync_missing_is_nonfatal_but_io_error_fails_capture(tmp_path, monkeypatch):
+    path = tmp_path / "state"
+    core = GuestServiceCore()
+    core.configure(json.dumps({"paths": [str(path)]}), "machine", 0)
+    assert core.hook(init_pb2.HOOK_BEFORE_CAPTURE)
+    assert core.audit[-1]["fsync_missing"] == [str(path)]
+    path.touch()
+
+    def fail(fd):
+        raise OSError("sync failed")
+
+    monkeypatch.setattr("os.fsync", fail)
+    assert not core.hook(init_pb2.HOOK_BEFORE_CAPTURE)
+    assert "sync failed" in core.audit[-1]["fsync_errors"][0]
+    assert not core.audit[-1]["ok"]
 
 
 def test_core_inspect_and_hooks_methods():
@@ -128,19 +214,25 @@ def test_fake_invokes_before_capture_after_start_and_after_wake():
                 services=[("probe", {"paths": ["/etc/hostname"]})],
                 wait=True,
             )
-            assert core.machine == machine.id
-            assert core.config["paths"] == ["/etc/hostname"]
+            def hooks(mid):
+                return json.loads(client.machine.call(mid, "probe", "/virtax.flow.State/Hooks"))
+
+            assert hooks(machine.id)["machine"] == machine.id
+            assert hooks(machine.id)["config"]["paths"] == ["/etc/hostname"]
             point = client.machine.capture(machine.id, wait=True)
-            assert [e["moment"] for e in core.audit] == ["before-capture"]
+            assert [e["moment"] for e in hooks(machine.id)["audit"]] == ["before-capture"]
             fork = client.machine.fork(machine.id, wait=True)
-            assert [e["moment"] for e in core.audit] == [
+            assert [e["moment"] for e in hooks(machine.id)["audit"]] == [
                 "before-capture",
                 "before-capture",
+            ]
+            assert hooks(fork.id)["machine"] == fork.id
+            assert [e["moment"] for e in hooks(fork.id)["audit"]] == [
                 "after-start-from-point",
             ]
             client.machine.hibernate(machine.id)
             client.machine.wake(machine.id)
-            assert [e["moment"] for e in core.audit][-2:] == [
+            assert [e["moment"] for e in hooks(machine.id)["audit"]][-2:] == [
                 "before-capture",
                 "after-wake",
             ]
@@ -159,10 +251,7 @@ def test_fake_invokes_before_capture_after_start_and_after_wake():
             snapshot = json.loads(raw)
             assert snapshot["schema"] == 1
             assert "/etc/hostname" in snapshot["files"]
-            hooks = json.loads(
-                client.machine.call(machine.id, "probe", "/virtax.flow.State/Hooks")
-            )
-            assert hooks["audit"][-1]["moment"] == "after-wake"
+            assert len(hooks(fork.id)["audit"]) == 1
 
 
 def test_inspect_state_prefers_guest_service_transport_when_offered():
@@ -195,24 +284,40 @@ def test_inspect_state_prefers_guest_service_transport_when_offered():
             assert hooks["machine"] == machine.id
 
 
-def test_guest_service_cli_serves_init_protocol_and_state(tmp_path):
-    import subprocess
-    import sys
+@pytest.mark.parametrize("mode", ["cli", "mounted", "override"])
+def test_guest_service_cli_serves_init_protocol_and_state(tmp_path, mode):
+    args = [sys.executable, "-m", "virtax_flow", "guest-service"]
+    env = None
+    marker = tmp_path / "imported"
+    if mode != "cli":
+        root = tmp_path / "virtax/services/virtax-flow"
+        package = root / "usr/local/lib/python3.13/site-packages/virtax_flow"
+        shutil.copytree(Path(virtax_flow.__file__).parent, package, ignore=shutil.ignore_patterns("__pycache__"))
+        with (package / "__init__.py").open("a") as init:
+            init.write(f"\nfrom pathlib import Path\nPath({str(marker)!r}).touch()\n")
+        launcher = Path(__file__).resolve().parents[1] / "guest/guest_launcher.py"
+        env = {"PATH": os.environ["PATH"]}
+        if mode == "mounted":
+            dest = root / "opt/virtax-flow/guest_launcher.py"
+            dest.parent.mkdir(parents=True)
+            launcher = Path(shutil.copy(launcher, dest))
+        else:
+            env["VIRTAX_FLOW_SERVICE_ROOT"] = str(root)
+        args = [sys.executable, str(launcher)]
 
     sock = tmp_path / "cli.sock"
     proc = subprocess.Popen(
-        [
-            sys.executable, "-m", "virtax_flow", "guest-service",
-            str(sock), "--paths", "/etc/hostname",
-        ],
+        [*args, str(sock)], env=env,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
     try:
         for _ in range(100):
-            if sock.exists():
+            if sock.exists() or proc.poll() is not None:
                 break
             time.sleep(0.05)
-        assert sock.exists(), proc.stderr.read() if proc.stderr else "no socket"
+        assert sock.exists(), proc.stderr.read() if proc.stderr and proc.poll() is not None else "no socket"
+        if mode != "cli":
+            assert marker.exists()
         channel = grpc.insecure_channel(f"unix:{sock}")
         grpc.channel_ready_future(channel).result(timeout=10)
         stub = guest_pb2_grpc.GuestStub(channel)

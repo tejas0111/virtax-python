@@ -1309,7 +1309,8 @@ class AsyncMachineOperations(_AsyncGroup):
         return await _read_written(call)
 
     async def call(
-        self, machine: str, service: str, method: str, request: bytes = b""
+        self, machine: str, service: str, method: str, request: bytes = b"",
+        *, timeout: float | None = None,
     ) -> bytes:
         """Call a guest service's method and answer what it wrote."""
 
@@ -1323,7 +1324,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
 
         call = self._client._inside.Call(
-            requests(), metadata=self._client._metadata, timeout=None
+            requests(), metadata=self._client._metadata, timeout=timeout
         )
         answer = bytearray()
         try:

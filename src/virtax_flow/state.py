@@ -188,12 +188,14 @@ def compare_states(
     )
 
 
-def _guest_service_available(client, service: str) -> bool:
+def _guest_service_available(client, machine: str, service: str) -> bool:
     try:
         services = client.guest_service.list()
     except Exception:
         return False
-    return any(str(getattr(item, "name", "")) == service for item in services)
+    if not any(item.name == service for item in services):
+        return False
+    return any(use.service == service for use in client.machine.get(machine).raw.inside.services)
 
 
 def inspect_state(
@@ -208,8 +210,8 @@ def inspect_state(
 ) -> StateSnapshot:
     """Inspect live guest state, preferring the real ``virtax-flow`` guest service.
 
-    With ``transport="auto"`` (the default), a cluster that offers the
-    ``virtax-flow`` guest service is called through ``Inside/Call``
+    With ``transport="auto"`` (the default), if the cluster offers the
+    service and the machine has it attached, inspection uses ``Inside/Call``
     (``/virtax.flow.State/Inspect``); otherwise the observer is uploaded with
     ``Fs/Write`` and run with ``Inside/Exec``. ``transport="guest"`` forces the
     guest service, ``transport="exec"`` forces the upload path.
@@ -217,9 +219,9 @@ def inspect_state(
     if transport not in ("auto", "guest", "exec"):
         raise ValueError(f"unknown transport: {transport}")
     if transport == "guest" or (
-        transport == "auto" and _guest_service_available(client, service)
+        transport == "auto" and _guest_service_available(client, machine, service)
     ):
-        request = json.dumps({"paths": [str(path) for path in paths]}).encode("utf-8")
+        request = json.dumps({"paths": [str(path) for path in paths]} if paths else {}).encode("utf-8")
         raw = client.machine.call(machine, service, INSPECT_METHOD, request)
         data = json.loads(raw.decode("utf-8"))
         if int(data.get("schema", 0)) != _SCHEMA:

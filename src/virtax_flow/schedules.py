@@ -97,6 +97,8 @@ class ScheduleReport:
     seconds: float = 0.0
     cleanup_ok: bool = True
     cleanup_errors: tuple[str, ...] = ()
+    checkpoint_errors: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -118,6 +120,8 @@ class ScheduleReport:
             "seconds": round(self.seconds, 6),
             "cleanup_ok": self.cleanup_ok,
             "cleanup_errors": list(self.cleanup_errors),
+            "checkpoint_errors": list(self.checkpoint_errors),
+            "warnings": list(self.warnings),
         }
 
     def format(self) -> str:
@@ -146,6 +150,9 @@ class ScheduleReport:
                 "           fail  " + " ".join(self.swap["fail_order"])
             )
             lines.append(f"           adjacent swap at index {self.swap['index']}")
+        if self.checkpoint_errors:
+            lines.append("  note     checkpoint: " + "; ".join(self.checkpoint_errors)[:200])
+        lines.extend(f"  warning  {warning}" for warning in self.warnings)
         if not self.cleanup_ok:
             lines.append("  cleanup  FAIL  " + "; ".join(self.cleanup_errors))
         return "\n".join(lines)
@@ -166,10 +173,17 @@ def _parse_action(raw: Mapping[str, Any], step_id: str) -> dict[str, Any]:
 
 
 def _parse_actors(actors: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[ScheduleStep]:
+    if not isinstance(actors, Mapping):
+        raise ValueError("actors must be an object mapping actor names to step lists")
     steps: list[ScheduleStep] = []
     seen: set[str] = set()
     for actor in sorted(actors):
-        for index, raw in enumerate(actors[actor], 1):
+        sequence = actors[actor]
+        if isinstance(sequence, (str, bytes)) or not isinstance(sequence, Sequence):
+            raise ValueError(f"actor {actor!r} must be a non-empty list of steps")
+        if not sequence:
+            raise ValueError(f"actor {actor!r} must have at least one step")
+        for index, raw in enumerate(sequence, 1):
             if not isinstance(raw, Mapping):
                 raise ValueError(f"actor {actor!r} step {index} must be an object")
             step_id = str(raw.get("id") or f"{actor}.{index}")
@@ -213,6 +227,8 @@ def _edges(
     for ids in actor_order.values():
         for previous, current in pairwise(ids):
             before[current].add(previous)
+    if isinstance(requires, (str, bytes)) or not isinstance(requires, Sequence):
+        raise ValueError("requires must be a list of [before, after] pairs")
     for edge in requires:
         if not isinstance(edge, (list, tuple)) or len(edge) != 2:
             raise ValueError("requires entries must be [before, after] pairs")
@@ -245,8 +261,29 @@ def _count_orders(
 ) -> int | None:
     actor_names = sorted(actors_ids)
     lengths = tuple(len(actors_ids[name]) for name in actor_names)
+    if len(actor_names) == 1:
+        return 1
+    import sys
+
+    # The cached walk can consume two recursion slots per step on CPython.
+    depth = 2 * sum(lengths) + 100
+    previous_limit = sys.getrecursionlimit()
+    if depth > previous_limit:
+        sys.setrecursionlimit(depth)
+    try:
+        return _count_walk(before, actors_ids, actor_names, lengths, cap)
+    finally:
+        if depth > previous_limit:
+            sys.setrecursionlimit(previous_limit)
 
 
+def _count_walk(
+    before: Mapping[str, set[str]],
+    actors_ids: Mapping[str, Sequence[str]],
+    actor_names: Sequence[str],
+    lengths: tuple[int, ...],
+    cap: int,
+) -> int | None:
     @functools.cache
     def walk(positions: tuple[int, ...]) -> int:
         if all(positions[i] >= lengths[i] for i in range(len(actor_names))):
@@ -281,7 +318,29 @@ def _enumerate_orders(
     limit: int,
 ) -> list[tuple[str, ...]]:
     actor_names = sorted(actors_ids)
+    if len(actor_names) == 1:
+        return [tuple(actors_ids[actor_names[0]])] if limit > 0 else []
     lengths = tuple(len(actors_ids[name]) for name in actor_names)
+    import sys
+
+    depth = sum(lengths) + 100
+    previous_limit = sys.getrecursionlimit()
+    if depth > previous_limit:
+        sys.setrecursionlimit(depth)
+    try:
+        return _enumerate_walk(before, actors_ids, actor_names, lengths, limit)
+    finally:
+        if depth > previous_limit:
+            sys.setrecursionlimit(previous_limit)
+
+
+def _enumerate_walk(
+    before: Mapping[str, set[str]],
+    actors_ids: Mapping[str, Sequence[str]],
+    actor_names: Sequence[str],
+    lengths: tuple[int, ...],
+    limit: int,
+) -> list[tuple[str, ...]]:
     orders: list[tuple[str, ...]] = []
     current: list[str] = []
     placed: set[str] = set()
@@ -335,6 +394,42 @@ def _cleanup_point(client, point_id: str, errors: list[str]) -> None:
             errors.append(f"point {point_id}: {error}")
 
 
+def validate_schedule_spec(
+    actors: Mapping[str, Sequence[Mapping[str, Any]]],
+    invariant: Mapping[str, Any],
+    requires: Sequence[Sequence[str]] = (),
+    *,
+    order: Sequence[str] | None = None,
+) -> dict[str, ScheduleStep]:
+    """Validate a scenario without touching a cluster."""
+    validate_invariant(invariant)
+    steps = _parse_actors(actors)
+    actor_order = {
+        actor: [
+            str(raw.get("id") or f"{actor}.{index}")
+            for index, raw in enumerate(actors[actor], 1)
+        ]
+        for actor in sorted(actors)
+    }
+    before = _edges(steps, actor_order, requires)
+    if order is not None:
+        if len(order) != len(steps) or set(order) != set(before):
+            raise ValueError("replay order must list every step id exactly once")
+        placed: set[str] = set()
+        for step_id in order:
+            if not before[step_id].issubset(placed):
+                raise ValueError(f"replay order is not legal at step {step_id!r}")
+            placed.add(step_id)
+    return {step.id: step for step in steps}
+
+
+def validate_schedule_limits(max_forks: int, max_points: int) -> None:
+    if isinstance(max_forks, bool) or not isinstance(max_forks, int) or max_forks < 1:
+        raise ValueError("max_forks must be an integer >= 1")
+    if isinstance(max_points, bool) or not isinstance(max_points, int) or max_points < 0:
+        raise ValueError("max_points must be an integer >= 0")
+
+
 def explore_schedules(
     client,
     actors: Mapping[str, Sequence[Mapping[str, Any]]],
@@ -353,10 +448,7 @@ def explore_schedules(
     an existing point id (borrowed and left untouched). ``max_forks`` bounds
     complete schedules executed; ``max_points`` bounds cached prefix points.
     """
-    if max_forks < 1:
-        raise ValueError("max_forks must be at least 1")
-    if max_points < 0:
-        raise ValueError("max_points must not be negative")
+    validate_schedule_limits(max_forks, max_points)
     validate_invariant(invariant)
     steps = _parse_actors(actors)
     by_id = {step.id: step for step in steps}
@@ -369,8 +461,13 @@ def explore_schedules(
     }
     before = _edges(steps, actor_order, requires)
     total_legal = _count_orders(before, actor_order)
-    orders = _enumerate_orders(before, actor_order, max_forks)
-    complete = total_legal is not None and len(orders) == total_legal
+    all_orders = _enumerate_orders(before, actor_order, max_forks + 1)
+    orders = all_orders[:max_forks]
+    complete = len(all_orders) <= max_forks or (
+        total_legal is not None and len(orders) == total_legal
+    )
+    if complete and total_legal is None:
+        total_legal = len(orders)
 
     # Choose shared prefixes to cache as memory points, scored by saved work.
     prefix_value: Counter[tuple[str, ...]] = Counter()
@@ -387,12 +484,13 @@ def explore_schedules(
 
     begun = time.monotonic()
     errors: list[str] = []
+    checkpoint_errors: list[str] = []
     root_id: str
     owned_root = False
     source = from_.id if isinstance(from_, models.Machine) else str(from_)
     if source.startswith("pnt_"):
         root_id = source
-        root_point = client.point.get(root_id)
+        root_point = client.point.ready(root_id, timeout=60.0 if timeout is None else timeout, strict=True)
     else:
         root_point = client.machine.capture(
             source, name="schedules-root", wait=True, timeout=timeout
@@ -466,12 +564,17 @@ def explore_schedules(
                                     copies.remove(disk_id)
                             cached_points[prefix] = point.id
                         except VirtaxError as error:
-                            errors.append(f"checkpoint {prefix}: {error}")
+                            checkpoint_errors.append(f"checkpoint {prefix}: {error}")
                 if valid:
-                    checked_ok, text = evaluate_invariant(
-                        client, branch.id, invariant, timeout
-                    )
-                    status = "pass" if checked_ok else "fail"
+                    try:
+                        checked_ok, text = evaluate_invariant(
+                            client, branch.id, invariant, timeout
+                        )
+                    except (VirtaxError, ValueError) as error:
+                        status = "invalid"
+                        text = f"invariant unavailable: {error}"
+                    else:
+                        status = "pass" if checked_ok else "fail"
             finally:
                 seconds = time.monotonic() - started
                 if branch is not None:
@@ -562,6 +665,11 @@ def explore_schedules(
         seconds=time.monotonic() - begun,
         cleanup_ok=not errors,
         cleanup_errors=tuple(errors),
+        checkpoint_errors=tuple(checkpoint_errors),
+        warnings=(
+            "prefix checkpoints may include before-capture hook side effects; "
+            "replay the witness and passing neighbor from the same root without cache to verify",
+        ) if cache_hits else (),
     )
 
 
@@ -598,31 +706,14 @@ def replay_schedule(
     timeout: float | None = None,
 ) -> ReplayResult:
     """Replay one explicit schedule from a fresh fork and evaluate the invariant."""
-    validate_invariant(invariant)
-    steps = _parse_actors(actors)
-    by_id = {step.id: step for step in steps}
-    actor_order = {
-        actor: [
-            str(raw.get("id") or f"{actor}.{index}")
-            for index, raw in enumerate(actors[actor], 1)
-        ]
-        for actor in sorted(actors)
-    }
-    before = _edges(steps, actor_order, requires)
     wanted = tuple(str(item) for item in order)
-    if len(wanted) != len(steps) or set(wanted) != set(by_id):
-        raise ValueError("replay order must list every step id exactly once")
-    placed: set[str] = set()
-    for step_id in wanted:
-        if not before[step_id].issubset(placed):
-            raise ValueError(f"replay order is not legal at step {step_id!r}")
-        placed.add(step_id)
+    by_id = validate_schedule_spec(actors, invariant, requires, order=wanted)
 
     begun = time.monotonic()
     errors: list[str] = []
     source = from_.id if isinstance(from_, models.Machine) else str(from_)
     if source.startswith("pnt_"):
-        point = client.point.get(source)
+        point = client.point.ready(source, timeout=60.0 if timeout is None else timeout, strict=True)
         owned_point = None
     else:
         owned_point = client.machine.capture(
@@ -648,8 +739,13 @@ def replay_schedule(
                 text = f"step {step_id} failed: {detail}"
                 break
         if valid:
-            passed, text = evaluate_invariant(client, branch.id, invariant, timeout)
-            status = "pass" if passed else "fail"
+            try:
+                passed, text = evaluate_invariant(client, branch.id, invariant, timeout)
+            except (VirtaxError, ValueError) as error:
+                status = "invalid"
+                text = f"invariant unavailable: {error}"
+            else:
+                status = "pass" if passed else "fail"
     finally:
         if branch is not None:
             _cleanup_branch(client, branch.id, copies, errors)
@@ -673,4 +769,6 @@ __all__ = [
     "ScheduleStep",
     "explore_schedules",
     "replay_schedule",
+    "validate_schedule_limits",
+    "validate_schedule_spec",
 ]

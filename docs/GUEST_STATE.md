@@ -11,8 +11,8 @@ measures that claim directly on a real cluster:
   `/proc/<pid>/stat` and `/proc/<pid>/status` (processes, RSS),
   `/proc/net/{tcp,tcp6}` (listening TCP sockets; UDP has no LISTEN state), `/proc/meminfo`
   (memory) and sha256 hashes of requested files. It also runs as a
-  line-delimited JSON server (`--serve`) for `Inside/Call` guest-service
-  transport. `guest/state_agent.Dockerfile` packages it as an OCI image.
+  standalone line-delimited JSON server (`--serve`). `guest/state_agent.Dockerfile`
+  packages this observer; it does not implement the gRPC guest protocol.
 - `src/virtax_flow/state.py` — SDK facade: `inspect_state(client, machine,
   paths)` prefers the real `virtax-flow` guest service over `Inside/Call`
   (`docs/GUEST_SERVICE.md`) and falls back to uploading the agent via
@@ -24,7 +24,7 @@ measures that claim directly on a real cluster:
   **inspected live guest state** on each warm fork.
 
 This is a workflow that needs both virtax's memory-included points and an
-in-guest service: no exit code or file-only check can tell you that a daemon
+in-guest observer: no exit code or file-only check can tell you that a daemon
 or a listening socket survived a capture/resume. Hostname and `boot_id`
 differences are reported transparently, but excluded from `StateDiff.identical`
 because they are host/kernel identity signals that may legitimately change
@@ -68,18 +68,12 @@ result = bisect_state(
 )
 ```
 
-To deploy the agent as a registered virtax guest service instead of uploading
-it per machine, build with `guest/` as the Docker context
-(`docker build -f guest/state_agent.Dockerfile guest`), push the image to a
-registry reachable by the cluster, register it under a guest service name and
-call it with `client.machine.call`:
+For gRPC deployment, build `guest/virtax-flow-guest.Dockerfile`, register
+`virtax-flow` in `cluster.toml` and enable it on the machine as described in
+the [guest service guide](GUEST_SERVICE.md). To require this transport:
 
 ```python
-import json
-client.machine.call(
-    machine, "flow-state", "/inspect",
-    json.dumps({"op": "inspect", "paths": ["/etc/app.conf"]}).encode(),
-)
+snap = inspect_state(client, machine.id, paths=["/etc/app.conf"], transport="guest")
 ```
 
 ## Fake vs real

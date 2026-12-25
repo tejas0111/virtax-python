@@ -1,9 +1,7 @@
 # Final hand-in: the user-only live proof
 
-Everything that can be built and verified without a virtax cluster is done and
-green (see `docs/checkpoint-7.md`). The remaining step needs credentials or a
-KVM host that only you have; this sandbox has no `/dev/kvm` and no cluster
-credentials, and no `GITHUB_TOKEN` is available to dispatch workflows.
+No real-cluster proof has run in this sandbox. To produce one, use credentials
+for an existing cluster or a KVM host that can provision one.
 
 ## 1. Produce real-cluster evidence (pick one)
 
@@ -13,41 +11,96 @@ credentials, and no `GITHUB_TOKEN` is available to dispatch workflows.
    or `https://...`) and `VIRTAX_API_KEY` from `vx` / `.virtax-state/api-key`.
 2. **Actions → live cluster proof → Run workflow**, keep defaults
    (`mode=remote`, `version=0.1.19`), click **Run workflow**.
-3. Download the `real-cluster-evidence` artifact when it finishes.
+3. Check the job result and download `real-cluster-evidence`. A failed job
+   can upload partial evidence. For hook verification in remote mode, the
+   operator must first [register `virtax-flow`](GUEST_SERVICE.md#install-on-a-cluster).
 
 **B. GitHub Actions with a fresh self-hosted virtax:**
 Use `mode=install` and set `runner` to a self-hosted KVM host with kernel
 6.17+ (standard `ubuntu-24.04` GitHub-hosted runners lack both). No secrets
 needed; the workflow follows the official `one-server` recipe.
 
+For hook verification, set the install-only `guest_service_image` input to
+a pullable OCI image containing `/opt/virtax-flow/guest_launcher.py` and the
+installed package. The machine runs the launcher with its own `python3`;
+use Python 3.13 and matching glibc (`guest-hooks` defaults to `python:3.13-slim`).
+EFI machines cannot take guest services. Build and push from the repository root (replace the registry
+and tag with yours):
+
+```bash
+IMAGE=registry.example.com/virtax-flow-guest:0.1.0
+docker build -f guest/virtax-flow-guest.Dockerfile -t "$IMAGE" .
+docker push "$IMAGE"
+```
+
+Enter the full image reference as the input. The workflow adds `virtax-flow`
+and all three hooks to `cluster.toml` before installation. Leaving the input
+blank skips this registration.
+
 **C. Local shell against a cluster you already have:**
 ```bash
-export VIRTAX_API=<address> VIRTAX_API_KEY=<key>
+export VIRTAX_API='https://api.example.com'  # replace with your endpoint
+export VIRTAX_API_KEY="$(cat ~/.virtax-state/api-key)"  # adjust the path
 ./scripts/prove-live.sh
 ```
 The script refuses to run without both variables and writes only real output.
 
-All three paths write the same six reports: `conformance.json`,
+All three paths produce nine JSON reports on success: `conformance.json`,
 `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
-`lineage.json`, plus `cluster-info.txt` in Actions. `state-fidelity.json` is
-the empirical `/proc` process/socket/file diff across a real captured memory
-point; nothing in the repository fabricates it.
+`lineage.json`, `schedules.json`, `horizon.json` and `guest-hooks.json`.
+In both remote and install
+modes, Actions also writes `cluster-info.txt` using the Python SDK to record
+the cluster build, rules and member count. Remote mode does not need `vx`.
+
+`state-fidelity.json` records the process, socket and file diff across a captured memory
+point. Unless the [guest service](GUEST_SERVICE.md) is registered and enabled
+on the machine, inspection uses upload and exec.
+
+Both proof paths run `guest-hooks --optional`. They require `cleanup_ok=true`
+and `backend.simulated=false` in `guest-hooks.json` and accept two outcomes:
+
+- `verified`: the service applied the config change, ran `before-capture` for
+  explicit capture, fork and hibernation, and reported `after-start-from-point`
+  and `after-wake`. The fork inherited the config and seeded file hash.
+- `unavailable`: the service was absent; `moments`, `audit` and `configures`
+  must all be empty. This is a valid report, **not evidence that hooks ran**.
+  An actual verification failure still fails the proof.
+
+`live.yml` and `scripts/prove-live.sh` require **exit 1** from each of the
+two deliberate failure scenarios. They also validate the fresh reports:
+
+- [Schedule Explorer](SCHEDULES.md): `status="violation"`, `total_legal=6`,
+  `pass_count=2`, `fail_count=4`, and non-null `witness` and `swap`.
+- [Rollback Horizon](HORIZON.md): `status="rollback-window"`,
+  `first_rollback_failure=2` and `recovery_boundary=3`.
+- Both reports must have `cleanup_ok=true` and `backend.simulated=false`.
+
+### Separate operator check: read-only capacity gate
+
+Neither `live.yml` nor `scripts/prove-live.sh` runs this check. Replace both
+placeholder point IDs in `examples/capacity-fleet.json` with distinct points
+on the target cluster that have the same positive `shape.memory`, then run:
+
+```bash
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
+```
+
+Read the JSON `decision`: **0** `fit`, **1** `deficit`, **2** `invalid`,
+**3** `unknown`. The [capacity gate](CAPACITY.md) checks placement now and
+after each single candidate worker loss without reserving capacity.
 
 ## 2. Attach the evidence to SUBMISSION.md
 
-Add a short section with the cluster build (`vx cluster version`), the exact
-commands run, and links to the six JSON files (commit them under
+Add a short section with the cluster build (from `cluster-info.txt` in Actions
+or `python -m virtax_flow doctor` locally), the exact commands run, and links
+to the nine JSON files (commit them under
 `evidence/` or attach them as required by the submission form). State plainly
 which numbers came from the cluster and which came from the fake plane.
 
 ## 3. Record a ≤3-minute real-cluster video
 
-Screen-record a terminal showing `vx cluster version`, then
-`python -m virtax_flow doctor`, `conformance`, `bisect
-examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4`,
-and `state-fidelity`, narrating the measured timings. Keep the existing
-72 s / 125 s animated films as overview; the real terminal recording is the
-proof judges look for. Avoid printing `VIRTAX_API_KEY` on screen.
+Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md). Keep the
+72 s / 125 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
 
 ## 4. Final submit
 

@@ -1,0 +1,121 @@
+import json
+import threading
+import time
+
+import pytest
+
+from virtax_flow import connect
+from virtax_flow.__main__ import main
+from virtax_flow.client import DiskOperations
+from virtax_flow.guest_service import HOOK_BEFORE_CAPTURE, GuestServiceCore
+from virtax_flow.hooks import register_simulated_service, verify_guest_hooks
+from virtax_flow.testing import Control
+
+
+@pytest.fixture
+def service():
+    with Control() as cluster:
+        register_simulated_service(cluster)
+        with connect(cluster.endpoint, api_key="test") as client:
+            yield client
+
+
+def test_failed_copy_wait_reports_retained_disk(monkeypatch, tmp_path):
+    ready, remove = DiskOperations.ready, DiskOperations.remove
+    waits: list[str] = []
+
+    def fail_copy(self, disk, **kwargs):
+        waits.append(disk)
+        if len(waits) == 2:
+            raise OSError("copy not ready")
+        return ready(self, disk, **kwargs)
+
+    def retain_copy(self, disk):
+        if disk == waits[1]:
+            raise OSError("copy retained")
+        return remove(self, disk)
+
+    monkeypatch.setattr(DiskOperations, "ready", fail_copy)
+    monkeypatch.setattr(DiskOperations, "remove", retain_copy)
+    path = tmp_path / "proof.json"
+    assert main(["guest-hooks", "--simulate", "--json", str(path)]) == 4
+    report = json.loads(path.read_text())
+    assert report["status"] == "failed" and not report["cleanup_ok"]
+    assert "copy not ready" in report["errors"][0]
+    assert report["cleanup_errors"] == [f"remove disk {waits[1]}: copy retained"]
+
+
+def test_blocked_flush_is_single_flight(monkeypatch):
+    core = GuestServiceCore()
+    core.configure('{"paths":["/slow"]}', "m", 0)
+    release = threading.Event()
+    workers: list[threading.Thread] = []
+
+    def blocked(paths):
+        workers.append(threading.current_thread())
+        release.wait()
+        return [], []
+
+    monkeypatch.setattr(core, "_fsync_paths", blocked)
+    try:
+        for _ in range(4):
+            assert not core.hook(HOOK_BEFORE_CAPTURE, max_budget=0.05)
+        assert len(workers) == 1
+        assert len(core.audit) == 4 and all(not e["ok"] for e in core.audit)
+        assert all(e["fsync_errors"] == ["fsync still in progress from an earlier hook"]
+                   for e in list(core.audit)[1:])
+    finally:
+        release.set()
+        for worker in workers:
+            worker.join(1)
+    assert core.hook(HOOK_BEFORE_CAPTURE)
+
+
+def test_timed_out_command_kills_background_child(tmp_path):
+    core = GuestServiceCore()
+    marker = tmp_path / "marker"
+    command = f"sh -c '(sleep 0.2; echo child > {marker}) & sleep 5'"
+    core.configure(json.dumps({"before_capture": [command]}), "m", 0)
+    assert not core.hook(HOOK_BEFORE_CAPTURE, max_budget=0.08)
+    assert core.audit[-1]["commands"][0]["error"] == "timeout"
+    time.sleep(0.4)
+    assert not marker.exists()
+
+
+def test_historical_config_changed_is_not_proof(service, monkeypatch):
+    original = GuestServiceCore.call
+
+    def stale(self, method, payload):
+        data = json.loads(original(self, method, payload))
+        data["configures"] = [{"machine": self.machine, "why": why}
+                              for why in ("started", "config-changed")]
+        return json.dumps(data).encode()
+
+    monkeypatch.setattr(GuestServiceCore, "call", stale)
+    report = verify_guest_hooks(service, timeout=0.3)
+    assert report.status == "failed" and report.cleanup_ok
+    assert report.errors == [f"{report.source}: missing config-changed Configure"]
+
+
+@pytest.mark.parametrize("stall_at", [1, 2, 5])
+def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
+    original = GuestServiceCore.call
+    calls = 0
+    release = threading.Event()
+
+    def stall(self, method, payload):
+        nonlocal calls
+        calls += 1
+        if calls == stall_at:
+            release.wait(2)
+        return original(self, method, payload)
+
+    monkeypatch.setattr(GuestServiceCore, "call", stall)
+    started = time.monotonic()
+    try:
+        report = verify_guest_hooks(service, timeout=0.5)
+        assert time.monotonic() - started < 1.5
+        assert calls >= stall_at
+        assert report.status == "failed" and report.cleanup_ok and report.errors
+    finally:
+        release.set()

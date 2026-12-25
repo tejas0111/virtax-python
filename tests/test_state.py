@@ -10,6 +10,7 @@ import pytest
 
 import virtax_flow
 from virtax_flow.errors import VirtaxError
+from virtax_flow.guest_service import GuestServiceCore
 from virtax_flow.state import (
     AGENT_PATH,
     StateSnapshot,
@@ -39,6 +40,25 @@ def client(cluster):
 def machine(client):
     boot = client.image.oci("python:3.13-slim")
     return client.machine.create(boot.id, wait=True)
+
+
+def test_auto_uses_exec_when_offered_service_is_not_attached(cluster, client, machine):
+    cluster.define_guest_service("virtax-flow", hooks=[])
+    cluster.register_guest_service("virtax-flow", GuestServiceCore())
+    client.machine.exec(machine.id, ["spawn", "fixture-worker"])
+    assert "fixture-worker" in inspect_state(client, machine.id).process_names
+
+
+def test_guest_inspection_defaults_to_configured_paths(cluster, client, machine, tmp_path):
+    cluster.define_guest_service("virtax-flow", hooks=[])
+    cluster.register_guest_service("virtax-flow", GuestServiceCore())
+    path = tmp_path / "state"
+    path.write_bytes(b"configured")
+    client.machine.services(machine.id, [("virtax-flow", {"paths": [str(path)]})])
+    assert inspect_state(client, machine.id).files == {
+        str(path): hashlib.sha256(b"configured").hexdigest()
+    }
+    assert set(inspect_state(client, machine.id, ["/etc/hostname"]).files) == {"/etc/hostname"}
 
 
 def test_inspect_state_reads_files_and_reports_processes(client, machine):

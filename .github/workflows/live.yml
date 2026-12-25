@@ -16,9 +16,14 @@ on:
         default: "0.1.19"
         required: true
       runner:
-        description: GitHub-hosted KVM runner label, or self-hosted labels (e.g. "self-hosted, kvm")
+        description: One runner label (e.g. ubuntu-24.04, self-hosted, or virtax-kvm configured on your runner)
         default: "ubuntu-24.04"
         required: true
+      guest_service_image:
+        description: Optional virtax-flow guest service OCI image for install mode
+        type: string
+        default: ""
+        required: false
       mode:
         description: "remote: use VIRTAX_API / VIRTAX_API_KEY secrets (no KVM needed); install: boot a single-node cluster on a KVM runner"
         type: choice
@@ -73,6 +78,7 @@ jobs:
         if: ${{ inputs.mode == 'install' }}
         env:
           VIRTAX_VERSION: ${{ inputs.version }}
+          VIRTAX_FLOW_GUEST_SERVICE_IMAGE: ${{ inputs.guest_service_image }}
         run: |
           set -euo pipefail
           BASE=https://storage.googleapis.com/virtax-releases
@@ -130,6 +136,20 @@ jobs:
                   s/^outside = .*/outside = \"$card\"/" cluster.toml
           grep -q "$addr" cluster.toml || { echo "::error::cluster.toml has no example address to replace"; exit 1; }
           grep -nE '^(version|outside|size) = |ssh = |at = |blocks = |addresses = ' cluster.toml
+          if [[ -n "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE" ]]; then
+            if [[ ! "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE" =~ ^[a-zA-Z0-9._:/@+-]+$ ]]; then
+              echo "::error::invalid guest_service_image"
+              exit 1
+            fi
+            cat >> cluster.toml <<TOML
+
+          [[cluster.guest_services]]
+          name = "virtax-flow"
+          image = "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE"
+          command = ["python3", "/opt/virtax-flow/guest_launcher.py"]
+          hooks = ["before-capture", "after-start-from-point", "after-wake"]
+          TOML
+          fi
           ./virtax-install up cluster.toml --dry-run
           ./virtax-install up cluster.toml
           curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION="$VIRTAX_VERSION" sh
@@ -148,18 +168,28 @@ jobs:
             [ "$(vx node list | grep -c alive)" -ge 2 ] && break
             sleep 1
           done
+          if ! [ "$(vx node list | grep -c alive)" -ge 2 ]; then
+            echo "::error::cluster did not become ready"
+            vx node list
+            exit 1
+          fi
           vx node list
 
       - name: Install virtax_flow
         run: pip install -e ".[dev]"
 
-      - name: Run conformance, benchmark, bisect and cluster smoke tests
-        env:
-          VIRTAX_VERSION: ${{ inputs.version }}
+      - name: Record cluster information, run live proofs and smoke tests
         run: |
           set -euo pipefail
-          export PATH="$HOME/.local/bin:$PATH"
-          echo "cluster: virtax $VIRTAX_VERSION at $VIRTAX_API"
+          python - <<'PY' > cluster-info.txt
+          import virtax_flow
+          with virtax_flow.connect() as client:
+              version = client.cluster.version()
+              nodes = client.cluster.nodes()
+              print("CLUSTER BUILD:", version.build)
+              print("RULES:", version.rules)
+              print("MEMBERS:", len(nodes.members))
+          PY
           python -m virtax_flow doctor
           python -m virtax_flow conformance --json conformance.json
           python -m virtax_flow benchmark --json benchmark.json
@@ -167,8 +197,45 @@ jobs:
           python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4 --json bisect.json
           python -m virtax_flow state-fidelity --json state-fidelity.json
           python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
+          python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json
+          # Both examples deliberately find a failure. Require fresh evidence.
+          : > schedules.json
+          rc=0
+          python -m virtax_flow schedules examples/schedules-lost-update.json --api "$VIRTAX_API" --json schedules.json || rc=$?
+          test "$rc" -eq 1
+          : > horizon.json
+          rc=0
+          python -m virtax_flow horizon examples/horizon-rollback.json --api "$VIRTAX_API" --json horizon.json || rc=$?
+          test "$rc" -eq 1
+          python -E - <<'PY'
+          import json
+          from pathlib import Path
+
+          hooks = json.loads(Path("guest-hooks.json").read_text())
+          assert hooks["status"] in ("verified", "unavailable")
+          assert hooks["backend"]["simulated"] is False
+          assert hooks["cleanup_ok"] is True
+          if hooks["status"] == "verified":
+              assert {"before-capture", "after-start-from-point", "after-wake"} <= set(hooks["moments"])
+          else:
+              assert not hooks["moments"] and not hooks["audit"] and not hooks["configures"]
+          schedules = json.loads(Path("schedules.json").read_text())
+          assert schedules["status"] == "violation"
+          assert schedules["total_legal"] == 6
+          assert schedules["pass_count"] == 2
+          assert schedules["fail_count"] == 4
+          assert schedules["witness"] is not None
+          assert schedules["swap"] is not None
+          horizon = json.loads(Path("horizon.json").read_text())
+          assert horizon["status"] == "rollback-window"
+          assert horizon["first_rollback_failure"] == 2
+          assert horizon["recovery_boundary"] == 3
+          for report in (schedules, horizon):
+              assert report["cleanup_ok"] is True
+              backend = report["backend"]
+              assert backend["simulated"] is False
+          PY
           pytest -q -m cluster
-          echo "CLUSTER VERSION: $(vx cluster version)" > cluster-info.txt
 
       - name: Upload real-cluster evidence
         if: always()
@@ -182,5 +249,8 @@ jobs:
             bisect.json
             state-fidelity.json
             lineage.json
+            schedules.json
+            horizon.json
+            guest-hooks.json
             cluster-info.txt
           if-no-files-found: warn

@@ -30,6 +30,14 @@ from typing import Any
 from .bisect import _check_text
 from .errors import VirtaxError
 
+_MISSING_CODES = {"not-found", "no-such-file", "no-such-path", "missing"}
+
+
+def is_missing_error(error: BaseException) -> bool:
+    """A missing machine also raises MissingError; only accept file lookup codes."""
+    return isinstance(error, VirtaxError) and error.code in _MISSING_CODES
+
+
 _ACTION_KEYS = ("cmd", "copy", "append", "write", "increment", "seq")
 _INVARIANT_KEYS = ("cmd", "equals", "fs_exists", "contains", "all", "any", "lines_present")
 
@@ -97,7 +105,9 @@ def run_action(
         try:
             try:
                 existing = client.machine.fs.read_text(machine, path)
-            except VirtaxError:
+            except VirtaxError as error:
+                if not is_missing_error(error):
+                    return False, f"append read {path}: {error}"
                 existing = ""
             client.machine.fs.write(machine, path, existing + text)
         except VirtaxError as error:
@@ -170,13 +180,17 @@ def evaluate_invariant(
         try:
             actual = client.machine.fs.read_text(machine, path).strip()
         except VirtaxError as error:
-            return False, f"{path} unavailable: {error}"
+            if not is_missing_error(error):
+                raise
+            return False, f"{path} missing"
         return actual == expected.strip(), f"{path}={actual!r} expected {expected!r}"
     if "fs_exists" in invariant:
         path = str(invariant["fs_exists"])
         try:
             client.machine.fs.read_text(machine, path)
-        except VirtaxError:
+        except VirtaxError as error:
+            if not is_missing_error(error):
+                raise
             return False, f"{path} missing"
         return True, f"{path} exists"
     if "contains" in invariant:
@@ -184,7 +198,9 @@ def evaluate_invariant(
         try:
             actual = client.machine.fs.read_text(machine, path)
         except VirtaxError as error:
-            return False, f"{path} unavailable: {error}"
+            if not is_missing_error(error):
+                raise
+            return False, f"{path} missing"
         return needle in actual, f"{path} contains {needle!r}: {needle in actual}"
     if "all" in invariant or "any" in invariant:
         all_mode = "all" in invariant
@@ -201,7 +217,9 @@ def evaluate_invariant(
             dirs = [dirs]
         try:
             lines = client.machine.fs.read_text(machine, list_path).splitlines()
-        except VirtaxError:
+        except VirtaxError as error:
+            if not is_missing_error(error):
+                raise
             lines = []
         ids = [line.strip() for line in lines if line.strip()]
         missing: list[str] = []
@@ -213,7 +231,9 @@ def evaluate_invariant(
                     client.machine.fs.read_text(machine, path)
                     found = True
                     break
-                except VirtaxError:
+                except VirtaxError as error:
+                    if not is_missing_error(error):
+                        raise
                     continue
             if not found:
                 missing.append(item)

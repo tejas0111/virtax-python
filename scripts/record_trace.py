@@ -177,14 +177,14 @@ def record() -> dict[str, Any]:
                 "with virtax_flow.explore(client, machine.id, plans) as run:\n"
                 "    winner = run.best()",
                 lambda: captured.update(explore_step()) or captured,
-                call="Machine/Capture → Disk/Copy → Machine/Create ×3",
+                call="Machine/Capture → Disk/Copy → Machine/Create \u00d73",
             )
 
             def compare_step():
-                ok_branch = next(
+                _ok_branch = next(
                     o["branch"] for o in captured["outcomes"] if o["plan"] == "a"
                 )
-                bad_branch = next(
+                _bad_branch = next(
                     o["branch"] for o in captured["outcomes"] if o["plan"] == "b"
                 )
                 # explore cleaned the branches up; make two comparable forks.
@@ -241,7 +241,7 @@ def record() -> dict[str, Any]:
                 "result = virtax_flow.bisect(client, steps, ['health'], from_=machine.id)\n"
                 "assert result.first_bad == 6",
                 bisect_step,
-                call="Machine/Capture ×9 → Machine/Create from point → Inside/Exec",
+                call="Machine/Capture \u00d79 → Machine/Create from point → Inside/Exec",
             )
 
             def canary_step():
@@ -297,7 +297,7 @@ def record() -> dict[str, Any]:
                 "with client.machine.branches(golden.id, count=3) as forks:\n"
                 "    ...",
                 warm_step,
-                call="Machine/Capture → Disk/Copy → Machine/Create ×3 → cleanup",
+                call="Machine/Capture → Disk/Copy → Machine/Create \u00d73 → cleanup",
             )
 
     return {
@@ -382,7 +382,7 @@ def main() -> int:
         saved_events, fresh_events = normalized_events(saved), normalized_events(fresh)
         if saved_events != fresh_events:
             print(f"FAIL  normalized event streams differ ({len(saved_events)} vs {len(fresh_events)} events)")
-            for index, (one, two) in enumerate(zip(saved_events, fresh_events)):
+            for index, (one, two) in enumerate(zip(saved_events, fresh_events, strict=False)):
                 if one != two:
                     print(f"  first difference at event {index}: saved={one} fresh={two}")
                     break

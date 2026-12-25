@@ -16,8 +16,11 @@ import json
 import os
 import sys
 from collections.abc import Sequence
+from contextlib import suppress
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from . import capacity, models
 from ._version import __version__
 from .benchmark import run as run_benchmark
 from .bisect import bisect as run_bisect
@@ -69,7 +72,8 @@ def _choose_target(
     endpoint: str | None, simulate: bool, command: str
 ) -> tuple[bool, str | None]:
     """Resolve one explicit target, or require --simulate for the fake."""
-    target = endpoint or os.environ.get("VIRTAX_API") or None
+    # Only an explicit --api can direct --simulate to an existing fake.
+    target = endpoint if simulate else endpoint or os.environ.get("VIRTAX_API") or None
     if not simulate and not target:
         print(
             f"{command}  FAIL  no target: give --api or set VIRTAX_API "
@@ -91,8 +95,11 @@ def _backend(client, simulated: bool, endpoint: str | None) -> dict[str, object]
 def _target_mismatch(client, command: str, simulated: bool) -> bool:
     try:
         build = str(client.cluster.version().build)
-    except Exception:
-        return False
+    except Exception as error:
+        print(
+            f"{command}  FAIL  could not verify the target build: {error}"
+        )
+        return True
     is_fake = build == "virtax-fake"
     if simulated and not is_fake:
         print(
@@ -137,9 +144,8 @@ def conformance(
         if manager is not None:
             manager.__exit__(None, None, None)
     print(report.format())
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            output.write(report.to_json() + "\n")
+    if json_path is not None and _write_json(json_path, report.to_dict()):
+        return 2
     return 0 if report.ok else 1
 
 
@@ -161,10 +167,22 @@ def benchmark(
     finally:
         client.close()
     print(result.format())
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            output.write(result.to_json() + "\n")
+    if json_path is not None and _write_json(json_path, asdict(result)):
+        return 2
     return 0
+
+
+def _valid_command(action: object) -> bool:
+    if isinstance(action, str):
+        return bool(action.strip())
+    return isinstance(action, list) and bool(action) and all(isinstance(s, str) for s in action)
+
+
+def _valid_commands(spec: object) -> bool:
+    if not isinstance(spec, dict) or not _valid_command(spec.get("check")):
+        return False
+    steps = spec.get("steps")
+    return isinstance(steps, list) and bool(steps) and all(map(_valid_command, steps))
 
 
 def bisect(
@@ -179,9 +197,13 @@ def bisect(
     simulate: bool = False,
 ) -> int:
     """Find the first bad step of a JSON scenario on a cluster or the fake."""
-    with open(scenario, encoding="utf-8") as source:
-        spec = json.load(source)
-    if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
+    try:
+        with open(scenario, encoding="utf-8") as source:
+            spec = json.load(source)
+    except (OSError, ValueError) as error:
+        print(f"bisect  FAIL  {error}")
+        return 2
+    if not _valid_commands(spec):
         print("bisect  FAIL  scenario needs 'steps' and 'check'")
         return 2
     ok, target = _choose_target(endpoint, simulate, "bisect")
@@ -205,6 +227,7 @@ def bisect(
         else:
             client = Client(target, api_key, timeout=600)
             if _target_mismatch(client, "bisect", simulate):
+                client.close()
                 return 2
         backend = _backend(client, simulate, target)
         try:
@@ -233,10 +256,8 @@ def bisect(
     print(result.format())
     data = result.as_dict()
     data["backend"] = backend
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2)
-            output.write("\n")
+    if json_path is not None and _write_json(json_path, data):
+        return 2
     return 0 if result.reproduced and result.error is None else 1
 
 
@@ -264,7 +285,8 @@ def lineage(
             manager = control()
             cluster = manager.__enter__()
             client = Client(cluster.endpoint, "test", timeout=600)
-            boot = client.image.oci("docker.io/library/busybox:1.37")
+            # This disposable Control owns the entire example graph.
+            boot = _create_boot_disk(client, "docker.io/library/busybox:1.37", 600, owned=_Owned())
             base = client.machine.create(boot.id, name="base", wait=True)
             client.machine.capture(base.id, name="checkpoint", wait=True)
             client.machine.fork(base.id, name="branch")
@@ -286,11 +308,82 @@ def lineage(
     data["backend"] = backend
     print(f"lineage  {data['events']} events, {data['nodes']} objects, {data['removed']} removed")
     print(graph.to_mermaid())
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2)
-            output.write("\n")
+    if json_path is not None and _write_json(json_path, data):
+        return 2
     return 0
+
+
+@dataclass
+class _Owned:
+    boot_id: str | None = None
+    machine_id: str | None = None
+
+
+def _create_boot_disk(client: Client, image: str, timeout: float, *, owned: _Owned) -> models.Disk:
+    disk = client.disk.from_image(image)
+    owned.boot_id = disk.id
+    return client.disk.ready(disk.id, timeout=timeout, strict=True)
+
+
+def _create_running(
+    client: Client, boot_id: str, name: str | None, timeout: float = 600,
+    *, owned: _Owned, args: Sequence[str] | None = None,
+) -> models.Machine:
+    """Record machine ownership before startup can fail."""
+    machine = client.machine.create(boot_id, name=name, args=args, wait=False, timeout=timeout)
+    owned.machine_id = machine.id
+    return client.machine.until(machine.id, "running", timeout=timeout)
+
+
+def _cleanup_owned(client: Client, machine_id: str | None, boot_id: str | None) -> str:
+    """Remove owned resources, retaining the boot disk if its machine survives."""
+    from .bisect import _remove_disk_quietly
+
+    if machine_id is not None:
+        with suppress(OSError, VirtaxError):
+            client.machine.stop(machine_id)
+        with suppress(OSError, VirtaxError):
+            client.machine.until(machine_id, "stopped", timeout=5)
+        try:
+            client.machine.remove(machine_id, disks="none")
+        except VirtaxError as error:
+            if error.class_ != "missing" and error.code != "no-such-machine":
+                return f"machine {machine_id} is still present"
+        except OSError:
+            return f"machine {machine_id} is still present"
+    if boot_id is not None:
+        try:
+            _remove_disk_quietly(client, boot_id)
+        except (OSError, VirtaxError) as error:
+            return f"disk {boot_id} could not be removed: {error}"
+    return ""
+
+
+def _write_json(path: str, data: object) -> str | None:
+    try:
+        Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        message = f"FAIL could not write JSON to {path}: {error}"
+        print(message)
+        return message
+    return None
+
+
+def _finish_result(result, backend, json_path: str | None, cleanup_error: str) -> int:
+    """Return an overriding failure code, or zero to use the command's verdict."""
+    write_error = None
+    if result is not None and json_path is not None:
+        data = result.as_dict()
+        data["backend"] = backend
+        if cleanup_error:
+            data["cleanup_ok"] = False
+            data.setdefault("cleanup_errors", []).append(cleanup_error)
+        write_error = _write_json(json_path, data)
+    if cleanup_error:
+        print(f"cleanup  FAIL  {cleanup_error}")
+    if cleanup_error or not getattr(result, "cleanup_ok", True):
+        return 4
+    return 2 if write_error or result is None else 0
 
 
 def minimize(
@@ -303,11 +396,20 @@ def minimize(
     simulate: bool = False,
 ) -> int:
     """Delta-debug a failing step sequence; print a minimal failing subset."""
-    with open(scenario, encoding="utf-8") as source:
-        spec = json.load(source)
-    if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
+    try:
+        with open(scenario, encoding="utf-8") as source:
+            spec = json.load(source)
+    except (OSError, ValueError) as error:
+        print(f"minimize  FAIL  {error}")
+        return 2
+    if not _valid_commands(spec):
         print("minimize  FAIL  scenario needs 'steps' and 'check'")
         return 2
+    limit = max_probes if max_probes is not None else spec.get("max_probes", 100)
+    if not isinstance(limit, int) or limit < 2:
+        print("minimize  FAIL  max_probes must be an integer >= 2")
+        return 2
+    result = None
     ok, target = _choose_target(endpoint, simulate, "minimize")
     if not ok:
         return 2
@@ -315,8 +417,7 @@ def minimize(
     manager = None
     guest = None
     client = None
-    boot_id: str | None = None
-    base_id: str | None = None
+    owned = _Owned()
     cleanup_error = ""
     backend: dict[str, object] = {
         "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
@@ -335,43 +436,26 @@ def minimize(
             if _target_mismatch(client, "minimize", simulate):
                 return 2
         backend = _backend(client, simulate, target)
-        boot = client.image.oci(spec.get("image", "docker.io/library/busybox:1.37"), timeout=600)
-        boot_id = boot.id
-        base = client.machine.create(boot.id, name="ddmin-base", wait=True, timeout=600)
-        base_id = base.id
-        limit = max_probes if max_probes is not None else spec.get("max_probes", 100)
+        boot = _create_boot_disk(
+            client, spec.get("image", "docker.io/library/busybox:1.37"), 600, owned=owned
+        )
+        base = _create_running(client, boot.id, "ddmin-base", owned=owned)
         result = run_minimize(
-            client, spec["steps"], spec["check"], from_=base.id, max_probes=int(limit)
+            client, spec["steps"], spec["check"], from_=base.id, max_probes=limit
         )
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"minimize  FAIL  {error}")
-        return 1
     finally:
-        if client is not None and base_id is not None:
-            from contextlib import suppress
-
-            from .bisect import _cleanup, _remove_disk_quietly
-
-            machine_gone = _cleanup(client, base_id)
-            if not machine_gone:
-                cleanup_error = f"base machine {base_id} is still present"
-            elif boot_id is not None:
-                with suppress(VirtaxError):
-                    _remove_disk_quietly(client, boot_id)
         if client is not None:
+            cleanup_error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
             client.close()
         if manager is not None:
             manager.__exit__(None, None, None)
-    print(result.format())
-    data = result.as_dict()
-    data["backend"] = backend
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2)
-            output.write("\n")
-    if cleanup_error:
-        print(f"cleanup  FAIL  {cleanup_error}")
-        return 4
+    if result is not None:
+        print(result.format())
+    failure = _finish_result(result, backend, json_path, cleanup_error)
+    if failure or result is None:
+        return failure
     return 0 if result.reproduced else 1
 
 
@@ -387,15 +471,19 @@ def schedules(
     replay: str | None = None,
 ) -> int:
     """Model-check legal actor interleavings on forks; or replay one order."""
-    from contextlib import suppress
-
-    from .bisect import _cleanup, _remove_disk_quietly
-    from .schedules import explore_schedules, replay_schedule
+    from .schedules import (
+        ReplayResult,
+        ScheduleReport,
+        explore_schedules,
+        replay_schedule,
+        validate_schedule_limits,
+        validate_schedule_spec,
+    )
 
     try:
         with open(scenario, encoding="utf-8") as source:
             spec = json.load(source)
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, ValueError) as error:
         print(f"schedules  FAIL  {error}")
         return 2
     if (
@@ -405,6 +493,20 @@ def schedules(
     ):
         print("schedules  FAIL  scenario needs 'actors' and 'invariant'")
         return 2
+    seed = spec.get("seed", {})
+    requires = spec.get("requires", [])
+    limit_forks = max_forks if max_forks is not None else spec.get("max_forks", 32)
+    limit_points = max_points if max_points is not None else spec.get("max_points", 0)
+    order = [item.strip() for item in replay.split(",")] if replay is not None else None
+    try:
+        if not isinstance(seed, dict):
+            raise ValueError("seed must be an object of path -> text")
+        validate_schedule_limits(limit_forks, limit_points)
+        validate_schedule_spec(spec["actors"], spec["invariant"], requires, order=order)
+    except ValueError as error:
+        print(f"schedules  FAIL  {error}")
+        return 2
+    report: ReplayResult | ScheduleReport | None = None
     ok, target = _choose_target(endpoint, simulate, "schedules")
     if not ok:
         return 2
@@ -412,8 +514,7 @@ def schedules(
     manager = None
     guest = None
     client = None
-    boot_id: str | None = None
-    base_id: str | None = None
+    owned = _Owned()
     cleanup_error = ""
     backend: dict[str, object] = {
         "simulated": simulate,
@@ -434,77 +535,47 @@ def schedules(
             if _target_mismatch(client, "schedules", simulate):
                 return 2
         backend = _backend(client, simulate, target)
-        boot = client.image.oci(
-            spec.get("image", "docker.io/library/busybox:1.37"), timeout=600
+        boot = _create_boot_disk(
+            client, spec.get("image", "docker.io/library/busybox:1.37"), 600, owned=owned
         )
-        boot_id = boot.id
-        base = client.machine.create(
-            boot.id, name="schedules-base", wait=True, timeout=600
-        )
-        base_id = base.id
-        seed = spec.get("seed", {})
-        if not isinstance(seed, dict):
-            print("schedules  FAIL  seed must be an object of path -> text")
-            return 2
+        base = _create_running(client, boot.id, "schedules-base", owned=owned)
         for path, text in seed.items():
             client.machine.fs.write(base.id, str(path), str(text))
-        requires = spec.get("requires", [])
-        limit_forks = int(max_forks if max_forks is not None else spec.get("max_forks", 32))
-        limit_points = int(
-            max_points if max_points is not None else spec.get("max_points", 0)
-        )
-        if replay is not None:
-            order = [item.strip() for item in replay.split(",") if item.strip()]
-            replayed = replay_schedule(
+        if order is not None:
+            report = replay_schedule(
                 client, spec["actors"], spec["invariant"], order,
                 from_=base.id, requires=requires, timeout=600,
             )
-            print(
-                f"schedules replay  {replayed.status}  reproduced={replayed.reproduced}  "
-                + " ".join(replayed.order)
+        else:
+            report = explore_schedules(
+                client, spec["actors"], spec["invariant"],
+                from_=base.id, requires=requires,
+                max_forks=limit_forks, max_points=limit_points, timeout=600,
             )
-            if replayed.text:
-                print("  " + replayed.text.splitlines()[0][:200])
-            data = replayed.as_dict()
-            data["backend"] = backend
-            if json_path:
-                with open(json_path, "w", encoding="utf-8") as output:
-                    json.dump(data, output, indent=2)
-                    output.write("\n")
-            if not replayed.cleanup_ok:
-                print("cleanup  FAIL  " + "; ".join(replayed.cleanup_errors))
-                return 4
-            return 1 if replayed.reproduced else (0 if replayed.status == "pass" else 3)
-        report = explore_schedules(
-            client, spec["actors"], spec["invariant"],
-            from_=base.id, requires=requires,
-            max_forks=limit_forks, max_points=limit_points, timeout=600,
-        )
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"schedules  FAIL  {error}")
-        return 2
     finally:
-        if client is not None and base_id is not None:
-            machine_gone = _cleanup(client, base_id)
-            if not machine_gone:
-                cleanup_error = f"base machine {base_id} is still present"
-            elif boot_id is not None:
-                with suppress(VirtaxError):
-                    _remove_disk_quietly(client, boot_id)
         if client is not None:
+            cleanup_error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
             client.close()
         if manager is not None:
             manager.__exit__(None, None, None)
-    print(report.format())
-    data = report.as_dict()
-    data["backend"] = backend
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2)
-            output.write("\n")
-    if cleanup_error or not report.cleanup_ok:
-        print("cleanup  FAIL  " + (cleanup_error or "; ".join(report.cleanup_errors)))
-        return 4
+    if isinstance(report, ReplayResult):
+        print(
+            f"schedules replay  {report.status}  reproduced={report.reproduced}  "
+            + " ".join(report.order)
+        )
+        if report.text:
+            print("  " + report.text.splitlines()[0][:200])
+        if not report.cleanup_ok:
+            print("cleanup  FAIL  " + "; ".join(report.cleanup_errors))
+    elif report is not None:
+        print(report.format())
+    failure = _finish_result(report, backend, json_path, cleanup_error)
+    if failure or report is None:
+        return failure
+    if isinstance(report, ReplayResult):
+        return 1 if report.reproduced else (0 if report.status == "pass" else 3)
     if report.status == "violation":
         return 1
     if report.status == "all-pass":
@@ -521,15 +592,12 @@ def horizon(
     simulate: bool = False,
 ) -> int:
     """Scan forward boundaries for old-reader compatibility after rollback."""
-    from contextlib import suppress
-
-    from .bisect import _cleanup, _remove_disk_quietly
-    from .horizon import rollback_horizon
+    from .horizon import rollback_horizon, validate_horizon_spec
 
     try:
         with open(scenario, encoding="utf-8") as source:
             spec = json.load(source)
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, ValueError) as error:
         print(f"horizon  FAIL  {error}")
         return 2
     if (
@@ -540,6 +608,16 @@ def horizon(
     ):
         print("horizon  FAIL  scenario needs 'steps', 'new_reader' and 'old_reader'")
         return 2
+    seed = spec.get("seed", {})
+    downgrade = spec.get("downgrade", [])
+    try:
+        if not isinstance(seed, dict):
+            raise ValueError("seed must be an object of path -> text")
+        validate_horizon_spec(spec["steps"], spec["new_reader"], spec["old_reader"], downgrade)
+    except ValueError as error:
+        print(f"horizon  FAIL  {error}")
+        return 2
+    report = None
     ok, target = _choose_target(endpoint, simulate, "horizon")
     if not ok:
         return 2
@@ -547,8 +625,7 @@ def horizon(
     manager = None
     guest = None
     client = None
-    boot_id: str | None = None
-    base_id: str | None = None
+    owned = _Owned()
     cleanup_error = ""
     backend: dict[str, object] = {
         "simulated": simulate,
@@ -569,18 +646,10 @@ def horizon(
             if _target_mismatch(client, "horizon", simulate):
                 return 2
         backend = _backend(client, simulate, target)
-        boot = client.image.oci(
-            spec.get("image", "docker.io/library/busybox:1.37"), timeout=600
+        boot = _create_boot_disk(
+            client, spec.get("image", "docker.io/library/busybox:1.37"), 600, owned=owned
         )
-        boot_id = boot.id
-        base = client.machine.create(
-            boot.id, name="horizon-base", wait=True, timeout=600
-        )
-        base_id = base.id
-        seed = spec.get("seed", {})
-        if not isinstance(seed, dict):
-            print("horizon  FAIL  seed must be an object of path -> text")
-            return 2
+        base = _create_running(client, boot.id, "horizon-base", owned=owned)
         for path, text in seed.items():
             client.machine.fs.write(base.id, str(path), str(text))
         report = rollback_horizon(
@@ -589,34 +658,22 @@ def horizon(
             new_reader=spec["new_reader"],
             old_reader=spec["old_reader"],
             from_=base.id,
-            downgrade=spec.get("downgrade", []),
+            downgrade=downgrade,
             timeout=600,
         )
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"horizon  FAIL  {error}")
-        return 2
     finally:
-        if client is not None and base_id is not None:
-            machine_gone = _cleanup(client, base_id)
-            if not machine_gone:
-                cleanup_error = f"base machine {base_id} is still present"
-            elif boot_id is not None:
-                with suppress(VirtaxError):
-                    _remove_disk_quietly(client, boot_id)
         if client is not None:
+            cleanup_error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
             client.close()
         if manager is not None:
             manager.__exit__(None, None, None)
-    print(report.format())
-    data = report.as_dict()
-    data["backend"] = backend
-    if json_path:
-        with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2)
-            output.write("\n")
-    if cleanup_error or not report.cleanup_ok:
-        print("cleanup  FAIL  " + (cleanup_error or "; ".join(report.cleanup_errors)))
-        return 4
+    if report is not None:
+        print(report.format())
+    failure = _finish_result(report, backend, json_path, cleanup_error)
+    if failure or report is None:
+        return failure
     if report.status == "safe":
         return 0
     if report.status in ("rollback-window", "rollback-failure"):
@@ -624,12 +681,57 @@ def horizon(
     return 3
 
 
+def guest_hooks_cmd(args: argparse.Namespace) -> int:
+    from contextlib import ExitStack
+
+    from .hooks import register_simulated_service, verify_guest_hooks
+
+    ok, target = _choose_target(args.api, args.simulate, "guest-hooks")
+    if not ok:
+        return 2
+    try:
+        with ExitStack() as stack:
+            if target is None:
+                from .testing import Control, StatefulGuest
+
+                guest = StatefulGuest()
+                cluster = stack.enter_context(Control(exec_handler=guest.handler))
+                guest.bind(cluster)
+                register_simulated_service(cluster)
+                client = stack.enter_context(Client(cluster.endpoint, "test", timeout=600))
+            else:
+                client = stack.enter_context(Client(target, timeout=600))
+                if _target_mismatch(client, "guest-hooks", args.simulate):
+                    return 2
+            backend = _backend(client, args.simulate, target)
+            report = verify_guest_hooks(client, image=args.image, paths=args.paths, timeout=600)
+        print(report.format())
+        failure = _finish_result(report, backend, args.json_path, "")
+    except ValueError as error:
+        print(f"guest-hooks  FAIL  {error}")
+        return 2
+    except (VirtaxError, OSError) as error:
+        print(f"guest-hooks  FAIL  {error}")
+        return 1
+    if failure:
+        return failure
+    if report.status == "unavailable":
+        return 0 if args.optional else 3
+    return 0 if report.status == "verified" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
+    from .hooks import DEFAULT_IMAGE
+
     parser = argparse.ArgumentParser(
         prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="print the SDK version")
+    gate = commands.add_parser("capacity-gate", help="check fork capacity without mutations")
+    gate.add_argument("manifest", help="capacity manifest JSON file")
+    gate.add_argument("--api", default=os.environ.get("VIRTAX_API"), help="API address or VIRTAX_API")
+    gate.add_argument("--timeout", type=float, default=5.0, help="seconds per call")
     check = commands.add_parser("doctor", help="check the API, the build and the leader")
     check.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     check.add_argument("--timeout", type=float, default=3.0, help="seconds per call")
@@ -666,6 +768,13 @@ def main(argv: list[str] | None = None) -> int:
     state_cmd.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     state_cmd.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     state_cmd.add_argument("--paths", nargs="*", default=[], help="files to hash inside the guest")
+    hooks = commands.add_parser("guest-hooks", help="verify guest lifecycle hooks and fork state")
+    hooks.add_argument("--api", help="the API address (or VIRTAX_API)")
+    hooks.add_argument("--json", dest="json_path", help="save the report as JSON")
+    hooks.add_argument("--simulate", action="store_true", help="use the fake control plane")
+    hooks.add_argument("--optional", action="store_true", help="allow an unavailable service")
+    hooks.add_argument("--image", default=DEFAULT_IMAGE, help="boot disk OCI image")
+    hooks.add_argument("--paths", nargs="*", default=[], help="guest files to hash; first is seeded")
     guest = commands.add_parser(
         "guest-service",
         help="serve the virtax-flow guest service (Configure/Hook/State) on a unix socket",
@@ -705,8 +814,28 @@ def main(argv: list[str] | None = None) -> int:
     tree.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     tree.add_argument("--json", dest="json_path", default=None, help="save the graph as JSON")
     tree.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
-    args = parser.parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as error:
+        if argv[:1] != ["capacity-gate"] or error.code != 2:
+            raise
+        sys.stdout.write(capacity.canonical_json(capacity.invalid_report()))
+        return 2
 
+    if args.command == "capacity-gate":
+        try:
+            if not args.api or not args.api.strip():
+                raise capacity.ManifestError("invalid_endpoint")
+            code, report = capacity.capacity_gate(
+                args.manifest, endpoint=args.api, timeout=args.timeout
+            )
+        except capacity.ManifestError as exc:
+            code, report = 2, capacity.invalid_report(str(exc))
+        except (OSError, ValueError):
+            code, report = 2, capacity.invalid_report()
+        sys.stdout.write(capacity.canonical_json(report))
+        return code
     if args.command == "version":
         print(__version__)
         return 0
@@ -723,9 +852,13 @@ def main(argv: list[str] | None = None) -> int:
             max_points=args.max_points, simulate=args.simulate,
         )
     if args.command == "state-fidelity":
-        return state_fidelity_cmd(
-            endpoint=args.api, json_path=args.json_path, paths=args.paths
-        )
+        try:
+            return state_fidelity_cmd(
+                endpoint=args.api, json_path=args.json_path, paths=args.paths
+            )
+        except (BadEndpoint, OSError, VirtaxError) as error:
+            print(f"state-fidelity  FAIL  {error}")
+            return 4 if isinstance(error, VirtaxError) and error.code == "cleanup-failed" else 2
     if args.command == "horizon":
         return horizon(
             args.scenario, endpoint=args.api, json_path=args.json_path,
@@ -744,6 +877,8 @@ def main(argv: list[str] | None = None) -> int:
             args.scenario, endpoint=args.api, json_path=args.json_path,
             max_probes=args.max_probes, simulate=args.simulate,
         )
+    if args.command == "guest-hooks":
+        return guest_hooks_cmd(args)
     if args.command == "guest-service":
         return guest_service_cmd(
             socket_path=args.socket_opt or args.socket_path,
@@ -783,9 +918,6 @@ def state_fidelity_cmd(
     json_path: str | None = None,
 ) -> int:
     """Measure real /proc processes, sockets, memory and file hashes across a fork."""
-    import json
-    import os
-
     from .state import state_fidelity as measure
 
     api = endpoint or os.environ.get("VIRTAX_API")
@@ -793,33 +925,16 @@ def state_fidelity_cmd(
         print("state-fidelity  FAIL  give --api or set VIRTAX_API")
         return 1
     api_key = os.environ.get("VIRTAX_API_KEY", "")
-    from .bisect import _cleanup, _remove_disk_quietly
-
+    owned = _Owned()
     with Client(api, api_key, timeout=600) as client:
-        boot = client.image.oci("python:3.13-slim", timeout=600)
-        machine_id = ""
-        machine_gone = True
         try:
-            machine = client.machine.create(
-                boot.id, args=["sleep", "3600"], wait=True, timeout=600
-            )
-            machine_id = machine.id
-            try:
-                report = measure(client, machine_id, paths, timeout=600)
-            finally:
-                machine_gone = _cleanup(client, machine_id)
+            boot = _create_boot_disk(client, "python:3.13-slim", 600, owned=owned)
+            machine = _create_running(client, boot.id, None, owned=owned, args=["sleep", "3600"])
+            report = measure(client, machine.id, paths, timeout=600)
         finally:
-            if machine_gone:
-                _remove_disk_quietly(client, boot.id)
-            else:
-                raise VirtaxError(
-                    Failure(
-                        "conflict",
-                        "cleanup-failed",
-                        "base machine is still present; boot disk retained",
-                        {"machine": machine_id},
-                    )
-                )
+            error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
+            if error:
+                raise VirtaxError(Failure("conflict", "cleanup-failed", error))
     diff = report["diff"]
     print(
         f"state-fidelity  {'IDENTICAL' if diff['identical'] else 'DIFF'}  "
@@ -829,8 +944,8 @@ def state_fidelity_cmd(
         f"files_changed={len(diff['files_changed'])} "
         f"hostname_changed={diff['hostnames_differ']}"
     )
-    if json_path:
-        Path(json_path).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if json_path is not None and _write_json(json_path, report):
+        return 2
     return 0
 
 

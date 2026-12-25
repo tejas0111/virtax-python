@@ -60,14 +60,15 @@ cross-check that plane with the sponsor's own Python SDK.
    session), `virtax_sandbox` (a warm fork per test), and their async forms.
 4. **`virtax_flow.speculate`**, **`virtax_flow.compare`** and **`virtax_flow.canary`**:
    `explore()` forks one machine per plan and collects the outcomes; `race()`
-   runs them at once and keeps the fastest success; `canary()` routes the
+   runs them concurrently and returns the first successful outcome. Set
+   `keep_winner=True` to retain its machine. `canary()` routes the
    winner to a public port behind a probe and rolls back on rejection;
    `compare()` diffs the files two branches changed. Async forms included.
 5. **`virtax_flow.bisect`** (the centrepiece): checkpointed binary search.
    Execute every step once, capture a memory point after each, and binary-search
    the checkpoints from warm forks to find the first bad step in
    ≤⌈log₂(N)⌉+3 health checks instead of re-executing prefixes from cold.
-   In the recorded 8-step migration: 8 step executions, 6 checks (incl. confirmation), culprit
+   In the recorded 8-step migration: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points, culprit
    step 6, versus 36 step executions for prefix replay. Sync and async forms,
    a CLI (`python -m virtax_flow bisect`), provenance labels on points, confirmation
    on a fresh fork, and honest work accounting (linear in-place, prefix replay,
@@ -103,16 +104,16 @@ with explore(client, machine.id, {
     "a": ["sh", "-c", "migrate --variant a"],
     "b": ["sh", "-c", "migrate --variant b"],
 }) as run:
-    winner = run.best()          # fastest success, or fastest if none
-    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))
+    for outcome in run.outcomes:
+        print(outcome.plan, outcome.ok, outcome.seconds)
 
 result = bisect(client, steps, ["health"], from_=machine.id)
-assert result.first_bad == 6     # 8 steps once, 6 checks (incl. confirmation), not 36 replay steps
+assert result.first_bad == 6     # 8 initial steps + 1 confirmation, 6 checks, 9 points
 ```
 
 Each branch resumes from the same running memory; the alternatives cost a
 copy-on-write disk, not a boot. The branches are removed at the end of the
-block. `bisect` extends the same primitive from *choosing a future* to
+block. Use `canary()` for persistent routing. `bisect` extends the same primitive from *choosing a future* to
 *explaining a failure*.
 
 ## Warm VMs for tests
@@ -133,26 +134,42 @@ not ours).
 Everything in the repository was written during the hackathon. Earlier work:
 the virtax protos themselves (vendored, third-party, under their license).
 
-## Schedule Explorer and real guest service
+The hermetic suite recorded **843 passed, 2 skipped**. The two workflow
+demos below use the fake control plane.
+
+### [Schedule Explorer](docs/SCHEDULES.md) and [real guest service](docs/GUEST_SERVICE.md)
 
 - `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
   model-checks every legal interleaving of concurrent actors on memory forks:
   it finds 4 lost-update schedules of 6, returns a failing witness and a
   one-adjacent-swap counterexample, and caches shared prefixes as points under
-  `--max-points` (`docs/SCHEDULES.md`).
+  `--max-points`.
 - `virtax_flow.guest_service` is a real virtax guest service speaking
   `virtax.init.Guest` (`Configure`, `Hook` before-capture / after-start-from-point /
   after-wake) with a gRPC state endpoint, plus protocol-faithful fake hook
-  dispatch (`docs/GUEST_SERVICE.md`).
+  dispatch. Verification used local Unix-socket gRPC and fake lifecycle
+  events; real-cluster hook behavior remains unverified.
 
-## Rollback Horizon
+### [Rollback Horizon](docs/HORIZON.md)
 
 - `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
   scans every forward boundary on warm forks, runs a new-reader control and a
   rollback child (per-step undo + downgrade + old reader), and reports the
   longest guaranteed prefix, the first rollback failure (boundary 2), and the
-  later passing island where compatibility returns (boundary 3); see
-  `docs/HORIZON.md`.
+  later passing island where compatibility returns (boundary 3).
+
+### Capacity gate (N-1 warm fleet)
+
+The [example manifest](examples/capacity-fleet.json) requests four forks of
+one point and two of another, with a 512 MiB margin per worker. The read-only
+[capacity gate](docs/CAPACITY.md) checks whether all six can use whole local
+copies now and after each possible single candidate loss. It returns `fit` (0),
+`deficit` (1), `invalid` (2) or `unknown` (3). A pool fit cannot pass the gate.
+An [exhaustive small-graph oracle](tests/test_capacity_flow.py) checks placements
+and bottlenecks. [Inventory checks](tests/test_capacity_gate.py) use stubs and
+a local fake; real-cluster validation is pending. No capacity is reserved.
+Run separately from the live proof after substituting equal-RAM cluster point IDs:
+`python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
 
 ## Honest notes
 
@@ -165,12 +182,19 @@ the virtax protos themselves (vendored, third-party, under their license).
   Google Colab was checked too and also lacks KVM — see `docs/COLAB_KVM.md`).
   The SDK is tested against the fake and the official protos. To verify it on
   virtax, either click **Actions → "live cluster proof" → Run workflow** with
-  `VIRTAX_API` / `VIRTAX_API_KEY` secrets (`mode=remote`, no KVM needed on the
+  `VIRTAX_API` / `VIRTAX_API_KEY` secrets (default `mode=remote`, no KVM needed on the
   runner; `mode=install` provisions a real virtax 0.1.19 cluster on a
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
-  variables set. Both produce `conformance.json`, `benchmark.json`,
-  `differential.json`, `bisect.json`, `state-fidelity.json` and `lineage.json`
-  from real virtax runs; neither can fake them. Every number shown in the film
+  variables set. A successful proof produces nine reports: `conformance.json`,
+  `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
+  `lineage.json`, `schedules.json`, `horizon.json` and `guest-hooks.json`.
+  Both proof paths require schedules and horizon to exit 1, reproduce the
+  expected failures and clean up on a non-simulated backend. `guest-hooks --optional`
+  distinguishes `verified` from `unavailable` when the service is absent.
+  Install mode can register the service via `guest_service_image`.
+  Both Actions modes also record the
+  cluster build, rules and member count via the SDK in `cluster-info.txt`.
+  Every number shown in the film
   and replay is from the fake control plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
   captions and matching SRT/VTT files; the 72 s cut is narrated too.

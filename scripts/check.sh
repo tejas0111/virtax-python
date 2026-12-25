@@ -3,9 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -d .venv ]; then . .venv/bin/activate; fi
+unset VIRTAX_API VIRTAX_API_KEY VIRTAX_CA
 
 echo "== ruff =="
-ruff check src tests examples
+ruff check src tests examples scripts
 
 echo "== mypy =="
 mypy src/virtax_flow

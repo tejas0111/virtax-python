@@ -27,13 +27,15 @@ import queue
 import secrets
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from concurrent import futures
 from contextlib import contextmanager
-from typing import Any, NoReturn
+from copy import deepcopy
+from typing import Any, NoReturn, TypeVar
 
 import grpc
 from google.protobuf import any_pb2
+from google.protobuf.message import Message
 from google.rpc import status_pb2
 from grpc_status import rpc_status
 
@@ -118,6 +120,55 @@ def _machine_of(event: cluster_pb2.Event) -> str | None:
     return payload.machine if hasattr(payload, "machine") else None
 
 
+_Message = TypeVar("_Message", bound=Message)
+
+
+def _copy_message(message: _Message) -> _Message:
+    result = type(message)()
+    result.CopyFrom(message)
+    return result
+
+
+def _inventory(items: Iterable[_Message], key: Callable[[_Message], str]) -> dict[str, _Message]:
+    result: dict[str, _Message] = {}
+    for item in items:
+        name = key(item)
+        if name in result:
+            raise ValueError(f"duplicate capacity inventory key: {name}")
+        result[name] = _copy_message(item)
+    return result
+
+
+def _denied(handler, message: str):
+    def deny(request, context):
+        context.abort(grpc.StatusCode.PERMISSION_DENIED, message)
+
+    if handler is None or handler.unary_unary:
+        return grpc.unary_unary_rpc_method_handler(deny)
+    if handler.unary_stream:
+        return grpc.unary_stream_rpc_method_handler(deny)
+    if handler.stream_unary:
+        return grpc.stream_unary_rpc_method_handler(deny)
+    return grpc.stream_stream_rpc_method_handler(deny)
+
+
+class _Methods(grpc.ServerInterceptor):
+    def __init__(self, control: Control, record: bool, allowed: set[str] | None):
+        self.control = control
+        self.record = record
+        self.allowed = None if allowed is None else frozenset(allowed)
+
+    def intercept_service(self, continuation, handler_call_details):
+        method = handler_call_details.method
+        if self.record:
+            with self.control._lock:
+                self.control.method_calls.append(method)
+        handler = continuation(handler_call_details)
+        if self.allowed is not None and method not in self.allowed:
+            return _denied(handler, "method not allowed by the fake")
+        return handler
+
+
 class _Auth(grpc.ServerInterceptor):
     """The API's rule: every call carries a key, except leadership.
 
@@ -143,18 +194,7 @@ class _Auth(grpc.ServerInterceptor):
         if ok:
             return handler
 
-        def deny(request, context):
-            context.abort(
-                grpc.StatusCode.PERMISSION_DENIED, "the caller has not proven who it is"
-            )
-
-        if handler.unary_unary:
-            return grpc.unary_unary_rpc_method_handler(deny)
-        if handler.unary_stream:
-            return grpc.unary_stream_rpc_method_handler(deny)
-        if handler.stream_unary:
-            return grpc.stream_unary_rpc_method_handler(deny)
-        return grpc.stream_stream_rpc_method_handler(deny)
+        return _denied(handler, "the caller has not proven who it is")
 
 
 class Control:
@@ -167,8 +207,13 @@ class Control:
         exec_handler: ExecHandler | None = None,
         stream_handler: StreamHandler | None = None,
         api_key: str | None = None,
+        *,
+        record_methods: bool = False,
+        allowed_methods: set[str] | None = None,
     ):
         self._lock = threading.RLock()
+        self.method_calls: list[str] = []
+        self._version = cluster_pb2.VersionAnswer(build="virtax-fake", rules=8)
         self._changed = threading.Condition(self._lock)
         self._machines: dict[str, cluster_model.Placed] = {}
         self._boot: dict[str, str] = {}
@@ -269,6 +314,8 @@ class Control:
         self._guest_runtimes: dict[tuple[str, str], Any] = {}
         self._default_guest_runtimes: dict[str, Any] = {}
         # Every hook the fake dispatched, in order, for assertions and probes.
+        self.hook_service_timeout = 5.0
+        self.hook_total_timeout = 10.0
         self.guest_hook_log: list[dict[str, Any]] = []
         self._host_services = {
             "metrics": services_model.HostService(
@@ -280,8 +327,11 @@ class Control:
                 config="{}",
             )
         }
+        interceptors: list[grpc.ServerInterceptor] = [_Auth(api_key)]
+        if record_methods or allowed_methods is not None:
+            interceptors.insert(0, _Methods(self, record_methods, allowed_methods))
         self._server = grpc.server(
-            futures.ThreadPoolExecutor(max_workers=16), interceptors=[_Auth(api_key)]
+            futures.ThreadPoolExecutor(max_workers=16), interceptors=interceptors
         )
         machine_pb2_grpc.add_MachineServicer_to_server(_MachineService(self), self._server)
         disk_pb2_grpc.add_DiskServicer_to_server(_DiskService(self), self._server)
@@ -334,31 +384,65 @@ class Control:
                 service.keeps = keeps
             self._guest_services[name] = service
 
+    @staticmethod
+    def _clone_guest(runtime: Any, *, keep_history: bool = False) -> Any:
+        if not hasattr(runtime, "clone"):
+            return deepcopy(runtime)
+        return runtime.clone(keep_history=True) if keep_history else runtime.clone()
+
     def register_guest_service(
         self, service: str, runtime: Any, *, machine: str | None = None
     ) -> None:
         """Attach an in-process guest service (``GuestServiceCore``) to the fake."""
         with self._lock:
+            candidates = {}
+            targets = self._machines.keys() if machine is None else (machine,)
+            for mid in targets:
+                placed = self._machines.get(mid)
+                services = placed.inside.services if placed is not None else ()
+                use = next((item for item in services if item.service == service), None)
+                if machine is None and (use is None or (mid, service) in self._guest_runtimes):
+                    continue
+                candidate = self._clone_guest(runtime)
+                if use is not None:
+                    candidate.configure(use.config or "", mid, 0)
+                candidates[mid, service] = candidate
             if machine is None:
                 self._default_guest_runtimes[service] = runtime
-            else:
-                self._guest_runtimes[(machine, service)] = runtime
+            self._guest_runtimes.update(candidates)
 
     def _guest_runtime(self, machine: str, service: str) -> Any:
         with self._lock:
-            return self._guest_runtimes.get((machine, service)) or self._default_guest_runtimes.get(service)
+            return self._guest_runtimes.get((machine, service))
 
-    def _guest_configure(self, machine: str, services: Any, why: int) -> None:
-        for use in services:
-            runtime = self._guest_runtime(machine, use.service)
-            if runtime is not None:
+    def _guest_configure(self, context: grpc.ServicerContext, machine: str, services: Any, why: int) -> None:
+        # Caller holds the control lock. Publish only after every service validates.
+        if len({use.service for use in services}) != len(services):
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "duplicate guest service")
+        candidates: dict[tuple[str, str], Any] = {}
+        try:
+            for use in services:
+                key = (machine, use.service)
+                current = self._guest_runtimes.get(key)
+                if current is not None:
+                    runtime = self._clone_guest(current, keep_history=True)
+                else:
+                    default = self._default_guest_runtimes.get(use.service)
+                    if default is None:
+                        continue
+                    runtime = self._clone_guest(default)
                 runtime.configure(use.config or "", machine, why)
+                candidates[key] = runtime
+        except (ValueError, TypeError) as error:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
+        self._guest_runtimes.update(candidates)
 
     def _guest_hook(self, machine: str, moment: int) -> None:
         placed = self._machines.get(machine)
         if placed is None:
             return
         names = {0: "before-capture", 1: "after-start-from-point", 2: "after-wake"}
+        deadline = time.monotonic() + self.hook_total_timeout
         for use in list(placed.inside.services):
             definition = self._guest_services.get(use.service)
             if definition is None or moment not in definition.hooks:
@@ -374,11 +458,14 @@ class Control:
                 except BaseException as error:  # a hook must never kill the fake
                     out["error"] = str(error)
 
-            thread = threading.Thread(target=run, daemon=True)
             began = time.monotonic()
-            thread.start()
-            thread.join(5.0)
-            timed_out = thread.is_alive()
+            timed_out = began >= deadline
+            if not timed_out:
+                thread = threading.Thread(target=run, daemon=True)
+                thread.start()
+                remaining = deadline - time.monotonic()
+                thread.join(max(0.0, min(self.hook_service_timeout, remaining)))
+                timed_out = thread.is_alive()
             entry = {
                 "machine": machine,
                 "service": use.service,
@@ -389,6 +476,33 @@ class Control:
             }
             with self._lock:
                 self.guest_hook_log.append(entry)
+
+    def take_method_calls(self) -> list[str]:
+        """Return and clear the attempted RPC paths recorded so far."""
+        with self._lock:
+            calls, self.method_calls = self.method_calls, []
+            return calls
+
+    def seed_capacity(
+        self,
+        *,
+        version: cluster_pb2.VersionAnswer | None = None,
+        members: Iterable[cluster_model.Member] | None = None,
+        points: Iterable[model.Point] | None = None,
+        disks: Iterable[model.Disk] | None = None,
+    ) -> None:
+        """Atomically replace supplied inventory with private protobuf copies."""
+        with self._lock:
+            new_members = self._members
+            if members is not None:
+                new_members = _inventory(
+                    members, lambda m: m.node.worker.name or m.node.ingress.name
+                )
+            new_points = self._points if points is None else _inventory(points, lambda p: p.id)
+            new_disks = self._disks if disks is None else _inventory(disks, lambda d: d.id)
+            if version is not None:
+                self._version = _copy_message(version)
+            self._members, self._points, self._disks = new_members, new_points, new_disks
 
     def fail_next(
         self,
@@ -478,16 +592,56 @@ class Control:
                 self._emit(cluster_pb2.Event(disk_ready=cluster_pb2.DiskReady(disk=disk)))
                 self._changed.notify_all()
 
+    def _fail_pending_points(self, machine: str, why: str) -> None:
+        for point in self._points.values():
+            if point.of == machine and not point.ready and not point.failed:
+                point.failed = why
+                self._emit(
+                    cluster_pb2.Event(
+                        point_failed=cluster_pb2.PointFailed(point=point.id, of=machine, why=why)
+                    )
+                )
+
     def _point_ready(self, point: str) -> None:
         with self._changed:
             found = self._points.get(point)
-            if found is not None and not found.ready:
-                found.ready = True
-                self._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=point)))
-                self._changed.notify_all()
+            if found is None or found.ready or found.failed:
+                return
+            source = self._machines.get(found.of)
+            # Entering hibernation invalidates live captures, but a capture
+            # taken *after* hibernation can finish without waking the guest.
+            if source is None or source.phase == machine_model.Phase.PHASE_STOPPED or (
+                source.phase == machine_model.Phase.PHASE_HIBERNATED
+                and not self._point_state.get(point, {}).get("captured_asleep")
+            ):
+                self._fail_pending_points(found.of, "source machine no longer active")
+                return
+            found.ready = True
+            self._emit(cluster_pb2.Event(point_ready=cluster_pb2.PointReady(point=point, of=found.of)))
 
     def _settle_locked(self, placed: cluster_model.Placed, phase: machine_model.Phase) -> None:
         before = placed.phase
+        if phase in (machine_model.Phase.PHASE_STOPPED, machine_model.Phase.PHASE_HIBERNATED):
+            placed.ClearField("on")
+            placed.ClearField("moving")
+            placed.ClearField("arriving")
+            placed.ClearField("held_still_at_most")
+            reason = machine_model.Phase.Name(phase).removeprefix("PHASE_").lower()
+            if before != phase:
+                self._fail_pending_points(placed.id, f"source machine {reason}")
+        elif phase == machine_model.Phase.PHASE_RUNNING and not placed.on:
+            for name, member in self._members.items():
+                if (
+                    member.node.HasField("worker")
+                    and member.membership == cluster_model.Membership.MEMBERSHIP_SERVING
+                    and member.health == cluster_model.Health.HEALTH_ALIVE
+                    and member.placement != cluster_model.Placement.PLACEMENT_EXCLUDED
+                ):
+                    placed.on = name
+                    break
+            else:
+                placed.waiting = "no eligible worker"
+                return
         placed.phase = phase
         if placed.phase == placed.wanted:
             placed.ClearField("waiting")
@@ -499,6 +653,9 @@ class Control:
                     )
                 )
             )
+
+            if before == machine_model.Phase.PHASE_HIBERNATED and phase == machine_model.Phase.PHASE_RUNNING:
+                self._guest_hook(placed.id, services_model.HOOK_AFTER_WAKE)
 
     def _settle(self, machine: str, phase: machine_model.Phase) -> None:
         with self._changed:
@@ -683,6 +840,10 @@ class Control:
         return b"", f"{name}: not found\n".encode(), 127
 
 
+def _device_name(device: model.Device) -> str:
+    return device.net.name if device.HasField("net") else device.block.name
+
+
 class _MachineService(machine_pb2_grpc.MachineServicer):
     def __init__(self, control: Control):
         self.c = control
@@ -750,23 +911,30 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 name=request.described.name or f"machine-{len(c._machines) + 1}",
             )
             placed.made.GetCurrentTime()
+            c._guest_configure(context, mid, inside.services, 0)
             c._machines[mid] = placed
             c._boot[mid] = boot
-            # A point holds the machine's devices: a machine from it starts
-            # with the same nets, and any given here are added on top.
-            nets: dict[str, str] = {}
-            if which == "point":
-                source_point = c._points.get(start.point.point)
-                if source_point is not None:
-                    nets = dict(c._machine_nets.get(source_point.of, {}))
-            blocks: dict[str, str] = {}
-            for device in request.devices:
-                if device.WhichOneof("kind") == "net":
-                    nets[device.net.name] = device.net.network
-                elif device.WhichOneof("kind") == "block":
-                    blocks[device.block.name] = device.block.disk
-            c._blocks[mid] = blocks
-            c._machine_nets[mid] = nets
+            # Shape is the point's own device snapshot. Only bind blocks to
+            # supplied copies, never attach a point's frozen disk directly.
+            devices = {d.net.name: d for d in shape.devices if d.HasField("net")}
+            mounts = {
+                d.block.name: d.block.mount_at
+                for d in shape.devices
+                if d.HasField("block") and d.block.HasField("mount_at")
+            }
+            for requested in request.devices:
+                device = _copy_message(requested)
+                name = _device_name(device)
+                if device.HasField("block"):
+                    if device.block.HasField("mount_at"):
+                        mounts[name] = device.block.mount_at
+                    elif name in mounts:
+                        device.block.mount_at = mounts[name]
+                devices[name] = device
+            placed.shape.ClearField("devices")
+            placed.shape.devices.extend(devices.values())
+            c._blocks[mid] = {k: d.block.disk for k, d in devices.items() if d.HasField("block")}
+            c._machine_nets[mid] = {k: d.net.network for k, d in devices.items() if d.HasField("net")}
             c._files[mid] = (
                 dict(c._point_files.get(start.point.point, {}))
                 if which == "point"
@@ -776,7 +944,6 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             c._processes[mid] = dict(state.get("processes", {}))
             c._sockets[mid] = dict(state.get("sockets", {}))
             c._dirs.setdefault(mid, {b"/"})
-            c._guest_configure(mid, inside.services, 0)
             if which == "point":
                 c._guest_hook(mid, services_model.HOOK_AFTER_START_FROM_POINT)
             c._emit(cluster_pb2.Event(machine_created=cluster_pb2.MachineCreated(machine=mid)))
@@ -859,10 +1026,13 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                 machine_model.WrongPhase(phase=placed.phase),
             )
         with self.c._lock:
+            self.c._fail_pending_points(placed.id, "source machine removed")
             boot = self.c._boot.pop(placed.id, "")
             blocks = self.c._blocks.pop(placed.id, {})
             self.c._machine_nets.pop(placed.id, None)
             del self.c._machines[placed.id]
+            for key in [key for key in self.c._guest_runtimes if key[0] == placed.id]:
+                del self.c._guest_runtimes[key]
             self.c._files.pop(placed.id, None)
             self.c._dirs.pop(placed.id, None)
             self.c._agent_paths.pop(placed.id, None)
@@ -953,9 +1123,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
 
     def Wake(self, request: machine_pb2.WakeRequest, context) -> cluster_model.Wanted:
         self.c._machine_or_fail(context, request.machine)
-        wanted = self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
-        self.c._guest_hook(request.machine, services_model.HOOK_AFTER_WAKE)
-        return wanted
+        return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
 
     def Resize(self, request: machine_pb2.ResizeRequest, context) -> cluster_model.Placed:
         placed = self.c._machine_or_fail(context, request.machine)
@@ -983,25 +1151,31 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         answer.CopyFrom(placed)
         return answer
 
+    def _unplug(self, placed: cluster_model.Placed, name: str) -> None:
+        self.c._machine_nets[placed.id].pop(name, None)
+        self.c._blocks[placed.id].pop(name, None)
+        for index, device in enumerate(placed.shape.devices):
+            if _device_name(device) == name:
+                del placed.shape.devices[index]
+                break
+
     def Plug(self, request: machine_pb2.PlugRequest, context) -> cluster_model.Placed:
-        self.c._machine_or_fail(context, request.machine)
-        if request.device.WhichOneof("kind") == "net":
-            with self.c._lock:
-                self.c._machine_nets.setdefault(request.machine, {})[
-                    request.device.net.name
-                ] = request.device.net.network
-        elif request.device.WhichOneof("kind") == "block":
-            with self.c._lock:
-                self.c._blocks.setdefault(request.machine, {})[
-                    request.device.block.name
-                ] = request.device.block.disk
-        return self._same(context, request.machine)
+        with self.c._lock:
+            placed = self.c._machine_or_fail(context, request.machine)
+            name = _device_name(request.device)
+            self._unplug(placed, name)
+            placed.shape.devices.append(request.device)
+            if request.device.HasField("net"):
+                self.c._machine_nets[placed.id][name] = request.device.net.network
+            elif request.device.HasField("block"):
+                self.c._blocks[placed.id][name] = request.device.block.disk
+            return _copy_message(placed)
 
     def Unplug(self, request: machine_pb2.UnplugRequest, context) -> cluster_model.Placed:
         with self.c._lock:
-            self.c._machine_nets.get(request.machine, {}).pop(request.name, None)
-            self.c._blocks.get(request.machine, {}).pop(request.name, None)
-        return self._same(context, request.machine)
+            placed = self.c._machine_or_fail(context, request.machine)
+            self._unplug(placed, request.name)
+            return _copy_message(placed)
 
     def Egress(self, request: machine_pb2.EgressRequest, context) -> cluster_model.Placed:
         return self._same(context, request.machine)
@@ -1091,7 +1265,6 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
         if placed.phase in (
             machine_model.Phase.PHASE_RUNNING,
             machine_model.Phase.PHASE_PAUSED,
-            machine_model.Phase.PHASE_HIBERNATED,
         ):
             self.c._guest_hook(placed.id, services_model.HOOK_BEFORE_CAPTURE)
         with self.c._lock:
@@ -1134,6 +1307,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
                     held.frozen = True
             self.c._point_files[pid] = dict(self.c._files.get(placed.id, {}))
             self.c._point_state[pid] = {
+                "captured_asleep": placed.phase == machine_model.Phase.PHASE_HIBERNATED,
                 "processes": dict(self.c._processes.get(placed.id, {})),
                 "sockets": dict(self.c._sockets.get(placed.id, {})),
             }
@@ -1256,10 +1430,9 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         return answer
 
     def Get(self, request: disk_pb2.GetRequest, context) -> model.Disk:
-        disk = self.c._disk_or_fail(context, request.disk)
-        answer = model.Disk()
-        answer.CopyFrom(disk)
-        return answer
+        self.c._maybe_fail(context, "Disk.Get")
+        with self.c._lock:
+            return _copy_message(self.c._disk_or_fail(context, request.disk))
 
     def List(self, request: disk_pb2.ListRequest, context) -> disk_pb2.ListAnswer:
         with self.c._lock:
@@ -1334,10 +1507,9 @@ class _PointService(point_pb2_grpc.PointServicer):
         self.c = control
 
     def Get(self, request: point_pb2.GetRequest, context) -> model.Point:
-        point = self.c._point_or_fail(context, request.point)
-        answer = model.Point()
-        answer.CopyFrom(point)
-        return answer
+        self.c._maybe_fail(context, "Point.Get")
+        with self.c._lock:
+            return _copy_message(self.c._point_or_fail(context, request.point))
 
     def List(self, request: point_pb2.ListRequest, context) -> point_pb2.ListAnswer:
         with self.c._lock:
@@ -1752,7 +1924,9 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         self.c = control
 
     def Version(self, request: cluster_pb2.VersionRequest, context) -> cluster_pb2.VersionAnswer:
-        return cluster_pb2.VersionAnswer(build="virtax-fake", rules=8)
+        self.c._maybe_fail(context, "Cluster.Version")
+        with self.c._lock:
+            return _copy_message(self.c._version)
 
     def _member(self, context, node: str) -> cluster_model.Member:
         found = self.c._members.get(node)
@@ -1770,13 +1944,13 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
         return cluster_model.Control(name="ctl-0", at="10.255.255.251")
 
     def Nodes(self, request: cluster_pb2.NodesRequest, context) -> cluster_pb2.NodesAnswer:
+        self.c._maybe_fail(context, "Cluster.Nodes")
         with self.c._lock:
-            members = list(self.c._members.values())
-        return cluster_pb2.NodesAnswer(
-            members=members,
-            controls=[self._control()],
-            leader="ctl-0",
-        )
+            return cluster_pb2.NodesAnswer(
+                members=list(self.c._members.values()),
+                controls=[self._control()],
+                leader="ctl-0",
+            )
 
     def Node(self, request: cluster_pb2.NodeRequest, context) -> cluster_pb2.NodeAnswer:
         with self.c._lock:
@@ -2165,13 +2339,17 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             return answer
 
     def Services(self, request: inside_pb2.ServicesRequest, context) -> cluster_model.Placed:
-        placed = self.c._inside_machine(context, request.machine)
         with self.c._lock:
+            placed = self.c._inside_machine(context, request.machine)
+            self.c._guest_configure(context, request.machine, request.services, 1)
+            attached = {use.service for use in request.services}
+            for use in placed.inside.services:
+                if use.service not in attached:
+                    self.c._guest_runtimes.pop((placed.id, use.service), None)
             del placed.inside.services[:]
             placed.inside.services.extend(request.services)
             answer = cluster_model.Placed()
             answer.CopyFrom(placed)
-        self.c._guest_configure(request.machine, request.services, 1)
         return answer
 
     def Call(
@@ -2182,12 +2360,25 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         context.send_initial_metadata(())
         for request in request_iterator:
             kind = request.WhichOneof("request")
-            if kind == "start":
+            if start is None and kind == "start":
                 start = request.start
-            elif kind == "chunk":
+            elif start is not None and kind == "chunk":
                 payload += request.chunk.bytes
-        if start is not None:
-            runtime = self.c._guest_runtime(start.machine, start.service)
+            else:
+                context.abort(grpc.StatusCode.INVALID_ARGUMENT, "expected one start then chunks")
+        if start is None:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "missing call start")
+        else:
+            with self.c._lock:
+                placed = self.c._inside_machine(context, start.machine)
+                # The built-in echo stream fixture is available without attachment.
+                attached = any(use.service == start.service for use in placed.inside.services)
+                if not attached and start.service != "echo":
+                    _fail(
+                        context, grpc.StatusCode.NOT_FOUND, "no such service",
+                        inside_pb2.NoSuchService(service=start.service),
+                    )
+                runtime = self.c._guest_runtime(start.machine, start.service) if attached else None
             if runtime is not None:
                 try:
                     answer = runtime.call(start.method, bytes(payload))

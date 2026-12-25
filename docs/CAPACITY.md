@@ -1,0 +1,138 @@
+# Capacity gate: N-1 warm fleet
+
+Can the cluster place **all requested additional forks at once**, using whole
+local copies, both now and if any one candidate worker disappears before launch?
+The gate finds a fresh placement for each scenario. It reserves nothing, starts
+no forks and never relocates existing machines.
+
+## Run the gate
+
+[Configure the SDK](RUNNING_ON_A_CLUSTER.md) and replace the placeholder IDs in
+the [example manifest](../examples/capacity-fleet.json) with your own points.
+The example requests four forks of one point and two of another, leaving
+512 MiB free per worker. From the repository root:
+
+```bash
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
+```
+
+Optional `--timeout` sets a finite positive deadline in seconds **per RPC**
+(default 5). Read the JSON `decision` on stdout or use the exit code:
+
+| Exit | Decision | Meaning |
+| ---: | --- | --- |
+| 0 | `fit` | Every warm scenario has a confirmed placement and candidate capacity data is complete. |
+| 1 | `deficit` | At least one warm scenario falls short even under optimistic assumptions. |
+| 2 | `invalid` | Bad invocation, manifest, attestation reference or mixed point memory sizes. |
+| 3 | `unknown` | Evidence is insufficient, inventory changed, or collection failed. |
+
+## Manifest v1
+
+Use a UTF-8 JSON object up to 1 MiB. Unknown fields and duplicate keys are
+errors. Numbers must be integers, with no floats, strings or booleans substituted.
+
+- `version`: required, `1`.
+- `points`: 1–128 entries with exactly `point` (unique `pnt_` ID with a
+  nonempty suffix) and `forks` (positive integer). Total demand cannot exceed
+  2³¹−1. Use points with the same positive current `shape.memory`; CPU counts
+  may differ. IDs and worker names are case-sensitive, without whitespace or
+  control characters.
+- `safety_margin_bytes`: optional integer from 0 to 2⁶⁴−1, default 0. Deducted
+  once per worker, not per fork.
+- `arm_compatible`: optional array, default `[]`. Each entry has exactly
+  `point` (in this manifest), `worker` (inventory name) and `evidence` (nonblank
+  reference). Each pair must be unique. This is your attestation that the ARM
+  CPU model can resume that point. The gate does not verify the reference or
+  print it in the report.
+
+## What counts as capacity
+
+**Read-only allowlist:** each of two passes calls `Cluster.Version`,
+`Cluster.Nodes`, `Point.Get` for each requested point, then `Disk.Get` once per
+distinct referenced disk. No writes, retries or leader fallback. The gate
+compares normalized inputs; drift, structural inventory errors, unsupported rules,
+more than 128 workers or more than 512 distinct disks yield `unknown`.
+Matching typed missing-resource responses in both passes block the affected
+point instead. Its demand stays in the calculation.
+
+- **Resources:** points and all named disks must be ready, neither failed nor
+  doubtful. Disks must also be frozen and not waiting. The point needs a boot
+  mapping and a mapping for each block device.
+- **Workers:** confirmed matches require serving, alive, included workers.
+  Draining, drained, dead and excluded workers are out. Uncertain statuses
+  (including absent placement) count only toward possible matches. Every
+  worker not ruled out by status gets a loss scenario, even an unused spare.
+  Ingress and control nodes contribute no slots.
+- **Hardware:** CPU count must suffice per fork; the gate does not sum vCPUs.
+  Architectures must match (default x86-64). ARM64 needs a compatible interrupt
+  controller (default GICv3); GICv2 permits at most eight CPUs including the
+  declared maximum. Without pair-specific attestation, an otherwise compatible
+  ARM match is only possible. Attestation cannot override a mismatch.
+- **RAM:** start with `memory_total - memory_in_use`. For a finite positive
+  overcommit multiplier, take the smaller of that and
+  `floor(memory_total × times) - memory_given`. Explicit `disabled=true` uses
+  only the physical bound. Subtract the margin, clamp at zero and divide by
+  full point RAM, rounding down to whole slots. Missing required RAM or policy
+  data gives zero known slots; possible slots retain available upper bounds.
+- **Locality:** under rules 9, warm placement requires the worker in the
+  point's `pinned.on`. Targets, requested counts and disk pins do not qualify.
+  A consistent partial pin confirms just the workers already in `on`, even
+  while waiting. `workers` must equal the number of distinct `to` targets, or
+  all same-architecture workers (including excluded workers) if `to` is empty.
+  A count mismatch, duplicate or unknown name in either list, or an `on` worker
+  outside those targets raises `pin_inconsistent`. For that point only,
+  `whole_on` still lists distinct `on` workers found in inventory, but they
+  contribute **only possible** warm matches. The scenario is `unknown` if
+  possible placement succeeds and `deficit` otherwise.
+  Rules below 9 cannot confirm pins, so only the possible warm graph can use pool
+  matches. The **pool** comparison ignores locality. A pool fit never passes
+  the warm gate.
+
+## Read the proof
+
+The solver uses integral maximum flow: each point supplies its requested forks,
+eligible pairs connect points to workers, and each worker shares one slot budget
+across all points. This catches shortages that separate per-point checks miss.
+For a short flow, the minimum cut identifies a group of points whose combined
+`required` forks exceed the `available` slots on their eligible workers.
+
+Each scenario solves both warm and pool placement twice. **Known** uses only
+confirmed matches and capacity. **Possible** includes uncertain matches and
+optimistic capacity. Full known flow proves fit; a cut in the possible graph
+proves deficit. Anything between is unknown. Across scenarios, deficit takes
+precedence over unknown, then fit. **Use `decision`, not `warm_status`:**
+missing CPU or required RAM/policy data on any candidate vetoes a warm fit
+(`unknown`), even if other workers suffice. A proven deficit still stands.
+
+The JSON v1 report has these fields (`?` means nullable; byte values are
+decimal strings, counts are integers):
+
+```text
+report   = {version, decision, started_at?, finished_at?, build?, rules?,
+            memory_bytes?, safety_margin_bytes?, demand?, warm_status?, pool_status?,
+            points:[{point,forks,whole_on}], workers:[{worker,candidate,slots_exact?,slots_known,slots_possible}],
+            issues:[{code,point?,disk?,worker?,field?}], scenarios:[scenario]}
+scenario = {lost?, warm:result, pool:result}
+result   = {status, missing_min, missing_max, known:proof, possible:proof}
+proof    = {flow, assignment:[{point,worker,forks}], cut:cut|null}
+cut      = {points, workers, required, available, cut_capacity, deficit}
+```
+
+`lost: null` is the baseline, followed by each candidate name in sorted order.
+`missing_min` is demand minus possible flow; `missing_max` is demand minus known
+flow. A full flow has `cut: null`. For invalid input or a global collection
+failure, inspect `issues` instead of the empty `scenarios` array.
+
+## Evidence and limits
+
+The local capacity tests cover [parsing, collection and eligibility](../tests/test_capacity_gate.py)
+with stubs and a socket fake, [pin consistency](../tests/test_capacity_pins.py),
+and an [independent exhaustive placement oracle](../tests/test_capacity_flow.py)
+for small graphs, worker losses, assignments, cuts and uncertainty bounds.
+
+Warm deficit means insufficient pinned coverage under this model. Cached copies
+or pool reads may still allow launches. Pool fit assesses compute capacity only.
+Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
+choice, pool survival, launch latency or successful resume. Real-cluster
+validation is pending, particularly for placement defaults, memory accounting,
+whole-copy pin reporting and ARM compatibility. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).

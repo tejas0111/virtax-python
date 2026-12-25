@@ -1,11 +1,11 @@
 # Rollback Horizon: is the old reader still correct after each forward step?
 
 A green migration plus a working code rollback can still lose data: the new
-binary writes a format the old one silently ignores. `virtax-flow horizon`
+binary writes a format the old one silently ignores. `python -m virtax_flow horizon`
 scans every forward boundary on warm forks and reports exactly where rollback
 compatibility breaks — and where (or whether) it returns.
 
-## Demo
+## Demo on the fake control plane
 
 ```text
 $ python -m virtax_flow horizon examples/horizon-rollback.json --simulate
@@ -34,6 +34,8 @@ Against a real cluster omit `--simulate` and pass `--api` or set
 ```python
 from virtax_flow.horizon import rollback_horizon
 
+client.machine.fs.write(machine.id, "/db/v1/order-41", "ok")
+client.machine.fs.write(machine.id, "/ack/ids", "")
 report = rollback_horizon(
     client,
     steps=[
@@ -71,9 +73,9 @@ forks two disposable children from a boundary point:
   global `downgrade` actions, then run `old_reader`.
 
 Forward steps are `{"id", "do": [action...], "undo": [action...]}` where
-actions are shared with Schedule Explorer: `cmd`, `copy`, `append`, `write`,
+actions are shared with [Schedule Explorer](SCHEDULES.md): `cmd`, `copy`, `append`, `write`,
 `increment`, `seq`. Invariants: `cmd`, `equals`, `fs_exists`, `contains`,
-`all`, `any`, `lines_present` (see `docs/SCHEDULES.md`).
+`all`, `any`, `lines_present`.
 
 ## Report and exit codes
 
@@ -88,14 +90,21 @@ actions are shared with Schedule Explorer: `cmd`, `copy`, `append`, `write`,
 - CLI exit codes: `0` safe, `1` rollback failure found, `2` invalid input or
   target, `3` forward failure/inconclusive, `4` cleanup failure.
 
-The seed machine is never mutated. The runner, both children per boundary,
-every copied disk, every boundary point and the owned root point are released
-and cleanup failures are reported.
+The scan leaves the seed machine unchanged. It attempts to release the runner,
+both children per boundary, every copied disk, every boundary point and the
+owned root point. Cleanup failures are reported with CLI exit 4.
+
+## Live proof
+
+Both `.github/workflows/live.yml` and `scripts/prove-live.sh` run the rollback
+scenario against the cluster and require exit 1. They validate `horizon.json`:
+`status="rollback-window"`, `first_rollback_failure=2`, `recovery_boundary=3`,
+`cleanup_ok=true` and `backend.simulated=false`. These are acceptance criteria;
+no real-cluster run has taken place in this sandbox.
 
 ## Limits
 
-- Verified against the protocol-faithful fake; real-cluster timing/behavior
-  requires `live.yml` / `prove-live.sh` or `--api`.
+- The file-based demo does not verify [guest service](GUEST_SERVICE.md) hooks.
 - Readers and invariants are only as strong as the checks you supply; the tool
   tests declared acknowledged records, not arbitrary application semantics.
 - Large step counts multiply forks (two children per boundary); each boundary
