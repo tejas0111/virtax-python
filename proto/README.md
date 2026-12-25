@@ -17,3 +17,10 @@ in `files.proto`. We write the return type fully qualified:
 | `virtax/files/files.proto` | `returns (stream Read)` | `returns (stream .virtax.files.Read)` |
 
 Nothing else is changed. Regenerate the stubs with `scripts/generate.sh`.
+
+## Parity with official `virtax` 0.1.19
+
+`python scripts/check_proto_parity.py` compares our vendored generated
+descriptors against those shipped in the official `virtax` 0.1.19 wheel:
+**30/30 shared `*_pb2` descriptors are byte-identical**. This is part of
+`./scripts/check.sh` and checks wire compatibility without a cluster.

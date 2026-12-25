@@ -2537,3 +2537,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (364 passed, 2
   skipped; 27/27 differential; 204 exact-event trace verifier; ruff + mypy
   clean over 106 files).
+
+### 2026-12-25 - cycle 180 (round 42; 30/30 proto parity with official 0.1.19)
+
+- **Judge**: round forty-two scores 6/7/8, 7/7/8, 7/6/7 (~7.11); outside
+  the prizes solely without a live-cluster run.
+- **Built**: `scripts/check_proto_parity.py` wired into `check.sh` — 30/30
+  shared protobuf descriptors byte-identical to official `virtax` 0.1.19;
+  documented `O(N)` frozen point-disk cost; site redeployed at 364 tests.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (364 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace).

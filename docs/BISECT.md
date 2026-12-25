@@ -120,6 +120,10 @@ So `bisect` wins when checks are expensive or unsafe mid-workflow:
 c · (N - ⌈log₂(N)⌉ - 3)  >  (N+1)·C + 2N·(D+S)
 ```
 
+The checkpoint chain also holds `N+1` frozen point disks (and their copied
+branch disks) until the run finishes, since each later probe may resume from
+any checkpoint; budget for `O(N)` disk copies on the storage pool.
+
 For `N = 8` with those medians, the point/fork overhead is about **3.3 s**, so
 a check needs to cost roughly **0.9 s or more** (or be destructive/isolating)
 to beat linear in-place. The 8-step demo uses a ~2 ms check, which is why this

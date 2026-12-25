@@ -1017,3 +1017,14 @@ a live-cluster run. Concrete fixes:
   added regression test.
 - Clarified in `differential-report.md` that `exec_exit` verifies exit-code
   propagation (the fake shell lacks `exit`, so both SDKs observe 127).
+
+## Iteration 109 (the forty-second blind round)
+
+Scores: 6/7/8, 7/7/8, 7/6/7; average ~7.11, outside the prizes solely without
+a live-cluster run. Concrete verification upgrade:
+- Added `scripts/check_proto_parity.py` to `./scripts/check.sh`: compares our
+  vendored generated descriptors with official `virtax` 0.1.19 — **30/30 shared
+  `*_pb2` descriptors are byte-identical** (wire compatibility without a
+  cluster, directly answering the 0.1.16-vs-0.1.19 drift concern).
+- Documented the `O(N)` frozen point-disk cost in `docs/BISECT.md`.
+- Redeployed site to match 364 tests.

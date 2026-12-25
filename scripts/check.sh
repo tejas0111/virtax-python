@@ -38,6 +38,9 @@ else
   fi
 fi
 
+echo "== protobuf descriptor parity with the official SDK =="
+python scripts/check_proto_parity.py
+
 echo "== the recorded trace is reproducible =="
 python scripts/record_trace.py --verify > /dev/null
 

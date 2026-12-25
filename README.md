@@ -398,7 +398,9 @@ Everything in this repository was written during the hackathon:
   `bisect` (checkpointed binary search over memory points).
 - The vendored proto tree, taken from `virtax@0.1.16` on npm and checked
   against `0.1.18` (no schema change), with the three rpc/return name
-  collisions `protoc` cannot read fixed (documented in `proto/README.md`).
+  collisions `protoc` cannot read fixed (documented in `proto/README.md`);
+  `scripts/check_proto_parity.py` verifies 30/30 descriptors identical to
+  official `virtax` 0.1.19.
 - The docs, the interactive replay (204 verifiable events), the launch film
   with SRT/VTT captions, and self-hosted typography on the landing page.
 
