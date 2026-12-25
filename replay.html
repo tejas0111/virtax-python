@@ -127,9 +127,9 @@
     <pre class="shell"><code>$ python scripts/record_trace.py --verify
 VERIFIED site/assets/trace.json  (6 steps, 204 events)
 
-$ python -m virtax_flow bisect examples/bisect-scenario.json
+$ python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
   result   first bad step: 6 of 8
-  budget   8 steps executed once, 6 checks (incl. confirmation)
+  budget   8 steps once (+1 confirmation), 6 checks, 9 points
   vs replay of prefixes: 36 step executions</code></pre>
   </section>
 </main>

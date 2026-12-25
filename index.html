@@ -253,7 +253,7 @@ with explore(client, machine.id, plans) as run:
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py
-python -m virtax_flow bisect examples/bisect-scenario.json
+python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>
       <pre class="shell"><code>export VIRTAX_API=https://api.example.com   <span class="dim"># or 10.0.0.10:7400</span>
