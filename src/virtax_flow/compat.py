@@ -401,7 +401,9 @@ class _MachineNamespace:
         )
 
     def fork_many(self, machine: str, count: int = 3, *, name=None, devices=None,
-                  wait: bool = True, timeout: float | None = None) -> list[models.Machine]:
+                  wait: bool = True, timeout: float | None = None,
+                  keep_point: bool = False,
+                  point_out: list[str] | None = None) -> list[models.Machine]:
         """The documented four-step fork recipe on an official client."""
         if count < 1:
             raise ValueError("count is at least 1")
@@ -436,7 +438,10 @@ class _MachineNamespace:
                 self.adapter.disk.remove(copy_id)
             self.adapter.point.remove(point.id)
             raise
-        self.adapter.point.remove(point.id)
+        if point_out is not None:
+            point_out.append(point.id)
+        if not keep_point:
+            self.adapter.point.remove(point.id)
         return made
 
     def _cleanup(self, machine_id: str) -> None:
@@ -454,8 +459,10 @@ class _MachineNamespace:
 
         @contextmanager
         def manager():
+            held: list[str] = []
             made = self.fork_many(
-                machine, count, name=name, devices=devices, wait=True, timeout=timeout
+                machine, count, name=name, devices=devices, wait=True, timeout=timeout,
+                keep_point=True, point_out=held,
             )
             try:
                 yield made
@@ -464,6 +471,11 @@ class _MachineNamespace:
                     if keep and one.id in keep:
                         continue
                     self._cleanup(one.id)
+                # Release the point only after branches are gone: a real
+                # cluster may share the point's memory pages with them.
+                for point_id in reversed(held):
+                    with suppress(Exception):
+                        self.adapter.point.remove(point_id)
         return manager()
 
     def fork(self, machine: str, *, name=None, devices=None, wait: bool = True,

@@ -135,3 +135,24 @@ def test_compat_enforces_deadlines_and_warns_only_for_unsupported_options(
         _with_deadline(slow, 0.02, "slow-call")
     assert caught.value.code == "timed-out"
     assert time.monotonic() - began < 0.25
+
+
+def test_official_adapter_branches_hold_their_point_until_teardown():
+    guest = StatefulGuest()
+    with Control(exec_handler=guest.handler) as cluster:
+        guest.bind(cluster)
+        from virtax._dial import dialing
+
+        original = dialing.port
+        dialing.port = int(cluster.endpoint.rsplit(":", 1)[1])
+        try:
+            with virtax.Client("127.0.0.1", proof="test") as official:
+                adapter = virtax_flow.adapt(official)
+                boot = adapter.image.oci("docker.io/library/busybox:1.37")
+                base = adapter.machine.create(boot.id, name="adapter-base", wait=True)
+                with adapter.machine.branches(base.id, count=2) as made:
+                    assert len(made) == 2
+                    assert len(cluster._points) == 1
+                assert not cluster._points
+        finally:
+            dialing.port = original

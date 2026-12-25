@@ -177,11 +177,17 @@ def run(
             assert machine is not None
             point = client.machine.capture(machine.id, name="conformance", wait=True, timeout=timeout)
             assert point.ready and "boot" in point.disks
-            copy = client.image.point(point.id)
-            assert copy.ready
+            # Copy every disk the point holds (the same multi-disk recipe
+            # bisect._resume uses), not only the boot disk.
+            copies: dict[str, str] = {}
+            for disk_name, disk_id in point.disks.items():
+                copy = client.disk.copy(disk_id, name=f"{name_prefix}-{disk_name}")
+                ready = client.disk.ready(copy.id, timeout=timeout, strict=True)
+                copies[disk_name] = ready.id
             fork = client.machine.create(
                 point=point.id,
-                point_disk=copy.id,
+                point_disk=copies["boot"],
+                point_disks={k: v for k, v in copies.items() if k != "boot"} or None,
                 name=f"{name_prefix}-fork",
                 wait=True,
                 timeout=timeout,

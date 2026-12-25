@@ -2495,3 +2495,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (362 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
   over 106 files).
+
+### 2026-12-25 - cycle 176 (round 38; adapter point lifetime, conformance multi-disk)
+
+- **Judge**: round thirty-eight scores 7/6/7, 7/6/8, 7/7/8 (~7.11); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: official adapter holds branch points until teardown (+ test);
+  conformance fork check uses the multi-disk copy recipe; `docs/BISECT.md`
+  documents machine-identity and external-side-effect caveats.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).

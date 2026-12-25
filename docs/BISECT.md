@@ -91,6 +91,19 @@ from the previous checkpoint, so a transient failure is reported as
 `reproduced=False, confirmed=False` rather than a false cause; it does not
 guarantee correctness for non-monotonic failures.
 
+## Machine identity and external side effects
+
+Each probe and confirmation runs on a **new forked machine** with its own
+`mch_...` id, resumed from a point. The point carries memory, files, processes,
+sockets and device bindings, but not the original machine's identity: a service
+that calls `Hosted.WhoIs` or registers itself with an external coordinator under
+its hostname/IP will see the fork's identity. Likewise, external side effects
+(e.g. charging a payment, sending an email) that a step performs outside the
+VM cannot be undone by removing the branch. `bisect` is therefore aimed at
+state that lives inside the machine's captured state; for identity-bound or
+externally side-effecting steps, use `minimize` with an idempotent check or
+provide an isolation layer.
+
 ## A cost model for deciding
 
 Let `s` be step cost, `c` check cost, and let virtax's published medians be

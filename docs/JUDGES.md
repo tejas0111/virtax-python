@@ -974,3 +974,15 @@ Concrete fixes:
   install cannot leave a green-looking job.
 - Fixed stale `342 passed` in `docs/demo/film/index.html` and harmonized
   "Unique"/"Rare" wording in `python-sdks.md`.
+
+## Iteration 105 (the thirty-eighth blind round)
+
+Scores: 7/6/7, 7/6/8, 7/7/8; average ~7.11, outside the prizes solely without
+a live-cluster run. Concrete fixes:
+- `compat._MachineNamespace.fork_many`/`branches` now mirror the main client:
+  `branches()` holds its captured point until all branches are removed (a real
+  cluster may share the point's memory pages); added a regression test.
+- `conformance.point_check` now copies **every** point disk (same multi-disk
+  recipe as `bisect._resume`) instead of only boot via `image.point`.
+- `docs/BISECT.md` now documents machine identity (`Hosted.WhoIs`, hostname/IP)
+  and external side effects when probes run on new forked machines.
