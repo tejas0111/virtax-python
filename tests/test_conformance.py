@@ -67,3 +67,14 @@ def test_benchmark_refuses_to_report_fake_timings(client, capsys, tmp_path):
     assert data["simulated"] is True
     assert data["cold_boot"] is None and data["capture"] is None
     assert "no timings" in capsys.readouterr().out
+
+
+def test_conformance_cli_runs_against_the_fake_by_default(capsys, monkeypatch):
+    import sys
+
+    import virtax_flow.__main__ as cli
+
+    monkeypatch.delenv("VIRTAX_API", raising=False)
+    monkeypatch.setattr(sys, "argv", ["virtax_flow", "conformance"])
+    assert cli.main() == 0
+    assert "13 passed, 0 failed" in capsys.readouterr().out

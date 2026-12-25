@@ -13,13 +13,17 @@ on:
         description: virtax release to install
         default: "0.1.19"
         required: true
+      runner:
+        description: GitHub-hosted KVM runner label, or self-hosted labels (e.g. "self-hosted, kvm")
+        default: "ubuntu-24.04"
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   prove:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

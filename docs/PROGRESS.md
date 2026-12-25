@@ -2461,3 +2461,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
   over 106 files).
+
+### 2026-12-25 - cycle 173 (round 35; conformance CLI default, live.yml runner input)
+
+- **Judge**: round thirty-five scores 7/6/7, 7/6/8, 7/6/8 (~7.0); outside
+  the prizes solely for the missing live-cluster run.
+- **Fixed**: `python -m virtax_flow conformance` runs 13/13 against the fake
+  by default and against a cluster with `VIRTAX_API` (+ CLI test);
+  `RUNNING_ON_A_CLUSTER.md` cluster test count (2); `live.yml` accepts a
+  `runner` input for self-hosted KVM runners.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (361 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).

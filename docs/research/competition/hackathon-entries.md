@@ -202,7 +202,7 @@ what the client makes testable:
   the wire format;
 - speculative execution (`explore`, `race`, keep the winner) and warm-VM pytest
   fixtures built directly on points and forks;
-- 360 tests against the fake, 2 cluster tests skipped, per the README.
+- 361 tests against the fake, 2 cluster tests skipped, per the README.
 
 That combination is the virtax-native story: points and forks are not just a
 feature we wrap, they are how the SDK is tested and how a user's tests get fast.

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from ._version import __version__
@@ -68,9 +69,17 @@ def conformance(
     json_path: str | None = None,
     timeout: float = 600.0,
 ) -> int:
-    """Run every conformance check; print the report, optionally save JSON."""
+    """Run every conformance check on the fake or a real cluster."""
+    manager = None
     try:
-        client = Client(endpoint, api_key, timeout=timeout)
+        if endpoint is None and not os.environ.get("VIRTAX_API"):
+            from .testing import control
+
+            manager = control()
+            cluster = manager.__enter__()
+            client = Client(cluster.endpoint, "test", timeout=timeout)
+        else:
+            client = Client(endpoint, api_key, timeout=timeout)
     except BadEndpoint as error:
         print(f"conformance  FAIL  {error}")
         return 1
@@ -78,6 +87,8 @@ def conformance(
         report = run_conformance(client, timeout=timeout)
     finally:
         client.close()
+        if manager is not None:
+            manager.__exit__(None, None, None)
     print(report.format())
     if json_path:
         with open(json_path, "w", encoding="utf-8") as output:

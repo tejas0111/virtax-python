@@ -52,7 +52,7 @@ pytest tests/test_cluster.py -v
 
 It makes a network, a boot disk from busybox, a machine, runs `hostname`,
 writes and reads a file, captures a point, and removes everything it made.
-Expected: `1 passed`.
+Expected: `2 passed`.
 
 `python -m virtax_flow conformance` runs the same 13 semantic checks against
 whichever endpoint `VIRTAX_API` names (the fake or a real cluster) and prints

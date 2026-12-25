@@ -939,3 +939,13 @@ missing live-cluster evidence. Two judges independently found a real bug in
 promptly. Fixed with a daemon-thread + queue implementation and an elapsed-time
 assertion in `tests/test_compat.py`. Also hardened `.github/workflows/live.yml`
 KVM checks (readability and kernel-version diagnostic).
+
+## Iteration 102 (the thirty-fifth blind round)
+
+Scores: 7/6/7, 7/6/8, 7/6/8; average ~7.0, outside the prizes solely without
+a live-cluster run. Concrete fix: `python -m virtax_flow conformance` now runs
+its 13 checks against the fake by default (as README claims) and against a real
+cluster when `VIRTAX_API` is set; added CLI test. Also fixed
+`RUNNING_ON_A_CLUSTER.md` ("2 passed") and added a `runner` input to `live.yml`
+so a self-hosted KVM runner can be selected if GitHub-hosted runners lack
+`/dev/kvm`.
