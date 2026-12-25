@@ -41,6 +41,17 @@ class Promotion:
     inside: int
     url: str
     committed: bool = False
+    points: tuple[str, ...] = ()
+
+    def _release_points(self) -> None:
+        for point_id in reversed(self.points):
+            with suppress(VirtaxError):
+                self.client.point.remove(point_id)
+
+    async def _arelease_points(self) -> None:
+        for point_id in reversed(self.points):
+            with suppress(VirtaxError):
+                await self.client.point.remove(point_id)
 
     def rollback(self) -> None:
         """Point the port back to production and remove the winning branch."""
@@ -54,6 +65,7 @@ class Promotion:
                 self.client.machine.stop(self.branch.id)
             with suppress(VirtaxError):
                 self.client.machine.remove(self.branch.id, disks="all")
+            self._release_points()
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine.
@@ -65,6 +77,9 @@ class Promotion:
         """
         try:
             self.client.machine.stop(self.production.id)
+            # The point freezes the old machine's disk; release it before
+            # removing that machine.
+            self._release_points()
             self.client.machine.remove(self.production.id, disks="all")
         finally:
             self.committed = True
@@ -80,11 +95,13 @@ class Promotion:
                 await self.client.machine.stop(self.branch.id)
             with suppress(VirtaxError):
                 await self.client.machine.remove(self.branch.id, disks="all")
+            await self._arelease_points()
 
     async def acommit(self) -> None:
         """The async form of :meth:`commit`."""
         try:
             await self.client.machine.stop(self.production.id)
+            await self._arelease_points()
             await self.client.machine.remove(self.production.id, disks="all")
         finally:
             self.committed = True
@@ -206,6 +223,7 @@ def canary(
             net=target_net,
             inside=target_inside,
             url=given.url,
+            points=_points(made),
         ).rollback()
         raise VirtaxError(Failure("conflict", "canary-rejected", reason))
     return Promotion(
@@ -216,7 +234,13 @@ def canary(
         net=target_net,
         inside=target_inside,
         url=given.url,
+        points=_points(made),
     )
+
+
+def _points(made: Any) -> tuple[str, ...]:
+    """Point ids attached to a `branches()` yield (empty on older clients)."""
+    return tuple(getattr(made, "points", ()))
 
 
 async def _arun(client, branch, plan, timeout, verify=None):
@@ -303,6 +327,7 @@ async def acanary(
     promotion = Promotion(
         client=client, production=production, branch=winner.branch,
         port=port, net=target_net, inside=target_inside, url=given.url,
+        points=_points(made),
     )
     try:
         await client.port.point(port, to=(winner.branch.id, target_net, target_inside))

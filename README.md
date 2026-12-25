@@ -114,7 +114,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 407 against the fake, 2 cluster tests skipped
+pytest -q                        # 410 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -421,7 +421,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-407 passed, 2 skipped
+410 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -453,7 +453,7 @@ def test_my_tool(virtax_client):
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
 `./scripts/check.sh --coverage` measures **89%** line coverage
-(8,077 statements, generated stubs excluded); cycle 100 measured 92% over a
+(8,079 statements, generated stubs excluded); cycle 100 measured 92% over a
 smaller codebase with the same command. Measure it that way, not with
 `pytest --cov`: the package's own pytest plugin imports `virtax_flow` before
 pytest-cov starts, so `--cov` misses module-level lines and reports a much
@@ -503,8 +503,11 @@ site's links, the secret scan).
 `virtax_flow` installs alongside the official `virtax` SDK; see
 [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md). `virtax_flow.adapt(official_client)`
 runs bisect, explore, race, compare, canary and lineage on boxd's client
-(`tests/test_compat.py`). Official SDK methods lack several per-call workflow
-timeouts and `resume`, so those options are logged as unsupported on that path.
+(`tests/test_compat.py`). Official SDK methods lack several per-call workflow timeouts, so `adapt()`
+enforces `timeout=` with a daemon worker (typed `unavailable/timed-out`,
+client-side only — a timed-out mutation may still land on the server).
+`strict=True` on readiness and `resume=`/`timeout=` on `cluster.events` are
+supported on that path (`tests/test_compat.py`).
 
 ## Not covered yet (the honest small print)
 

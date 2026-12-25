@@ -1157,16 +1157,20 @@ class AsyncMachineOperations(_AsyncGroup):
     ) -> AsyncIterator[Sequence[models.Machine]]:
         """Fork, hand the branches to the block, and remove them after it.
 
-        The point made for them is removed too. Ids in ``keep`` are left
-        running for the caller to remove.
+        The point made for them is removed too, unless ``keep`` leaves a winner
+        running: a real cluster may share the point's memory pages with it, so
+        the caller must remove the winner and then the point. Ids in ``keep``
+        are left running for the caller to remove.
         """
         held_points: builtins.list[models.Point] = []
         made = await self.fork_many(
             machine, count, name=name, devices=devices, timeout=timeout,
             keep_point=True, point_out=held_points,
         )
+        branch_set = models.Branches(made)
+        branch_set.points = [point.id for point in held_points]
         try:
-            yield made
+            yield branch_set
         finally:
             for one in made:
                 if keep and one.id in keep:
@@ -1177,9 +1181,10 @@ class AsyncMachineOperations(_AsyncGroup):
                     await self.until(one.id, "stopped", timeout=5)
                 with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
-            for point in reversed(held_points):
-                with suppress(VirtaxError):
-                    await self._client.point.remove(point.id)
+            if not keep:
+                for point in reversed(held_points):
+                    with suppress(VirtaxError):
+                        await self._client.point.remove(point.id)
 
     async def spawn(
         self,

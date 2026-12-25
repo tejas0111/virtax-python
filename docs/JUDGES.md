@@ -1117,7 +1117,7 @@ a live-cluster run. Concrete doc drift fixed:
 - `docs/PRODUCT_SPEC.md` now carries a status note explaining the pivot after
   official `virtax` 0.1.19 shipped typed errors/streams/waits/fake.
 - `hackathon-entries.md` test count 364 -> 406; README coverage line undated
-  with current 8,077 statements.
+  with current 8,079 statements.
 - `docs/checkpoint-5.md` written at cycle 187.
 
 ## Iteration 115 (the forty-eighth blind round)
@@ -1141,3 +1141,23 @@ prizes solely without a live-cluster run. Documentation improvements:
 - `docs/BISECT.md` records that calibration measures step 1, so a bad or
   unusually slow first step skews `check`/step estimates unless an explicit
   `CostModel` is supplied.
+
+## Iteration 117 (the fiftieth blind round + reviewer pass)
+
+Scores: 7/7/8, 6/7/7, 6/5/7 (~6.78), outside the prizes solely without a
+live-cluster run. Two independent code-review passes surfaced concrete fixes:
+- **Point lifetime while a kept winner runs**: `branches(keep=...)` now keeps
+  the source point alive when any branch is kept (sync, async, compat), and
+  exposes point ids on the yielded `models.Branches` list; `Promotion.commit` /
+  `rollback` (sync + async) release those points, so `canary` promotion no
+  longer hits `disk-held-by-point`. Regression tests in `test_machine.py` and
+  `test_compat.py`.
+- **Compat event-stream leak**: `compat.cluster.events` now cancels its pump
+  thread and closes the official `Stream` in `finally` on timeout/error/early
+  break, reopens on `unavailable` with `resume=True, follow=True` plus a
+  0.1 s backoff, and drains already-queued events at the deadline. Added a
+  thread/stream leak regression test.
+- **Doc drift**: `docs/COEXISTENCE.md` now matches implemented `strict=` and
+  `resume=`; README official-client interop paragraph updated; `.gitignore`
+  stub path updated to `src/virtax_flow/_pb/`; coverage statement count
+  8,079 statements.

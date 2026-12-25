@@ -779,5 +779,19 @@ def test_branches_hold_their_point_until_the_branches_are_gone(client, machine, 
     assert list(client.point.list(of=machine.id)) == []
 
 
+def test_branches_keep_their_point_while_a_winner_runs(client, machine, cluster):
+    kept: set[str] = set()
+    with client.machine.branches(machine.id, count=2, keep=kept) as made:
+        kept.add(made[0].id)
+        points = list(client.point.list(of=machine.id))
+        assert len(points) == 1
+    # A real cluster may share the point's memory pages with the kept winner.
+    assert len(list(client.point.list(of=machine.id))) == 1
+    client.machine.stop(made[0].id)
+    client.machine.remove(made[0].id, disks="all")
+    client.point.remove(points[0].id)
+    assert not cluster._points
+
+
 def test_exit_code_propagates_through_exec(client, machine):
     assert client.machine.exec(machine.id, ["sh", "-c", "exit 7"]).code == 7

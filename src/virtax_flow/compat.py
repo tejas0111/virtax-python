@@ -473,18 +473,21 @@ class _MachineNamespace:
                 machine, count, name=name, devices=devices, wait=True, timeout=timeout,
                 keep_point=True, point_out=held,
             )
+            branch_set = models.Branches(made)
+            branch_set.points = [str(point_id) for point_id in held]
             try:
-                yield made
+                yield branch_set
             finally:
                 for one in made:
                     if keep and one.id in keep:
                         continue
                     self._cleanup(one.id)
-                # Release the point only after branches are gone: a real
-                # cluster may share the point's memory pages with them.
-                for point_id in reversed(held):
-                    with suppress(Exception):
-                        self.adapter.point.remove(point_id)
+                # Release the point only when every branch is gone: a real
+                # cluster may share the point's memory pages with a kept winner.
+                if not keep:
+                    for point_id in reversed(held):
+                        with suppress(Exception):
+                            self.adapter.point.remove(point_id)
         return manager()
 
     def fork(self, machine: str, *, name=None, devices=None, wait: bool = True,
@@ -539,64 +542,91 @@ class _ClusterNamespace:
 
         The official `cluster.events` accepts only `after` and `follow`.
         `resume=True` reopens the stream from the last observed `at` sequence
-        when it reaches the end; `timeout=` bounds the total wait with a typed
-        `unavailable/timed-out` error. A daemon thread pumps the read-only
-        stream into a queue so a deadline never blocks interpreter shutdown.
+        when it reaches the end or fails with `unavailable` (leader change),
+        with a short backoff between reopens; `timeout=` bounds the total wait
+        with a typed `unavailable/timed-out` error. A daemon thread pumps the
+        read-only stream into a queue and is cancelled (closing its official
+        `Stream`) in `finally`, so a deadline or early `break` leaks neither a
+        thread nor a gRPC stream.
         """
         deadline = None if timeout is None else time.monotonic() + timeout
         cursor = after
         while True:
+            stop = threading.Event()
+            streams: list[Any] = []
             got: queue.Queue[tuple[bool, Any] | None] = queue.Queue()
-            start = cursor
+            begin = cursor
 
-            def pump(begin: Any = start, out: Any = got) -> None:
+            def pump(start: Any = begin, out: Any = got, cancelled: Any = stop,
+                     collect: Any = streams) -> None:
+                stream = None
                 try:
-                    for event in self.adapter._official.cluster.events(
-                        after=begin, follow=follow
-                    ):
+                    stream = self.adapter._official.cluster.events(
+                        after=start, follow=follow
+                    )
+                    collect.append(stream)
+                    for event in stream:
+                        if cancelled.is_set():
+                            return
                         out.put((True, event))
                 except BaseException as error:  # propagate on the caller's thread
-                    out.put((False, error))
+                    if not cancelled.is_set():
+                        out.put((False, error))
                 finally:
+                    with suppress(Exception):
+                        if stream is not None:
+                            stream.close()
                     out.put(None)
 
             threading.Thread(target=pump, daemon=True).start()
             delivered = 0
-            while True:
-                remaining = (
-                    None if deadline is None else max(0.0, deadline - time.monotonic())
-                )
-                if remaining == 0.0:
-                    raise VirtaxError(
-                        Failure("unavailable", "timed-out", "cluster.events timed out")
+            reopen_on_unavailable = False
+            try:
+                while True:
+                    remaining = (
+                        None if deadline is None else max(0.0, deadline - time.monotonic())
                     )
-                try:
-                    item = got.get(timeout=remaining)
-                except queue.Empty:
-                    raise VirtaxError(
-                        Failure("unavailable", "timed-out", "cluster.events timed out")
-                    ) from None
-                if item is None:
-                    break
-                ok, event = item
-                if not ok:
-                    raise event
-                delivered += 1
-                seq = getattr(event, "at", None)
-                if isinstance(seq, int):
-                    cursor = seq
-                kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
-                data = {}
-                for field in dataclasses.fields(event):
-                    value = getattr(event, field.name)
-                    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-                        value = dataclasses.asdict(value)
-                    data[field.name] = value
-                yield {"kind": kind, "data": data}
-            if not resume or delivered == 0 or (
-                deadline is not None and time.monotonic() >= deadline
-            ):
+                    try:
+                        item = got.get(timeout=remaining)
+                    except queue.Empty:
+                        raise VirtaxError(
+                            Failure("unavailable", "timed-out", "cluster.events timed out")
+                        ) from None
+                    if item is None:
+                        break
+                    ok, event = item
+                    if not ok:
+                        code = getattr(event, "code", None) or getattr(
+                            getattr(event, "failure", None), "code", None
+                        )
+                        if resume and follow and code == "unavailable":
+                            reopen_on_unavailable = True
+                            break
+                        raise event
+                    delivered += 1
+                    seq = getattr(event, "at", None)
+                    if isinstance(seq, int):
+                        cursor = seq
+                    kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
+                    data = {}
+                    for field in dataclasses.fields(event):
+                        value = getattr(event, field.name)
+                        if dataclasses.is_dataclass(value) and not isinstance(value, type):
+                            value = dataclasses.asdict(value)
+                        data[field.name] = value
+                    yield {"kind": kind, "data": data}
+            finally:
+                stop.set()
+                for stream in streams:
+                    with suppress(Exception):
+                        stream.close()
+            if not resume or (deadline is not None and time.monotonic() >= deadline):
                 return
+            if delivered == 0 and not reopen_on_unavailable:
+                return
+            pause = 0.1 if deadline is None else min(0.1, max(0.0, deadline - time.monotonic()))
+            if pause:
+                time.sleep(pause)
 
 
 class OfficialAdapter:

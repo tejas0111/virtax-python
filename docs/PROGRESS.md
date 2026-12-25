@@ -2646,3 +2646,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   framing; `docs/BISECT.md` calibration skew caveat.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (407 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace).
+
+### 2026-12-25 - cycle 191 (round 50; kept-winner point lifetime, compat event cleanup)
+
+- **Judge**: round fifty scores 7/7/8, 6/7/7, 6/5/7 (~6.78); outside the
+  prizes solely without a live-cluster run.
+- **Fixed**: `branches(keep=...)` retains source point while a winner runs and
+  exposes ids on `models.Branches.points`; `Promotion.commit`/`rollback`
+  release them (sync + async). `compat.cluster.events` cancels its pump
+  thread and closes the official `Stream` in `finally`, resumes on
+  `unavailable` with backoff, and drains queued events at the deadline.
+  Doc drift fixed (`COEXISTENCE.md`, README interop, `.gitignore`, coverage).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (410 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

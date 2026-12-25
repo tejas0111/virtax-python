@@ -160,6 +160,59 @@ def test_compat_events_timeout_raises_a_typed_error(official_cluster, monkeypatc
         stop.set()
 
 
+def test_official_adapter_keeps_point_while_a_winner_runs(official_cluster):
+    from contextlib import suppress
+
+    adapter, _guest = official_cluster
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="keep-point-base", wait=True)
+    kept: set[str] = set()
+    with adapter.machine.branches(base.id, count=2, keep=kept) as made:
+        kept.add(made[0].id)
+        points = list(adapter._official.point.list(of=base.id))
+        assert len(points) == 1
+    assert len(list(adapter._official.point.list(of=base.id))) == 1
+    with suppress(Exception):
+        adapter._official.machine.stop(made[0].id)
+        adapter._official.machine.remove(made[0].id, disks="all")
+    adapter.point.remove(str(points[0].id))
+
+
+def test_compat_events_timeout_closes_streams_and_threads(official_cluster, monkeypatch):
+    import threading
+    import time
+
+    from virtax_flow.errors import VirtaxError
+
+    adapter, _guest = official_cluster
+    closed: list[int] = []
+
+    class Stream:
+        def __init__(self):
+            self.done = threading.Event()
+            self.uid = len(closed) + 1
+
+        def __iter__(self):
+            self.done.wait(30)
+            return iter(())
+
+        def close(self):
+            closed.append(self.uid)
+            self.done.set()
+
+    monkeypatch.setattr(adapter._official.cluster, "events", lambda **kw: Stream())
+    before = set(threading.enumerate())
+    for _ in range(3):
+        with pytest.raises(VirtaxError) as caught:
+            list(adapter.cluster.events(after=0, follow=True, timeout=0.03))
+        assert caught.value.code == "timed-out"
+    deadline = time.monotonic() + 2.0
+    while (set(threading.enumerate()) - before) and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not (set(threading.enumerate()) - before)
+    assert len(set(closed)) == 3
+
+
 def test_compat_strict_readiness_raises_typed_failures(official_cluster, monkeypatch):
     import dataclasses
 

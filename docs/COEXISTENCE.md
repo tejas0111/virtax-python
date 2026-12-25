@@ -43,10 +43,11 @@ against the same fake control plane, with both packages installed side by
 side. `OfficialProcess` translates the official SDK's `inside.exec` stream so
 `race` can cancel losing branches. Where official SDK methods lack a per-call deadline, `adapt()` enforces
 `timeout=` via a daemon worker and raises a typed `unavailable/timed-out`
-error; `strict=` on readiness is logged as unsupported. `cluster.events`
-supports `resume=True` (reopen from the last `at` sequence) and `timeout=`
+error; `strict=True` on `disk.ready` / `point.ready` raises the typed
+`disk-failed` / `point-failed` error. `cluster.events` supports `resume=True`
+(reopen from the last `at` sequence, including on `unavailable`) and `timeout=`
 (total wait bounded by a typed `timed-out` error) via a daemon reader thread
-on the read-only event stream. Those deadlines are
+on the read-only event stream that closes its `Stream` on exit. Those deadlines are
 **client-side only**: the abandoned RPC may still complete on the server, so
 treat a timed-out mutation as `outcome-unknown` and do not blindly retry it
 (the same rule `virtax_flow.Retry` enforces on the main client).

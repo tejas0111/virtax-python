@@ -227,3 +227,9 @@ class ExecResult:
     @property
     def ok(self) -> bool:
         return self.code == 0
+
+
+class Branches(list):
+    """A list of forked machines, carrying the source point ids in `.points`."""
+
+    points: list[str]

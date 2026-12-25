@@ -11,7 +11,7 @@ build/
 .env
 docs/demo/*.wav
 # generated stubs are committed on purpose: the SDK runs without protoc
-!src/virtax/_pb/
+!src/virtax_flow/_pb/
 vendor/
 .coverage
 docs/demo/voice/
