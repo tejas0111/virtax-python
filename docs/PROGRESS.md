@@ -2392,3 +2392,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (358 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); fresh clone gate green; ruff + mypy clean over 106 files.
+
+### 2026-12-25 - cycle 167 (round 29; explicit adapter warnings)
+
+- **Judge**: round twenty-nine scores 7/6/7, 7/8/7, 7/6/6 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `compat.py` logs explicit warnings for unsupported `timeout=` /
+  `strict=` on official-client methods instead of silently dropping them.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (358 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).

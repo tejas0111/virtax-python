@@ -859,3 +859,14 @@ Concrete fixes:
   cluster tests), restricted `compat.py` forwarded image kwargs, made
   cross-SDK "already gone" disk checks use error codes as well as class
   names, documented sync-only official adapter and no-timeout methods.
+
+## Iteration 96 (the twenty-ninth blind round)
+
+Scores: 7/6/7, 7/8/7, 7/6/6; average ~7.0, still outside the prizes.
+One judge rated problem hardness 8/10 for the event follower, typed failure
+unpacking, `OfficialProcess` and `minimize` ddmin; every judge named the
+absence of a real-cluster run as the decisive blocker.
+
+Concrete fix after this round: `compat.py` now emits explicit logger warnings
+when `timeout=`/`strict=` are passed to official SDK methods that do not
+support them (no longer silently ignored).
