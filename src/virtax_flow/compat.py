@@ -17,10 +17,11 @@ directly instead of a parallel one:
 The adapter implements only the operations the workflows call; for full
 control-API access, keep using the official client directly. Where official
 methods lack a per-call `timeout`, `_with_deadline` enforces it in a worker
-thread and raises `unavailable/timed-out` instead of hanging; `strict` and
-`resume` are logged as unsupported. `inside.exec` forwards `timeout` as a
-`timedelta`. `adapt()` wraps the official synchronous ``Client``; for async
-workflows use ``virtax_flow.aconnect()``.
+thread and raises `unavailable/timed-out` instead of hanging; `strict` on
+readiness is logged as unsupported, while `cluster.events` supports `resume=`
+and `timeout=` via a daemon reader thread. `inside.exec` forwards `timeout`
+as a `timedelta`. `adapt()` wraps the official synchronous ``Client``; for
+async workflows use ``virtax_flow.aconnect()``.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ import logging
 import queue
 import re
 import threading
+import time
 from contextlib import suppress
 from datetime import timedelta
 from typing import Any
@@ -526,18 +528,68 @@ class _ClusterNamespace:
 
     def events(self, *, after: int | None = None, follow: bool | None = False,
                resume: bool = False, timeout: float | None = None):
-        """Yield `{"kind", "data"}` records compatible with `Lineage`."""
-        if timeout is not None or resume:
-            _LOG.warning("official cluster.events ignores timeout=/resume=")
-        for event in self.adapter._official.cluster.events(after=after, follow=follow):
-            kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
-            data = {}
-            for field in dataclasses.fields(event):
-                value = getattr(event, field.name)
-                if dataclasses.is_dataclass(value) and not isinstance(value, type):
-                    value = dataclasses.asdict(value)
-                data[field.name] = value
-            yield {"kind": kind, "data": data}
+        """Yield `{"kind", "data"}` records compatible with `Lineage`.
+
+        The official `cluster.events` accepts only `after` and `follow`.
+        `resume=True` reopens the stream from the last observed `at` sequence
+        when it reaches the end; `timeout=` bounds the total wait with a typed
+        `unavailable/timed-out` error. A daemon thread pumps the read-only
+        stream into a queue so a deadline never blocks interpreter shutdown.
+        """
+        deadline = None if timeout is None else time.monotonic() + timeout
+        cursor = after
+        while True:
+            got: queue.Queue[tuple[bool, Any] | None] = queue.Queue()
+            start = cursor
+
+            def pump(begin: Any = start, out: Any = got) -> None:
+                try:
+                    for event in self.adapter._official.cluster.events(
+                        after=begin, follow=follow
+                    ):
+                        out.put((True, event))
+                except BaseException as error:  # propagate on the caller's thread
+                    out.put((False, error))
+                finally:
+                    out.put(None)
+
+            threading.Thread(target=pump, daemon=True).start()
+            delivered = 0
+            while True:
+                remaining = (
+                    None if deadline is None else max(0.0, deadline - time.monotonic())
+                )
+                if remaining == 0.0:
+                    raise VirtaxError(
+                        Failure("unavailable", "timed-out", "cluster.events timed out")
+                    )
+                try:
+                    item = got.get(timeout=remaining)
+                except queue.Empty:
+                    raise VirtaxError(
+                        Failure("unavailable", "timed-out", "cluster.events timed out")
+                    ) from None
+                if item is None:
+                    break
+                ok, event = item
+                if not ok:
+                    raise event
+                delivered += 1
+                seq = getattr(event, "at", None)
+                if isinstance(seq, int):
+                    cursor = seq
+                kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
+                data = {}
+                for field in dataclasses.fields(event):
+                    value = getattr(event, field.name)
+                    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+                        value = dataclasses.asdict(value)
+                    data[field.name] = value
+                yield {"kind": kind, "data": data}
+            if not resume or delivered == 0 or (
+                deadline is not None and time.monotonic() >= deadline
+            ):
+                return
 
 
 class OfficialAdapter:

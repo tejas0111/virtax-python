@@ -2593,3 +2593,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (403 passed, 2
   skipped; 30/30 proto parity; 27/27 differential with real `exec_exit=7`;
   204 exact-event trace; films 69.4s/119.2s; mobile layout; ruff + mypy clean).
+
+### 2026-12-25 - cycle 184 (round 45; compat events resume/timeout, count sync)
+
+- **Judge**: round forty-five scores 6/6/8, 6/6/8, 7/6/7 (~6.56); outside
+  the prizes solely without a live-cluster run; caught stale 389 test counts.
+- **Fixed**: all counts synchronized (404 passed, 2 skipped); `compat` event
+  stream now supports `resume=` and `timeout=` with typed errors and tests;
+  `docs/COEXISTENCE.md` updated.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (404 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

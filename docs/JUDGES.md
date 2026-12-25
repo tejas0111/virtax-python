@@ -1087,3 +1087,15 @@ that the blind judges had not isolated. All fixed with regression tests:
   ignored; `BisectResult.format()` reports linear/segmented budgets honestly.
 - Recalibrated fake numbers after the model fix: `linear=0.022s` (1 point) vs
   `checkpointed=0.061s` (9 points).
+
+## Iteration 112 (the forty-fifth blind round)
+
+Scores: 6/6/8, 6/6/8, 7/6/7 (~6.56), outside the prizes solely without a
+live-cluster run; two judges caught stale test counts (389 vs 403) in the
+README/site/REVIEW that had drifted across cycles. Fixed now:
+- Synchronized all counts to the actual suite (404 passed, 2 skipped) and
+  redeployed the site.
+- `compat.py`'s `_ClusterNamespace.events` now implements `resume=True`
+  (reopen from the last `at` sequence) and `timeout=` (typed `timed-out`
+  error from a daemon reader thread) instead of warning and ignoring them;
+  updated `docs/COEXISTENCE.md` and added two tests.

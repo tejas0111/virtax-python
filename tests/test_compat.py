@@ -107,22 +107,22 @@ def test_race_runs_on_the_official_sdk(official_cluster):
     assert winner is not None and winner.ok and winner.plan == "a"
 
 
-def test_compat_enforces_deadlines_and_warns_only_for_unsupported_options(
+def test_compat_enforces_deadlines_without_unsupported_warnings(
     official_cluster, caplog
 ):
     import logging
     import time
 
-    import virtax_flow
     from virtax_flow.compat import _with_deadline
 
     adapter, _guest = official_cluster
     with caplog.at_level(logging.WARNING, logger="virtax_flow.compat"):
         boot = adapter.image.oci("docker.io/library/busybox:1.37", timeout=60)
         adapter.machine.create(boot.id, name="deadline-test", timeout=60, wait=True)
-        list(adapter.cluster.events(after=0, resume=True, timeout=5))
+        events = list(adapter.cluster.events(after=0, resume=True, timeout=5))
     messages = "\n".join(record.message for record in caplog.records)
-    assert "official cluster.events ignores timeout=/resume=" in messages
+    assert events
+    assert "official cluster.events ignores" not in messages
     assert "official image.oci ignores timeout=" not in messages
     assert "official machine.create ignores timeout=" not in messages
 
@@ -135,6 +135,29 @@ def test_compat_enforces_deadlines_and_warns_only_for_unsupported_options(
         _with_deadline(slow, 0.02, "slow-call")
     assert caught.value.code == "timed-out"
     assert time.monotonic() - began < 0.25
+
+
+def test_compat_events_timeout_raises_a_typed_error(official_cluster, monkeypatch):
+    import threading
+
+    import pytest
+
+    from virtax_flow.errors import VirtaxError
+
+    adapter, _guest = official_cluster
+    stop = threading.Event()
+
+    def never_ends(**kwargs):
+        stop.wait(30)
+        return iter(())
+
+    monkeypatch.setattr(adapter._official.cluster, "events", never_ends)
+    try:
+        with pytest.raises(VirtaxError) as caught:
+            list(adapter.cluster.events(after=0, timeout=0.15))
+        assert caught.value.code == "timed-out"
+    finally:
+        stop.set()
 
 
 def test_official_adapter_branches_hold_their_point_until_teardown():
