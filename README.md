@@ -111,7 +111,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 364 against the fake, 2 cluster tests skipped
+pytest -q                        # 389 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -251,12 +251,12 @@ point. A health check then runs on a warm fork resumed from a point, and binary
 search over the checkpoint chain finds the first bad step:
 
 ```
-$ python -m virtax_flow bisect examples/bisect-scenario.json
+$ python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
-  budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
-  vs linear in-place:    8 steps + 8 checks, 0 points (cheaper for cheap checks)
+  budget   8 steps once (+1 confirmation), 6 checks, 9 points
   vs replay of prefixes: 36 step executions
+  vs linear in-place:    8 steps + 8 checks, 0 points
   point  8  FAIL  0.008s (check 0.003s)  mch_…  health: FAILED
   point  0  PASS  0.009s (check 0.003s)  mch_…  health: OK
   point  4  PASS  0.006s (check 0.002s)  mch_…  health: OK
@@ -276,7 +276,15 @@ points make cheap: steps that mutate live processes or sockets need not be
 replayed from a cold boot. When a cheap check can safely run after every step
 on one machine, a linear pass (8 steps + 8 checks, no points) is simpler and
 cheaper; `bisect` is for expensive, destructive or state-isolated checks, and
-assumes a monotonic failure. See [`docs/BISECT.md`](docs/BISECT.md) for the
+assumes a monotonic failure.
+
+The CLI's default `--strategy auto` measures capture, fork, step and check costs
+on the target client (`strategy="auto"` in Python, or pass an explicit
+`CostModel`) and picks the cheapest of linear in-place, strided checkpoints
+(`segmented`) and the full chain — simulated exactly for every possible culprit
+step under a uniform prior (`src/virtax_flow/planner.py`). On the fake's ~2 ms
+check it picks linear with 2 points instead of 9; on a real cluster it uses the
+cluster's own measured timings. See [`docs/BISECT.md`](docs/BISECT.md) for the
 full accounting, confirmation rules and prior art.
 
 ## Warm VMs for tests
@@ -410,7 +418,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-364 passed, 2 skipped
+389 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -418,7 +426,7 @@ $ pytest -q
 | `test_machine.py`, `test_more.py`, `test_sync_gaps.py` | End-to-end: lifecycle, exec, files, points, forks, branches, ports, pins, live move, hotplug |
 | `test_events.py` | Event waits: arrival, timeout, call-off, stream resume, watch, wake after hibernate |
 | `test_streams.py` | Logs, join, call, tunnel, console, environment and services |
-| `test_speculate.py`, `test_promote.py`, `test_bisect.py` | The engine: explore, race, preference, failures, async, canary promotion, checkpointed bisect |
+| `test_speculate.py`, `test_promote.py`, `test_bisect.py`, `test_planner.py`, `test_planner_bisect.py` | The engine: explore, race, preference, failures, async, canary promotion, checkpointed bisect, and cost-based strategy planning |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
 | `test_production.py`, `test_async_production.py`, `test_parity.py` | Typed errors, retries, leader fallback, config, and sync/async namespace parity |
@@ -468,6 +476,7 @@ and `mypy` pass in CI.
 | Speculation keeps the fastest success | `tests/test_speculate.py::test_explore_runs_every_plan_and_picks_a_success`, `::test_race_keeps_the_fastest_success` |
 | Checkpointed bisect finds the first bad step in log₂(N) checks | `tests/test_bisect.py::test_bisect_finds_the_first_bad_step_with_log_checks`, `::test_async_bisect` |
 | Captured points carry provenance labels and event `of` | `tests/test_bisect.py::test_bisect_keeps_points_when_asked` |
+| The planner picks the cheapest strategy from measured costs | `tests/test_planner.py`, `tests/test_planner_bisect.py`, `tests/test_cli.py::test_bisect_cli_auto_plans_from_measured_costs` |
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
 

@@ -126,6 +126,8 @@ def bisect(
     api_key: str | None = None,
     *,
     json_path: str | None = None,
+    strategy: str = "auto",
+    segment_size: int | None = None,
 ) -> int:
     """Find the first bad step of a JSON scenario (fake or real cluster).
 
@@ -163,6 +165,8 @@ def bisect(
                 image=spec.get("image", "docker.io/library/busybox:1.37"),
                 name=spec.get("name", "bisect"),
                 timeout=600.0,
+                strategy=spec.get("strategy", strategy),
+                segment_size=spec.get("segment_size", segment_size),
             )
         finally:
             client.close()
@@ -292,6 +296,11 @@ def main(argv: list[str] | None = None) -> int:
     split.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     split.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    split.add_argument(
+        "--strategy", choices=["auto", "linear", "segmented", "checkpointed"],
+        default="auto", help="cost-based strategy selection (default: auto)",
+    )
+    split.add_argument("--segment-size", type=int, default=None, help="segment stride")
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
@@ -315,7 +324,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "benchmark":
         return benchmark(endpoint=args.api, rounds=args.rounds, json_path=args.json_path)
     if args.command == "bisect":
-        return bisect(args.scenario, endpoint=args.api, json_path=args.json_path)
+        return bisect(
+            args.scenario, endpoint=args.api, json_path=args.json_path,
+            strategy=args.strategy, segment_size=args.segment_size,
+        )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path)
     if args.command == "minimize":

@@ -88,6 +88,8 @@ class BisectResult:
     initial_bad: bool = False
     confirmed: bool | None = None
     error: str | None = None
+    strategy: str = "checkpointed"
+    plan: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not self.linear_checks and self.steps:
@@ -122,6 +124,8 @@ class BisectResult:
             "probes": [probe.as_dict() for probe in self.probes],
             "checkpoints": [point.id for point in self.checkpoints],
             "error": self.error,
+            "strategy": self.strategy,
+            "plan": self.plan,
         }
 
     def format(self) -> str:
@@ -142,7 +146,13 @@ class BisectResult:
                 culprit = getattr(culprit, "__name__", repr(culprit))
             lines.append(f"  result   first bad step: {self.first_bad} of {self.steps}")
             lines.append(f"  culprit  {culprit}")
-        lines.append(f"  budget   checkpoint chain: {self.steps} steps once (+1 confirmation), {self.checks_run} checks, "
+        if self.plan:
+            lines.append(
+                f"  planner  {self.strategy}: boundaries={self.plan['boundaries']}, "
+                f"predicted={self.plan['expected_seconds']:.3f}s "
+                f"({self.plan['reason']})"
+            )
+        lines.append(f"  budget   {self.steps} steps once (+1 confirmation), {self.checks_run} checks, "
                      f"{len(self.checkpoints)} points")
         lines.append(f"  vs replay of prefixes: {self.naive_replay_steps} step executions")
         lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
@@ -331,6 +341,15 @@ async def _arun_action(client, branch: models.Machine, action: Action, timeout: 
     return await client.machine.exec(branch.id, _command(action), timeout=timeout)
 
 
+def _ensure_step_ok(outcome: Any, index: int) -> None:
+    if hasattr(outcome, "ok") and not outcome.ok:
+        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
+
+
+async def _aensure_step_ok(outcome: Any, index: int) -> None:
+    _ensure_step_ok(outcome, index)
+
+
 def bisect(
     client,
     steps: Sequence[Action],
@@ -343,6 +362,9 @@ def bisect(
     keep_points: bool = False,
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
+    strategy: str = "checkpointed",
+    costs: Any = None,
+    segment_size: int | None = None,
 ) -> BisectResult:
     """Find the first step in ``steps`` that makes ``check`` fail.
 
@@ -364,7 +386,22 @@ def bisect(
     All temporary branches are removed, and the checkpoint chain is removed
     unless ``keep_points=True``. ``on_probe(probe)`` is called as each health
     check finishes, so callers can draw the search live.
+
+    ``strategy`` defaults to ``"checkpointed"`` (one point per step). With
+    ``"auto"``, costs are calibrated on ``client`` (or supplied as a
+    :class:`virtax_flow.planner.CostModel`) and the cheapest of linear in-place,
+    strided checkpoints and full checkpointing is executed. ``"linear"``,
+    ``"segmented"`` and ``segment_size`` force a specific plan.
     """
+    if strategy != "checkpointed":
+        from .planned import bisect_planned
+
+        return bisect_planned(
+            client, steps, check, from_=from_, image=image, name=name,
+            timeout=timeout, keep_points=keep_points, confirm=confirm,
+            on_probe=on_probe, strategy=strategy, costs=costs,
+            segment_size=segment_size,
+        )
     steps = list(steps)
     if not steps:
         raise ValueError("give at least one step")
@@ -542,8 +579,20 @@ async def abisect(
     keep_points: bool = False,
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
+    strategy: str = "checkpointed",
+    costs: Any = None,
+    segment_size: int | None = None,
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
+    if strategy != "checkpointed":
+        from .planned import abisect_planned
+
+        return await abisect_planned(
+            client, steps, check, from_=from_, image=image, name=name,
+            timeout=timeout, keep_points=keep_points, confirm=confirm,
+            on_probe=on_probe, strategy=strategy, costs=costs,
+            segment_size=segment_size,
+        )
     steps = list(steps)
     if not steps:
         raise ValueError("give at least one step")

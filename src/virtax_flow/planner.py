@@ -1,0 +1,340 @@
+"""Cost-based checkpoint planning for :func:`virtax_flow.bisect`.
+
+The classic full checkpoint chain captures ``N+1`` memory points and forks
+``N`` machines during the forward pass. That wins when each health check is
+expensive (minutes of a migration), and loses badly when checks are cheap and
+points/forks dominate (``docs/BISECT.md`` works this out for the 8-step demo).
+
+This module makes the trade-off explicit instead of assuming one regime:
+
+* ``linear`` - execute steps in place on one disposable branch, check after
+  each step; two points (step 0 and the branch) and zero mid-run forks.
+* ``segmented`` - capture checkpoints every ``k`` steps, execute each segment
+  in place, binary-search the failing segment over checkpoints, then binary
+  -search within that segment by replaying at most ``k-1`` steps per probe.
+* ``checkpointed`` - the original full chain (``k=1``), with no prefix replay.
+
+``expected_cost`` simulates the *actual* deterministic search for every
+possible culprit step under a uniform prior and averages the exact work
+(counting points, forks, prefix step re-executions, checks and confirmation).
+``plan`` searches uniform strides and dynamic-programming variable partitions
+for the cheapest strategy. Costs must be measured on the target client (see
+``bisect(..., strategy="auto")``) or supplied explicitly; no timings are
+hard-coded or invented here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+from typing import Any
+
+Strategy = str  # "auto" | "linear" | "segmented" | "checkpointed"
+
+
+@dataclass(frozen=True)
+class CostModel:
+    """Measured or supplied cost of each primitive, in seconds.
+
+    ``step_seconds[i]`` is the cost of step ``i+1``; ``point`` is one
+    ``machine.capture(wait=True)``; ``fork`` is one disk copy + disk ready +
+    machine create + branch cleanup; ``check`` is the predicate itself
+    (excluding the fork needed to reach the checkpoint).
+    """
+
+    step_seconds: tuple[float, ...]
+    point: float
+    fork: float
+    check: float
+    no_failure_prob: float = 0.0
+
+    def __post_init__(self) -> None:
+        steps = tuple(float(v) for v in self.step_seconds)
+        object.__setattr__(self, "step_seconds", steps)
+        if not steps:
+            raise ValueError("step_seconds must not be empty")
+        if any(v < 0 for v in (*steps, self.point, self.fork, self.check)):
+            raise ValueError("costs must be non-negative")
+        if not 0.0 <= self.no_failure_prob < 1.0:
+            raise ValueError("no_failure_prob must be in [0, 1)")
+
+    @property
+    def n(self) -> int:
+        return len(self.step_seconds)
+
+    @property
+    def prefix(self) -> tuple[float, ...]:
+        out = [0.0]
+        for value in self.step_seconds:
+            out.append(out[-1] + value)
+        return tuple(out)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "step_seconds": list(self.step_seconds),
+            "point": round(self.point, 6),
+            "fork": round(self.fork, 6),
+            "check": round(self.check, 6),
+            "no_failure_prob": self.no_failure_prob,
+        }
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A concrete bisect strategy with its predicted work under ``costs``."""
+
+    strategy: str
+    boundaries: tuple[int, ...]
+    expected_seconds: float
+    expected_checks: float
+    expected_points: int
+    costs: CostModel
+    reason: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "strategy": self.strategy,
+            "boundaries": list(self.boundaries),
+            "expected_seconds": round(self.expected_seconds, 6),
+            "expected_checks": round(self.expected_checks, 6),
+            "expected_points": self.expected_points,
+            "costs": self.costs.as_dict(),
+            "reason": self.reason,
+        }
+
+
+def _validate(boundaries: Sequence[int], n: int) -> tuple[int, ...]:
+    b = tuple(int(v) for v in boundaries)
+    if not b or b[0] != 0 or b[-1] != n:
+        raise ValueError(f"boundaries must start at 0 and end at {n}")
+    if any(x >= y for x, y in pairwise(b)):
+        raise ValueError("boundaries must be strictly increasing")
+    return b
+
+
+def _search_cost(
+    costs: CostModel, boundaries: tuple[int, ...], culprit: int, strategy: str
+) -> tuple[float, int]:
+    """Exact (seconds, checks) of locating+confirming one culprit step."""
+    prefix = costs.prefix
+    probe = costs.fork + costs.check
+    checks = 0
+    seconds = 0.0
+
+    # 1. Check point 0 passes (final_ok at n is paid unconditionally outside).
+    seconds += probe
+    checks += 1
+
+    if strategy == "linear":
+        # Sequential in-place checks on the single disposable branch.
+        for step in range(1, culprit + 1):
+            seconds += costs.check + costs.step_seconds[step - 1]
+            checks += 1
+        # Confirmation re-runs the culprit step and check in place.
+        seconds += costs.step_seconds[culprit - 1] + costs.check
+        checks += 1
+        return seconds, checks
+
+    # 2. Binary search over interior checkpoint boundaries.
+    lo_b, hi_b = 0, len(boundaries) - 1
+    while hi_b - lo_b > 1:
+        mid = (lo_b + hi_b) // 2
+        seconds += probe
+        checks += 1
+        if boundaries[mid] < culprit:
+            lo_b = mid
+        else:
+            hi_b = mid
+
+    # 3. Binary search within the failing segment (prefix replay from its start).
+    lo, hi = boundaries[lo_b], boundaries[hi_b]
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        seconds += probe + (prefix[mid] - prefix[lo])
+        checks += 1
+        if mid < culprit:
+            lo = mid
+        else:
+            hi = mid
+
+    # 4. Confirm on a fresh fork from the segment's start boundary.
+    seconds += probe + (prefix[culprit] - prefix[lo])
+    checks += 1
+    return seconds, checks
+
+
+def expected_cost(
+    costs: CostModel, boundaries: tuple[int, ...], *, strategy: str | None = None
+) -> float:
+    """Expected total seconds under a uniform prior over the culprit step."""
+    n = costs.n
+    b = _validate(boundaries, n)
+    mode = strategy or _infer_strategy(b, n)
+    m = len(b) - 1
+    forward = sum(costs.step_seconds) + len(b) * costs.point + m * costs.fork
+    final_ok = costs.fork + costs.check
+    p_fail = 1.0 - costs.no_failure_prob
+    failure = 0.0
+    for culprit in range(1, n + 1):
+        sec, _ = _search_cost(costs, b, culprit, mode)
+        failure += sec
+    return forward + final_ok + p_fail * (failure / n)
+
+
+def expected_checks(
+    costs: CostModel, boundaries: tuple[int, ...], *, strategy: str | None = None
+) -> float:
+    """Expected number of health-check invocations under a uniform prior."""
+    n = costs.n
+    b = _validate(boundaries, n)
+    mode = strategy or _infer_strategy(b, n)
+    p_fail = 1.0 - costs.no_failure_prob
+    failure_checks = sum(_search_cost(costs, b, j, mode)[1] for j in range(1, n + 1)) / n
+    return 1.0 + p_fail * failure_checks
+
+
+def _infer_strategy(b: tuple[int, ...], n: int) -> str:
+    if b == tuple(range(n + 1)):
+        return "checkpointed"
+    if len(b) == 2:
+        return "linear"
+    return "segmented"
+
+
+def _strides(n: int) -> list[tuple[int, ...]]:
+    out: list[tuple[int, ...]] = [(0, n)]
+    for k in range(2, n):
+        b = list(range(0, n, k))
+        if b[-1] != n:
+            b.append(n)
+        out.append(tuple(b))
+    out.append(tuple(range(n + 1)))
+    return out
+
+
+def _dp_boundaries(costs: CostModel, segments: int) -> tuple[int, ...]:
+    """Optimal checkpoint placement for a fixed number of segments (DP).
+
+    Segment cost is the mean over its culprits of the intra-segment binary
+    search + confirmation, plus the point/fork needed to end the segment.
+    The checkpoint-boundary search cost is a constant for a fixed segment
+    count, so minimizing this sum minimizes total expected work too.
+    """
+    n, prefix = costs.n, costs.prefix
+    fork, point, check = costs.fork, costs.point, costs.check
+    probe = fork + check
+    seg_cost = [[0.0] * (n + 1) for _ in range(n + 1)]
+
+    def intra(a: int, b: int, culprit: int) -> tuple[float, int]:
+        sec = probe
+        checks = 1
+        lo, hi = a, b
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            sec += probe + (prefix[mid] - prefix[a])
+            checks += 1
+            if mid < culprit:
+                lo = mid
+            else:
+                hi = mid
+        return sec + probe + (prefix[culprit] - prefix[a]), checks + 1
+
+    for a in range(n):
+        for b in range(a + 1, n + 1):
+            sec = sum(intra(a, b, j)[0] for j in range(a + 1, b + 1)) / (b - a)
+            seg_cost[a][b] = sec + point + fork
+
+    inf = float("inf")
+    dp = [[inf] * (n + 1) for _ in range(segments + 1)]
+    prev = [[0] * (n + 1) for _ in range(segments + 1)]
+    dp[0][0] = 0.0
+    for s in range(1, segments + 1):
+        for b in range(s, n + 1):
+            for a in range(s - 1, b):
+                cand = dp[s - 1][a] + seg_cost[a][b]
+                if cand < dp[s][b]:
+                    dp[s][b] = cand
+                    prev[s][b] = a
+    out = []
+    at = n
+    for s in range(segments, 0, -1):
+        out.append(at)
+        at = prev[s][at]
+    out.append(0)
+    return tuple(reversed(out))
+
+
+def plan(
+    costs: CostModel,
+    *,
+    strategy: Strategy = "auto",
+    segment_size: int | None = None,
+) -> Plan:
+    """Choose the cheapest checkpoint strategy for ``costs``.
+
+    ``strategy="auto"`` evaluates linear, every uniform stride, and
+    DP-optimized variable partitions (up to 64 steps), scoring each with the
+    exact expected cost. ``strategy="linear"``, ``"segmented"`` and
+    ``"checkpointed"`` force the corresponding family.
+    """
+    if strategy not in ("auto", "linear", "segmented", "checkpointed"):
+        raise ValueError(f"unknown strategy {strategy!r}")
+    n = costs.n
+    if segment_size is not None and segment_size < 2:
+        raise ValueError("segment_size must be at least 2")
+
+    candidates: list[tuple[int, ...]]
+    if strategy == "linear":
+        candidates = [(0, n)]
+    elif strategy == "checkpointed":
+        candidates = [tuple(range(n + 1))]
+    elif strategy == "segmented" and segment_size is not None:
+        b = list(range(0, n, segment_size))
+        if b[-1] != n:
+            b.append(n)
+        candidates = [tuple(b)]
+    else:
+        candidates = _strides(n)
+        limit = min(n, 64)
+        for segments in range(2, limit + 1):
+            candidates.append(_dp_boundaries(costs, segments))
+        if strategy == "segmented":
+            candidates = [c for c in candidates if _infer_strategy(c, n) == "segmented"]
+        # Full checkpoint chain and linear are always valid alternatives.
+        if strategy == "auto":
+            candidates = list(dict.fromkeys(candidates))
+
+    best: Plan | None = None
+    linear_cost = expected_cost(costs, (0, n), strategy="linear")
+    full_cost = expected_cost(costs, tuple(range(n + 1)), strategy="checkpointed")
+    for boundaries in dict.fromkeys(candidates):
+        mode = _infer_strategy(boundaries, n)
+        if mode == "segmented" and _infer_strategy(boundaries, n) == "linear":
+            continue
+        sec = expected_cost(costs, boundaries, strategy=mode)
+        key = (sec, len(boundaries))
+        if best is None or key < (best.expected_seconds, len(best.boundaries)):
+            best = Plan(
+                strategy=mode,
+                boundaries=boundaries,
+                expected_seconds=sec,
+                expected_checks=expected_checks(costs, boundaries, strategy=mode),
+                expected_points=len(boundaries),
+                costs=costs,
+            )
+    assert best is not None
+    alternatives = (
+        f"linear={linear_cost:.3f}s, checkpointed={full_cost:.3f}s, "
+        f"chosen={best.expected_seconds:.3f}s"
+    )
+    best = Plan(
+        strategy=best.strategy,
+        boundaries=best.boundaries,
+        expected_seconds=best.expected_seconds,
+        expected_checks=best.expected_checks,
+        expected_points=best.expected_points,
+        costs=best.costs,
+        reason=f"minimum expected work ({alternatives}) under uniform culprit prior",
+    )
+    return best

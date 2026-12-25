@@ -31,7 +31,7 @@ cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
 pip install -e ".[dev]"
 python examples/demo.py                                 # the SDK tour
 python examples/speculate.py                            # three futures, one winner
-python -m virtax_flow bisect examples/bisect-scenario.json   # first bad step in log2(N) checks
+python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed   # first bad step in log2(N) checks
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -39,6 +39,7 @@ python -m virtax_flow bisect examples/bisect-scenario.json   # first bad step in
 
 | What | Where | Why it is the hard part |
 | - | - | - |
+| Cost-based bisect planner | `src/virtax_flow/planner.py`, `src/virtax_flow/planned.py`, `docs/BISECT.md`, `tests/test_planner.py`, `tests/test_planner_bisect.py` | Measures capture/fork/step/check costs on the target client and chooses linear, strided checkpoints or the full chain by exact expected-work simulation; CLI `--strategy auto` |
 | Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py` | Executes each step once, holds memory-included points, binary-searches warm forks: 8 step executions + 6 checks (incl. confirmation) vs 36 for prefix replay. Provenance labels, exact work accounting, sync/async, CLI. |
 | Event-driven waits & typed failures | `src/virtax_flow/client.py` (`until`, `watch`), `src/virtax_flow/_events.py`, `src/virtax_flow/errors.py` | The event stream must open before the call, resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a daemon follower thread does it). `google.rpc.Status` `Any` details become typed failures with fields. |
 | Official-SDK adapter | `src/virtax_flow/compat.py`, `tests/test_compat.py` | `adapt(official)` runs `bisect`, `explore`, `compare`, `canary` and `Lineage` on boxd's official `virtax.Client` in the same virtualenv; official interop exposed and fixed a point/disk-hold cleanup bug |
@@ -52,7 +53,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 364 tests pass with no server, root or KVM; the trace verifier and
+hermetic: 389 tests pass with no server, root or KVM; the trace verifier and
 film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed

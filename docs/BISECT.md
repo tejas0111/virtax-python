@@ -129,6 +129,40 @@ a check needs to cost roughly **0.9 s or more** (or be destructive/isolating)
 to beat linear in-place. The 8-step demo uses a ~2 ms check, which is why this
 doc and the CLI report linear in-place as the cheaper practical baseline.
 
+## Choosing a strategy from measured costs
+
+Rather than hard-coding one regime, `src/virtax_flow/planner.py` turns the cost
+model into an executable planner:
+
+* `CostModel.step_seconds` / `point` / `fork` / `check` are **measured on the
+  target client** — nothing is hard-coded. `bisect(..., strategy="auto")` runs a
+  one-step calibration (one capture, one fork, one step, one check, all cleaned
+  up), or callers supply `costs=CostModel(...)` for heterogeneous steps.
+* `expected_cost(costs, boundaries)` simulates the actual deterministic search
+  for every possible culprit step under a uniform prior, counting the forward
+  pass, points, forks, prefix step re-executions, checks and confirmation.
+* `plan(costs)` evaluates linear in-place, every uniform checkpoint stride, and
+  DP-optimized variable partitions (placing checkpoints before expensive
+  steps), then chooses the minimum expected work.
+
+Three execution strategies share one engine (`src/virtax_flow/planned.py`,
+sync and async):
+
+| Strategy | Checkpoints | Search |
+| --- | --- | --- |
+| `linear` | `(0, N)` | one disposable branch, check after each step |
+| `segmented` | `(0, k, 2k, …, N)` or DP boundaries | binary-search checkpoints, then binary-search within the failing segment by replaying at most `k-1` steps per probe |
+| `checkpointed` | `(0, 1, …, N)` | classic full chain, no prefix replay |
+
+The `bisect` CLI defaults to `--strategy auto`; the Python API keeps
+`strategy="checkpointed"` for reproducibility with the 204-event trace and the
+film. On the in-memory fake, the measured calibration for the 8-step scenario
+is `linear=0.068s, checkpointed=0.180s`, so `auto` picks linear with **2 points
+instead of 9**. On a real cluster the same calibration uses real capture, fork,
+step and check timings — no fake numbers are carried over. The cost model is
+only as good as its uniform-culprit prior and its step-cost estimate (calibration
+measures step 1 and assumes equal step costs unless `costs=` is supplied).
+
 ## Provenance
 
 Each captured point is labeled `virtax_flow.bisect.run=<name>` and

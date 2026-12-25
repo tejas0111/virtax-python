@@ -2547,3 +2547,21 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   documented `O(N)` frozen point-disk cost; site redeployed at 364 tests.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (364 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace).
+
+### 2026-12-25 - cycle 181 (round 43; cost-based bisect planner; strategy pivot)
+
+- **Judge**: round forty-three scores 7/6/8, 7/6/8, 7/6/8 (7.0); outside the
+  prizes solely without a live-cluster run.
+- **Strategy change (no score gain in >10 cycles)**: stop hardening fake-plane
+  verification and attack the centrepiece's economics instead. Added
+  `planner.py` + `planned.py` (sync + async): calibrated costs, exact
+  expected-work simulation, uniform strides + DP variable checkpoint
+  placement, `--strategy auto` CLI default. On the fake's 2 ms check,
+  `auto` picks linear (0.068 s, 2 points) over the full chain (0.180 s, 9
+  points); on a real cluster the same calibration uses real timings.
+- **Live-cluster blocker (second independent path tried)**: instabox MCP has
+  no `INSTABOX_API_KEY` here, and `/dev/kvm` plus `vmx`/`svm` are absent from
+  this VM. Documented; live proof stays user-side via `live.yml`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (389 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

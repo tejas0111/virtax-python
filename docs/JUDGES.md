@@ -1028,3 +1028,23 @@ a live-cluster run. Concrete verification upgrade:
   cluster, directly answering the 0.1.16-vs-0.1.19 drift concern).
 - Documented the `O(N)` frozen point-disk cost in `docs/BISECT.md`.
 - Redeployed site to match 364 tests.
+
+## Iteration 110 (the forty-third blind round) — strategy pivot
+
+Scores: 7/6/8, 7/6/8, 7/6/8; average 7.0, outside the prizes solely without
+a live-cluster run. No score gain in >10 cycles of verification hardening, so
+the strategy changed to attack the strongest software-level objection instead
+of adding more fake-plane checks: "the centrepiece bisect is textbook binary
+search whose economics lose to linear in-place on its own demo".
+
+Built `src/virtax_flow/planner.py` + `src/virtax_flow/planned.py`: measured
+cost calibration on the target client, exact expected-work simulation over all
+culprit steps, uniform strides + DP variable checkpoint placement, and one
+sync/async engine for `linear`, `segmented` and `checkpointed`. The `bisect`
+CLI now defaults to `--strategy auto` and measures 0.068 s (linear, 2 points)
+vs 0.180 s (checkpointed, 9 points) on the fake's 2 ms check; the Python API
+keeps `checkpointed` as default so the film and 204-event trace stay exact.
+
+New blocker documented: provisioning a KVM host via the instabox MCP is also
+unavailable here (no `INSTABOX_API_KEY`), and this VM exposes no `vmx`/`svm`
+flag or `/dev/kvm`. Live-cluster proof remains strictly a user-side step.

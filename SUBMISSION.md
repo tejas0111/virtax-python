@@ -71,7 +71,11 @@ cross-check that plane with the sponsor's own Python SDK.
    step 6, versus 36 step executions for prefix replay. Sync and async forms,
    a CLI (`python -m virtax_flow bisect`), provenance labels on points, confirmation
    on a fresh fork, and honest work accounting (linear in-place, prefix replay,
-   checkpointed search). `virtax_flow.lineage` reconstructs a Mermaid provenance
+   checkpointed search). `src/virtax_flow/planner.py` measures capture/fork/step/check
+   costs on the target client and picks linear in-place, strided checkpoints or the
+   full chain by exact expected-work simulation (`--strategy auto`, default for the
+   CLI); the film and 204-event trace show `--strategy checkpointed`, which is the
+   Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Independent verification**: `scripts/differential.py` runs this SDK and
    the official `virtax` 0.1.19 SDK against the same fake — 27/27 semantic
