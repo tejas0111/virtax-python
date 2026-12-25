@@ -27,6 +27,22 @@ def test_conformance_passes_against_the_fake(client):
     }
 
 
+def test_conformance_works_with_a_cluster_hostname_and_range_name(client, cluster, monkeypatch):
+    from virtax_flow import models
+
+    cluster._ranges[0].name = "cluster-ports"
+    original_exec = client.machine.exec
+
+    def custom_hostname(machine, command, **kwargs):
+        if list(command) == ["hostname"]:
+            return models.ExecResult(b"oci-image-host\n", b"", 0, None)
+        return original_exec(machine, command, **kwargs)
+
+    monkeypatch.setattr(client.machine, "exec", custom_hostname)
+    report = run(client)
+    assert report.ok, report.format()
+
+
 def test_a_failed_check_does_not_hide_the_rest(client, monkeypatch):
     def broken(timeout=None):
         raise virtax_flow.VirtaxError(

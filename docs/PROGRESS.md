@@ -2698,3 +2698,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (411 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 196 (round 55; cluster-agnostic conformance)
+
+- **Judge**: round fifty-five scores 5/6/8, 7/7/8, 7/6/7 (~6.78); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `conformance.py` no longer assumes fake-shaped hostname or range
+  name; discovers the public range via `range.list()` and accepts any
+  non-empty hostname; regression test added.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (412 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

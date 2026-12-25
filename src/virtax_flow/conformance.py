@@ -158,7 +158,9 @@ def run(
             assert machine.phase == "running"
             answer = client.machine.exec(machine.id, ["hostname"])
             assert answer.ok
-            assert answer.text.strip() == machine.name
+            # OCI images may set their own hostname; require a real answer,
+            # not an exact match with the control plane's machine name.
+            assert answer.text.strip()
             client.machine.fs.write(machine.id, "/tmp/virtax-conformance", "ok\n")
             assert client.machine.fs.read_text(machine.id, "/tmp/virtax-conformance") == "ok\n"
             return machine.id
@@ -205,8 +207,15 @@ def run(
 
         def port_check():
             assert machine is not None
+            # Real clusters name their public range themselves; discover it
+            # instead of assuming the fake's "public" name.
+            ranges = client.range.list()
+            chosen = next(
+                (each.name for each in ranges if "public" in str(each.use).lower()),
+                ranges[0].name if ranges else "public",
+            )
             port = client.port.allocate(
-                "public", "tcp", to=(machine.id, "eth0", 80), name="conformance"
+                chosen, "tcp", to=(machine.id, "eth0", 80), name="conformance"
             )
             try:
                 assert port.to == machine.id

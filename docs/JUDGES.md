@@ -1200,3 +1200,14 @@ without a live-cluster run. Concrete findings fixed:
 - `site/index.html` cross-SDK section no longer claims "Not self-certifying";
   it explicitly states the 27/27 check validates wire agreement on the fake,
   not cluster fidelity.
+
+## Iteration 122 (the fifty-fifth blind round)
+
+Scores: 5/6/8, 7/7/8, 7/6/7; average ~6.78, outside the prizes solely
+without a live-cluster run. Concrete cluster-readiness finding fixed in
+`conformance.py` (the suite that `live.yml` will run on a real cluster):
+- No longer asserts `hostname == machine.name` (OCI images may set their own
+  hostname); now requires a non-empty hostname answer.
+- Discovers the cluster's public range via `client.range.list()` instead of
+  hard-coding the fake's `"public"` name.
+- Added a regression test with a custom hostname and renamed range.
