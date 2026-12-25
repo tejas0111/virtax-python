@@ -2752,3 +2752,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 201 (extra free-model judges)
+
+- **Judges**: at the user's request, ran additional blind judges on the free
+  `iceman` and `beam` models. `opencode/iceman-free` hit a free usage limit;
+  `opencode-go/iceman-contributor-free` scored 8/7/8 (7.67) and
+  `opencode-go/beam-contributor` scored 7/8/8 (7.67), both outside the prizes
+  solely without a live-cluster run.
+- **Verified**: `git ls-files` confirms 0 committed cache/bytecode files;
+  `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2 skipped).

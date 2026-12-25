@@ -1250,3 +1250,15 @@ reproduced the 414-test gate, 30/30 proto parity, 27/27 differential and
 204-event trace. At the user's request, additional blind judges using the
 free `iceman` and `beam` models were launched for the next round alongside
 the standard trio.
+
+## Extra free-model blind judges (user request, cycle 201)
+
+- `opencode/iceman-free`: blocked by "Free usage limit reached" on the first
+  attempt; switched to `opencode-go/iceman-contributor-free` (documented limit,
+  took another path per the blocker rule).
+- `opencode-go/iceman-contributor-free`: **8/7/8 (7.67)**, outside the prizes
+  solely without a live-cluster run; noted untracked cache dirs as a hygiene
+  concern (`git ls-files` confirms 0 committed cache/bytecode files).
+- `opencode-go/beam-contributor` ($0): **7/8/8 (7.67)**, outside the prizes
+  solely without a live-cluster run; credited event-stream resilience and
+  cost-based bisect planning.
