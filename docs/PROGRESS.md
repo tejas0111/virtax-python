@@ -2963,3 +2963,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 224 (round 82; independent Colab validation)
+
+- **Judge**: round eighty-two scores 7/8/8, 7/7/8, 6/6/8 (~7.22); outside
+  the prizes solely without a live-cluster run; no new code defects.
+- **Verified (Colab CPU runtime, fresh clone)**: install with official
+  `virtax==0.1.19`, 415 passed / 2 skipped, 30/30 proto parity, 204 exact
+  events, 13/13 conformance, CLI auto bisect. Kernel 6.6.159+, no `/dev/kvm`
+  or `vmx`/`svm` — virtax cannot run on Colab either.
+- **Verified locally**: `./scripts/check.sh` -> ALL CHECKS PASSED (415
+  passed, 2 skipped, 0 warnings).

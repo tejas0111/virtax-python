@@ -1424,3 +1424,21 @@ without a live-cluster run. No new code defects; all three reproduced the
 Scores: 7/7/8, 7/7/7, 7/6/8; average ~7.22, outside the prizes solely
 without a live-cluster run. No code defects; clarified `avirtax_client`'s
 docstring to state its function scope (matching `asyncio_default_fixture_loop_scope`).
+
+## Iteration 149 (the eighty-second blind round + Colab validation)
+
+Scores: 7/8/8, 7/7/8, 6/6/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No new code defects.
+
+Independent clean-environment validation on Google Colab (user-enabled CPU
+runtime, Python 3.13.18, fresh clone of `main`):
+- `pip install -e ".[dev]" virtax==0.1.19` succeeded;
+- `pytest -q` -> **415 passed, 2 skipped** (55 s);
+- `scripts/check_proto_parity.py` -> **30/30**;
+- `scripts/record_trace.py --verify` -> **204 exact events**;
+- `python -m virtax_flow conformance` -> **13 passed, 0 failed**;
+- `python -m virtax_flow bisect examples/bisect-scenario.json` -> culprit 6,
+  auto planner picked linear.
+- Colab host has kernel 6.6.159+, no `/dev/kvm`, no `vmx`/`svm` flags, so
+  virtax cannot boot there either (third independent host path confirmed
+  blocked; live proof remains a submitter-side KVM/remote-cluster step).
