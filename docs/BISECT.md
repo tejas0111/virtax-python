@@ -174,7 +174,12 @@ step and check timings — no fake numbers are carried over. The cost model is
 only as good as its uniform-culprit prior and its step-cost estimate (calibration
 measures step 1 and assumes equal step costs unless `costs=` is supplied; if
 step 1 already fails or its check is much slower than later checks, pass an
-explicit `CostModel` measured on representative steps).
+explicit `CostModel` measured on representative steps). **Side-effect caveat:**
+calibration actually executes `steps[0]` and `check` on a disposable branch, so
+if those commands have external side effects (emails, payments, cluster-wide
+state), pass `costs=CostModel(...)` measured from read-only probes instead of
+using `strategy="auto"`; calibration's own branch and points are cleaned up,
+but the commands' external effects cannot be rolled back by virtax.
 
 ## Storage-bounded checkpoint planning (`--max-points`)
 

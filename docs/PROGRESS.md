@@ -3113,3 +3113,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   asserts artifact coverage and credential refusal.
 - **Updated**: `SUBMISSION.md` honest notes describe remote-first `live.yml`
   and `prove-live.sh`, plus the measured Colab KVM limitation.
+
+### 2026-12-25 - cycle 237 (441-test count sync, calibration caveat)
+
+- **Fixed**: README, `docs/REVIEW.md`, competition surveys, `docs/COLAB_KVM.md`
+  and `site/index.html` now state 441 passing tests (2 real-cluster skipped).
+- **Documented**: `docs/BISECT.md` warns that `strategy="auto"` calibration
+  executes `steps[0]` and `check` on a disposable branch; workloads with
+  external side effects should pass `costs=CostModel(...)` measured from
+  read-only probes.
+- **Verified independently**: fresh clone on Colab CPU runtime installed with
+  `pip install -e ".[dev]"` -> 441 passed, 2 skipped.
