@@ -1,14 +1,23 @@
 # Running it on a real cluster
 
-## Fastest path: one GitHub Action, no server of your own
+## Fastest path: one GitHub Action on a KVM-capable runner
 
 `.github/workflows/live.yml` provisions a **real single-node virtax 0.1.19
-cluster on a GitHub-hosted KVM runner** and then runs `doctor`, `conformance`,
-`benchmark`, `bisect`, `lineage`, and `pytest -m cluster`, uploading
-`conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json` as the
-`real-cluster-evidence` artifact. Open **Actions → live cluster proof → Run
-workflow**. No secrets or personal hardware are required; it follows the
-official `one-server` install recipe used by several other hackathon entries.
+cluster** and then runs `doctor`, `conformance`, `benchmark`, `bisect`,
+`lineage`, and `pytest -m cluster`, uploading `conformance.json`,
+`benchmark.json`, `bisect.json` and `lineage.json` as the
+`real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed
+install cannot look green). Open **Actions → live cluster proof → Run
+workflow**. No secrets are required; it follows the official `one-server`
+install recipe used by several other hackathon entries.
+
+**Runner caveat:** the default `runner` input is `ubuntu-24.04`, but standard
+GitHub-hosted runners may not expose a writable `/dev/kvm` or a 6.17+ kernel.
+The workflow checks both and fails with an actionable message; if so, set the
+`runner` input to a KVM-capable runner label or a self-hosted KVM host
+(e.g. `self-hosted, kvm`). If it succeeds, the evidence artifact is the
+real-cluster proof this repository cannot generate inside a `/dev/kvm`-less
+build sandbox.
 
 There is also `.github/workflows/cluster.yml` if you already have a cluster
 and want to point `VIRTAX_API` / `VIRTAX_API_KEY` repository secrets at it.

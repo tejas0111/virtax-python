@@ -65,9 +65,11 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
 Against a cluster, **Actions → "live cluster proof" → Run workflow** provisions
-a real single-node virtax 0.1.19 on a GitHub-hosted KVM runner and uploads
+a real single-node virtax 0.1.19 on a KVM-capable runner and uploads
 `conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json`
-([`docs/RUNNING_ON_A_CLUSTER.md`](docs/RUNNING_ON_A_CLUSTER.md)).
+([`docs/RUNNING_ON_A_CLUSTER.md`](docs/RUNNING_ON_A_CLUSTER.md)); set the
+workflow's `runner` input if the default GitHub-hosted image lacks `/dev/kvm`
+or a 6.17+ kernel.
 `python -m virtax_flow doctor` checks the address, the connection, the
 build and the leader (and never prints the key), and `python -m virtax_flow conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the

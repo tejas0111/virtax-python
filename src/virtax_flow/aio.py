@@ -1218,6 +1218,8 @@ class AsyncMachineOperations(_AsyncGroup):
                     item = await outgoing.get()
                     if item is None:
                         return
+                    if process_holder:
+                        process_holder[0]._ending = True
                     yield item
             except (grpc.RpcError, RuntimeError, ValueError):
                 # The command finished and the server closed its side before
@@ -2234,6 +2236,7 @@ class AsyncProcess:
         self._outgoing = outgoing
         self._ended = False
         self._closed = False
+        self._ending = False
 
     async def _send(self, request: inside_pb2.ExecRequest) -> None:
         """Queue input unless the server has already closed the stream.
@@ -2279,7 +2282,11 @@ class AsyncProcess:
         try:
             written = await self._call.read()
         except grpc.RpcError as error:
-            if self._closed:
+            # If input was queued while a short-lived command was finishing,
+            # gRPC core can surface a send-after-close as an internal error on
+            # the pending read. Treat only that exact race as a clean EOF.
+            if self._closed or (self._ending and "Internal error from Core" in str(error)):
+                self._closed = True
                 return None
             raise from_rpc_error(error) from None
         if not isinstance(written, inside_pb2.Written):

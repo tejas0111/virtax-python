@@ -986,3 +986,15 @@ a live-cluster run. Concrete fixes:
   recipe as `bisect._resume`) instead of only boot via `image.point`.
 - `docs/BISECT.md` now documents machine identity (`Hosted.WhoIs`, hostname/IP)
   and external side effects when probes run on new forked machines.
+
+## Iteration 106 (the thirty-ninth blind round)
+
+Scores: 6/7/8, 7/6/7, 7/7/8; average ~7.0, outside the prizes solely without
+a live-cluster run. Concrete fixes:
+- Hardened the intermittent `AsyncProcess` "Internal error from Core" race:
+  `spawn.feed()` marks `_ending` before sending queued input, and `read()`
+  treats only that exact send-after-close internal error as a clean EOF
+  (0 failures in 50 repeated targeted runs).
+- Removed overclaims about "no server of your own" and "runs on either client"
+  in `README.md`, `docs/RUNNING_ON_A_CLUSTER.md` and `site/index.html`:
+  documents the KVM/kernel 6.17+ runner caveat and sync-only official adapter.

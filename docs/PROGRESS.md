@@ -2506,3 +2506,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
   over 106 files).
+
+### 2026-12-25 - cycle 177 (round 39; async stream race, honest live/runner copy)
+
+- **Judge**: round thirty-nine scores 6/7/8, 7/6/7, 7/7/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `AsyncProcess` send-after-close race in `aio.py` (0/50 failures);
+  honest runner/KVM/kernel and sync-adapter wording in README, site and
+  RUNNING_ON_A_CLUSTER.md.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; 89% coverage;
+  ruff + mypy clean over 106 files).
