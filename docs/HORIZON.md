@@ -72,12 +72,14 @@ forks two disposable children from a boundary point:
 - **rollback**: apply each applied step's `undo` actions in reverse, then the
   global `downgrade` actions, then run `old_reader`.
 
-At every boundary, including baseline, Horizon snapshots the acknowledged IDs
-from each `old_reader` `lines_present` list before any `undo` or `downgrade`
-action runs. It checks those IDs against the directories after rollback, so
-clearing or rewriting the ledger cannot hide a missing record.
-If either reader needs a ledger that is missing, the horizon is `inconclusive`
-(exit `3`). Seed an empty ledger when there are no acknowledged IDs yet.
+Horizon reads each `old_reader` `lines_present` ledger at baseline and before
+and after each forward step. Acknowledged IDs accumulate monotonically per
+ledger. At each boundary, Horizon combines all IDs seen so far with that check’s
+explicit `expected` IDs and checks them after `undo` and `downgrade`. Clearing,
+rewriting, or removing a ledger cannot erase earlier evidence. If a ledger has
+never been observed and the check has no explicit `expected` list, the result
+is `inconclusive` (exit `3`). Seed an empty ledger when there are no acknowledged
+IDs yet. The new reader still checks the current boundary’s state.
 
 Forward steps are `{"id", "do": [action...], "undo": [action...]}` where
 actions are shared with [Schedule Explorer](SCHEDULES.md): `cmd`, `copy`, `append`, `write`,

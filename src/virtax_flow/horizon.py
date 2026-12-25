@@ -27,6 +27,7 @@ from typing import Any
 from . import models
 from .actions import (
     EvidenceMissing,
+    _expected_ids,
     evaluate_invariant,
     run_action,
     snapshot_invariant,
@@ -196,6 +197,17 @@ def _cleanup_point(client, point_id: str, errors: list[str]) -> None:
             errors.append(f"point {point_id}: {error}")
 
 
+def _ledger_paths(reader: Mapping[str, Any]) -> set[str]:
+    if "lines_present" in reader:
+        return {reader["lines_present"]["list"]}
+    return {
+        path
+        for key in ("all", "any")
+        for child in reader.get(key, [])
+        for path in _ledger_paths(child)
+    }
+
+
 def rollback_horizon(
     client,
     steps: Sequence[Mapping[str, Any]],
@@ -228,9 +240,29 @@ def rollback_horizon(
     boundaries: list[Boundary] = []
     forward_failure: dict[str, Any] | None = None
 
+    ledger_paths = sorted(_ledger_paths(old_reader))
+    cumulative: dict[str, set[str]] = {}
+    observation_error: str | None = None
+
+    def observe_ledgers() -> None:
+        nonlocal observation_error
+        assert runner is not None
+        for path in ledger_paths:
+            try:
+                ids = _expected_ids(client, runner.id, {"list": path})
+            except EvidenceMissing:
+                # An absent ledger is distinct from a successfully read empty one.
+                continue
+            except (VirtaxError, ValueError) as error:
+                # Later reads cannot reconstruct IDs lost during an RPC outage.
+                observation_error = f"{path}: {error}"
+            else:
+                cumulative.setdefault(path, set()).update(ids)
+
     def check_boundary(index: int, label: str, applied: list[HorizonStep]) -> Boundary:
         assert runner is not None
         started = time.monotonic()
+        observe_ledgers()
         point = client.machine.capture(
             runner.id, name=f"horizon-b{index}", wait=True, timeout=timeout
         )
@@ -265,8 +297,10 @@ def rollback_horizon(
                     client, point, f"horizon-rollback-{index}", timeout, rollback_copies
                 )
                 try:
+                    if observation_error is not None:
+                        raise EvidenceMissing(observation_error)
                     frozen_reader = snapshot_invariant(
-                        client, rollback_child.id, old_reader, timeout
+                        client, rollback_child.id, old_reader, timeout, cumulative=cumulative
                     )
                 except (EvidenceMissing, VirtaxError, ValueError) as error:
                     rollback_error_kind = "unavailable"
@@ -317,6 +351,7 @@ def rollback_horizon(
         boundaries.append(check_boundary(0, "", []))
         applied: list[HorizonStep] = []
         for index, step in enumerate(parsed, 1):
+            observe_ledgers()
             failed = False
             for action in step.actions:
                 ok, detail = run_action(client, runner.id, action, timeout)

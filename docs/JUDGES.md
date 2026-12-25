@@ -1727,3 +1727,10 @@ Outside prizes solely for zero live-cluster evidence. Astra reproduced a missing
 ledger false-safe (`/ack/typo` → safe); fixed with `EvidenceMissing` →
 inconclusive exit 3, schedule/replay invalid, explicit expected IDs intact.
 Tests 899 -> 903.
+
+## Iteration 174 (round 105: Astra 8/9/6, Iceman 6/7/7, Beam 6/6/7)
+
+Outside prizes solely for zero live-cluster evidence. Astra reproduced a
+Horizon false recovery when a forward step clears the ack ledger; fixed with
+monotonic cumulative expected IDs; repro now rollback-window with no recovery.
+Tests 903 -> 907.

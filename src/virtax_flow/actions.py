@@ -190,18 +190,27 @@ def _expected_ids(client, machine: str, spec: Mapping[str, Any]) -> list[str]:
 
 
 def snapshot_invariant(
-    client, machine: str, invariant: Mapping[str, Any], timeout: float | None
+    client, machine: str, invariant: Mapping[str, Any], timeout: float | None,
+    *, cumulative: Mapping[str, set[str]] | None = None,
 ) -> dict[str, Any]:
     """Freeze acknowledged IDs, leaving visibility checks for evaluation time."""
     frozen = dict(invariant)
     for key in ("all", "any"):
         if key in invariant:
             frozen[key] = [
-                snapshot_invariant(client, machine, item, timeout) for item in invariant[key]
+                snapshot_invariant(client, machine, item, timeout, cumulative=cumulative)
+                for item in invariant[key]
             ]
     if "lines_present" in invariant:
         spec = invariant["lines_present"]
-        frozen["lines_present"] = {**spec, "expected": _expected_ids(client, machine, spec)}
+        if cumulative is None:
+            expected = _expected_ids(client, machine, spec)
+        else:
+            path = spec["list"]
+            if path not in cumulative and "expected" not in spec:
+                raise EvidenceMissing(f"missing acknowledgement ledger: {path}")
+            expected = sorted(cumulative.get(path, set()).union(spec.get("expected", [])))
+        frozen["lines_present"] = {**spec, "expected": expected}
     return frozen
 
 

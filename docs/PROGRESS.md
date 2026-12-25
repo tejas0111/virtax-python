@@ -3382,3 +3382,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Round 104 judges**: Astra 8/8/7 (23/30), Iceman 7/6/7 (20/30), Beam 8/8/8 (24/30 — best single score); outside prizes solely for zero live-cluster runs.
 - **Fixed (reproduced false-safe)**: Horizon treated a missing acknowledged-ledger file (`/ack/typo`) as empty evidence → `safe` exit 0. Added `EvidenceMissing`: missing `lines_present` ledger raises during snapshot/evaluation; Horizon returns `inconclusive` exit 3 with no false failure; schedules/replay outcomes invalid; explicit frozen `expected` IDs still bypass ledger read. Regression covers reviewer repro; valid example still rollback-window.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (903 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 events; 0 broken links).
+
+### 2026-12-25 - cycle 258 (round 105: cumulative horizon expectations)
+
+- **Round 105 judges**: Astra 8/9/6 (23/30), Iceman 6/7/7 (20/30), Beam 6/6/7 (19/30); outside prizes solely for zero live-cluster runs.
+- **Fixed (reproduced false recovery)**: a forward action that cleared `/ack/ids` hid prior acknowledged IDs and made Horizon report recovery at boundary 3 without backfill. Acknowledged IDs now accumulate monotonically per ledger across the forward scan (nested all/any, explicit expected union); clearing/rewriting ledger cannot hide lost records. Reviewer repro -> rollback-window, first failure 2, no recovery, exit 1; genuine backfill still recovers at 3.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (907 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 events; 0 broken links).
