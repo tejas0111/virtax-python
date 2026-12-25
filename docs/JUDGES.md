@@ -1220,3 +1220,13 @@ took ~40 s for 128 steps due to O(N^3) DP + all N-1 stride candidates. Now
 exhaustive for N <= 32 and a geometric stride ladder with the same exact
 per-culprit simulation above that; measured 0.083 s at 128 steps and 0.129 s
 at 256 steps. Regression test and `docs/BISECT.md` updated.
+
+## Iteration 124 (the fifty-seventh blind round)
+
+Scores: 7/8/8, 8/7/7, 7/7/8; average ~7.33, outside the prizes solely
+without a live-cluster run. Concrete fidelity/cleanup findings fixed:
+- Fake `Cluster/Totals` and `Cluster/Pool` now report real state (workers,
+  machines, cpus, memory, pool bytes, frozen-volume reserve) instead of empty
+  protos; new test in `tests/test_control_groups.py`.
+- Removed 22 generated TTS `.mp3` cache variants from git tracking and added
+  `docs/demo/film/voice/` to `.gitignore`.

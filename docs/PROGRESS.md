@@ -2720,3 +2720,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (413 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 198 (round 57; fake Totals/Pool fidelity, repo cleanup)
+
+- **Judge**: round fifty-seven scores 7/8/8, 8/7/7, 7/7/8 (~7.33); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: fake `Cluster/Totals` and `Cluster/Pool` now reflect live state
+  with regression test; removed 22 tracked TTS cache `.mp3` variants and
+  ignored the cache directory.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

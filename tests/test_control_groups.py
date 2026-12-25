@@ -100,3 +100,18 @@ def test_license_and_usage(client):
 
     report = client.usage.get()
     assert report.sent is False
+
+
+def test_cluster_totals_and_pool_track_state(client, machine):
+    totals = client.cluster.totals()
+    assert totals.workers == 2
+    assert totals.machines >= 1
+    assert totals.cpus >= 1
+    assert totals.memory > 0
+    assert totals.pool > 0
+    client.machine.capture(machine.id, wait=True)
+    with_totals = client.cluster.totals()
+    assert with_totals.pool_used > totals.pool_used
+    pool = client.cluster.pool()
+    assert pool.reserve > 0
+    assert any(volume.volume for volume in pool.volumes)

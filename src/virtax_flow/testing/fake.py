@@ -1736,10 +1736,39 @@ class _ClusterService(cluster_pb2_grpc.ClusterServicer):
                 yield event
 
     def Totals(self, request: cluster_pb2.TotalsRequest, context) -> cluster_pb2.Totals:
-        return cluster_pb2.Totals()
+        with self.c._lock:
+            machines = list(self.c._machines.values())
+            workers = sum(
+                1 for entry in self.c._members.values() if entry.node.HasField("worker")
+            )
+            cpus = sum(placed.shape.cpus for placed in machines)
+            memory = sum(placed.shape.memory for placed in machines)
+            pool = sum(disk.size for disk in self.c._disks.values())
+            reserve = len(self.c._points) * (1024**3 // 10)
+        return cluster_pb2.Totals(
+            workers=workers,
+            machines=len(machines),
+            cpus=cpus,
+            memory=memory,
+            memory_used=memory // 2,
+            pool=max(pool, 1024**3),
+            pool_used=pool + reserve,
+        )
 
     def Pool(self, request: cluster_pb2.PoolRequest, context) -> cluster_pb2.PoolAnswer:
-        return cluster_pb2.PoolAnswer()
+        with self.c._lock:
+            volumes = [
+                cluster_pb2.PoolVolumeSeen(
+                    volume=disk.id,
+                    size=disk.size,
+                    used=0,
+                    handed=1 if disk.frozen else 0,
+                    by=[{"node": "worker-1", "handed": 1 if disk.frozen else 0, "used": 0}],
+                )
+                for disk in self.c._disks.values()
+            ]
+            reserve = len(self.c._points) * (1024**3 // 10)
+        return cluster_pb2.PoolAnswer(volumes=volumes, reserve=reserve)
 
 
 class _GuestServiceService(guest_service_pb2_grpc.GuestServiceServicer):
