@@ -2990,3 +2990,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (420 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 fake differential; 204 exact
   events; workflows YAML valid; ruff + mypy clean over 109 files).
+
+### 2026-12-25 - cycle 227 (round 84; live.yml mask ordering)
+
+- **Judge**: round eighty-four scores 7/6/7, 6/7/7, 7/7/6 (~6.78); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `live.yml` registers `::add-mask::` before writing
+  `VIRTAX_API_KEY` to `$GITHUB_ENV`; coverage wording synced to ~88%.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (420 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; workflows YAML valid; ruff + mypy clean over 109 files).

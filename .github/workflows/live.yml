@@ -91,9 +91,9 @@ jobs:
           ./virtax-install-linux-x86_64 up cluster.toml --dry-run
           ./virtax-install-linux-x86_64 up cluster.toml
           curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION=$VIRTAX_VERSION sh
+          echo "::add-mask::$(cat .virtax-state/api-key)"
           echo "VIRTAX_API=$addr" >> "$GITHUB_ENV"
           echo "VIRTAX_API_KEY=$(cat .virtax-state/api-key)" >> "$GITHUB_ENV"
-          echo "::add-mask::$(cat .virtax-state/api-key)"
 
       - name: Wait for the cluster
         if: ${{ inputs.mode == 'install' }}

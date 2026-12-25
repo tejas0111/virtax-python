@@ -1464,3 +1464,11 @@ Novel differentiators built to attack the two strongest software critiques:
 
 QEMU/KVM path checked and blocked: no `qemu-system-x86_64`, no `/dev/kvm`, no
 `vmx`/`svm` flags on this host or on Colab (kernel 6.6.159+).
+
+## Iteration 151 (the eighty-fourth blind round)
+
+Scores: 7/6/7, 6/7/7, 7/7/6; average ~6.78, outside the prizes solely
+without a live-cluster run. No new code defects; fixed secret-mask ordering
+in `live.yml` (`::add-mask::` before writing `VIRTAX_API_KEY` to
+`$GITHUB_ENV`) and softened coverage wording to "~88%" to match recent
+measurements.
