@@ -13,14 +13,16 @@ install recipe used by several other hackathon entries.
 
 **Runner caveat:** the default `runner` input is `ubuntu-24.04`, but standard
 GitHub-hosted runners may not expose a writable `/dev/kvm` or a 6.17+ kernel.
-The workflow checks both and fails with an actionable message; if so, set the
-`runner` input to a KVM-capable runner label or a self-hosted KVM host
-(e.g. `self-hosted, kvm`). If it succeeds, the evidence artifact is the
-real-cluster proof this repository cannot generate inside a `/dev/kvm`-less
-build sandbox.
+The workflow checks both and fails with an actionable message; if so, either
+set `runner` to a KVM-capable runner label or a self-hosted KVM host
+(e.g. `self-hosted, kvm`), **or** set `mode=remote` and add `VIRTAX_API` and
+`VIRTAX_API_KEY` as repository secrets so the same evidence runs against a
+cluster you already have on any runner. If it succeeds, the evidence artifact
+is the real-cluster proof this repository cannot generate inside a
+`/dev/kvm`-less build sandbox.
 
-There is also `.github/workflows/cluster.yml` if you already have a cluster
-and want to point `VIRTAX_API` / `VIRTAX_API_KEY` repository secrets at it.
+There is also `.github/workflows/cluster.yml` for a shorter remote smoke test
+with those two secrets.
 
 ## By hand on your own server
 

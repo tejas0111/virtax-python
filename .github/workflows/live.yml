@@ -17,6 +17,10 @@ on:
         description: GitHub-hosted KVM runner label, or self-hosted labels (e.g. "self-hosted, kvm")
         default: "ubuntu-24.04"
         required: true
+      mode:
+        description: "install: boot a single-node cluster on the runner; remote: use VIRTAX_API / VIRTAX_API_KEY secrets"
+        default: "install"
+        required: true
 
 permissions:
   contents: read
@@ -32,13 +36,28 @@ jobs:
           python-version: "3.13"
 
       - name: Check KVM support
+        if: ${{ inputs.mode == 'install' }}
         run: |
-          test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner; use a KVM-capable runner"; exit 1; }
+          test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner; set runner to a KVM host, or set mode=remote with VIRTAX_API / VIRTAX_API_KEY secrets"; exit 1; }
           test -w /dev/kvm || { echo "::error::/dev/kvm is not writable on this runner"; exit 1; }
           echo "kernel: $(uname -r); processors: $(nproc)"
           echo "virtax may require a 6.17+ kernel; if install fails on the kernel check, set the 'runner' workflow input to a newer image or a self-hosted KVM host."
 
+      - name: Use a pre-existing remote cluster
+        if: ${{ inputs.mode == 'remote' }}
+        env:
+          VIRTAX_API: ${{ secrets.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$VIRTAX_API" || { echo "::error::VIRTAX_API secret is missing"; exit 1; }
+          test -n "$VIRTAX_API_KEY" || { echo "::error::VIRTAX_API_KEY secret is missing"; exit 1; }
+          echo "VIRTAX_API=$VIRTAX_API" >> "$GITHUB_ENV"
+          echo "VIRTAX_API_KEY=$VIRTAX_API_KEY" >> "$GITHUB_ENV"
+          echo "::add-mask::$VIRTAX_API_KEY"
+
       - name: Install a single-node virtax cluster
+        if: ${{ inputs.mode == 'install' }}
         env:
           VIRTAX_VERSION: ${{ inputs.version }}
         run: |
@@ -64,9 +83,11 @@ jobs:
           sudo iptables -I FORWARD -s 10.64.0.0/10 -j ACCEPT
           sudo iptables -I FORWARD -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
           ./virtax-install-linux-x86_64 init --example single-node
+          grep -q '^version = ' cluster.toml || { echo "::error::cluster.toml has no version key; check the installer's example layout"; exit 1; }
           sed -i "s/^version = \"latest\"/version = \"$VIRTAX_VERSION\"/; \
                   s/ubuntu@192\.0\.2\.10/$USER@$addr/; s/192\.0\.2\.10/$addr/g; \
                   s/^outside = .*/outside = \"$card\"/; s/^size = \"64GiB\"/size = \"12GiB\"/" cluster.toml
+          grep -nE '^(version|outside|size) = ' cluster.toml
           ./virtax-install-linux-x86_64 up cluster.toml --dry-run
           ./virtax-install-linux-x86_64 up cluster.toml
           curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION=$VIRTAX_VERSION sh
@@ -75,6 +96,7 @@ jobs:
           echo "::add-mask::$(cat .virtax-state/api-key)"
 
       - name: Wait for the cluster
+        if: ${{ inputs.mode == 'install' }}
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"

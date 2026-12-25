@@ -126,7 +126,7 @@ def bisect(
     api_key: str | None = None,
     *,
     json_path: str | None = None,
-    strategy: str = "auto",
+    strategy: str | None = None,
     segment_size: int | None = None,
 ) -> int:
     """Find the first bad step of a JSON scenario (fake or real cluster).
@@ -165,8 +165,10 @@ def bisect(
                 image=spec.get("image", "docker.io/library/busybox:1.37"),
                 name=spec.get("name", "bisect"),
                 timeout=600.0,
-                strategy=spec.get("strategy", strategy),
-                segment_size=spec.get("segment_size", segment_size),
+                strategy=strategy if strategy is not None else spec.get("strategy", "auto"),
+                segment_size=(
+                    segment_size if segment_size is not None else spec.get("segment_size")
+                ),
             )
         finally:
             client.close()
@@ -298,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     split.add_argument(
         "--strategy", choices=["auto", "linear", "segmented", "checkpointed"],
-        default="auto", help="cost-based strategy selection (default: auto)",
+        default=None, help="cost-based strategy selection (default: auto or scenario strategy)",
     )
     split.add_argument("--segment-size", type=int, default=None, help="segment stride")
     tree = commands.add_parser(

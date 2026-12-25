@@ -39,8 +39,11 @@ def test_planned_bisect_finds_culprit_and_cleans_up(client, machine, cluster, st
     steps = steps_with_bad(8, 6)
     result = bisect(
         client, steps, ["healthy"], from_=machine.id,
-        strategy=strategy, costs=CostModel(
-            step_seconds=(0.01,) * 8, point=0.4, fork=0.4, check=0.9,
+        strategy=strategy,
+        costs=(
+            None if strategy == "checkpointed" else CostModel(
+                step_seconds=(0.01,) * 8, point=0.4, fork=0.4, check=0.9,
+            )
         ),
         segment_size=3 if strategy == "segmented" else None,
     )

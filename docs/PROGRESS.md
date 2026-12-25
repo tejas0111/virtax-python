@@ -2578,3 +2578,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (391 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 183 (reviewer fixes on cost planner, live.yml remote mode)
+
+- **Reviewer pass**: fixed 10 concrete planner/engine defects (linear cost
+  parity, callable bool checks, CLI flag precedence, small-n error,
+  flaky-check guard, cleanup reporting, `costs=` validation, honest budget
+  formatting); added exact predicted-vs-actual API-call parity test for all
+  three strategies (`tests/test_planner_defects.py`).
+- **Live path**: `.github/workflows/live.yml` gained `mode=remote` using
+  `VIRTAX_API` / `VIRTAX_API_KEY` secrets on any runner (same four JSON
+  artifacts), plus diagnostics for `cluster.toml` overrides; documented in
+  `docs/RUNNING_ON_A_CLUSTER.md`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (403 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential with real `exec_exit=7`;
+  204 exact-event trace; films 69.4s/119.2s; mobile layout; ruff + mypy clean).

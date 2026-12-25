@@ -44,9 +44,9 @@ def test_expensive_checks_beat_linear_and_avoid_wasted_checkpoints():
 def test_expected_cost_selects_strided_checkpoints_in_between():
     costs = CostModel(
         step_seconds=[0.05] * 16,
-        point=0.4,
-        fork=0.4,
-        check=0.9,
+        point=0.1,
+        fork=0.1,
+        check=0.5,
     )
     chosen = plan(costs)
     assert chosen.strategy == "segmented"
@@ -66,16 +66,16 @@ def test_expected_checks_of_full_checkpointing_is_logarithmic():
 
 def test_expected_checks_of_linear_matches_step_by_step_search():
     checks = expected_checks(_UNIFORM, (0, 8), strategy="linear")
-    # final_ok + mean over culprit j of (point 0 + j checks + confirmation)
-    assert checks == pytest.approx(1 + (2 + 4.5))
+    # initial check + mean over culprit j of (j checks + confirmation)
+    assert checks == pytest.approx(1 + (1 + 4.5))
 
 
 def test_heterogeneous_steps_place_boundaries_before_expensive_work():
     costs = CostModel(
         step_seconds=[0.01, 0.01, 4.0, 0.01, 0.01, 4.0, 0.01, 0.01],
-        point=0.05,
-        fork=0.05,
-        check=0.1,
+        point=0.01,
+        fork=0.01,
+        check=0.5,
     )
     chosen = plan(costs)
     assert 3 in chosen.boundaries

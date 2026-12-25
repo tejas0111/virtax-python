@@ -136,14 +136,15 @@ model into an executable planner:
 
 * `CostModel.step_seconds` / `point` / `fork` / `check` are **measured on the
   target client** — nothing is hard-coded. `bisect(..., strategy="auto")` runs a
-  one-step calibration (one capture, one fork, one step, one check, all cleaned
-  up), or callers supply `costs=CostModel(...)` for heterogeneous steps.
+  one-step calibration (two captures — before and after step 1 — one fork,
+  one step and one check, averaged and all cleaned up), or callers supply
+  `costs=CostModel(...)` for heterogeneous steps.
 * `expected_cost(costs, boundaries)` simulates the actual deterministic search
   for every possible culprit step under a uniform prior, counting the forward
   pass, points, forks, prefix step re-executions, checks and confirmation.
 * `plan(costs)` evaluates linear in-place, every uniform checkpoint stride, and
   DP-optimized variable partitions (placing checkpoints before expensive
-  steps), then chooses the minimum expected work.
+  steps, up to `min(N, 64)` segments), then chooses the minimum expected work.
 
 Three execution strategies share one engine (`src/virtax_flow/planned.py`,
 sync and async):
@@ -157,7 +158,7 @@ sync and async):
 The `bisect` CLI defaults to `--strategy auto`; the Python API keeps
 `strategy="checkpointed"` for reproducibility with the 204-event trace and the
 film. On the in-memory fake, the measured calibration for the 8-step scenario
-is `linear=0.068s, checkpointed=0.180s`, so `auto` picks linear with **2 points
+is `linear=0.022s, checkpointed=0.061s`, so `auto` picks linear with **1 point
 instead of 9**. On a real cluster the same calibration uses real capture, fork,
 step and check timings — no fake numbers are carried over. The cost model is
 only as good as its uniform-culprit prior and its step-cost estimate (calibration

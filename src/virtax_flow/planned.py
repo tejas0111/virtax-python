@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from . import models
@@ -221,19 +221,21 @@ def bisect_planned(
 
         # Forward pass: execute each step exactly once, capturing a point at
         # every chosen boundary; run the steps inside a segment in place.
-        for s in range(1, len(boundaries)):
-            a, b = boundaries[s - 1], boundaries[s]
-            branch = _resume(client, state.points[a], f"{label}-seg-{s}", timeout, state.copies)
-            try:
-                for index in range(a + 1, b + 1):
-                    outcome = _run_action(client, branch, steps[index - 1], timeout)
-                    _ensure_step_ok(outcome, index)
-                state.points[b] = client.machine.capture(
-                    branch.id, name=f"{label}-{b}", labels=_labels(label, b),
-                    wait=True, timeout=timeout,
-                )
-            finally:
-                _cleanup(client, branch.id, disks="none")
+        # Linear executes its steps during the in-place search below instead.
+        if mode != "linear":
+            for s in range(1, len(boundaries)):
+                a, b = boundaries[s - 1], boundaries[s]
+                branch = _resume(client, state.points[a], f"{label}-seg-{s}", timeout, state.copies)
+                try:
+                    for index in range(a + 1, b + 1):
+                        outcome = _run_action(client, branch, steps[index - 1], timeout)
+                        _ensure_step_ok(outcome, index)
+                    state.points[b] = client.machine.capture(
+                        branch.id, name=f"{label}-{b}", labels=_labels(label, b),
+                        wait=True, timeout=timeout,
+                    )
+                finally:
+                    _cleanup(client, branch.id, disks="none")
 
         def check_point(at: int) -> bool:
             started = time.monotonic()
@@ -263,8 +265,10 @@ def bisect_planned(
                 for index in range(start + 1, at + 1):
                     outcome = _run_action(client, branch, steps[index - 1], timeout)
                     _ensure_step_ok(outcome, index)
-                ok = bool(getattr(_run_action(client, branch, check, timeout), "ok", True))
-                text = ""
+                check_began = time.monotonic()
+                outcome = _run_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
@@ -274,18 +278,17 @@ def bisect_planned(
             probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
-        if check_point(n):
-            return _result(state, n=n, strategy=mode, chosen=chosen,
-                           first_bad=None, reproduced=False)
-        if not check_point(0):
-            return _result(state, n=n, strategy=mode, chosen=chosen,
-                           first_bad=0, reproduced=True, initial_bad=True)
-
         if mode == "linear":
+            # True linear in-place: check point 0 first, then run one
+            # disposable branch step by step, stopping at the first failure.
+            if not check_point(0):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=0, reproduced=True, initial_bad=True)
             started = time.monotonic()
             probe_copies: list[str] = []
             branch = _resume(client, state.points[0], f"{label}-linear", timeout, probe_copies)
             hi = 0
+            cleanup_ok = True
             try:
                 for index in range(1, n + 1):
                     outcome = _run_action(client, branch, steps[index - 1], timeout)
@@ -294,16 +297,32 @@ def bisect_planned(
                     result = _run_action(client, branch, check, timeout)
                     ok = bool(getattr(result, "ok", result))
                     text = _check_text(result)
+                    check_seconds = time.monotonic() - check_began
                     probe(index, branch, ok, text,
-                          time.monotonic() - check_began, time.monotonic() - check_began, True)
+                          time.monotonic() - started, check_seconds, True)
+                    started = time.monotonic()
                     if not ok:
                         hi = index
                         break
             finally:
-                _cleanup(client, branch.id)
+                cleanup_ok = _cleanup(client, branch.id)
+                if state.probes:
+                    state.probes[-1] = replace(state.probes[-1], cleaned_up=cleanup_ok)
                 for copy_id in reversed(probe_copies):
                     _remove_disk_quietly(client, copy_id)
+            if hi == 0:
+                return _result(
+                    state, n=n, strategy=mode, chosen=chosen,
+                    first_bad=None, reproduced=False,
+                    error="the failure did not reproduce during the linear pass",
+                )
         else:
+            if check_point(n):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=None, reproduced=False)
+            if not check_point(0):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=0, reproduced=True, initial_bad=True)
             # Binary search over interior checkpoint boundaries, then within
             # the failing segment using prefix replay from its start boundary.
             lo_b, hi_b = 0, len(boundaries) - 1
@@ -433,19 +452,20 @@ async def abisect_planned(
             base, name=f"{label}-0", labels=_labels(label, 0),
             wait=True, timeout=timeout,
         )
-        for s in range(1, len(boundaries)):
-            a, b = boundaries[s - 1], boundaries[s]
-            branch = await _aresume(client, state.points[a], f"{label}-seg-{s}", timeout, state.copies)
-            try:
-                for index in range(a + 1, b + 1):
-                    outcome = await _arun_action(client, branch, steps[index - 1], timeout)
-                    await _aensure_step_ok(outcome, index)
-                state.points[b] = await client.machine.capture(
-                    branch.id, name=f"{label}-{b}", labels=_labels(label, b),
-                    wait=True, timeout=timeout,
-                )
-            finally:
-                await _acleanup(client, branch.id, disks="none")
+        if mode != "linear":
+            for s in range(1, len(boundaries)):
+                a, b = boundaries[s - 1], boundaries[s]
+                branch = await _aresume(client, state.points[a], f"{label}-seg-{s}", timeout, state.copies)
+                try:
+                    for index in range(a + 1, b + 1):
+                        outcome = await _arun_action(client, branch, steps[index - 1], timeout)
+                        await _aensure_step_ok(outcome, index)
+                    state.points[b] = await client.machine.capture(
+                        branch.id, name=f"{label}-{b}", labels=_labels(label, b),
+                        wait=True, timeout=timeout,
+                    )
+                finally:
+                    await _acleanup(client, branch.id, disks="none")
 
         async def check_point(at: int) -> bool:
             started = time.monotonic()
@@ -474,8 +494,10 @@ async def abisect_planned(
                 for index in range(start + 1, at + 1):
                     outcome = await _arun_action(client, branch, steps[index - 1], timeout)
                     await _aensure_step_ok(outcome, index)
-                ok = bool(getattr(await _arun_action(client, branch, check, timeout), "ok", True))
-                text = ""
+                check_began = time.monotonic()
+                outcome = await _arun_action(client, branch, check, timeout)
+                ok = bool(getattr(outcome, "ok", outcome))
+                text = _check_text(outcome)
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
@@ -485,14 +507,10 @@ async def abisect_planned(
             probe(at, branch, ok, text, seconds, check_seconds, cleaned_up)
             return ok
 
-        if await check_point(n):
-            return _result(state, n=n, strategy=mode, chosen=chosen,
-                           first_bad=None, reproduced=False)
-        if not await check_point(0):
-            return _result(state, n=n, strategy=mode, chosen=chosen,
-                           first_bad=0, reproduced=True, initial_bad=True)
-
         if mode == "linear":
+            if not await check_point(0):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=0, reproduced=True, initial_bad=True)
             started = time.monotonic()
             probe_copies: list[str] = []
             branch = await _aresume(client, state.points[0], f"{label}-linear", timeout, probe_copies)
@@ -505,16 +523,32 @@ async def abisect_planned(
                     result = await _arun_action(client, branch, check, timeout)
                     ok = bool(getattr(result, "ok", result))
                     text = _check_text(result)
+                    check_seconds = time.monotonic() - check_began
                     probe(index, branch, ok, text,
-                          time.monotonic() - check_began, time.monotonic() - check_began, True)
+                          time.monotonic() - started, check_seconds, True)
+                    started = time.monotonic()
                     if not ok:
                         hi = index
                         break
             finally:
-                await _acleanup(client, branch.id)
+                cleanup_ok = await _acleanup(client, branch.id)
+                if state.probes:
+                    state.probes[-1] = replace(state.probes[-1], cleaned_up=cleanup_ok)
                 for copy_id in reversed(probe_copies):
                     await _aremove_disk_quietly(client, copy_id)
+            if hi == 0:
+                return _result(
+                    state, n=n, strategy=mode, chosen=chosen,
+                    first_bad=None, reproduced=False,
+                    error="the failure did not reproduce during the linear pass",
+                )
         else:
+            if await check_point(n):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=None, reproduced=False)
+            if not await check_point(0):
+                return _result(state, n=n, strategy=mode, chosen=chosen,
+                               first_bad=0, reproduced=True, initial_bad=True)
             lo_b, hi_b = 0, len(boundaries) - 1
             while hi_b - lo_b > 1:
                 mid = (lo_b + hi_b) // 2

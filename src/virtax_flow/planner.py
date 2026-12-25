@@ -122,19 +122,17 @@ def _search_cost(
     checks = 0
     seconds = 0.0
 
+    if strategy == "linear":
+        # Initial check on a fork from point 0, then one disposable branch
+        # executing steps 1..culprit in place and checking after each, then
+        # confirmation on a fresh fork from point 0. Three forks total.
+        seconds = 3 * costs.fork + 2 * prefix[culprit] + (culprit + 2) * costs.check
+        checks = culprit + 2
+        return seconds, checks
+
     # 1. Check point 0 passes (final_ok at n is paid unconditionally outside).
     seconds += probe
     checks += 1
-
-    if strategy == "linear":
-        # Sequential in-place checks on the single disposable branch.
-        for step in range(1, culprit + 1):
-            seconds += costs.check + costs.step_seconds[step - 1]
-            checks += 1
-        # Confirmation re-runs the culprit step and check in place.
-        seconds += costs.step_seconds[culprit - 1] + costs.check
-        checks += 1
-        return seconds, checks
 
     # 2. Binary search over interior checkpoint boundaries.
     lo_b, hi_b = 0, len(boundaries) - 1
@@ -158,8 +156,9 @@ def _search_cost(
         else:
             hi = mid
 
-    # 4. Confirm on a fresh fork from the segment's start boundary.
-    seconds += probe + (prefix[culprit] - prefix[lo])
+    # 4. Confirm on a fresh fork from the segment's start boundary (not from
+    # the last intra-segment probe index `lo`).
+    seconds += probe + (prefix[culprit] - prefix[boundaries[lo_b]])
     checks += 1
     return seconds, checks
 
@@ -171,15 +170,17 @@ def expected_cost(
     n = costs.n
     b = _validate(boundaries, n)
     mode = strategy or _infer_strategy(b, n)
+    p_fail = 1.0 - costs.no_failure_prob
+    failure = sum(_search_cost(costs, b, j, mode)[0] for j in range(1, n + 1)) / n
+    if mode == "linear":
+        # Point 0 only; steps run during the in-place search. A clean run pays
+        # one fork, all steps and n checks.
+        clean = 2 * costs.fork + (n + 1) * costs.check + sum(costs.step_seconds)
+        return costs.point + (1.0 - p_fail) * clean + p_fail * failure
     m = len(b) - 1
     forward = sum(costs.step_seconds) + len(b) * costs.point + m * costs.fork
     final_ok = costs.fork + costs.check
-    p_fail = 1.0 - costs.no_failure_prob
-    failure = 0.0
-    for culprit in range(1, n + 1):
-        sec, _ = _search_cost(costs, b, culprit, mode)
-        failure += sec
-    return forward + final_ok + p_fail * (failure / n)
+    return forward + final_ok + p_fail * failure
 
 
 def expected_checks(
@@ -191,6 +192,8 @@ def expected_checks(
     mode = strategy or _infer_strategy(b, n)
     p_fail = 1.0 - costs.no_failure_prob
     failure_checks = sum(_search_cost(costs, b, j, mode)[1] for j in range(1, n + 1)) / n
+    if mode == "linear":
+        return (1.0 - p_fail) * (n + 1) + p_fail * failure_checks
     return 1.0 + p_fail * failure_checks
 
 
@@ -281,19 +284,26 @@ def plan(
     if strategy not in ("auto", "linear", "segmented", "checkpointed"):
         raise ValueError(f"unknown strategy {strategy!r}")
     n = costs.n
-    if segment_size is not None and segment_size < 2:
+    if segment_size is not None and segment_size < 2 and strategy in ("auto", "segmented"):
         raise ValueError("segment_size must be at least 2")
+    if strategy == "segmented" and n < 3:
+        raise ValueError("segmented strategy requires at least 3 steps")
+
+    def stride_boundaries(size: int) -> tuple[int, ...]:
+        b = list(range(0, n, size))
+        if b[-1] != n:
+            b.append(n)
+        return tuple(b)
 
     candidates: list[tuple[int, ...]]
     if strategy == "linear":
         candidates = [(0, n)]
     elif strategy == "checkpointed":
         candidates = [tuple(range(n + 1))]
-    elif strategy == "segmented" and segment_size is not None:
-        b = list(range(0, n, segment_size))
-        if b[-1] != n:
-            b.append(n)
-        candidates = [tuple(b)]
+    elif segment_size is not None:
+        candidates = [stride_boundaries(segment_size)]
+        if strategy == "auto":
+            candidates += [(0, n), tuple(range(n + 1))]
     else:
         candidates = _strides(n)
         limit = min(n, 64)
@@ -301,8 +311,7 @@ def plan(
             candidates.append(_dp_boundaries(costs, segments))
         if strategy == "segmented":
             candidates = [c for c in candidates if _infer_strategy(c, n) == "segmented"]
-        # Full checkpoint chain and linear are always valid alternatives.
-        if strategy == "auto":
+        else:
             candidates = list(dict.fromkeys(candidates))
 
     best: Plan | None = None
@@ -310,8 +319,6 @@ def plan(
     full_cost = expected_cost(costs, tuple(range(n + 1)), strategy="checkpointed")
     for boundaries in dict.fromkeys(candidates):
         mode = _infer_strategy(boundaries, n)
-        if mode == "segmented" and _infer_strategy(boundaries, n) == "linear":
-            continue
         sec = expected_cost(costs, boundaries, strategy=mode)
         key = (sec, len(boundaries))
         if best is None or key < (best.expected_seconds, len(best.boundaries)):

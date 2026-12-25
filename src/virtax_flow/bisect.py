@@ -152,8 +152,12 @@ class BisectResult:
                 f"predicted={self.plan['expected_seconds']:.3f}s "
                 f"({self.plan['reason']})"
             )
-        lines.append(f"  budget   {self.steps} steps once (+1 confirmation), {self.checks_run} checks, "
-                     f"{len(self.checkpoints)} points")
+        if self.strategy == "checkpointed":
+            lines.append(f"  budget   {self.steps} steps once (+1 confirmation), {self.checks_run} checks, "
+                         f"{len(self.checkpoints)} points")
+        else:
+            lines.append(f"  budget   {self.strategy}: {self.checks_run} checks, "
+                         f"{len(self.checkpoints)} points (counted step-by-step above)")
         lines.append(f"  vs replay of prefixes: {self.naive_replay_steps} step executions")
         lines.append(f"  vs linear in-place:    {self.steps} steps + {self.linear_checks} checks, 0 points")
         for probe in self.probes:
@@ -393,6 +397,8 @@ def bisect(
     strided checkpoints and full checkpointing is executed. ``"linear"``,
     ``"segmented"`` and ``segment_size`` force a specific plan.
     """
+    if strategy == "checkpointed" and costs is not None:
+        raise ValueError("costs= is only used by planned strategies; set strategy='auto'")
     if strategy != "checkpointed":
         from .planned import bisect_planned
 
@@ -584,6 +590,8 @@ async def abisect(
     segment_size: int | None = None,
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
+    if strategy == "checkpointed" and costs is not None:
+        raise ValueError("costs= is only used by planned strategies; set strategy='auto'")
     if strategy != "checkpointed":
         from .planned import abisect_planned
 

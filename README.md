@@ -283,7 +283,7 @@ on the target client (`strategy="auto"` in Python, or pass an explicit
 `CostModel`) and picks the cheapest of linear in-place, strided checkpoints
 (`segmented`) and the full chain — simulated exactly for every possible culprit
 step under a uniform prior (`src/virtax_flow/planner.py`). On the fake's ~2 ms
-check it picks linear with 2 points instead of 9; on a real cluster it uses the
+check it picks linear with 1 point instead of 9; on a real cluster it uses the
 cluster's own measured timings. See [`docs/BISECT.md`](docs/BISECT.md) for the
 full accounting, confirmation rules and prior art.
 

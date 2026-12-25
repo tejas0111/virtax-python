@@ -1064,3 +1064,26 @@ concrete consistency findings:
 - Fixed mobile horizontal overflow on both site pages (Playwright measured
   607px/523px at 390px viewport; now 375px with 0 page errors) and added a
   CSS regression check.
+
+## Reviewer pass on the cost planner (cycle 183)
+
+An independent diff review found concrete defects in `planner.py`/`planned.py`
+that the blind judges had not isolated. All fixed with regression tests:
+- **Linear cost model undercounted work**: rebuilt true linear in-place
+  (initial check + one disposable branch step-by-step + fresh confirmation
+  fork = 3 forks, 1 point) and corrected `expected_cost`/`expected_checks`.
+  An exact API-call parity test now checks predicted cost against measured
+  `capture`/`create`/`exec` counts for linear, segmented and checkpointed.
+- **Callable boolean checks inverted in segmented `check_step`**: fixed
+  `getattr(outcome, "ok", outcome)` and restored check text and `check_seconds`.
+- **CLI precedence**: explicit `--strategy` / `--segment-size` now override
+  scenario JSON; `--segment-size` is honored by `auto` and not validated for
+  strategies that ignore it.
+- **Small-n forced segmented** raised `AssertionError`; now a clear
+  `ValueError`. **Linear flaky check** with `hi == 0` confirmed `steps[-1]`;
+  now reports non-reproduction. **Linear cleanup failure** was reported as
+  `cleaned_up=True`; now records the real `_cleanup` result.
+- `costs=` is rejected with `strategy="checkpointed"` instead of silently
+  ignored; `BisectResult.format()` reports linear/segmented budgets honestly.
+- Recalibrated fake numbers after the model fix: `linear=0.022s` (1 point) vs
+  `checkpointed=0.061s` (9 points).
