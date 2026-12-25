@@ -2668,3 +2668,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Fixed**: `python-sdks.md` stale test count 364 -> 410.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (410 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace).
+
+### 2026-12-25 - cycle 193 (round 52; flaky calibration assertion fixed)
+
+- **Judge**: round fifty-two scores 7/7/6, 7/8/8, 6/7/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: removed wall-clock-dependent strategy assertion from
+  `test_cli_flag_overrides_scenario_strategy`; README statement count 8,129.
+- **Verified**: `./scripts/check.sh --coverage` -> ALL CHECKS PASSED (410
+  passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 exact-event
+  trace; 89% coverage; ruff + mypy clean over 108 files).

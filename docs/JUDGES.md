@@ -1167,3 +1167,14 @@ live-cluster run. Two independent code-review passes surfaced concrete fixes:
 Scores: 7/6/7, 7/6/7, 7/7/8; average ~6.89, outside the prizes solely
 without a live-cluster run. No new code defects; fixed one stale test count in
 `docs/research/competition/python-sdks.md` (364 -> 410).
+
+## Iteration 119 (the fifty-second blind round)
+
+Scores: 7/7/6, 7/8/8, 6/7/8; average ~7.0, outside the prizes solely
+without a live-cluster run. One real CI flake found under full-suite load:
+`test_cli_flag_overrides_scenario_strategy` asserted a specific `--strategy
+auto` choice from millisecond calibration (linear vs segmented), which flipped
+under load. Fixed to assert that the explicit CLI flag overrides the scenario's
+`checkpointed` by producing any calibrated `plan`; `./scripts/check.sh
+--coverage` now passes end-to-end (410 passed, 2 skipped, 89% over 8,129
+statements). README statement count updated to match.

@@ -100,8 +100,11 @@ def test_cli_flag_overrides_scenario_strategy(capsys, tmp_path):
     ]) == 0
     capsys.readouterr()
     data = json.loads(report.read_text(encoding="utf-8"))
-    assert data["strategy"] == "linear"
+    # The scenario asks for checkpointed (plan=None); an explicit --strategy
+    # auto must override it and produce a calibrated plan, whatever strategy
+    # the millisecond calibration selects under load.
     assert data["plan"] is not None
+    assert data["strategy"] == data["plan"]["strategy"]
 
 
 @pytest.mark.parametrize(
