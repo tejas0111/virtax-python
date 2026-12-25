@@ -1,74 +1,78 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:05.440
-On a fake control plane, our restored web tier remembers
-an order the database never saw.
+00:00:00.000 --> 00:00:04.374
+On a fake control plane, three tiers restore at epochs
+one, two and three.
 
 2
-00:00:06.000 --> 00:00:10.160
-We install virtax-flow beside the official Python SDK.
+00:00:04.374 --> 00:00:05.832
+A torn checkpoint.
 
 3
-00:00:11.000 --> 00:00:13.652
-Fleet Cut pauses writes on every guest.
+00:00:06.212 --> 00:00:10.372
+We install virtax-flow beside the official Python SDK.
 
 4
-00:00:13.652 --> 00:00:16.520
-A forced write during capture gets refused.
+00:00:11.212 --> 00:00:13.864
+Fleet Cut pauses writes on every guest.
 
 5
-00:00:17.000 --> 00:00:19.139
-All three restore at epoch three.
+00:00:13.864 --> 00:00:16.732
+A forced write during capture gets refused.
 
 6
-00:00:19.139 --> 00:00:20.780
-Writers resume at four.
+00:00:17.212 --> 00:00:19.351
+All three restore at epoch three.
 
 7
-00:00:20.780 --> 00:00:22.620
-Partial captures roll back.
+00:00:19.351 --> 00:00:20.992
+Writers resume at four.
 
 8
-00:00:23.000 --> 00:00:26.178
-Schedule Explorer tries six legal orders on forks.
+00:00:20.992 --> 00:00:22.832
+Partial captures roll back.
 
 9
-00:00:26.178 --> 00:00:27.766
-Four lose an update.
+00:00:23.212 --> 00:00:26.390
+Schedule Explorer tries six legal orders on forks.
 
 10
-00:00:27.766 --> 00:00:29.620
-Watch this adjacent swap.
+00:00:26.390 --> 00:00:27.978
+Four lose an update.
 
 11
-00:00:30.000 --> 00:00:33.623
-Rollback Horizon catches a missing order at boundary two.
+00:00:27.978 --> 00:00:29.832
+Watch this adjacent swap.
 
 12
-00:00:33.623 --> 00:00:35.787
-Backfill restores it at three.
+00:00:30.212 --> 00:00:33.835
+Rollback Horizon catches a missing order at boundary two.
 
 13
-00:00:37.000 --> 00:00:38.372
-Lose one worker.
+00:00:33.835 --> 00:00:35.999
+Backfill restores it at three.
 
 14
-00:00:38.372 --> 00:00:40.588
-Only four of six warm forks fit.
+00:00:37.212 --> 00:00:38.584
+Lose one worker.
 
 15
-00:00:40.588 --> 00:00:42.013
-Hold the rollout.
+00:00:38.584 --> 00:00:40.800
+Only four of six warm forks fit.
 
 16
-00:00:43.000 --> 00:00:45.585
-We tested real guest RPCs locally.
+00:00:40.800 --> 00:00:42.225
+Hold the rollout.
 
 17
-00:00:45.585 --> 00:00:48.640
-No KVM here, so no cluster run is claimed.
+00:00:43.212 --> 00:00:45.797
+We tested real guest RPCs locally.
 
 18
-00:00:49.020 --> 00:00:52.353
+00:00:45.797 --> 00:00:48.852
+No KVM here, so no cluster run is claimed.
+
+19
+00:00:49.232 --> 00:00:52.565
 Try Fleet Cut on the fake control plane with this command.

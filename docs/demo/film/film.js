@@ -30,7 +30,7 @@ function frame(t, timings) {
 
   if (['open','barrier','restore'].includes(id)) {
     const torn=id==='open', fence=id==='barrier';
-    headline(torn?'The order is missing.':fence?'Fleet Cut pauses every writer.':'Fleet Cut restores one epoch.');
+    headline(torn?'The checkpoint is torn.':fence?'Fleet Cut pauses every writer.':'Fleet Cut restores one epoch.');
     code(106,327,torn?'Independent captures  /  restored epochs':fence?'/virtax.flow.State/Quiesce':'Capture all   →   strict ready   →   /virtax.flow.State/Resume',36,faint);
     const ready = p>.34;
     ['web','db','cache'].forEach((tier,i)=>{
@@ -134,8 +134,8 @@ function frame(t, timings) {
     box(160,467,1092*ramp(0,.27),4,mint);
     code(106,610,'REPO',34,soft);
     code(368,610,'github.com/tejas0111/virtax-python',43);
-    code(106,696,'REPLAY',34,soft);
-    code(368,696,'tejas0111.github.io/virtax-python/replay.html',43);
+    code(106,696,'FLEET CUT',34,soft);
+    code(368,696,'tejas0111.github.io/virtax-python/fleet.html',43);
     note('Apache-2.0   /   Not an official virtax release',amber);
   }
   box(0,890,1920,190,'#0c100f');

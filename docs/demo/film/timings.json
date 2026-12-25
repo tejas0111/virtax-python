@@ -2,35 +2,43 @@
   {
     "id": "open",
     "title": "A torn checkpoint",
-    "text": "Our checkout team restores a backup. The web tier remembers an order the database never saw. Here's how that can happen on a fake control plane.",
+    "text": "Our team restores a three-tier stack from separate checkpoints. Web returns at epoch one, database at two, cache at three. That is a torn checkpoint, not one moment in time. Here is how it happens on a fake control plane.",
     "cues": [
       {
         "start": 0.0,
-        "end": 2.009,
+        "end": 3.443,
         "lines": [
-          "Our checkout team restores a backup."
+          "Our team restores a three-tier stack from separate",
+          "checkpoints."
         ]
       },
       {
-        "start": 2.009,
-        "end": 4.848,
+        "start": 3.443,
+        "end": 6.65,
         "lines": [
-          "The web tier remembers an order the database never saw."
+          "Web returns at epoch one, database at two, cache at three."
         ]
       },
       {
-        "start": 4.848,
-        "end": 7.512,
+        "start": 6.65,
+        "end": 9.48,
         "lines": [
-          "Here's how that can happen on a fake control plane."
+          "That is a torn checkpoint, not one moment in time."
+        ]
+      },
+      {
+        "start": 9.48,
+        "end": 12.168,
+        "lines": [
+          "Here is how it happens on a fake control plane."
         ]
       }
     ],
     "tempo": 1.0,
     "start": 0.0,
-    "voice": 7.512,
-    "duration": 7.892,
-    "clip": "docs/demo/film/voice/00-open-bb9ff4a17b4c.mp3"
+    "voice": 12.168,
+    "duration": 12.548,
+    "clip": "docs/demo/film/voice/00-open-72960f00592c.mp3"
   },
   {
     "id": "product",
@@ -38,15 +46,15 @@
     "text": "We captured each tier separately. To coordinate checkpoints, we install virtax-flow alongside the official Python SDK.",
     "cues": [
       {
-        "start": 7.892,
-        "end": 10.167,
+        "start": 12.548,
+        "end": 14.823,
         "lines": [
           "We captured each tier separately."
         ]
       },
       {
-        "start": 10.167,
-        "end": 15.14,
+        "start": 14.823,
+        "end": 19.796,
         "lines": [
           "To coordinate checkpoints, we install virtax-flow",
           "alongside the official Python SDK."
@@ -54,7 +62,7 @@
       }
     ],
     "tempo": 1.0,
-    "start": 7.892,
+    "start": 12.548,
     "voice": 7.248,
     "duration": 7.628,
     "clip": "docs/demo/film/voice/01-product-5483f0a48896.mp3"
@@ -65,36 +73,36 @@
     "text": "Fleet Cut asks every guest service to pause writes. Only then does capture start. We force a write during capture. The guest refuses it.",
     "cues": [
       {
-        "start": 15.52,
-        "end": 18.38,
+        "start": 20.176,
+        "end": 23.036,
         "lines": [
           "Fleet Cut asks every guest service to pause writes."
         ]
       },
       {
-        "start": 18.38,
-        "end": 20.209,
+        "start": 23.036,
+        "end": 24.865,
         "lines": [
           "Only then does capture start."
         ]
       },
       {
-        "start": 20.209,
-        "end": 22.178,
+        "start": 24.865,
+        "end": 26.834,
         "lines": [
           "We force a write during capture."
         ]
       },
       {
-        "start": 22.178,
-        "end": 23.632,
+        "start": 26.834,
+        "end": 28.288,
         "lines": [
           "The guest refuses it."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 15.52,
+    "start": 20.176,
     "voice": 8.112,
     "duration": 8.492,
     "clip": "docs/demo/film/voice/02-barrier-fde143a9bcbc.mp3"
@@ -105,36 +113,36 @@
     "text": "Each point must be ready before writers resume. All three restore at epoch three. Live writers advance to four. A partial capture triggers rollback.",
     "cues": [
       {
-        "start": 24.012,
-        "end": 26.644,
+        "start": 28.668,
+        "end": 31.3,
         "lines": [
           "Each point must be ready before writers resume."
         ]
       },
       {
-        "start": 26.644,
-        "end": 28.63,
+        "start": 31.3,
+        "end": 33.286,
         "lines": [
           "All three restore at epoch three."
         ]
       },
       {
-        "start": 28.63,
-        "end": 30.432,
+        "start": 33.286,
+        "end": 35.088,
         "lines": [
           "Live writers advance to four."
         ]
       },
       {
-        "start": 30.432,
-        "end": 32.556,
+        "start": 35.088,
+        "end": 37.212,
         "lines": [
           "A partial capture triggers rollback."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 24.012,
+    "start": 28.668,
     "voice": 8.544,
     "duration": 8.924,
     "clip": "docs/demo/film/voice/03-restore-3665fd5104e4.mp3"
@@ -145,29 +153,29 @@
     "text": "Can two checkouts lose an update? Schedule Explorer tries six legal orders on forks. Four fail. Swap this commit and read, and the counter drops from two to one.",
     "cues": [
       {
-        "start": 32.936,
-        "end": 35.031,
+        "start": 37.592,
+        "end": 39.687,
         "lines": [
           "Can two checkouts lose an update?"
         ]
       },
       {
-        "start": 35.031,
-        "end": 37.955,
+        "start": 39.687,
+        "end": 42.611,
         "lines": [
           "Schedule Explorer tries six legal orders on forks."
         ]
       },
       {
-        "start": 37.955,
-        "end": 38.929,
+        "start": 42.611,
+        "end": 43.585,
         "lines": [
           "Four fail."
         ]
       },
       {
-        "start": 38.929,
-        "end": 42.584,
+        "start": 43.585,
+        "end": 47.24,
         "lines": [
           "Swap this commit and read, and the counter drops from two",
           "to one."
@@ -175,7 +183,7 @@
       }
     ],
     "tempo": 1.0,
-    "start": 32.936,
+    "start": 37.592,
     "voice": 9.648,
     "duration": 10.028,
     "clip": "docs/demo/film/voice/04-schedules-bbb5bad88099.mp3"
@@ -186,37 +194,37 @@
     "text": "Can we roll back our migration? Rollback Horizon checks every acknowledged order at each boundary. The old reader misses order forty-two at two. Backfill restores it at three.",
     "cues": [
       {
-        "start": 42.964,
-        "end": 44.867,
+        "start": 47.62,
+        "end": 49.523,
         "lines": [
           "Can we roll back our migration?"
         ]
       },
       {
-        "start": 44.867,
-        "end": 48.395,
+        "start": 49.523,
+        "end": 53.051,
         "lines": [
           "Rollback Horizon checks every acknowledged order at each",
           "boundary."
         ]
       },
       {
-        "start": 48.395,
-        "end": 50.947,
+        "start": 53.051,
+        "end": 55.603,
         "lines": [
           "The old reader misses order forty-two at two."
         ]
       },
       {
-        "start": 50.947,
-        "end": 52.804,
+        "start": 55.603,
+        "end": 57.46,
         "lines": [
           "Backfill restores it at three."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 42.964,
+    "start": 47.62,
     "voice": 9.84,
     "duration": 10.22,
     "clip": "docs/demo/film/voice/05-horizon-861edc7bf0d8.mp3"
@@ -227,29 +235,29 @@
     "text": "Now take one worker offline in the placement test. Only four of six warm forks fit. The read-only capacity gate tells us to hold the rollout.",
     "cues": [
       {
-        "start": 53.184,
-        "end": 55.962,
+        "start": 57.84,
+        "end": 60.618,
         "lines": [
           "Now take one worker offline in the placement test."
         ]
       },
       {
-        "start": 55.962,
-        "end": 57.906,
+        "start": 60.618,
+        "end": 62.562,
         "lines": [
           "Only four of six warm forks fit."
         ]
       },
       {
-        "start": 57.906,
-        "end": 61.008,
+        "start": 62.562,
+        "end": 65.664,
         "lines": [
           "The read-only capacity gate tells us to hold the rollout."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 53.184,
+    "start": 57.84,
     "voice": 7.824,
     "duration": 8.204,
     "clip": "docs/demo/film/voice/06-capacity-c203026d322c.mp3"
@@ -260,29 +268,29 @@
     "text": "We tested a real guest service over a local Unix socket. The live workflow produces JSON reports. There's no KVM here, so we claim no cluster run.",
     "cues": [
       {
-        "start": 61.388,
-        "end": 64.875,
+        "start": 66.044,
+        "end": 69.531,
         "lines": [
           "We tested a real guest service over a local Unix socket."
         ]
       },
       {
-        "start": 64.875,
-        "end": 67.516,
+        "start": 69.531,
+        "end": 72.172,
         "lines": [
           "The live workflow produces JSON reports."
         ]
       },
       {
-        "start": 67.516,
-        "end": 70.58,
+        "start": 72.172,
+        "end": 75.236,
         "lines": [
           "There's no KVM here, so we claim no cluster run."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 61.388,
+    "start": 66.044,
     "voice": 9.192,
     "duration": 9.572,
     "clip": "docs/demo/film/voice/07-proof-cc41a4e0d39f.mp3"
@@ -290,27 +298,28 @@
   {
     "id": "close",
     "title": "Try Fleet Cut",
-    "text": "Try Fleet Cut on the fake control plane. Run this example, then explore the replay.",
+    "text": "Try Fleet Cut on the fake control plane. Run this example, then step through the Fleet Cut recording.",
     "cues": [
       {
-        "start": 70.96,
-        "end": 73.301,
+        "start": 75.616,
+        "end": 77.856,
         "lines": [
           "Try Fleet Cut on the fake control plane."
         ]
       },
       {
-        "start": 73.301,
-        "end": 75.736,
+        "start": 77.856,
+        "end": 80.992,
         "lines": [
-          "Run this example, then explore the replay."
+          "Run this example, then step through the Fleet Cut",
+          "recording."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 70.96,
-    "voice": 4.776,
-    "duration": 5.156,
-    "clip": "docs/demo/film/voice/08-close-45d58692afd3.mp3"
+    "start": 75.616,
+    "voice": 5.376,
+    "duration": 5.756,
+    "clip": "docs/demo/film/voice/08-close-486635bcd20f.mp3"
   }
 ]

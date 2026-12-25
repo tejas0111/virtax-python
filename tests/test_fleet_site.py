@@ -77,6 +77,7 @@ def test_fleet_page():
         "Step forward",
         "Independent captures",
         "Prepare failure",
+        "Capture failure",
         "fake control plane",
         "docs/FLEET_CUT.md",
         "assets/fleet-demo.json",

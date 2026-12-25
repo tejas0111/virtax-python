@@ -1,9 +1,9 @@
 00:00 A torn checkpoint
-00:07 virtax-flow
-00:15 Fleet Cut · Guest barrier
-00:24 Fleet Cut · Restore and resume
-00:32 Schedule Explorer
-00:42 Rollback Horizon
-00:53 N-1 capacity gate
-01:01 Local evidence
-01:10 Try Fleet Cut
+00:12 virtax-flow
+00:20 Fleet Cut · Guest barrier
+00:28 Fleet Cut · Restore and resume
+00:37 Schedule Explorer
+00:47 Rollback Horizon
+00:57 N-1 capacity gate
+01:06 Local evidence
+01:15 Try Fleet Cut

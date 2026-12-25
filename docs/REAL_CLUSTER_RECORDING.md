@@ -1,7 +1,7 @@
 # Real-cluster terminal recording: 180 seconds or less
 
 Record this on a connected virtax cluster when one is available. The 54 s and
-76 s fake-plane films are overviews only. The proof is the terminal recording:
+81 s fake-plane films are overviews only. The proof is the terminal recording:
 show the commands, the cluster's responses and the actual outcomes. The values
 below are expectations, not measurements from this sandbox.
 

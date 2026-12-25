@@ -1,120 +1,126 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:02.009
-Our checkout team restores a backup.
+00:00:00.000 --> 00:00:03.443
+Our team restores a three-tier stack from separate
+checkpoints.
 
 2
-00:00:02.009 --> 00:00:04.848
-The web tier remembers an order the database never saw.
+00:00:03.443 --> 00:00:06.650
+Web returns at epoch one, database at two, cache at three.
 
 3
-00:00:04.848 --> 00:00:07.512
-Here's how that can happen on a fake control plane.
+00:00:06.650 --> 00:00:09.480
+That is a torn checkpoint, not one moment in time.
 
 4
-00:00:07.892 --> 00:00:10.167
-We captured each tier separately.
+00:00:09.480 --> 00:00:12.168
+Here is how it happens on a fake control plane.
 
 5
-00:00:10.167 --> 00:00:15.140
+00:00:12.548 --> 00:00:14.823
+We captured each tier separately.
+
+6
+00:00:14.823 --> 00:00:19.796
 To coordinate checkpoints, we install virtax-flow
 alongside the official Python SDK.
 
-6
-00:00:15.520 --> 00:00:18.380
+7
+00:00:20.176 --> 00:00:23.036
 Fleet Cut asks every guest service to pause writes.
 
-7
-00:00:18.380 --> 00:00:20.209
+8
+00:00:23.036 --> 00:00:24.865
 Only then does capture start.
 
-8
-00:00:20.209 --> 00:00:22.178
+9
+00:00:24.865 --> 00:00:26.834
 We force a write during capture.
 
-9
-00:00:22.178 --> 00:00:23.632
+10
+00:00:26.834 --> 00:00:28.288
 The guest refuses it.
 
-10
-00:00:24.012 --> 00:00:26.644
+11
+00:00:28.668 --> 00:00:31.300
 Each point must be ready before writers resume.
 
-11
-00:00:26.644 --> 00:00:28.630
+12
+00:00:31.300 --> 00:00:33.286
 All three restore at epoch three.
 
-12
-00:00:28.630 --> 00:00:30.432
+13
+00:00:33.286 --> 00:00:35.088
 Live writers advance to four.
 
-13
-00:00:30.432 --> 00:00:32.556
+14
+00:00:35.088 --> 00:00:37.212
 A partial capture triggers rollback.
 
-14
-00:00:32.936 --> 00:00:35.031
+15
+00:00:37.592 --> 00:00:39.687
 Can two checkouts lose an update?
 
-15
-00:00:35.031 --> 00:00:37.955
+16
+00:00:39.687 --> 00:00:42.611
 Schedule Explorer tries six legal orders on forks.
 
-16
-00:00:37.955 --> 00:00:38.929
+17
+00:00:42.611 --> 00:00:43.585
 Four fail.
 
-17
-00:00:38.929 --> 00:00:42.584
+18
+00:00:43.585 --> 00:00:47.240
 Swap this commit and read, and the counter drops from two
 to one.
 
-18
-00:00:42.964 --> 00:00:44.867
+19
+00:00:47.620 --> 00:00:49.523
 Can we roll back our migration?
 
-19
-00:00:44.867 --> 00:00:48.395
+20
+00:00:49.523 --> 00:00:53.051
 Rollback Horizon checks every acknowledged order at each
 boundary.
 
-20
-00:00:48.395 --> 00:00:50.947
+21
+00:00:53.051 --> 00:00:55.603
 The old reader misses order forty-two at two.
 
-21
-00:00:50.947 --> 00:00:52.804
+22
+00:00:55.603 --> 00:00:57.460
 Backfill restores it at three.
 
-22
-00:00:53.184 --> 00:00:55.962
+23
+00:00:57.840 --> 00:01:00.618
 Now take one worker offline in the placement test.
 
-23
-00:00:55.962 --> 00:00:57.906
+24
+00:01:00.618 --> 00:01:02.562
 Only four of six warm forks fit.
 
-24
-00:00:57.906 --> 00:01:01.008
+25
+00:01:02.562 --> 00:01:05.664
 The read-only capacity gate tells us to hold the rollout.
 
-25
-00:01:01.388 --> 00:01:04.875
+26
+00:01:06.044 --> 00:01:09.531
 We tested a real guest service over a local Unix socket.
 
-26
-00:01:04.875 --> 00:01:07.516
+27
+00:01:09.531 --> 00:01:12.172
 The live workflow produces JSON reports.
 
-27
-00:01:07.516 --> 00:01:10.580
+28
+00:01:12.172 --> 00:01:15.236
 There's no KVM here, so we claim no cluster run.
 
-28
-00:01:10.960 --> 00:01:13.301
+29
+00:01:15.616 --> 00:01:17.856
 Try Fleet Cut on the fake control plane.
 
-29
-00:01:13.301 --> 00:01:15.736
-Run this example, then explore the replay.
+30
+00:01:17.856 --> 00:01:20.992
+Run this example, then step through the Fleet Cut
+recording.

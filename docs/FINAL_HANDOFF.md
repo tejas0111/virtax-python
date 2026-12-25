@@ -109,7 +109,7 @@ which numbers came from the cluster and which came from the fake plane.
 ## 3. Record a ≤3-minute real-cluster video
 
 Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md). Keep the
-54 s / 76 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
+54 s / 81 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
 
 ## 4. Final submit
 

@@ -231,7 +231,7 @@ above use the fake control plane.
   Every number shown in the film
   and replay is from the fake control plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
-  captions and matching SRT/VTT files; both the 54 s and 76 s cuts are narrated.
+  captions and matching SRT/VTT files; both the 54 s and 81 s cuts are narrated.
 - The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
@@ -242,7 +242,7 @@ above use the fake control plane.
   Rollback Horizon, capacity gate, evidence and limits
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
-- Film (76 s full cut): `docs/demo/virtax-python-film.mp4`
+- Film (81 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/

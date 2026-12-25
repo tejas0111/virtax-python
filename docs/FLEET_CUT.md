@@ -13,8 +13,9 @@ python examples/fleet_cut.py
 python -m virtax_flow fleet-cut --simulate --json /tmp/fc.json
 ```
 
-An interactive step-through of the torn, consistent and prepare-failure runs is on
-the site at `site/fleet.html` (published under `/fleet.html`).
+An interactive step-through of the torn, consistent, prepare-failure and
+capture-failure runs is on the site at `site/fleet.html` (published under
+`/fleet.html`).
 
 The example prints the machine-to-point map, then:
 

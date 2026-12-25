@@ -7,6 +7,7 @@ const messages = {
   quiesce: 'Quiesce RPC sent.',
   'quiesce-ack': 'Quiesce acknowledged. Writer fenced.',
   'reply-lost': 'Quiesce reply dropped after fencing. Abort the cut.',
+  'capture-error': 'Capture rejected. Roll back.',
   capture: 'Capture requested',
   'write-refused': 'Forced write refused during quiesce.',
   ready: 'Point ready',
@@ -68,6 +69,7 @@ function start(data) {
     let text = independent ? 'Writers start together. Each capture follows a new write.' :
       `All three writers start at epoch ${live[0]}.`;
     if (done && mode === 'failure') text = 'No points. Web and db resumed; cache was never contacted.';
+    else if (done && mode === 'rollback') text = 'Capture failed after one point. All three writers resumed; the owned point was removed.';
     else if (last?.kind === 'restore') text = `Restored ${last.epochs.join(', ')} · Live ${live.join(', ')}.`;
     else if (last?.kind === 'advance') text = `Write accepted on every tier → ${live.join(', ')}.`;
     else if (last) {

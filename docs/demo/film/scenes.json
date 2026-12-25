@@ -1,47 +1,65 @@
 [
   {
-    "id": "open", "title": "A torn checkpoint", "min": 6,
-    "narration": "Our checkout team restores a backup. The web tier remembers an order the database never saw. Here's how that can happen on a fake control plane.",
-    "short": "On a fake control plane, our restored web tier remembers an order the database never saw."
+    "id": "open",
+    "title": "A torn checkpoint",
+    "min": 6,
+    "narration": "Our team restores a three-tier stack from separate checkpoints. Web returns at epoch one, database at two, cache at three. That is a torn checkpoint, not one moment in time. Here is how it happens on a fake control plane.",
+    "short": "On a fake control plane, three tiers restore at epochs one, two and three. A torn checkpoint."
   },
   {
-    "id": "product", "title": "virtax-flow", "min": 5,
+    "id": "product",
+    "title": "virtax-flow",
+    "min": 5,
     "narration": "We captured each tier separately. To coordinate checkpoints, we install virtax-flow alongside the official Python SDK.",
     "short": "We install virtax-flow beside the official Python SDK."
   },
   {
-    "id": "barrier", "title": "Fleet Cut · Guest barrier", "min": 6,
+    "id": "barrier",
+    "title": "Fleet Cut \u00b7 Guest barrier",
+    "min": 6,
     "narration": "Fleet Cut asks every guest service to pause writes. Only then does capture start. We force a write during capture. The guest refuses it.",
     "short": "Fleet Cut pauses writes on every guest. A forced write during capture gets refused."
   },
   {
-    "id": "restore", "title": "Fleet Cut · Restore and resume", "min": 6,
+    "id": "restore",
+    "title": "Fleet Cut \u00b7 Restore and resume",
+    "min": 6,
     "narration": "Each point must be ready before writers resume. All three restore at epoch three. Live writers advance to four. A partial capture triggers rollback.",
     "short": "All three restore at epoch three. Writers resume at four. Partial captures roll back."
   },
   {
-    "id": "schedules", "title": "Schedule Explorer", "min": 7,
+    "id": "schedules",
+    "title": "Schedule Explorer",
+    "min": 7,
     "narration": "Can two checkouts lose an update? Schedule Explorer tries six legal orders on forks. Four fail. Swap this commit and read, and the counter drops from two to one.",
     "short": "Schedule Explorer tries six legal orders on forks. Four lose an update. Watch this adjacent swap."
   },
   {
-    "id": "horizon", "title": "Rollback Horizon", "min": 7,
+    "id": "horizon",
+    "title": "Rollback Horizon",
+    "min": 7,
     "narration": "Can we roll back our migration? Rollback Horizon checks every acknowledged order at each boundary. The old reader misses order forty-two at two. Backfill restores it at three.",
     "short": "Rollback Horizon catches a missing order at boundary two. Backfill restores it at three."
   },
   {
-    "id": "capacity", "title": "N-1 capacity gate", "min": 6,
+    "id": "capacity",
+    "title": "N-1 capacity gate",
+    "min": 6,
     "narration": "Now take one worker offline in the placement test. Only four of six warm forks fit. The read-only capacity gate tells us to hold the rollout.",
     "short": "Lose one worker. Only four of six warm forks fit. Hold the rollout."
   },
   {
-    "id": "proof", "title": "Local evidence", "min": 6,
+    "id": "proof",
+    "title": "Local evidence",
+    "min": 6,
     "narration": "We tested a real guest service over a local Unix socket. The live workflow produces JSON reports. There's no KVM here, so we claim no cluster run.",
     "short": "We tested real guest RPCs locally. No KVM here, so no cluster run is claimed."
   },
   {
-    "id": "close", "title": "Try Fleet Cut", "min": 5,
-    "narration": "Try Fleet Cut on the fake control plane. Run this example, then explore the replay.",
+    "id": "close",
+    "title": "Try Fleet Cut",
+    "min": 5,
+    "narration": "Try Fleet Cut on the fake control plane. Run this example, then step through the Fleet Cut recording.",
     "short": "Try Fleet Cut on the fake control plane with this command."
   }
 ]
