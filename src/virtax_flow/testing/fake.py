@@ -254,7 +254,9 @@ class Control:
             ),
         ]
         self._next_port = 2000
-        self._agent_paths: set[str] = set()
+        # Per-machine uploaded state-agent source, keyed by guest path. An
+        # overwrite of that path invalidates the modelled agent response.
+        self._agent_paths: dict[str, dict[str, bytes]] = {}
         self._guest_services = {
             "echo": services_model.GuestService(
                 name="echo",
@@ -491,10 +493,11 @@ class Control:
     ) -> tuple[bytes, bytes, int]:
         if not command:
             return b"", b"no command\n", 2
+        uploaded = self._agent_paths.get(machine.id, {}).get(command[1]) if len(command) > 1 else None
         if (
             command[0] == "python3"
-            and len(command) > 1
-            and command[1] in self._agent_paths
+            and uploaded is not None
+            and b"virtax_flow_state_agent" in uploaded
             and "inspect" in command
         ):
             # Modelled equivalent of guest/state_agent.py: reads the fake's
@@ -780,6 +783,7 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             del self.c._machines[placed.id]
             self.c._files.pop(placed.id, None)
             self.c._dirs.pop(placed.id, None)
+            self.c._agent_paths.pop(placed.id, None)
             self.c._processes.pop(placed.id, None)
             self.c._sockets.pop(placed.id, None)
             # What pointed at it points at nothing now.
@@ -2117,8 +2121,12 @@ class _FsService(fs_pb2_grpc.FsServicer):
                 )
             self.c._files.setdefault(start.machine, {})[start.path] = bytes(data)
             self.c._modes.setdefault(start.machine, {})[start.path] = start.mode or 0o644
+            uploaded = self.c._agent_paths.setdefault(start.machine, {})
+            path_str = start.path.decode("utf-8", "replace")
             if b"virtax_flow_state_agent" in data:
-                self.c._agent_paths.add(start.path.decode("utf-8", "replace"))
+                uploaded[path_str] = bytes(data)
+            else:
+                uploaded.pop(path_str, None)
         return self._entry(start.path, bytes(data), start.mode or 0o644)
 
     def Read(self, request: fs_pb2.ReadRequest, context) -> Iterator[fs_pb2.Read]:

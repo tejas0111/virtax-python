@@ -18,6 +18,7 @@ on a real cluster:
 from __future__ import annotations
 
 import json
+import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -32,6 +33,7 @@ _SCHEMA = 1
 # preserved guest (kernel background threads, page-cache accounting, agent
 # startup).  Large deltas still fail; the exact tolerance is reported in JSON.
 DEFAULT_MEMORY_TOLERANCE_KB = 4096
+_LOG = logging.getLogger("virtax_flow.state")
 def agent_source() -> str:
     """The deployable stdlib agent, packaged as data in the wheel/sdist."""
     return (
@@ -202,6 +204,11 @@ def state_fidelity(
     On a real cluster the returned ``diff`` is empirical evidence about virtax's
     memory-included points; on the fake it validates SDK/fake choreography.
     """
+    from contextlib import suppress
+
+    from .bisect import _cleanup, _remove_disk_quietly, _resume
+    from .errors import Failure, VirtaxError
+
     before = inspect_state(client, machine, paths, timeout=timeout)
     point = client.machine.capture(machine, wait=True, timeout=timeout)
     fork = None
@@ -209,23 +216,7 @@ def state_fidelity(
     try:
         # Resume from the point we just captured (no second capture), copying
         # every point disk as in the documented four-step fork recipe.
-        extra: dict[str, str] = {}
-        for disk_name, disk_id in point.disks.items():
-            copy = client.disk.copy(disk_id, name=f"{point.name}-{disk_name}")
-            copies.append(copy.id)
-            ready = client.disk.ready(copy.id, timeout=timeout, strict=True)
-            if disk_name == "boot":
-                boot_copy = ready.id
-            else:
-                extra[disk_name] = ready.id
-        fork = client.machine.create(
-            point=point.id,
-            point_disk=boot_copy,
-            point_disks=extra or None,
-            name=f"{point.name}-fork",
-            wait=True,
-            timeout=timeout,
-        )
+        fork = _resume(client, point, f"{point.name}-fork", timeout, copies)
         after = inspect_state(client, fork.id, paths, timeout=timeout)
         return {
             "before": before.to_dict(),
@@ -233,19 +224,31 @@ def state_fidelity(
             "diff": compare_states(before, after).to_dict(),
         }
     finally:
-        from contextlib import suppress
-
-        from .bisect import _cleanup, _remove_disk_quietly
-        from .errors import VirtaxError
-
-        cleaned = _cleanup(client, fork.id) if fork is not None else True
-        # Only release the point/copies once the fork is gone: a real cluster
-        # may share its memory pages with the running fork.
-        if cleaned:
-            with suppress(VirtaxError):
-                client.point.remove(point.id)
-            for copy_id in reversed(copies):
-                _remove_disk_quietly(client, copy_id)
+        # The fork owns no copied disks (disks="none"), so removing it tells
+        # us unambiguously whether it is safe to release the shared point and
+        # every tracked disk copy.
+        fork_gone = _cleanup(client, fork.id, disks="none") if fork is not None else True
+        if not fork_gone:
+            raise VirtaxError(
+                Failure(
+                    "conflict",
+                    "cleanup-failed",
+                    "fork is still present; point and disk copies retained",
+                    {"machine": fork.id} if fork is not None else {},
+                )
+            )
+        with suppress(VirtaxError):
+            client.point.remove(point.id)
+        for copy_id in reversed(copies):
+            # Best effort per copy with one retry: a transient disk-in-use
+            # right after machine removal must not leak the copy or block others.
+            for attempt in range(2):
+                try:
+                    _remove_disk_quietly(client, copy_id)
+                    break
+                except VirtaxError as error:
+                    if attempt == 1:
+                        _LOG.warning("could not remove copied disk %s: %s", copy_id, error)
 
 
 def bisect_state(

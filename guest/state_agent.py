@@ -62,13 +62,15 @@ def _processes() -> list[dict[str, object]]:
 
 
 def _sockets() -> list[dict[str, object]]:
-    """Listening TCP/UDP ports from /proc/net (hex local addresses)."""
+    """Listening TCP ports from /proc/net (hex local addresses).
+
+    UDP has no LISTEN state: /proc/net/udp reports 07 for any bound
+    unconnected socket, so including it would produce noisy false diffs.
+    """
     out: list[dict[str, Any]] = []
     for proto, filename, listen_state in (
         ("tcp", "/proc/net/tcp", "0A"),
         ("tcp6", "/proc/net/tcp6", "0A"),
-        ("udp", "/proc/net/udp", "07"),
-        ("udp6", "/proc/net/udp6", "07"),
     ):
         for line in _text(filename).splitlines()[1:]:
             fields = line.split()

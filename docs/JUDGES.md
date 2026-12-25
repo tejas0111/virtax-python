@@ -1566,3 +1566,23 @@ point-native and the engineering hygiene is strong, but all three flagged
 Also: Google Colab QEMU/KVM attempt documented in `docs/COLAB_KVM.md` — QEMU
 8.2.2 installs, but kernel 6.6.159+ has no KVM module, no `/dev/kvm` and no
 vmx/svm CPU flags.
+
+## Iteration 158 (the ninety-first blind round + reviewer of `d6579ba`)
+
+Scores: 7/7/8, 6/6/7, 8/7/7; average ~7.11 (one judge saw an uncommitted
+draft with ruff errors, now fixed). All three still rank outside the prizes
+solely without a real-cluster run. Reviewer of `d6579ba` found 9 concrete
+defects; 7 remaining after the already-committed tolerance and `live.yml`
+fixes were fixed with regression tests:
+- `pyproject.toml` build-system requires `setuptools>=77` (the SPDX license
+  string fails on 68/76, both previously allowed).
+- `state_fidelity` uses `bisect._resume` (guards missing boot disk, no
+  `UnboundLocalError`), removes the fork with `disks="none"`, then always
+  removes the point and tracked copies (one retry per copy), and fails loudly
+  with `cleanup-failed` if the fork cannot be removed.
+- `state_fidelity_cmd` gates boot-disk removal on `machine_gone` and fails
+  loudly with `cleanup-failed` instead of reporting success on leaked machines.
+- Fake recognises state agents per machine and per uploaded content;
+  overwriting or another machine invalidates the modelled response.
+- Real agent reports TCP listening sockets only (UDP `07` is not LISTEN).
+- `tests/test_state.py` no longer skips without optional `virtax`.

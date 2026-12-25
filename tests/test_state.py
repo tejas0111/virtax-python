@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import socket
 from pathlib import Path
 
 import pytest
 
 import virtax_flow
+from virtax_flow.errors import VirtaxError
 from virtax_flow.state import (
+    AGENT_PATH,
     StateSnapshot,
     bisect_state,
     compare_states,
@@ -16,8 +19,6 @@ from virtax_flow.state import (
     state_fidelity,
 )
 from virtax_flow.testing import Control, StatefulGuest
-
-pytest.importorskip("virtax")
 
 
 @pytest.fixture
@@ -209,3 +210,97 @@ def test_deployable_agent_runs_on_real_proc_and_serve_protocol():
 def test_custom_agent_path_is_honored(client, machine, tmp_path):
     snap = inspect_state(client, machine.id, paths=["/etc/hostname"], agent_path="/opt/custom_agent.py")
     assert "/etc/hostname" in snap.files
+
+
+
+def test_state_fidelity_cleans_up_when_one_copy_remove_fails(client, machine, cluster, monkeypatch):
+
+    from virtax_flow.errors import Failure
+    from virtax_flow.state import state_fidelity as measure
+
+    remove = client.disk.remove
+    initial = set(cluster._disks)
+    failed = False
+
+    def once(disk_id, *args, **kwargs):
+        nonlocal failed
+        if not failed and disk_id not in initial:
+            failed = True
+            raise VirtaxError(Failure("conflict", "disk-in-use", "transient"))
+        return remove(disk_id, *args, **kwargs)
+
+    monkeypatch.setattr(client.disk, "remove", once)
+    measure(client, machine.id)
+    assert failed
+    assert not cluster._points
+    assert set(cluster._disks) == initial
+
+
+def test_state_fidelity_cli_propagates_cleanup_failure_without_masking(tmp_path, monkeypatch):
+    import pytest
+
+    from virtax_flow.__main__ import state_fidelity_cmd
+    from virtax_flow.errors import Failure
+
+    with Control() as cluster, virtax_flow.connect(cluster.endpoint, api_key="test") as c:
+        boot = c.image.oci("python:3.13-slim")
+        c.machine.create(boot.id, wait=True)
+
+        def fail_remove(machine_id, *args, **kwargs):
+            raise VirtaxError(Failure("failed-precondition", "wrong-phase", "still running"))
+
+        monkeypatch.setattr(c.machine, "remove", fail_remove)
+        monkeypatch.setattr("virtax_flow.__main__.Client", lambda *a, **kw: c)
+        with pytest.raises(VirtaxError) as caught:
+            state_fidelity_cmd(endpoint=cluster.endpoint)
+        assert caught.value.code == "cleanup-failed"
+        assert boot.id in cluster._disks
+
+
+def test_state_fidelity_rejects_point_without_boot_disk(client, machine, monkeypatch):
+    import pytest
+
+    from virtax_flow import models, state
+
+    point = models.Point(
+        id="pnt_no_boot_0000000000000001", of=machine.id, name="p-no-boot", ready=True,
+        disks={"data": "d-data"},
+    )
+    monkeypatch.setattr(client.machine, "capture", lambda *a, **kw: point)
+    with pytest.raises(VirtaxError) as caught:
+        state.state_fidelity(client, machine.id)
+    assert caught.value.code == "no-boot-disk"
+
+
+def test_fake_agent_recognition_is_per_machine_and_content_checked(client, machine):
+    from virtax_flow.state import inspect_state as inspect
+
+    other = client.machine.create(client.image.oci("python:3.13-slim").id, wait=True)
+    assert "/etc/hostname" in inspect(client, machine.id, paths=["/etc/hostname"]).files
+    # `other` has no agent uploaded: exec must not synthesise a snapshot.
+    command = ["python3", AGENT_PATH, "inspect"]
+    answer = client.machine.exec(other.id, command)
+    assert not answer.ok
+    client.machine.fs.write(machine.id, AGENT_PATH, "print('garbage')\n")
+    answer = client.machine.exec(machine.id, command)
+    assert not answer.ok or "schema" not in answer.text
+
+
+def test_real_agent_reports_only_tcp_listening_sockets():
+    import json
+    import subprocess
+    import sys
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    try:
+        agent = Path(__file__).resolve().parents[1] / "guest" / "state_agent.py"
+        out = subprocess.run(
+            [sys.executable, str(agent), "inspect"],
+            capture_output=True, text=True, check=True,
+        )
+        snap = StateSnapshot.from_dict(json.loads(out.stdout.strip().splitlines()[-1]))
+        assert port not in snap.listening_ports
+    finally:
+        sock.close()

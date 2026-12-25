@@ -24,7 +24,7 @@ from .bisect import bisect as run_bisect
 from .client import Client
 from .conformance import run as run_conformance
 from .endpoint import BadEndpoint
-from .errors import VirtaxError
+from .errors import Failure, VirtaxError
 from .lineage import Lineage
 from .minimize import minimize as run_minimize
 
@@ -382,6 +382,7 @@ def state_fidelity_cmd(
 
     with Client(api, api_key, timeout=600) as client:
         boot = client.image.oci("python:3.13-slim", timeout=600)
+        machine_gone = False
         try:
             machine = client.machine.create(
                 boot.id, args=["sleep", "3600"], wait=True, timeout=600
@@ -389,9 +390,19 @@ def state_fidelity_cmd(
             try:
                 report = measure(client, machine.id, paths, timeout=600)
             finally:
-                _cleanup(client, machine.id)  # stop -> until("stopped") -> remove
+                machine_gone = _cleanup(client, machine.id)
         finally:
-            _remove_disk_quietly(client, boot.id)
+            if machine_gone:
+                _remove_disk_quietly(client, boot.id)
+            else:
+                raise VirtaxError(
+                    Failure(
+                        "conflict",
+                        "cleanup-failed",
+                        "base machine is still present; boot disk retained",
+                        {"machine": machine.id},
+                    )
+                )
     diff = report["diff"]
     print(
         f"state-fidelity  {'IDENTICAL' if diff['identical'] else 'DIFF'}  "

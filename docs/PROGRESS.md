@@ -3089,3 +3089,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   negative; documented in `docs/GUEST_STATE.md`, regression-tested.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (435 tests with the
   new test; 30/30 proto parity; 27/27 differential; 204 exact events).
+
+### 2026-12-25 - cycle 235 (round 91; reviewer fixes 3-9, 440 tests)
+
+- **Judge**: round ninety-one scores 7/7/8, 6/6/7, 8/7/7 (~7.11); outside the
+  prizes solely without a live-cluster run.
+- **Reviewer of `d6579ba`**: fixed the remaining 7 concrete defects with
+  regression tests (setuptools>=77 build-system, `_resume` boot-disk guard,
+  fork/point/copy cleanup retry and loud `cleanup-failed`, CLI cleanup error
+  propagation, per-machine/content-checked fake agent recognition, TCP-only
+  listening sockets in real agent, no unnecessary `virtax` skip).
+- **Colab clean install**: cloned HEAD on Colab CPU runtime, `pip install -e
+  ".[dev]"`, 435 passed / 2 skipped there (before these fixes).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (440 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; ruff + mypy clean).
