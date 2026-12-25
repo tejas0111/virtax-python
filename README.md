@@ -449,8 +449,8 @@ def test_my_tool(virtax_client):
 
 What every operation covers is in [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md);
 a worked branch-and-compare tutorial is in [`docs/TUTORIAL.md`](docs/TUTORIAL.md).
-At cycle 163, `./scripts/check.sh --coverage` measured **89%** line coverage
-(7,212 statements, generated stubs excluded); cycle 100 measured 92% over a
+`./scripts/check.sh --coverage` measures **89%** line coverage
+(8,077 statements, generated stubs excluded); cycle 100 measured 92% over a
 smaller codebase with the same command. Measure it that way, not with
 `pytest --cov`: the package's own pytest plugin imports `virtax_flow` before
 pytest-cov starts, so `--cov` misses module-level lines and reports a much

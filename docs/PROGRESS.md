@@ -2615,3 +2615,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (406 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 188 (round 47; doc drift fixes, checkpoint 5)
+
+- **Judge**: round forty-seven scores 7/6/8, 7/7/8, 7/7/8 (~7.17); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `docs/PRODUCT_SPEC.md` pivot status note; `hackathon-entries.md`
+  406 tests; README current coverage statement; `docs/checkpoint-5.md` written.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (406 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

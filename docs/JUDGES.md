@@ -1109,3 +1109,13 @@ live-cluster run. Concrete findings fixed:
   `docs/COEXISTENCE.md` updated and regression test added.
 - Removed dead `succeeded` filtering in `arace` (it only ever held failures);
   added async parity test for `race` with only failures.
+
+## Iteration 114 (the forty-seventh blind round)
+
+Scores: 7/6/8, 7/7/8, 7/7/8; average ~7.17, outside the prizes solely without
+a live-cluster run. Concrete doc drift fixed:
+- `docs/PRODUCT_SPEC.md` now carries a status note explaining the pivot after
+  official `virtax` 0.1.19 shipped typed errors/streams/waits/fake.
+- `hackathon-entries.md` test count 364 -> 406; README coverage line undated
+  with current 8,077 statements.
+- `docs/checkpoint-5.md` written at cycle 187.

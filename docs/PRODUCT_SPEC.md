@@ -1,5 +1,14 @@
 # Product spec (one page)
 
+> **Status, 2026-12-25:** this is the original problem framing from before
+> boxd released the official `virtax` 0.1.19 Python SDK (which now ships typed
+> failures, streaming helpers, waits and its own test fake). The entry pivoted:
+> `virtax_flow` installs alongside official `virtax`, `adapt()` runs its
+> point-native workflow layer on boxd's client, and its distinctive work is
+> speculative execution, the cost-planned bisect, warm-VM pytest fixtures,
+> the packaged real-socket fake and the official-proto parity checks. See
+> `docs/COEXISTENCE.md`, `docs/BISECT.md` and `docs/research/competition/python-sdks.md`.
+
 ## Problem
 
 virtax has a control API with `vx`, a TypeScript SDK and a Rust SDK. A Python
