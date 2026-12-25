@@ -113,12 +113,14 @@
       <div class="cell"><span>&middot;</span><b>7</b><small></small></div>
       <div class="cell fail"><span>#1</span><b>8</b><small>FAIL</small></div>
     </div>
-    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json
+    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
-  budget   8 steps executed once, 6 checks (incl. confirmation), 9 points
+  budget   8 steps once (+1 confirmation), 6 checks, 9 points
+  vs replay of prefixes: 36 step executions
   vs linear in-place:    8 steps + 8 checks, 0 points
-  vs replay of prefixes: 36 step executions</code></pre>
+$ python -m virtax_flow bisect examples/bisect-scenario.json   # --strategy auto
+  planner  linear: predicted=0.068s (linear=0.068s, checkpointed=0.180s)</code></pre>
   </section>
 
   <section id="why" class="split">
@@ -132,7 +134,7 @@
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>364</span> tests &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>389</span> tests &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -236,7 +238,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>364 tests</strong>
+        <strong>389 tests</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
