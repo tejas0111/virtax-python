@@ -26,6 +26,7 @@ workflow timeouts are not enforced when driving an official client.
 from __future__ import annotations
 
 import dataclasses
+import logging
 import queue
 import re
 import threading
@@ -35,6 +36,8 @@ from typing import Any
 
 from . import models
 from ._pb.virtax.control import inside_pb2
+
+_LOG = logging.getLogger("virtax_flow.compat")
 
 
 def _name(value: Any) -> str:
@@ -116,6 +119,8 @@ class _DiskNamespace:
 
     def ready(self, disk: str, *, timeout: float | None = None, strict: bool = False) -> models.Disk:
         # Official disk.ready takes only the disk reference (no timeout/strict).
+        if timeout is not None or strict:
+            _LOG.warning("official disk.ready ignores timeout=/strict=")
         return _disk(self.adapter._official.disk.ready(disk))
 
     def remove(self, disk: str) -> Any:
@@ -128,6 +133,8 @@ class _PointNamespace:
 
     def ready(self, point: str, *, timeout: float | None = None, strict: bool = False) -> models.Point:
         # Official point.ready takes only the point reference (no timeout/strict).
+        if timeout is not None or strict:
+            _LOG.warning("official point.ready ignores timeout=/strict=")
         return _point(self.adapter._official.point.ready(point))
 
     def remove(self, point: str) -> Any:
@@ -292,6 +299,8 @@ class _MachineNamespace:
         return _machine(self.adapter._official.machine.get(machine))
 
     def until(self, machine: str, phase: str, *, timeout: float | None = None) -> models.Machine:
+        if timeout is not None:
+            _LOG.warning("official machine.until ignores timeout=")
         return _machine(self.adapter._official.machine.until(machine, phase))
 
     def capture(
@@ -304,6 +313,8 @@ class _MachineNamespace:
         wait: bool = False,
         timeout: float | None = None,
     ) -> models.Point:
+        if timeout is not None:
+            _LOG.warning("official machine.capture ignores timeout=")
         return _point(
             self.adapter._official.machine.capture(
                 machine, name=name, labels=labels, tags=tags, wait=wait
