@@ -60,6 +60,7 @@ pip install -e ".[dev]"
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # find the broken migration step on the fake
+python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # model-check concurrent actors
 python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
@@ -78,6 +79,11 @@ same checks run against the fake or a real cluster.
 `python -m virtax_flow state-fidelity --json state-fidelity.json` measures real
 `/proc` processes, sockets, memory and file hashes across a captured memory
 point and a warm fork using the deployable agent in `guest/state_agent.py`
+(the same observer is available as a real virtax guest service - `docs/GUEST_SERVICE.md`).
+`python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
+enumerates every legal interleaving of concurrent actors on memory forks,
+returns a failing witness and a one-adjacent-swap counterexample, and caches
+shared prefixes as points under `--max-points` (`docs/SCHEDULES.md`).
 ([`docs/GUEST_STATE.md`](docs/GUEST_STATE.md)).
 A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
 official `virtax` 0.1.19 SDK against the same fake: 27/27 semantic checks agree
@@ -118,7 +124,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 459 against the fake, 2 cluster tests skipped
+pytest -q                        # 466 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -424,7 +430,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-459 passed, 2 skipped
+466 passed, 2 skipped
 ```
 
 | File | What it covers |

@@ -1367,21 +1367,37 @@ class _PointService(point_pb2_grpc.PointServicer):
             return answer
 
     def Remove(self, request: point_pb2.RemoveRequest, context) -> point_pb2.RemoveAnswer:
-        self.c._point_or_fail(context, request.point)
+        point = self.c._point_or_fail(context, request.point)
         with self.c._lock:
             del self.c._points[request.point]
             self.c._point_files.pop(request.point, None)
             self.c._point_state.pop(request.point, None)
-            for disk, holders in list(self.c._frozen.items()):
+            in_use = set(self.c._boot.values())
+            for blocks in self.c._blocks.values():
+                in_use.update(blocks.values())
+            removed_disks: list[str] = []
+            for each in point.disks:
+                disk = each.disk
+                holders = self.c._frozen.get(disk)
+                if holders is None:
+                    continue
                 holders.discard(request.point)
                 if not holders:
                     del self.c._frozen[disk]
+                    # Real virtax removes a point's frozen disks with the
+                    # point; disks still attached to a machine survive.
+                    if disk not in in_use:
+                        self.c._disks.pop(disk, None)
+                        removed_disks.append(disk)
+                        continue
                     held = self.c._disks.get(disk)
                     if held is not None:
                         held.frozen = False
             self.c._emit(
                 cluster_pb2.Event(point_removed=cluster_pb2.PointRemoved(point=request.point))
             )
+            for disk in removed_disks:
+                self.c._emit(cluster_pb2.Event(disk_removed=cluster_pb2.DiskRemoved(disk=disk)))
         return point_pb2.RemoveAnswer(removed=request.point)
 
     def Pin(self, request: point_pb2.PinRequest, context) -> model.Point:

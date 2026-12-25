@@ -3271,3 +3271,24 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   `reason` + `budget-exhausted` instead of claiming minimality.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (459 passed, 2
   skipped, 0 warnings; ruff+mypy clean).
+
+### 2026-12-25 - cycle 248 (Schedule Explorer model checker)
+
+- **Built novel feature**: `src/virtax_flow/schedules.py` + CLI `schedules`.
+  Enumerates all legal interleavings of actor step sequences over a dependency
+  DAG, executes each on a warm fork from a machine/point, evaluates an
+  invariant (`cmd`, `equals`, `fs_exists`), returns pass/fail/invalid counts,
+  failing witness, adjacent-swap counterexample (pass vs fail differing by one
+  independent adjacent swap), and reports `unknown` under `--max-forks`.
+  Steps are SDK-native (`cmd`, `copy`, `increment`, `write`) so scenarios run
+  unchanged on real clusters. Shared prefixes are cached as memory points up
+  to `--max-points`; every branch/disk/point is cleaned and reported.
+- **Demo**: `examples/schedules-lost-update.json` – 6 legal schedules, 2 pass,
+  4 fail; swap witness `A.read A.commit B.read B.commit` vs
+  `A.read B.read A.commit B.commit`; adding `requires` removes the race.
+- **Fake fidelity fix**: `Point.Remove` now removes the point's frozen disks
+  (real virtax semantics) and emits their `disk_removed` events; re-recorded
+  `site/assets/trace.json` (still 204 exact events).
+- **Docs**: `docs/SCHEDULES.md`, README quickstart, SUBMISSION summary.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (466 passed, 2
+  skipped, 0 warnings; 113 files mypy clean; 7 new schedule tests).

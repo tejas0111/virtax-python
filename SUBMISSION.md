@@ -133,6 +133,18 @@ not ours).
 Everything in the repository was written during the hackathon. Earlier work:
 the virtax protos themselves (vendored, third-party, under their license).
 
+## Schedule Explorer and real guest service
+
+- `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
+  model-checks every legal interleaving of concurrent actors on memory forks:
+  it finds 4 lost-update schedules of 6, returns a failing witness and a
+  one-adjacent-swap counterexample, and caches shared prefixes as points under
+  `--max-points` (`docs/SCHEDULES.md`).
+- `virtax_flow.guest_service` is a real virtax guest service speaking
+  `virtax.init.Guest` (`Configure`, `Hook` before-capture / after-start-from-point /
+  after-wake) with a gRPC state endpoint, plus protocol-faithful fake hook
+  dispatch (`docs/GUEST_SERVICE.md`).
+
 ## Honest notes
 
 - This package installs as `virtax_flow` and coexists with the official

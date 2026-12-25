@@ -424,7 +424,12 @@ def test_a_disk_in_use_or_held_cannot_be_removed(client, machine):
     assert caught.value.failure.code == "disk-held-by-point"
 
     client.point.remove(point.id)
-    client.disk.remove(boot)
+    # Real virtax removes a point's frozen disks with the point; the boot
+    # disk held only by this point is gone, so removing it again is missing.
+    assert boot not in {disk.id for disk in client.disk.list()}
+    with pytest.raises(virtax_flow.VirtaxError) as caught:
+        client.disk.remove(boot)
+    assert caught.value.failure.code == "no-such-disk"
 
 
 def test_a_network_in_use_cannot_be_removed(client):

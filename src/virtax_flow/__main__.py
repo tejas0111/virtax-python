@@ -375,6 +375,143 @@ def minimize(
     return 0 if result.reproduced else 1
 
 
+def schedules(
+    scenario: str,
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+    simulate: bool = False,
+    max_forks: int | None = None,
+    max_points: int | None = None,
+    replay: str | None = None,
+) -> int:
+    """Model-check legal actor interleavings on forks; or replay one order."""
+    from contextlib import suppress
+
+    from .bisect import _cleanup, _remove_disk_quietly
+    from .schedules import explore_schedules, replay_schedule
+
+    try:
+        with open(scenario, encoding="utf-8") as source:
+            spec = json.load(source)
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"schedules  FAIL  {error}")
+        return 2
+    if (
+        not isinstance(spec, dict)
+        or not isinstance(spec.get("actors"), dict)
+        or "invariant" not in spec
+    ):
+        print("schedules  FAIL  scenario needs 'actors' and 'invariant'")
+        return 2
+    ok, target = _choose_target(endpoint, simulate, "schedules")
+    if not ok:
+        return 2
+    fake = target is None
+    manager = None
+    guest = None
+    client = None
+    boot_id: str | None = None
+    base_id: str | None = None
+    cleanup_error = ""
+    backend: dict[str, object] = {
+        "simulated": simulate,
+        "build": "virtax-fake" if fake else "",
+        "endpoint": target or "fake",
+    }
+    try:
+        if fake:
+            from .testing import StatefulGuest, control
+
+            guest = StatefulGuest()
+            manager = control(exec_handler=guest.handler)
+            cluster = manager.__enter__()
+            guest.bind(cluster)
+            client = Client(cluster.endpoint, "test", timeout=600)
+        else:
+            client = Client(target, api_key, timeout=600)
+            if _target_mismatch(client, "schedules", simulate):
+                return 2
+        backend = _backend(client, simulate, target)
+        boot = client.image.oci(
+            spec.get("image", "docker.io/library/busybox:1.37"), timeout=600
+        )
+        boot_id = boot.id
+        base = client.machine.create(
+            boot.id, name="schedules-base", wait=True, timeout=600
+        )
+        base_id = base.id
+        seed = spec.get("seed", {})
+        if not isinstance(seed, dict):
+            print("schedules  FAIL  seed must be an object of path -> text")
+            return 2
+        for path, text in seed.items():
+            client.machine.fs.write(base.id, str(path), str(text))
+        requires = spec.get("requires", [])
+        limit_forks = int(max_forks if max_forks is not None else spec.get("max_forks", 32))
+        limit_points = int(
+            max_points if max_points is not None else spec.get("max_points", 0)
+        )
+        if replay is not None:
+            order = [item.strip() for item in replay.split(",") if item.strip()]
+            replayed = replay_schedule(
+                client, spec["actors"], spec["invariant"], order,
+                from_=base.id, requires=requires, timeout=600,
+            )
+            print(
+                f"schedules replay  {replayed.status}  reproduced={replayed.reproduced}  "
+                + " ".join(replayed.order)
+            )
+            if replayed.text:
+                print("  " + replayed.text.splitlines()[0][:200])
+            data = replayed.as_dict()
+            data["backend"] = backend
+            if json_path:
+                with open(json_path, "w", encoding="utf-8") as output:
+                    json.dump(data, output, indent=2)
+                    output.write("\n")
+            if not replayed.cleanup_ok:
+                print("cleanup  FAIL  " + "; ".join(replayed.cleanup_errors))
+                return 4
+            return 1 if replayed.reproduced else (0 if replayed.status == "pass" else 3)
+        report = explore_schedules(
+            client, spec["actors"], spec["invariant"],
+            from_=base.id, requires=requires,
+            max_forks=limit_forks, max_points=limit_points, timeout=600,
+        )
+    except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
+        print(f"schedules  FAIL  {error}")
+        return 2
+    finally:
+        if client is not None and base_id is not None:
+            machine_gone = _cleanup(client, base_id)
+            if not machine_gone:
+                cleanup_error = f"base machine {base_id} is still present"
+            elif boot_id is not None:
+                with suppress(VirtaxError):
+                    _remove_disk_quietly(client, boot_id)
+        if client is not None:
+            client.close()
+        if manager is not None:
+            manager.__exit__(None, None, None)
+    print(report.format())
+    data = report.as_dict()
+    data["backend"] = backend
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            json.dump(data, output, indent=2)
+            output.write("\n")
+    if cleanup_error or not report.cleanup_ok:
+        print("cleanup  FAIL  " + (cleanup_error or "; ".join(report.cleanup_errors)))
+        return 4
+    if report.status == "violation":
+        return 1
+    if report.status == "all-pass":
+        return 0
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
@@ -425,6 +562,16 @@ def main(argv: list[str] | None = None) -> int:
     guest.add_argument("--socket", dest="socket_opt", default=None)
     guest.add_argument("--paths", nargs="*", default=[])
     guest.add_argument("--config", default=None)
+    sched = commands.add_parser(
+        "schedules", help="model-check legal actor interleavings on forks"
+    )
+    sched.add_argument("scenario", help="JSON file with actors, invariant and optional requires/seed")
+    sched.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    sched.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    sched.add_argument("--max-forks", type=int, default=None, help="maximum schedules to execute")
+    sched.add_argument("--max-points", type=int, default=None, help="cached prefix memory points")
+    sched.add_argument("--replay", default=None, help="comma-separated step order to replay")
+    sched.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
@@ -459,6 +606,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "state-fidelity":
         return state_fidelity_cmd(
             endpoint=args.api, json_path=args.json_path, paths=args.paths
+        )
+    if args.command == "schedules":
+        return schedules(
+            args.scenario, endpoint=args.api, json_path=args.json_path,
+            simulate=args.simulate, max_forks=args.max_forks,
+            max_points=args.max_points, replay=args.replay,
         )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path, simulate=args.simulate)

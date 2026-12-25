@@ -1,0 +1,19 @@
+{
+  "name": "lost-update",
+  "image": "docker.io/library/busybox:1.37",
+  "seed": {"/count": "0"},
+  "actors": {
+    "A": [
+      {"id": "A.read", "copy": ["/count", "/tmp/A.read"]},
+      {"id": "A.commit", "increment": ["/tmp/A.read", "/count"]}
+    ],
+    "B": [
+      {"id": "B.read", "copy": ["/count", "/tmp/B.read"]},
+      {"id": "B.commit", "increment": ["/tmp/B.read", "/count"]}
+    ]
+  },
+  "invariant": {"equals": ["/count", "2"]},
+  "requires": [],
+  "max_forks": 32,
+  "max_points": 3
+}
