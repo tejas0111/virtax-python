@@ -47,7 +47,7 @@ virtax_flow = ["py.typed", "_agent/state_agent.py"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-timeout = 120
+timeout = 240
 timeout_method = "thread"
 markers = ["cluster: needs a real virtax cluster (VIRTAX_API)"]
 

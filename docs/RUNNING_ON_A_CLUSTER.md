@@ -13,8 +13,8 @@ live dual-SDK wire check (`scripts/differential.py --api`, 13 read-only
 `bisect --max-points 4`, `lineage`, and `pytest -m cluster`, uploading
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
 `state-fidelity.json` (empirical guest state diff across a real memory point
-and fork) and `lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed
-install cannot look green). Open **Actions → live cluster proof → Run
+and fork) and `lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: warn` so a failed early step reports its real
+error instead of a second "no files" failure; the job itself still fails). Open **Actions → live cluster proof → Run
 workflow**. `mode=install` needs no secrets and follows the official
 `one-server` install recipe used by several other hackathon entries.
 

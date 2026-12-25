@@ -3158,3 +3158,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   timeout. Added `bash -n` syntax gate on every shell block in `live.yml`.
 - **Fixed doc drift**: 442 tests everywhere; `docs/GUEST_STATE.md` now states
   TCP-only listening sockets to match the real agent.
+
+### 2026-12-25 - cycle 241 (round 94; flake and drift fixes)
+
+- **Judge**: round ninety-four scores 6/6/7, 6/6/7, 7/7/8 (~6.67); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: pytest per-test timeout 120 -> 240 s (two judges hit spurious
+  timeouts under heavy concurrent load); `docs/RUNNING_ON_A_CLUSTER.md`
+  now matches `if-no-files-found: warn`; README coverage corrected to the
+  freshly measured 90% (`coverage run -m pytest -q`).

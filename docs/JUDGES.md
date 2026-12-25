@@ -1606,3 +1606,13 @@ official arch-aware `install-virtax-install.sh`, idempotent ssh key setup,
 pool size, `vx cluster version`, mask-before-`GITHUB_ENV` with heredoc-safe
 env write, upload `if-no-files-found: warn`, 90-minute timeout. Every `run: |`
 block is now syntax-checked with `bash -n` in the test suite.
+
+## Iteration 161 (the ninety-fourth blind round)
+
+Scores: 6/6/7, 6/6/7, 7/7/8; average ~6.67, outside the prizes solely
+without a live-cluster run. Two judges independently hit pytest's 120 s
+per-test timeout under heavy concurrent load (both passed in isolation),
+and all three noticed `docs/RUNNING_ON_A_CLUSTER.md` still claiming
+`if-no-files-found: error` after `live.yml` switched to `warn`, plus stale
+89% coverage vs the checked-in `.coverage` (85%). Fixed: per-test timeout
+240 s, doc corrected, coverage re-measured at 90% and README updated.
