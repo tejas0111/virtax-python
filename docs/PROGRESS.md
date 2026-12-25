@@ -2527,3 +2527,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (363 passed, 2
   skipped; 27/27 differential; exact trace verifier; ruff + mypy clean over
   106 files).
+
+### 2026-12-25 - cycle 179 (round 41; explore timeout on callables)
+
+- **Judge**: round forty-one scores 6/6/8, 7/7/8, 7/6/8 (~7.0); outside the
+  prizes solely without a live-cluster run.
+- **Fixed**: `explore` honors `timeout=` for callable plans (min with
+  `plan_timeout`) + test; clarified differential `exec_exit` note.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (364 passed, 2
+  skipped; 27/27 differential; 204 exact-event trace verifier; ruff + mypy
+  clean over 106 files).

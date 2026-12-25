@@ -581,3 +581,16 @@ def test_race_enforces_a_global_deadline_on_callable_plans(client, machine):
     answer = virtax_flow.race(client, machine.id, {"slow": stuck}, plan_timeout=0.2)
     assert time.monotonic() - began < 1.5
     assert answer is None or not answer.ok
+
+
+def test_explore_honors_timeout_on_callable_plans(client, machine):
+    import time
+
+    def stuck(branch):
+        time.sleep(5.0)
+        return client.machine.exec(branch.id, ["hostname"])
+
+    began = time.monotonic()
+    with virtax_flow.explore(client, machine.id, {"slow": stuck}, timeout=0.2) as run:
+        assert time.monotonic() - began < 1.5
+        assert run.outcomes and not run.outcomes[0].ok

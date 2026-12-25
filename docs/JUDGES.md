@@ -1007,3 +1007,13 @@ a live-cluster run. No new code defects; one verification-strength note
 Fixed now: `scripts/record_trace.py --verify` normalizes random ids and checks
 **all 204 events** (step, kind, payload) for exact reproducibility in addition
 to the summary.
+
+## Iteration 108 (the forty-first blind round)
+
+Scores: 6/6/8, 7/7/8, 7/6/8; average ~7.0, outside the prizes solely without
+a live-cluster run. Concrete fixes:
+- `explore` now bounds callable plans by the tighter of `timeout` and
+  `plan_timeout` (previously `timeout=` was ignored for callable plans);
+  added regression test.
+- Clarified in `differential-report.md` that `exec_exit` verifies exit-code
+  propagation (the fake shell lacks `exit`, so both SDKs observe 127).

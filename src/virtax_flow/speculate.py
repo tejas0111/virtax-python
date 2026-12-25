@@ -195,7 +195,9 @@ def explore(
         began = time.monotonic()
         for thread in threads:
             thread.start()
-        deadline = began + (plan_timeout if plan_timeout is not None else 600.0)
+        # Bound callable plans by the tighter of `timeout` and `plan_timeout`.
+        bound = _command_timeout(timeout, plan_timeout)
+        deadline = began + (bound if bound is not None else 600.0)
         for thread in threads:
             thread.join(timeout=max(0.0, deadline - time.monotonic()))
         if any(thread.is_alive() for thread in threads):
