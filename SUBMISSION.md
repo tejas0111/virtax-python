@@ -144,8 +144,9 @@ the virtax protos themselves (vendored, third-party, under their license).
   The SDK is tested against the fake and the official protos;
   `docs/RUNNING_ON_A_CLUSTER.md` is the path to verify it: **Actions → "live cluster
   proof" → Run workflow** provisions a real virtax 0.1.19 cluster on a
-  GitHub-hosted KVM runner and uploads `conformance.json`, `benchmark.json`,
-  `bisect.json` and `lineage.json` with no server or secrets of your own.
+  KVM-capable runner and uploads `conformance.json`, `benchmark.json`,
+  `bisect.json` and `lineage.json`; set `mode=remote` with `VIRTAX_API` /
+  `VIRTAX_API_KEY` secrets to run the same proof against a cluster you own.
   Every number shown in the film and replay is from the fake control
   plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
