@@ -369,7 +369,10 @@ def bisect_planned(
                 for copy_id in reversed(probe_copies):
                     _remove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = not ok
+            # A culprit step that fails only on re-run means the
+            # confirmation environment is not reproducible, not that
+            # the step is the deterministic cause.
+            confirmed = (not ok) if step_ok else False
         return _result(
             state, n=n, strategy=mode, chosen=chosen,
             first_bad=hi if confirmed is not False else None,
@@ -593,7 +596,10 @@ async def abisect_planned(
                 for copy_id in reversed(probe_copies):
                     await _aremove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = not ok
+            # A culprit step that fails only on re-run means the
+            # confirmation environment is not reproducible, not that
+            # the step is the deterministic cause.
+            confirmed = (not ok) if step_ok else False
         return _result(
             state, n=n, strategy=mode, chosen=chosen,
             first_bad=hi if confirmed is not False else None,

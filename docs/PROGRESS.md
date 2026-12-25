@@ -2625,3 +2625,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (406 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 189 (round 48; confirmation non-reproduction fix)
+
+- **Judge**: round forty-eight scores 7/7/8, 6/5/8, 6/6/7 (~6.78); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: culprit step that fails only on re-run no longer reports
+  `confirmed=True`; all four sync/async engines now return
+  `reproduced=False, confirmed=False, first_bad=None` with the reason in
+  `Probe.text`. Regression test added, `docs/BISECT.md` updated.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (407 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

@@ -1119,3 +1119,14 @@ a live-cluster run. Concrete doc drift fixed:
 - `hackathon-entries.md` test count 364 -> 406; README coverage line undated
   with current 8,077 statements.
 - `docs/checkpoint-5.md` written at cycle 187.
+
+## Iteration 115 (the forty-eighth blind round)
+
+Scores: 7/7/8, 6/5/8, 6/6/7 (~6.78), outside the prizes solely without a
+live-cluster run. Concrete code defect found by the skeptical judge:
+`bisect` treated a culprit step failing on confirmation (after succeeding in
+the forward chain) as `confirmed=True`, misreporting a non-reproducible step
+as the culprit. Fixed in all four engines (sync/async `bisect.py` and
+`planned.py`): now `reproduced=False, confirmed=False, first_bad=None` with
+the diagnostic in `Probe.text`; added regression test and updated
+`docs/BISECT.md` and the prior behavior test.

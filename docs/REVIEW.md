@@ -53,7 +53,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 406 tests pass with no server, root or KVM; the trace verifier and
+hermetic: 407 tests pass with no server, root or KVM; the trace verifier and
 film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed

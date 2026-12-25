@@ -128,6 +128,38 @@ def test_bisect_reports_no_reproduction(client, machine):
     assert "no reproduction" in result.format()
 
 
+def test_bisect_does_not_confirm_when_culprit_step_fails_on_rerun():
+    calls = {"n": 0}
+    holder: dict[str, dict[str, dict[bytes, bytes]]] = {}
+
+    def handler(command, input_, placed):
+        files = holder["files"]
+        if command and command[0] == "set" and len(command) == 3:
+            if command == ["set", "/step/1", "BAD"]:
+                calls["n"] += 1
+                if calls["n"] > 1:
+                    return {"errors": b"flaky step\n", "code": 1}
+            files.setdefault(placed.id, {})[command[1].encode()] = command[2].encode()
+            return {"code": 0}
+        if command == ["healthy"]:
+            broken = any(v == b"BAD" for v in files.get(placed.id, {}).values())
+            return {"code": 1} if broken else {"code": 0}
+        return {"errors": b"not found\n", "code": 127}
+
+    with Control(exec_handler=handler) as running:
+        holder["files"] = running._files
+        with virtax_flow.connect(running.endpoint, api_key="test") as connected:
+            boot = connected.image.oci("docker.io/library/busybox:1.37")
+            base = connected.machine.create(boot.id, wait=True)
+            result = bisect(
+                connected, [["set", "/step/1", "BAD"]], ["healthy"], from_=base.id
+            )
+            assert result.reproduced is False
+            assert result.first_bad is None
+            assert result.culprit is None
+            assert "culprit step failed on confirmation" in (result.error or "")
+
+
 def test_bisect_reports_a_broken_initial_state(client, machine):
     client.machine.fs.write(machine.id, "/step/0", "BAD")
     result = bisect(client, steps_with_bad(4, 2), ["healthy"], from_=machine.id)
@@ -227,10 +259,11 @@ def test_bisect_confirmation_checks_the_step_exit_code(client, machine):
         return client.machine.exec(branch.id, ["set", "/etc/x", "BAD"])
 
     result = bisect(client, [step] * 8, ["healthy"], from_=machine.id, confirm=True)
-    # A step that deterministically fails on re-run is itself the culprit.
-    assert result.reproduced is True
-    assert result.confirmed is True
-    assert result.first_bad is not None
+    # The step succeeded in the forward chain; failing on re-run means the
+    # original check failure did not reproduce, not that this step is the cause.
+    assert result.reproduced is False
+    assert result.confirmed is False
+    assert result.first_bad is None
     assert any(not probe.ok and "culprit step failed on confirmation" in probe.text
                for probe in result.probes)
 
