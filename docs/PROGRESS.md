@@ -2946,3 +2946,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 222 (round 80; no new defects)
+
+- **Judge**: round eighty scores 7/7/7, 7/6/7, 6/6/8 (~6.89); outside the
+  prizes solely without a live-cluster run; no new code defects.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; ruff + mypy clean over 108 files).

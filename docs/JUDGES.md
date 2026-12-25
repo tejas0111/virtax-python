@@ -1412,3 +1412,9 @@ without a live-cluster run. Two small accuracy fixes:
 - Silenced an intermittent `PytestUnhandledThreadExceptionWarning` from the
   `threading.Timer` in `test_logs_follows_new_lines` (timer could fire after
   fixture teardown under CPU load); now suppresses `VirtaxError` and joins.
+
+## Iteration 147 (the eightieth blind round)
+
+Scores: 7/7/7, 7/6/7, 6/6/8; average ~6.89, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+415-test gate, 30/30 parity, 27/27 differential and 204 exact events.
