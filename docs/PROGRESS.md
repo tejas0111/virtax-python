@@ -2863,3 +2863,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 213 (round 71; commit failure semantics documented)
+
+- **Judge**: round seventy-one scores 7/6/7, 7/6/7, 6/7/7 (~6.67); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: clarified `Promotion.commit()` partial-failure semantics in its
+  docstring (deliberate no-rollback + manual recovery, covered by existing test).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

@@ -1343,3 +1343,12 @@ without a live-cluster run. No new code defects; all three reproduced the
 Scores: 7/7/6, 6/6/8, 6/6/7; average ~6.56, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 138 (the seventy-first blind round)
+
+Scores: 7/6/7, 7/6/7, 6/7/7; average ~6.67, outside the prizes solely
+without a live-cluster run. One design point was queried (`Promotion.commit`
+marks `committed=True` in `finally` on partial failure): this is deliberate
+and tested (`test_commit_never_rolls_back_on_a_partial_failure`) — traffic is
+already on the canary, so rolling back to a stopped/partial production
+machine would be worse; docstring now states the operator recovery path.

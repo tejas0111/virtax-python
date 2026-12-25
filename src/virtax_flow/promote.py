@@ -72,8 +72,10 @@ class Promotion:
 
         Promotion is irreversible once traffic has moved to the branch, so
         ``committed`` is set in ``finally``: rollback will never repoint the
-        port at a production machine that may already be gone. A failure while
-        stopping or removing the old machine propagates to the caller.
+        port at a production machine that may already be stopped or gone. A
+        failure while stopping or removing the old machine propagates to the
+        caller; traffic is already on the branch, so the caller must finish
+        removing the old machine manually rather than rolling back to it.
         """
         try:
             self.client.machine.stop(self.production.id)
