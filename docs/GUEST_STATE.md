@@ -25,13 +25,17 @@ measures that claim directly on a real cluster:
 
 This is a workflow that needs both virtax's memory-included points and an
 in-guest observer: no exit code or file-only check can tell you that a daemon
-or a listening socket survived a capture/resume. Hostname and `boot_id`
-differences are reported transparently, but excluded from `StateDiff.identical`
-because they are host/kernel identity signals that may legitimately change
-when a point is resumed, and are not part of the live process/socket/file state
-being measured. (The host-level `Hosted.WhoIs` identity is a separate concern
-documented in `docs/BISECT.md`.) Process, socket and file differences must be
-empty for `identical`; total `rss_kb` is allowed a configurable
+or a listening socket survived a capture/resume. A memory point resumes the
+guest kernel and PID namespace. `StateDiff.identical` therefore requires the
+same `boot_id` and the same user-space processes, including each `(comm, pid)`
+pair and its multiplicity. A restarted worker with the same name but a new PID
+appears in `pid_changes`. Missing PIDs count as zero. The exec observer excludes
+its own short-lived PID and RSS. A fork may receive a new hostname, so
+`hostnames_differ` is informational. Host-level `Hosted.WhoIs` identity is
+documented separately in `docs/BISECT.md`.
+
+Listening socket and requested file hash differences must also be empty.
+Total `rss_kb` is allowed a configurable
 `memory_tolerance_kb` (default 4096 kB, reported in the JSON) so ordinary
 `/proc` accounting jitter on a real kernel does not produce a false negative.
 Pass `compare_states(..., memory_tolerance_kb=0)` for exact equality. Kernel
@@ -51,6 +55,11 @@ python -m virtax_flow state-fidelity --paths /etc/app.conf --json state-fidelity
 
 The command boots a `python:3.13-slim` machine, runs `state_fidelity`, removes
 the fork, point and base machine, and prints a one-line diff summary.
+`IDENTICAL` exits 0 and `DIFF` exits 1. Cleanup failure takes precedence and
+exits 4. The CLI writes `before`, `after`, `diff`, `backend` (`build` and
+`simulated`), `cleanup_ok` and `cleanup_errors` to `state-fidelity.json`.
+The live proof requires an identical result, a non-simulated build other than
+`virtax-fake`, and successful cleanup. **Real-cluster verification is pending.**
 `.github/workflows/live.yml` runs it and uploads `state-fidelity.json` alongside
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json` and
 `lineage.json`.

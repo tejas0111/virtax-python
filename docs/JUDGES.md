@@ -1712,3 +1712,11 @@ reproduced a Rollback Horizon false-safe (downgrade clearing /ack/ids hid lost
 acknowledged records); fixed by snapshotting expectations before undo/downgrade
 at every boundary, nested all/any support, unavailable ledger → inconclusive.
 Tests 885 -> 892.
+
+## Iteration 172 (round 103: Astra 7/8/8, Iceman 7/7/8 [2nd], Beam 7/7/8)
+
+~22.3/30; outside prizes solely for zero live-cluster evidence. Astra found
+state-fidelity false confidence (ignored PIDs/boot_id, CLI exit 0 on DIFF,
+live proof did not assert equality): fixed PID/boot_id equality, CLI DIFF exit
+1, backend+cleanup JSON, proof assertions, guest-hooks verified required when
+image configured. Tests 892 -> 899.

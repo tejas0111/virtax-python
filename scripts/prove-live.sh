@@ -31,7 +31,18 @@ assert bisect["error"] is None, "bisect: report contains an error"
 assert bisect.get("expectation_met", True) is True, "bisect: unmet scenario expectation"
 assert bisect["backend"]["simulated"] is False, "bisect: expected a real backend"
 PY
+: > state-fidelity.json
 python -m virtax_flow state-fidelity --json state-fidelity.json
+python -E - <<'PY'
+import json
+from pathlib import Path
+
+state = json.loads(Path("state-fidelity.json").read_text())
+assert state["diff"]["identical"] is True, state["diff"]
+assert state["backend"]["simulated"] is False
+assert state["backend"]["build"] and state["backend"]["build"] != "virtax-fake"
+assert state["cleanup_ok"] is True and state["cleanup_errors"] == [], state["cleanup_errors"]
+PY
 python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
 python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json
 # Both examples deliberately find a failure. Require fresh evidence.
@@ -47,8 +58,13 @@ python -E - <<'PY'
 import json
 from pathlib import Path
 
+import os
+
 hooks = json.loads(Path("guest-hooks.json").read_text())
-assert hooks["status"] in ("verified", "unavailable")
+if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
+    assert hooks["status"] == "verified", "configured guest service was not verified"
+else:
+    assert hooks["status"] in ("verified", "unavailable")
 assert hooks["backend"]["simulated"] is False
 assert hooks["cleanup_ok"] is True
 if hooks["status"] == "verified":

@@ -175,6 +175,8 @@ def test_state_fidelity_cli_writes_report(cluster, tmp_path, monkeypatch):
     ) == 0
     data = json.loads(report.read_text(encoding="utf-8"))
     assert data["diff"]["identical"]
+    assert data["backend"] == {"simulated": True, "build": "virtax-fake"}
+    assert data["cleanup_ok"] is True and data["cleanup_errors"] == []
     assert "processes" in data["after"] and "sockets" in data["after"]
 
 
@@ -271,9 +273,15 @@ def test_state_fidelity_cli_propagates_cleanup_failure_without_masking(tmp_path,
 
         monkeypatch.setattr(c.machine, "remove", fail_remove)
         monkeypatch.setattr("virtax_flow.__main__.Client", lambda *a, **kw: c)
+        report = tmp_path / "state-fidelity.json"
         with pytest.raises(VirtaxError) as caught:
-            state_fidelity_cmd(endpoint=cluster.endpoint)
+            state_fidelity_cmd(endpoint=cluster.endpoint, json_path=str(report))
         assert caught.value.code == "cleanup-failed"
+        import json
+
+        data = json.loads(report.read_text())
+        assert data["cleanup_ok"] is False
+        assert any("fork" in error for error in data["cleanup_errors"])
         assert boot.id in cluster._disks
 
 

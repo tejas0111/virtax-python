@@ -138,7 +138,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane. The guest service also
         runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>892</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>899</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -253,7 +253,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>892 passed, 2 skipped</strong>
+        <strong>899 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>

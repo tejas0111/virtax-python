@@ -18,7 +18,6 @@ on a real cluster:
 from __future__ import annotations
 
 import json
-import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -35,7 +34,8 @@ _SCHEMA = 1
 # preserved guest (kernel background threads, page-cache accounting, agent
 # startup).  Large deltas still fail; the exact tolerance is reported in JSON.
 DEFAULT_MEMORY_TOLERANCE_KB = 4096
-_LOG = logging.getLogger("virtax_flow.state")
+
+
 def agent_source() -> str:
     """The deployable stdlib agent, packaged as data in the wheel/sdist."""
     return (
@@ -105,22 +105,26 @@ class StateDiff:
     boot_ids_differ: bool
     memory_tolerance_kb: int = DEFAULT_MEMORY_TOLERANCE_KB
     kernel_threads_changed: int = 0
+    pid_changes: tuple[str, ...] = ()
 
     @property
     def identical(self) -> bool:
         return (
             not self.processes_added
             and not self.processes_lost
+            and not self.pid_changes
+            and not self.boot_ids_differ
             and not self.sockets_added
             and not self.sockets_lost
             and not self.files_changed
             and abs(self.memory_delta_kb) <= self.memory_tolerance_kb
-        )  # hostname/boot_id changes are reported, expected on a new fork
+        )  # A fork may be assigned a different hostname.
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "processes_added": list(self.processes_added),
             "processes_lost": list(self.processes_lost),
+            "pid_changes": list(self.pid_changes),
             "sockets_added": list(self.sockets_added),
             "sockets_lost": list(self.sockets_lost),
             "memory_delta_kb": self.memory_delta_kb,
@@ -151,6 +155,15 @@ def _process_names(snapshot: StateSnapshot, *, kernel: bool) -> Counter[str]:
     )
 
 
+def _user_pids(snapshot: StateSnapshot) -> dict[str, list[int]]:
+    groups: dict[str, list[int]] = {}
+    for process in snapshot.processes:
+        if not process.get("kernel"):
+            name = str(process.get("comm", ""))
+            groups.setdefault(name, []).append(int(process.get("pid") or 0))
+    return {name: sorted(pids) for name, pids in groups.items()}
+
+
 def compare_states(
     before: StateSnapshot,
     after: StateSnapshot,
@@ -165,6 +178,7 @@ def compare_states(
     ``identical``.
     """
     bp, ap = _process_names(before, kernel=False), _process_names(after, kernel=False)
+    old, new = _user_pids(before), _user_pids(after)
     kb, ka = _process_names(before, kernel=True), _process_names(after, kernel=True)
     kernel_changed = sum((ka - kb).values()) + sum((kb - ka).values())
     bs, as_ = Counter(_socket_key(s) for s in before.sockets), Counter(
@@ -177,6 +191,10 @@ def compare_states(
     return StateDiff(
         processes_added=tuple(sorted((ap - bp).elements())),
         processes_lost=tuple(sorted((bp - ap).elements())),
+        pid_changes=tuple(
+            f"{name}: pid {old[name]} -> {new[name]}"
+            for name in sorted(old.keys() & new.keys()) if old[name] != new[name]
+        ),
         sockets_added=tuple(sorted((as_ - bs).elements())),
         sockets_lost=tuple(sorted((bs - as_).elements())),
         memory_delta_kb=int(after.memory.get("rss_kb", 0)) - int(before.memory.get("rss_kb", 0)),
@@ -227,7 +245,9 @@ def inspect_state(
         if int(data.get("schema", 0)) != _SCHEMA:
             raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
         return StateSnapshot.from_dict(data)
-    source = agent_source()
+    # Each exec launches a fresh observer. Identify only that PID, never all
+    # processes called python3. The persistent guest service needs no exclusion.
+    source = f'import os\nprint("observer-pid:", os.getpid())\nexec({agent_source()!r})\n'
     client.machine.fs.write(machine, agent_path, source)
     command = ["python3", agent_path, "inspect"]
     if paths:
@@ -241,6 +261,10 @@ def inspect_state(
     data = json.loads(lines[-1])
     if int(data.get("schema", 0)) != _SCHEMA:
         raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
+    if len(lines) >= 2 and lines[-2].startswith("observer-pid:"):
+        observer = int(lines[-2].split(":", 1)[1])
+        data["processes"] = [p for p in data["processes"] if p.get("pid") != observer]
+        data["memory"]["rss_kb"] = sum(p["rss_kb"] for p in data["processes"])
     return StateSnapshot.from_dict(data)
 
 
@@ -257,8 +281,6 @@ def state_fidelity(
     On a real cluster the returned ``diff`` is empirical evidence about virtax's
     memory-included points; on the fake it validates SDK/fake choreography.
     """
-    from contextlib import suppress
-
     from .bisect import _cleanup, _remove_disk_quietly, _resume
     from .errors import Failure, VirtaxError
 
@@ -266,12 +288,14 @@ def state_fidelity(
     point = client.machine.capture(machine, wait=True, timeout=timeout)
     fork = None
     copies: list[str] = []
+    cleanup_errors: list[str] = []
+    report: dict[str, Any] = {}
     try:
         # Resume from the point we just captured (no second capture), copying
         # every point disk as in the documented four-step fork recipe.
         fork = _resume(client, point, f"{point.name}-fork", timeout, copies)
         after = inspect_state(client, fork.id, paths, timeout=timeout)
-        return {
+        report = {
             "before": before.to_dict(),
             "after": after.to_dict(),
             "diff": compare_states(before, after).to_dict(),
@@ -280,18 +304,24 @@ def state_fidelity(
         # The fork owns no copied disks (disks="none"), so removing it tells
         # us unambiguously whether it is safe to release the shared point and
         # every tracked disk copy.
-        fork_gone = _cleanup(client, fork.id, disks="none") if fork is not None else True
+        try:
+            fork_gone = _cleanup(client, fork.id, disks="none") if fork is not None else True
+        except OSError:
+            fork_gone = False
         if not fork_gone:
             raise VirtaxError(
                 Failure(
                     "conflict",
                     "cleanup-failed",
                     "fork is still present; point and disk copies retained",
-                    {"machine": fork.id} if fork is not None else {},
+                    {"machine": fork.id if fork else None, "report": report},
                 )
             )
-        with suppress(VirtaxError):
+        try:
             client.point.remove(point.id)
+        except (VirtaxError, OSError) as error:
+            if not isinstance(error, VirtaxError) or error.code != "no-such-point":
+                cleanup_errors.append(f"point {point.id}: {error}")
         for copy_id in reversed(copies):
             # Best effort per copy with one retry: a transient disk-in-use
             # right after machine removal must not leak the copy or block others.
@@ -299,9 +329,11 @@ def state_fidelity(
                 try:
                     _remove_disk_quietly(client, copy_id)
                     break
-                except VirtaxError as error:
+                except (VirtaxError, OSError) as error:
                     if attempt == 1:
-                        _LOG.warning("could not remove copied disk %s: %s", copy_id, error)
+                        cleanup_errors.append(f"copied disk {copy_id}: {error}")
+    report.update(cleanup_errors=cleanup_errors, cleanup_ok=not cleanup_errors)
+    return report
 
 
 def bisect_state(

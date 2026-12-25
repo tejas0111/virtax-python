@@ -958,14 +958,26 @@ def state_fidelity_cmd(
     api_key = os.environ.get("VIRTAX_API_KEY", "")
     owned = _Owned()
     with Client(api, api_key, timeout=600) as client:
+        build = client.cluster.version().build
+        report = None
         try:
             boot = _create_boot_disk(client, "python:3.13-slim", 600, owned=owned)
             machine = _create_running(client, boot.id, None, owned=owned, args=["sleep", "3600"])
             report = measure(client, machine.id, paths, timeout=600)
+        except VirtaxError as exc:
+            if exc.code != "cleanup-failed" or not exc.failure.fields.get("report"):
+                raise
+            report = exc.failure.fields["report"]
+            report["cleanup_errors"] = [exc.failure.message]
         finally:
             error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
-            if error:
+            if error and report is None:
                 raise VirtaxError(Failure("conflict", "cleanup-failed", error))
+    report["backend"] = {"simulated": build == "virtax-fake", "build": build}
+    cleanup_errors = report.setdefault("cleanup_errors", [])
+    if error:
+        cleanup_errors.append(error)
+    report["cleanup_ok"] = not cleanup_errors
     diff = report["diff"]
     print(
         f"state-fidelity  {'IDENTICAL' if diff['identical'] else 'DIFF'}  "
@@ -973,11 +985,15 @@ def state_fidelity_cmd(
         f"sockets={len(report['after']['sockets'])} "
         f"rss_delta={diff['memory_delta_kb']}kB "
         f"files_changed={len(diff['files_changed'])} "
-        f"hostname_changed={diff['hostnames_differ']}"
+        f"hostname_changed={diff['hostnames_differ']} "
+        f"boot_id_changed={diff['boot_ids_differ']} pid_changes={len(diff['pid_changes'])}"
     )
-    if json_path is not None and _write_json(json_path, report):
+    write_error = _write_json(json_path, report) if json_path is not None else None
+    if cleanup_errors:
+        raise VirtaxError(Failure("conflict", "cleanup-failed", "; ".join(cleanup_errors)))
+    if write_error:
         return 2
-    return 0
+    return 0 if diff["identical"] else 1
 
 
 if __name__ == "__main__":

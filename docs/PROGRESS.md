@@ -3370,3 +3370,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Round 102 judges**: Astra 7/7/7 (21/30), Iceman 7/8/7 (22/30, 2nd), Beam 7/7/7 (21/30); outside prizes solely for zero live-cluster runs.
 - **Fixed (reproduced false-safe)**: Rollback Horizon read `lines_present` from the post-downgrade ledger; a downgrade emptying `/ack/ids` made lost records invisible and returned `safe`. Each rollback child now snapshots acknowledged IDs before any undo/downgrade (including boundary 0), supports nested all/any, and unavailable ledger reads are inconclusive. Reviewer scenario now `rollback-window` exit 1 (fail at 2, recover at 3).
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (892 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 events; 0 broken links).
+
+### 2026-12-25 - cycle 256 (round 103: state fidelity PID/boot_id + proof discrimination)
+
+- **Round 103 judges**: Astra 7/8/8 (23/30), Iceman 7/7/8 (22/30, 2nd), Beam 7/7/8 (22/30); outside prizes solely for zero live-cluster runs.
+- **Fixed (false confidence)**: state fidelity now requires user-space PID identity + boot_id equality in `identical` (kernel thread churn still excluded; observer excludes own PID/RSS); `state-fidelity` CLI exits 1 on DIFF, JSON includes backend simulated/build + cleanup fields; live.yml/prove-live assert diff.identical true, non-simulated backend, cleanup good; configured guest-service image requires guest-hooks `verified`. Docs updated.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (899 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 events; 0 broken links).

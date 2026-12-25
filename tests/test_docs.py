@@ -94,12 +94,30 @@ def test_live_guest_hooks_proof():
     command = 'command = ["python3", "/opt/virtax-flow/guest_launcher.py"]'
     assert command in install and command in (ROOT / "docs/GUEST_SERVICE.md").read_text()
     assert 'hooks = ["before-capture", "after-start-from-point", "after-wake"]' in install
+    proof = workflow.split("- name: Record cluster information", 1)[1]
+    assert "VIRTAX_FLOW_GUEST_SERVICE_IMAGE: ${{ inputs.guest_service_image }}" in proof
     for body in (workflow, (ROOT / "scripts/prove-live.sh").read_text()):
         assert 'guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json' in body
-        assert 'assert hooks["status"] in ("verified", "unavailable")' in body
+        assert re.search(
+            r'if os.environ.get\("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"\):\s+'
+            r'assert hooks\["status"\] == "verified"[^\n]*\s+else:\s+'
+            r'assert hooks\["status"\] in \("verified", "unavailable"\)', body,
+        )
         assert 'assert hooks["backend"]["simulated"] is False' in body
         assert 'assert hooks["cleanup_ok"] is True' in body
         assert 'assert not hooks["moments"]' in body
+
+
+def test_live_proofs_require_real_identical_state():
+    for path in (".github/workflows/live.yml", "scripts/prove-live.sh"):
+        body = (ROOT / path).read_text()
+        command = "python -m virtax_flow state-fidelity --json state-fidelity.json\n"
+        validation = body.split(command, 1)[1].split("python -m virtax_flow lineage", 1)[0]
+        assert 'state = json.loads(Path("state-fidelity.json").read_text())' in validation
+        assert 'assert state["diff"]["identical"] is True' in validation
+        assert 'assert state["backend"]["simulated"] is False' in validation
+        assert 'state["backend"]["build"] != "virtax-fake"' in validation
+        assert 'assert state["cleanup_ok"] is True and state["cleanup_errors"] == []' in validation
 
 
 def test_live_proofs_require_real_bisect_finding():
