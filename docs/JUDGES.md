@@ -1498,3 +1498,9 @@ without a live-cluster run. No new code defects; deepened the live dual-SDK
 conformance from 4 read-only facts to 13 (build, nodes, ranges, networks,
 machines/phases, disks/sizes, points, ports, totals, pool reserve, event
 kinds) so `differential.json` on a real cluster is a substantive wire oracle.
+
+## Iteration 153 (the eighty-sixth blind round)
+
+Scores: 6/6/7, 6/7/8, 7/7/7; average ~6.89, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+425-test gate, 30/30 parity, 27/27 fake differential and 204 exact events.
