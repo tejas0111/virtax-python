@@ -1,0 +1,32 @@
+{
+  "name": "rollback-horizon",
+  "image": "docker.io/library/busybox:1.37",
+  "seed": {
+    "/db/v1/order-41": "ok",
+    "/ack/ids": ""
+  },
+  "steps": [
+    {"id": "expand", "do": [{"write": ["/schema", "v2"]}]},
+    {
+      "id": "write-v2",
+      "do": [
+        {"write": ["/db/v2/order-42", "ok"]},
+        {"append": ["/ack/ids", "order-42\n"]}
+      ]
+    },
+    {"id": "backfill-v1", "do": [{"copy": ["/db/v2/order-42", "/db/v1/order-42"]}]}
+  ],
+  "new_reader": {
+    "all": [
+      {"lines_present": {"list": "/ack/ids", "in": ["/db/v1", "/db/v2"]}},
+      {"fs_exists": "/db/v1/order-41"}
+    ]
+  },
+  "old_reader": {
+    "all": [
+      {"lines_present": {"list": "/ack/ids", "in": "/db/v1"}},
+      {"fs_exists": "/db/v1/order-41"}
+    ]
+  },
+  "downgrade": [{"write": ["/schema", "v1"]}]
+}

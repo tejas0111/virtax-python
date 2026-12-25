@@ -50,7 +50,7 @@ therefore cannot produce real virtax runs or real-cluster evidence.
 ## What this unblocks / what it does not
 
 - Confirmed independently: Colab **can** run this repository's fake-plane
-  verification in a clean environment (466 tests, 30/30 proto descriptor
+  verification in a clean environment (474 tests, 30/30 proto descriptor
   parity, 27/27 dual-SDK differential).
 - Confirmed independently: `guest/state_agent.py` works against real `/proc`
   on a real Linux kernel (see `tests/test_state.py`).

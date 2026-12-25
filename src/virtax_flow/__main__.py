@@ -512,6 +512,118 @@ def schedules(
     return 3
 
 
+def horizon(
+    scenario: str,
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+    simulate: bool = False,
+) -> int:
+    """Scan forward boundaries for old-reader compatibility after rollback."""
+    from contextlib import suppress
+
+    from .bisect import _cleanup, _remove_disk_quietly
+    from .horizon import rollback_horizon
+
+    try:
+        with open(scenario, encoding="utf-8") as source:
+            spec = json.load(source)
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"horizon  FAIL  {error}")
+        return 2
+    if (
+        not isinstance(spec, dict)
+        or not isinstance(spec.get("steps"), list)
+        or "new_reader" not in spec
+        or "old_reader" not in spec
+    ):
+        print("horizon  FAIL  scenario needs 'steps', 'new_reader' and 'old_reader'")
+        return 2
+    ok, target = _choose_target(endpoint, simulate, "horizon")
+    if not ok:
+        return 2
+    fake = target is None
+    manager = None
+    guest = None
+    client = None
+    boot_id: str | None = None
+    base_id: str | None = None
+    cleanup_error = ""
+    backend: dict[str, object] = {
+        "simulated": simulate,
+        "build": "virtax-fake" if fake else "",
+        "endpoint": target or "fake",
+    }
+    try:
+        if fake:
+            from .testing import StatefulGuest, control
+
+            guest = StatefulGuest()
+            manager = control(exec_handler=guest.handler)
+            cluster = manager.__enter__()
+            guest.bind(cluster)
+            client = Client(cluster.endpoint, "test", timeout=600)
+        else:
+            client = Client(target, api_key, timeout=600)
+            if _target_mismatch(client, "horizon", simulate):
+                return 2
+        backend = _backend(client, simulate, target)
+        boot = client.image.oci(
+            spec.get("image", "docker.io/library/busybox:1.37"), timeout=600
+        )
+        boot_id = boot.id
+        base = client.machine.create(
+            boot.id, name="horizon-base", wait=True, timeout=600
+        )
+        base_id = base.id
+        seed = spec.get("seed", {})
+        if not isinstance(seed, dict):
+            print("horizon  FAIL  seed must be an object of path -> text")
+            return 2
+        for path, text in seed.items():
+            client.machine.fs.write(base.id, str(path), str(text))
+        report = rollback_horizon(
+            client,
+            spec["steps"],
+            new_reader=spec["new_reader"],
+            old_reader=spec["old_reader"],
+            from_=base.id,
+            downgrade=spec.get("downgrade", []),
+            timeout=600,
+        )
+    except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
+        print(f"horizon  FAIL  {error}")
+        return 2
+    finally:
+        if client is not None and base_id is not None:
+            machine_gone = _cleanup(client, base_id)
+            if not machine_gone:
+                cleanup_error = f"base machine {base_id} is still present"
+            elif boot_id is not None:
+                with suppress(VirtaxError):
+                    _remove_disk_quietly(client, boot_id)
+        if client is not None:
+            client.close()
+        if manager is not None:
+            manager.__exit__(None, None, None)
+    print(report.format())
+    data = report.as_dict()
+    data["backend"] = backend
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            json.dump(data, output, indent=2)
+            output.write("\n")
+    if cleanup_error or not report.cleanup_ok:
+        print("cleanup  FAIL  " + (cleanup_error or "; ".join(report.cleanup_errors)))
+        return 4
+    if report.status == "safe":
+        return 0
+    if report.status in ("rollback-window", "rollback-failure"):
+        return 1
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
@@ -562,6 +674,13 @@ def main(argv: list[str] | None = None) -> int:
     guest.add_argument("--socket", dest="socket_opt", default=None)
     guest.add_argument("--paths", nargs="*", default=[])
     guest.add_argument("--config", default=None)
+    hor = commands.add_parser(
+        "horizon", help="scan forward boundaries for old-reader rollback compatibility"
+    )
+    hor.add_argument("scenario", help="JSON file with steps, new_reader, old_reader")
+    hor.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    hor.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    hor.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     sched = commands.add_parser(
         "schedules", help="model-check legal actor interleavings on forks"
     )
@@ -606,6 +725,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "state-fidelity":
         return state_fidelity_cmd(
             endpoint=args.api, json_path=args.json_path, paths=args.paths
+        )
+    if args.command == "horizon":
+        return horizon(
+            args.scenario, endpoint=args.api, json_path=args.json_path,
+            simulate=args.simulate,
         )
     if args.command == "schedules":
         return schedules(

@@ -145,6 +145,15 @@ the virtax protos themselves (vendored, third-party, under their license).
   after-wake) with a gRPC state endpoint, plus protocol-faithful fake hook
   dispatch (`docs/GUEST_SERVICE.md`).
 
+## Rollback Horizon
+
+- `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
+  scans every forward boundary on warm forks, runs a new-reader control and a
+  rollback child (per-step undo + downgrade + old reader), and reports the
+  longest guaranteed prefix, the first rollback failure (boundary 2), and the
+  later passing island where compatibility returns (boundary 3); see
+  `docs/HORIZON.md`.
+
 ## Honest notes
 
 - This package installs as `virtax_flow` and coexists with the official

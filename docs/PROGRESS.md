@@ -3292,3 +3292,21 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Docs**: `docs/SCHEDULES.md`, README quickstart, SUBMISSION summary.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (466 passed, 2
   skipped, 0 warnings; 113 files mypy clean; 7 new schedule tests).
+
+### 2026-12-25 - cycle 249 (Rollback Horizon + shared action engine)
+
+- **Built novel feature**: `src/virtax_flow/actions.py` (SDK-native action and
+  invariant engine for `cmd`/`copy`/`append`/`write`/`increment`/`seq` and
+  `cmd`/`equals`/`fs_exists`/`contains`/`all`/`any`/`lines_present`) and
+  `src/virtax_flow/horizon.py` + CLI `horizon`.
+  `rollback_horizon` scans every forward boundary on disposable forks: a
+  new-reader control and a rollback child (per-step undo in reverse, global
+  downgrade, old reader). Reports `guaranteed_prefix`, `first_rollback_failure`,
+  `recovery_boundary`, `passing_islands`, forward/control/downgrade
+  classifications, and cleans everything.
+- **Demo**: `examples/horizon-rollback.json` -> `rollback-window`, guaranteed
+  through boundary 1, breaks at 2 (old reader misses acknowledged order-42),
+  compatibility returns at 3 after backfill.
+- **Docs**: `docs/HORIZON.md`, README quickstart, SUBMISSION summary.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (474 passed, 2
+  skipped, 0 warnings; 115 files mypy clean; 8 new horizon tests).

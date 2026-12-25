@@ -61,6 +61,7 @@ python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # find the broken migration step on the fake
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # model-check concurrent actors
+python -m virtax_flow horizon examples/horizon-rollback.json --simulate          # old-reader rollback window
 python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
@@ -124,7 +125,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 466 against the fake, 2 cluster tests skipped
+pytest -q                        # 474 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -430,7 +431,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-466 passed, 2 skipped
+474 passed, 2 skipped
 ```
 
 | File | What it covers |

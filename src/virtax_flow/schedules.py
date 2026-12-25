@@ -37,10 +37,9 @@ from itertools import pairwise
 from typing import Any
 
 from . import models
-from .bisect import _check_text, _cleanup, _remove_disk_quietly, _resume
+from .actions import evaluate_invariant, run_action, validate_action, validate_invariant
+from .bisect import _cleanup, _remove_disk_quietly, _resume
 from .errors import VirtaxError
-
-_ACTION_KEYS = ("cmd", "copy", "increment", "write")
 
 
 @dataclass(frozen=True)
@@ -153,24 +152,17 @@ class ScheduleReport:
 
 
 def _parse_action(raw: Mapping[str, Any], step_id: str) -> dict[str, Any]:
-    keys = [key for key in _ACTION_KEYS if key in raw]
+    keys = [
+        key
+        for key in ("cmd", "copy", "append", "write", "increment", "seq")
+        if key in raw
+    ]
     if len(keys) != 1:
         raise ValueError(
-            f"step {step_id!r} needs exactly one action key from {_ACTION_KEYS}"
+            f"step {step_id!r} needs exactly one action key from "
+            "('cmd', 'copy', 'append', 'write', 'increment', 'seq')"
         )
-    key = keys[0]
-    value = raw[key]
-    if key == "cmd":
-        if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
-            raise ValueError(f"step {step_id!r} cmd must be a non-empty list of strings")
-        return {"cmd": list(value)}
-    if key in ("copy", "increment", "write"):
-        if not isinstance(value, list) or len(value) != 2 or not all(
-            isinstance(v, str) for v in value
-        ):
-            raise ValueError(f"step {step_id!r} {key} must be [path, value]")
-        return {key: [value[0], value[1]]}
-    raise ValueError(f"step {step_id!r} has an unknown action")
+    return validate_action({keys[0]: raw[keys[0]]}, step_id)
 
 
 def _parse_actors(actors: Mapping[str, Sequence[Mapping[str, Any]]]) -> list[ScheduleStep]:
@@ -321,81 +313,6 @@ def _enumerate_orders(
     return orders
 
 
-def _run_action_object(
-    client, machine: str, action: Mapping[str, Any], timeout: float | None
-) -> tuple[bool, str]:
-    """Execute one step action; return (ok, text)."""
-    if "cmd" in action:
-        outcome = client.machine.exec(machine, list(action["cmd"]), timeout=timeout)
-        ok = bool(getattr(outcome, "ok", outcome))
-        return ok, _check_text(outcome).strip()
-    if "copy" in action:
-        source, target = action["copy"]
-        data = b"".join(client.machine.fs.read(machine, source))
-        client.machine.fs.write(machine, target, data)
-        return True, ""
-    if "write" in action:
-        path, text = action["write"]
-        client.machine.fs.write(machine, path, text)
-        return True, ""
-    if "increment" in action:
-        source, target = action["increment"]
-        value = client.machine.fs.read_text(machine, source).strip()
-        try:
-            number = int(value)
-        except ValueError:
-            return False, f"increment: {source} is not an integer: {value!r}"
-        client.machine.fs.write(machine, target, str(number + 1))
-        return True, ""
-    raise ValueError(f"unknown action: {dict(action)}")
-
-
-def _evaluate_invariant(
-    client, machine: str, invariant: Mapping[str, Any], timeout: float | None
-) -> tuple[bool, str]:
-    """Return (passed, observation text)."""
-    if "cmd" in invariant:
-        outcome = client.machine.exec(machine, list(invariant["cmd"]), timeout=timeout)
-        ok = bool(getattr(outcome, "ok", outcome))
-        return ok, _check_text(outcome).strip()
-    if "equals" in invariant:
-        spec = invariant["equals"]
-        if not isinstance(spec, (list, tuple)) or len(spec) != 2:
-            raise ValueError("invariant equals must be [path, expected]")
-        path, expected = str(spec[0]), str(spec[1])
-        try:
-            actual = client.machine.fs.read_text(machine, path).strip()
-        except VirtaxError as error:
-            return False, f"{path} unavailable: {error}"
-        return actual == expected.strip(), f"{path}={actual!r} expected {expected!r}"
-    if "fs_exists" in invariant:
-        path = str(invariant["fs_exists"])
-        try:
-            client.machine.fs.read_text(machine, path)
-        except VirtaxError:
-            return False, f"{path} missing"
-        return True, f"{path} exists"
-    raise ValueError("invariant must be {'cmd': [...]} or {'equals': [path, expected]}")
-
-
-def _validate_invariant(invariant: Mapping[str, Any]) -> None:
-    if not isinstance(invariant, Mapping):
-        raise ValueError("invariant must be an object")
-    if "cmd" in invariant:
-        value = invariant["cmd"]
-        if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
-            raise ValueError("invariant cmd must be a non-empty list of strings")
-        return
-    if "equals" in invariant:
-        value = invariant["equals"]
-        if not isinstance(value, (list, tuple)) or len(value) != 2:
-            raise ValueError("invariant equals must be [path, expected]")
-        return
-    if "fs_exists" in invariant:
-        return
-    raise ValueError("invariant must be {'cmd': [...]} or {'equals': [path, expected]}")
-
-
 def _cleanup_branch(client, branch_id: str, copies: list[str], errors: list[str]) -> None:
     if not _cleanup(client, branch_id, disks="none"):
         errors.append(f"machine {branch_id} still present")
@@ -440,7 +357,7 @@ def explore_schedules(
         raise ValueError("max_forks must be at least 1")
     if max_points < 0:
         raise ValueError("max_points must not be negative")
-    _validate_invariant(invariant)
+    validate_invariant(invariant)
     steps = _parse_actors(actors)
     by_id = {step.id: step for step in steps}
     actor_order = {
@@ -518,7 +435,7 @@ def explore_schedules(
                 for index in range(start_index, len(order)):
                     step = by_id[order[index]]
                     try:
-                        ok, detail = _run_action_object(
+                        ok, detail = run_action(
                             client, branch.id, step.action, timeout
                         )
                     except VirtaxError as error:
@@ -551,7 +468,7 @@ def explore_schedules(
                         except VirtaxError as error:
                             errors.append(f"checkpoint {prefix}: {error}")
                 if valid:
-                    checked_ok, text = _evaluate_invariant(
+                    checked_ok, text = evaluate_invariant(
                         client, branch.id, invariant, timeout
                     )
                     status = "pass" if checked_ok else "fail"
@@ -681,7 +598,7 @@ def replay_schedule(
     timeout: float | None = None,
 ) -> ReplayResult:
     """Replay one explicit schedule from a fresh fork and evaluate the invariant."""
-    _validate_invariant(invariant)
+    validate_invariant(invariant)
     steps = _parse_actors(actors)
     by_id = {step.id: step for step in steps}
     actor_order = {
@@ -721,7 +638,7 @@ def replay_schedule(
         valid = True
         for step_id in wanted:
             try:
-                ok, detail = _run_action_object(
+                ok, detail = run_action(
                     client, branch.id, by_id[step_id].action, timeout
                 )
             except VirtaxError as error:
@@ -731,7 +648,7 @@ def replay_schedule(
                 text = f"step {step_id} failed: {detail}"
                 break
         if valid:
-            passed, text = _evaluate_invariant(client, branch.id, invariant, timeout)
+            passed, text = evaluate_invariant(client, branch.id, invariant, timeout)
             status = "pass" if passed else "fail"
     finally:
         if branch is not None:
