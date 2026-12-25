@@ -211,7 +211,7 @@ def _infer_strategy(b: tuple[int, ...], n: int) -> str:
 
 
 def _strides(n: int) -> list[tuple[int, ...]]:
-    out: list[tuple[int, ...]] = [(0, n)]
+    out: list[tuple[int, ...]] = []
     for k in range(2, n):
         b = list(range(0, n, k))
         if b[-1] != n:
@@ -277,12 +277,16 @@ def plan(
     costs: CostModel,
     *,
     strategy: Strategy = "auto",
+    allow_in_place: bool = False,
     segment_size: int | None = None,
     max_points: int | None = None,
 ) -> Plan:
     """Choose the cheapest checkpoint strategy for ``costs``.
 
-    ``strategy="auto"`` evaluates linear, every uniform stride, and
+    ``strategy="auto"`` isolates checks on fresh forks unless ``allow_in_place=True``
+    admits linear alongside checkpoint plans. Only opt in or force ``"linear"``
+    for idempotent checks that cannot affect later steps or checks.
+    Automatic planning evaluates the full chain, uniform strides, and
     DP-optimized variable partitions (exhaustive for N <= 32, geometric stride
     ladder above that), scoring each with the
     exact expected cost. ``strategy="linear"``, ``"segmented"`` and
@@ -290,7 +294,7 @@ def plan(
 
     ``max_points`` caps the number of live frozen memory points (and thus
     frozen point disks) at any time. For a budget ``B >= 2`` over ``N`` steps,
-    the tightest uniform stride uses ``ceil((N-1)/(B-1))`` steps per segment;
+    the tightest uniform stride uses ``ceil(N/(B-1))`` steps per segment;
     ``B = 1`` allows only the linear strategy. Every candidate is still scored
     with exact per-culprit simulation, and an infeasible budget raises
     ``ValueError``.
@@ -308,15 +312,16 @@ def plan(
     def stride_boundaries(size: int) -> tuple[int, ...]:
         return (*tuple(range(0, n, size)), n)
 
+    full = tuple(range(n + 1))
     candidates: list[tuple[int, ...]]
     if strategy == "linear":
-        candidates = [(0, n)]
+        candidates = []
     elif strategy == "checkpointed":
-        candidates = [tuple(range(n + 1))]
+        candidates = [full]
     elif segment_size is not None:
         candidates = [stride_boundaries(segment_size)]
         if strategy == "auto":
-            candidates += [(0, n), tuple(range(n + 1))]
+            candidates.append(full)
     else:
         if n <= 32:
             candidates = _strides(n)
@@ -329,9 +334,8 @@ def plan(
             candidates = [
                 stride_boundaries(k)
                 for k in ladder if k < n
-            ] + [(0, n), tuple(range(n + 1))]
+            ] + [full]
             limit = 0  # skip the O(n^3) DP past 32 steps
-        candidates.append((0, n))
         if max_points is not None and max_points >= 2:
             # Guarantee the tightest budget-respecting stride is considered.
             tight = max(2, math.ceil(n / (max_points - 1)))
@@ -339,25 +343,26 @@ def plan(
         for segments in range(2, limit + 1):
             candidates.append(_dp_boundaries(costs, segments))
         if strategy == "segmented":
-            candidates = [c for c in candidates if _infer_strategy(c, n) == "segmented"]
-        else:
-            candidates = list(dict.fromkeys(candidates))
+            candidates = [c for c in candidates if c != full]
 
-    if max_points is not None:
-        candidates = [
-            b for b in candidates
-            if (1 if _infer_strategy(b, n) == "linear" else len(b)) <= max_points
-        ]
-    if not candidates:
+    # (0, n) can represent a two-point checkpoint plan or a one-point
+    # linear pass. Keep the execution mode explicit when scoring and budgeting.
+    eligible = [
+        ("checkpointed" if b == full else "segmented", b)
+        for b in dict.fromkeys(candidates)
+        if max_points is None or len(b) <= max_points
+    ]
+    linear_eligible = strategy == "linear" or (strategy == "auto" and allow_in_place)
+    if linear_eligible:
+        eligible.insert(0, ("linear", (0, n)))
+    if not eligible:
         raise ValueError(
             f"no {strategy} strategy fits max_points={max_points} for {n} steps"
         )
 
     best: Plan | None = None
-    linear_cost = expected_cost(costs, (0, n), strategy="linear")
-    full_cost = expected_cost(costs, tuple(range(n + 1)), strategy="checkpointed")
-    for boundaries in dict.fromkeys(candidates):
-        mode = _infer_strategy(boundaries, n)
+    full_cost = expected_cost(costs, full, strategy="checkpointed")
+    for mode, boundaries in eligible:
         sec = expected_cost(costs, boundaries, strategy=mode)
         key = (sec, len(boundaries))
         if best is None or key < (best.expected_seconds, len(best.boundaries)):
@@ -370,10 +375,10 @@ def plan(
                 costs=costs,
             )
     assert best is not None
-    alternatives = (
-        f"linear={linear_cost:.3f}s, checkpointed={full_cost:.3f}s, "
-        f"chosen={best.expected_seconds:.3f}s"
-    )
+    alternatives = f"checkpointed={full_cost:.3f}s, chosen={best.expected_seconds:.3f}s"
+    if linear_eligible:
+        linear_cost = expected_cost(costs, (0, n), strategy="linear")
+        alternatives = f"linear={linear_cost:.3f}s, {alternatives}"
     best = Plan(
         strategy=best.strategy,
         boundaries=best.boundaries,

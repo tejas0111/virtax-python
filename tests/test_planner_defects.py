@@ -34,6 +34,26 @@ def machine(client):
     return client.machine.create(boot.id, wait=True)
 
 
+@pytest.mark.parametrize("calibrate", [False, True])
+def test_auto_isolates_checks_that_consume_pending_records(client, machine, cluster, calibrate):
+    steps = steps_with_bad(4, 3)
+    steps[0] = ["set", "/pending", "record"]
+    costs = None if calibrate else CostModel((0.01,) * 4, point=1, fork=1, check=0.001)
+
+    def check(branch):
+        files = cluster._files.get(branch.id, {})
+        pending = files.pop(b"/pending", None)
+        return pending is None or files.get(b"/step/3") != b"BAD"
+
+    # In-place probing consumes the record before step 3 can break it.
+    linear = bisect(client, steps, check, from_=machine.id, strategy="linear", costs=costs)
+    assert not linear.reproduced
+    result = bisect(client, steps, check, from_=machine.id, strategy="auto", costs=costs)
+    assert result.first_bad == 3
+    assert result.confirmed is True
+    assert result.strategy in ("segmented", "checkpointed")
+
+
 def test_linear_cost_model_counts_three_forks_and_two_prefix_replays():
     costs = CostModel(step_seconds=(0.1,) * 4, point=0.2, fork=0.3, check=0.05)
     # 1 point (capture 0); for culprit j: initial check (1 fork),

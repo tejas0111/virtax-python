@@ -148,11 +148,11 @@ model into an executable planner:
 * `expected_cost(costs, boundaries)` simulates the actual deterministic search
   for every possible culprit step under a uniform prior, counting the forward
   pass, points, forks, prefix step re-executions, checks and confirmation.
-* `plan(costs)` evaluates linear in-place, every uniform checkpoint stride, and
+* `plan(costs)` evaluates full checkpointing, uniform checkpoint strides, and
   DP-optimized variable partitions (placing checkpoints before expensive
   steps; exhaustive for `N <= 32`), then chooses the minimum expected work.
-  For `N > 32`, `plan()` evaluates a geometric ladder of strides (plus linear
-  and full chain) using the same exact per-culprit simulation, so planning
+  For `N > 32`, `plan()` evaluates a geometric ladder of strides and the
+  full chain using the same exact per-culprit simulation, so planning
   stays under ~0.2 s even at 256 steps instead of growing as `O(N^3)`.
 
 Three execution strategies share one engine (`src/virtax_flow/planned.py`,
@@ -160,26 +160,35 @@ sync and async):
 
 | Strategy | Checkpoints | Search |
 | --- | --- | --- |
-| `linear` | `(0, N)` | one disposable branch, check after each step |
+| `linear` (opt-in) | step 0 only | one disposable branch, check after each step |
 | `segmented` | `(0, k, 2k, …, N)` or DP boundaries | binary-search checkpoints, then binary-search within the failing segment by replaying at most `k-1` steps per probe |
 | `checkpointed` | `(0, 1, …, N)` | classic full chain, no prefix replay |
 
 The `bisect` CLI defaults to `--strategy auto`; the Python API keeps
 `strategy="checkpointed"` for reproducibility with the 204-event trace and the
-film. On the in-memory fake, the measured calibration for the 8-step scenario
-is `linear=0.022s, checkpointed=0.061s` on an idle host (timings vary with
-load; ~0.18 s vs ~0.41 s was measured under heavy concurrent load), so `auto`
-picks linear with **1 point instead of 9**. On a real cluster the same calibration uses real capture, fork,
-step and check timings — no fake numbers are carried over. The cost model is
+film. By default, `auto` chooses between `segmented` and `checkpointed`.
+Each probe runs on a fresh fork, so a destructive check can consume a pending
+record without hiding it from later steps or probes. A simulated 8-step run
+chose `segmented` with boundaries `[0, 4, 8]` and confirmed step 6 with six
+checks and three points. Timings and boundaries vary by client and load.
+
+For cheap, idempotent checks that cannot affect subsequent steps or checks,
+pass `allow_in_place=True` to `plan`, `bisect` or `abisect` with `strategy="auto"`
+to include `linear`, or force it with `strategy="linear"` (`--strategy linear`).
+Reusing the branch for a destructive check can hide a failure or misidentify
+the culprit. When scoring two boundaries `(0, N)` with `expected_cost`, pass
+`strategy=chosen.strategy` to distinguish a single segment from a linear pass.
+
+The cost model is
 only as good as its uniform-culprit prior and its step-cost estimate (calibration
 measures step 1 and assumes equal step costs unless `costs=` is supplied; if
 step 1 already fails or its check is much slower than later checks, pass an
 explicit `CostModel` measured on representative steps). **Side-effect caveat:**
-calibration actually executes `steps[0]` and `check` on a disposable branch, so
-if those commands have external side effects (emails, payments, cluster-wide
-state), pass `costs=CostModel(...)` measured from read-only probes instead of
-using `strategy="auto"`; calibration's own branch and points are cleaned up,
-but the commands' external effects cannot be rolled back by virtax.
+calibration executes `steps[0]` and `check` once on a disposable branch even
+when `allow_in_place=False`. Branch-local changes are discarded. If the extra
+invocation is unsafe, supply `costs=CostModel(...)` to skip calibration.
+Forks cannot roll back external effects such as payments or shared database
+writes during calibration or the search itself.
 
 ## Storage-bounded checkpoint planning (`--max-points`)
 
@@ -189,7 +198,8 @@ disks) at once, which can exhaust a real storage pool on long workflows.
 **budget on live frozen points** and let `planner.py` choose the cheapest
 strategy that respects it:
 
-- `B = 1`: linear in-place (one point at step 0, 3 forks, no mid-run chain).
+- `B = 1`: requires explicit `linear` or `allow_in_place=True` with `auto`.
+  Default `auto` raises `ValueError` rather than reusing a branch for checks.
 - `B >= 2`: uniform stride `k = ceil(N/(B-1))` (so `ceil(N/k)+1 <= B` frozen
   points), or better DP/strided boundaries that fit within `B`. Each probe
   replays at most `k-1` steps and confirmation at most `k`, while **peak

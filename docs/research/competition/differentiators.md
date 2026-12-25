@@ -30,9 +30,12 @@ blind reviews found, and are new relative to the five rows below:
 
 1. **Storage-bounded checkpoint planning (`--max-points B`)** — `planner.plan`
    enforces an explicit cap on live frozen memory points and their copied
-   disks, picks the cheapest uniform/DP checkpoint layout that fits that cap
-   (tightest uniform stride `ceil(N/(B-1))`, or `B=1` for linear), and records the
-   budget in `BisectResult.plan`. None of the surveyed entries turns the
+   disks and records the budget in `BisectResult.plan`. Default `auto` compares
+   segmented and checkpointed layouts, isolating each probe on a fresh fork.
+   For `B >= 2`, the tightest uniform stride is `ceil(N/(B-1))`. A one-point
+   budget requires `--strategy linear` or Python `strategy="auto", allow_in_place=True`,
+   only for idempotent checks that cannot affect later steps or probes.
+   None of the surveyed entries turns the
    `O(N)` frozen-point storage limit into a tunable, verified strategy
    constraint. `live.yml` exercises `--max-points 4` on a real cluster.
 1. **Guest state fidelity observer (`guest/state_agent.py`, `virtax_flow.state`)** — a

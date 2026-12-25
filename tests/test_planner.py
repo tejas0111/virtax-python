@@ -14,8 +14,9 @@ _UNIFORM = CostModel(
 )
 
 
-def test_expected_cost_prefers_linear_for_cheap_checks_and_expensive_points():
-    chosen = plan(_UNIFORM)
+def test_auto_requires_opt_in_for_linear_even_when_checks_are_cheap():
+    assert plan(_UNIFORM).strategy in ("segmented", "checkpointed")
+    chosen = plan(_UNIFORM, allow_in_place=True)
     assert chosen.strategy == "linear"
     assert chosen.boundaries == (0, 8)
     assert chosen.expected_points == 1
@@ -128,7 +129,17 @@ def test_max_points_rejects_infeasible_budgets():
         plan(costs, max_points=0)
     with pytest.raises(ValueError, match="max_points"):
         plan(costs, strategy="checkpointed", max_points=3)
-    assert len(plan(costs, max_points=1).boundaries) == 2  # linear's single point
+    with pytest.raises(ValueError, match="max_points"):
+        plan(costs, max_points=1)
+    assert plan(costs, max_points=1, allow_in_place=True).strategy == "linear"
+
+
+def test_two_boundaries_do_not_imply_in_place_execution():
+    one = CostModel((0.01,), point=1, fork=1, check=0.001)
+    assert plan(one).strategy == "checkpointed"
+    assert plan(one, strategy="checkpointed").expected_points == 2
+    assert plan(_UNIFORM, max_points=2).strategy == "segmented"
+    assert plan(_UNIFORM, strategy="segmented", segment_size=8).strategy == "segmented"
 
 
 def test_explicit_strategies_are_honored():

@@ -392,6 +392,7 @@ def bisect(
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
     strategy: str = "checkpointed",
+    allow_in_place: bool = False,
     costs: Any = None,
     segment_size: int | None = None,
     max_points: int | None = None,
@@ -419,9 +420,10 @@ def bisect(
 
     ``strategy`` defaults to ``"checkpointed"`` (one point per step). With
     ``"auto"``, costs are calibrated on ``client`` (or supplied as a
-    :class:`virtax_flow.planner.CostModel`) and the cheapest of linear in-place,
-    strided checkpoints and full checkpointing is executed. ``"linear"``,
-    ``"segmented"`` and ``segment_size`` force a specific plan.
+    :class:`virtax_flow.planner.CostModel`) to choose between segmented and
+    full checkpointing. Both isolate each check on a fresh fork. Only set
+    ``allow_in_place=True`` to admit linear or force ``strategy="linear"``
+    if repeated checks are idempotent and cannot affect later steps.
     """
     steps = list(steps)
     if max_points is not None and max_points < 1:
@@ -443,6 +445,7 @@ def bisect(
             client, steps, check, from_=from_, image=image, name=name,
             timeout=timeout, keep_points=keep_points, confirm=confirm,
             on_probe=on_probe, strategy=strategy, costs=costs,
+            allow_in_place=allow_in_place,
             segment_size=segment_size, max_points=max_points,
         )
     if not steps:
@@ -625,6 +628,7 @@ async def abisect(
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
     strategy: str = "checkpointed",
+    allow_in_place: bool = False,
     costs: Any = None,
     segment_size: int | None = None,
     max_points: int | None = None,
@@ -648,6 +652,7 @@ async def abisect(
             client, steps, check, from_=from_, image=image, name=name,
             timeout=timeout, keep_points=keep_points, confirm=confirm,
             on_probe=on_probe, strategy=strategy, costs=costs,
+            allow_in_place=allow_in_place,
             segment_size=segment_size, max_points=max_points,
         )
     if not steps:

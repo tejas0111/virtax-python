@@ -64,17 +64,22 @@ def test_planned_bisect_finds_culprit_and_cleans_up(client, machine, cluster, st
     assert len(cluster._disks) == 1  # only the fixture boot disk
 
 
-@pytest.mark.parametrize("strategy", ["auto", "linear", "segmented"])
-async def test_async_planned_bisect(aclient, strategy):
+@pytest.mark.parametrize("strategy,allow_in_place", [
+    ("auto", False), ("auto", True), ("linear", False), ("segmented", False),
+])
+async def test_async_planned_bisect(aclient, strategy, allow_in_place):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
     machine = await aclient.machine.create(boot.id, wait=True)
     steps = steps_with_bad(6, 4)
     result = await abisect(
         aclient, steps, ["healthy"], from_=machine.id, strategy=strategy,
-        costs=CostModel(step_seconds=(0.01,) * 6, point=0.3, fork=0.3, check=0.7),
+        allow_in_place=allow_in_place,
+        costs=CostModel(step_seconds=(0.01,) * 6, point=0.3, fork=0.3, check=0.001),
         segment_size=2 if strategy == "segmented" else None,
     )
     assert result.first_bad == 4
+    if strategy == "auto":
+        assert (result.strategy == "linear") == allow_in_place
     assert result.confirmed is True
     assert result.plan is not None
 

@@ -73,9 +73,13 @@ cross-check that plane with the sponsor's own Python SDK.
    a CLI (`python -m virtax_flow bisect`), provenance labels on points, confirmation
    on a fresh fork, and honest work accounting (linear in-place, prefix replay,
    checkpointed search). `src/virtax_flow/planner.py` measures capture/fork/step/check
-   costs on the target client and picks linear in-place, strided checkpoints or the
-   full chain by exact expected-work simulation (`--strategy auto`, default for the
-   CLI); the film and 204-event trace show `--strategy checkpointed`, which is the
+   costs on the target client. The CLI default, `--strategy auto`, compares only
+   `segmented` and `checkpointed`, isolating destructive checks on fresh forks.
+   One simulated run chose segmented boundaries `[0, 4, 8]` (6 checks, 3 points);
+   timings and boundaries vary. For idempotent checks that cannot affect later
+   steps or probes, force `--strategy linear` or let Python consider linear with
+   `strategy="auto", allow_in_place=True`. The film and 204-event trace show
+   `--strategy checkpointed`, which is the
    Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Cross-SDK wire check**: `scripts/differential.py` runs this SDK and
@@ -134,7 +138,7 @@ not ours).
 Everything in the repository was written during the hackathon. Earlier work:
 the virtax protos themselves (vendored, third-party, under their license).
 
-The hermetic suite recorded **843 passed, 2 skipped**. The two workflow
+The hermetic suite recorded **868 passed, 2 skipped**. The two workflow
 demos below use the fake control plane.
 
 ### [Schedule Explorer](docs/SCHEDULES.md) and [real guest service](docs/GUEST_SERVICE.md)

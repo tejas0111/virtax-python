@@ -59,6 +59,7 @@ pip install -e ".[dev]"
 ./scripts/check.sh          # lint, types, tests, replay verifier, film, site links, secret scan
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
+python examples/memory_live_state.py  # live process/socket state a disk snapshot cannot see
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # find the broken migration step on the fake
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # model-check concurrent actors
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate          # old-reader rollback window
@@ -66,6 +67,7 @@ python examples/lineage.py                             # Mermaid fork provenance
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
 No KVM, no root, no server: the package carries a protocol-faithful control plane.
+See [Diagnosing a dead worker behind a listening port](docs/LIVE_STATE.md).
 
 **Actions → "live cluster proof" → Run workflow** defaults to `mode=remote`:
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
@@ -142,7 +144,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 843 against the fake, 2 cluster tests skipped
+pytest -q                        # 868 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -311,11 +313,12 @@ assumes a monotonic failure.
 
 The CLI's default `--strategy auto` measures capture, fork, step and check costs
 on the target client (`strategy="auto"` in Python, or pass an explicit
-`CostModel`) and picks the cheapest of linear in-place, strided checkpoints
-(`segmented`) and the full chain — simulated exactly for every possible culprit
-step under a uniform prior (`src/virtax_flow/planner.py`). On the fake's ~2 ms
-check it picks linear with 1 point instead of 9; on a real cluster it uses the
-cluster's own measured timings. See [`docs/BISECT.md`](docs/BISECT.md) for the
+`CostModel`) and chooses between `segmented` and `checkpointed`. Both run each
+check on a fresh fork, so destructive checks cannot change the state seen by
+later probes. Calibration runs the first step and check on a disposable fork;
+supply `costs=` to skip it. For cheap, idempotent checks that cannot affect
+later steps, use `--strategy linear` or let Python consider linear with
+`strategy="auto", allow_in_place=True`. See [`docs/BISECT.md`](docs/BISECT.md) for the
 full accounting, confirmation rules and prior art.
 
 ## Warm VMs for tests
@@ -449,7 +452,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-843 passed, 2 skipped
+868 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -515,7 +518,7 @@ and `mypy` pass in CI.
 | Joint placement, min-cuts and uncertainty bounds agree with an exhaustive small-graph oracle | `tests/test_capacity_flow.py::test_exhaustive_graphs_and_losses`, `::test_uncertainty_completions` |
 | State fidelity compares guest snapshots across a capture and fork | `tests/test_state.py` |
 | CLI simulation requires explicit `--simulate` | `tests/test_cli.py::test_cli_requires_explicit_target_or_simulate`, `::test_cli_rejects_fake_build_without_simulate` |
-| The planner picks the cheapest strategy from measured costs | `tests/test_planner.py`, `tests/test_planner_bisect.py`, `tests/test_cli.py::test_bisect_cli_auto_plans_from_measured_costs` |
+| The planner picks the cheapest eligible strategy from measured costs | `tests/test_planner.py`, `tests/test_planner_bisect.py`, `tests/test_cli.py::test_bisect_cli_auto_plans_from_measured_costs` |
 | The async client does the same | `tests/test_async.py`, `tests/test_more.py`, `tests/test_speculate.py::test_async_explore_and_race` |
 | Parsers refuse bad input instead of crashing | `tests/test_properties.py` |
 

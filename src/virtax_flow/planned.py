@@ -39,7 +39,7 @@ def _calibrate(client, base: str, steps: Sequence[Action], check: Action,
                *, timeout: float | None, label: str) -> CostModel:
     """Measure capture, fork, step and check costs on the target client.
 
-    One capture, one fork, one step and one check are timed; all other steps are
+    Two captures, one fork, one step and one check are timed; all other steps are
     assumed to cost the same as the first (pass ``costs=`` for heterogeneous
     steps). Every temporary point, branch and disk copy is removed afterwards.
     """
@@ -187,6 +187,7 @@ def bisect_planned(
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
     strategy: str = "auto",
+    allow_in_place: bool = False,
     costs: CostModel | None = None,
     segment_size: int | None = None,
     max_points: int | None = None,
@@ -229,7 +230,8 @@ def bisect_planned(
         if costs is None:
             costs = _calibrate(client, base, steps, check, timeout=timeout, label=label)
         chosen = plan(
-            costs, strategy=strategy, segment_size=segment_size, max_points=max_points
+            costs, strategy=strategy, segment_size=segment_size, max_points=max_points,
+            allow_in_place=allow_in_place,
         )
         mode, boundaries = chosen.strategy, chosen.boundaries
 
@@ -428,6 +430,7 @@ async def abisect_planned(
     confirm: bool = True,
     on_probe: Callable[[Probe], None] | None = None,
     strategy: str = "auto",
+    allow_in_place: bool = False,
     costs: CostModel | None = None,
     segment_size: int | None = None,
     max_points: int | None = None,
@@ -469,7 +472,8 @@ async def abisect_planned(
         if costs is None:
             costs = await _acalibrate(client, base, steps, check, timeout=timeout, label=label)
         chosen = plan(
-            costs, strategy=strategy, segment_size=segment_size, max_points=max_points
+            costs, strategy=strategy, segment_size=segment_size, max_points=max_points,
+            allow_in_place=allow_in_place,
         )
         mode, boundaries = chosen.strategy, chosen.boundaries
 

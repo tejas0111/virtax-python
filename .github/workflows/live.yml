@@ -194,7 +194,19 @@ jobs:
           python -m virtax_flow conformance --json conformance.json
           python -m virtax_flow benchmark --json benchmark.json
           python scripts/differential.py --api "$VIRTAX_API" --json differential.json
+          : > bisect.json
           python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4 --json bisect.json
+          python -E - <<'PY'
+          import json
+          from pathlib import Path
+
+          bisect = json.loads(Path("bisect.json").read_text())
+          assert bisect["first_bad"] == 6, f"bisect: expected first bad step 6, got {bisect['first_bad']}"
+          assert bisect["reproduced"] is True, "bisect: failure did not reproduce"
+          assert bisect["error"] is None, "bisect: report contains an error"
+          assert bisect.get("expectation_met", True) is True, "bisect: unmet scenario expectation"
+          assert bisect["backend"]["simulated"] is False, "bisect: expected a real backend"
+          PY
           python -m virtax_flow state-fidelity --json state-fidelity.json
           python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
           python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json

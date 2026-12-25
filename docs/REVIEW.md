@@ -32,6 +32,7 @@ pip install -e ".[dev]"
 python examples/demo.py                                 # the SDK tour
 python examples/speculate.py                            # three futures, one winner
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed   # first bad step in log2(N) checks
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # CLI default: auto
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
 ./scripts/check.sh                                      # every gate
@@ -50,7 +51,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 | What | Where | Why it is the hard part |
 | - | - | - |
-| Cost-based bisect planner | `src/virtax_flow/planner.py`, `src/virtax_flow/planned.py`, `docs/BISECT.md`, `tests/test_planner.py`, `tests/test_planner_bisect.py` | Measures capture/fork/step/check costs on the target client and chooses linear, strided checkpoints or the full chain by exact expected-work simulation; CLI `--strategy auto` |
+| Cost-based bisect planner | `src/virtax_flow/planner.py`, `src/virtax_flow/planned.py`, [bisect guide](BISECT.md), `tests/test_planner.py`, `tests/test_planner_bisect.py` | CLI `auto` compares segmented and checkpointed plans using measured costs. Fresh forks isolate destructive probes. One simulated run chose `[0, 4, 8]` (6 checks, 3 points); timings and boundaries vary. A one-point budget requires `--strategy linear` or Python `strategy="auto", allow_in_place=True` for idempotent checks. |
 | Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py`, `tests/test_lineage.py` | Binary search on warm forks: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points vs 36 executions for prefix replay. |
 | [Schedule Explorer](SCHEDULES.md) | `tests/test_schedules.py` | In the lost-update demo, 2 schedules pass and 4 fail. Replay the witness and compare the adjacent swap. |
 | [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
@@ -69,7 +70,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 843 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 868 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.

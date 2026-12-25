@@ -102,6 +102,19 @@ def test_live_guest_hooks_proof():
         assert 'assert not hooks["moments"]' in body
 
 
+def test_live_proofs_require_real_bisect_finding():
+    for path in (".github/workflows/live.yml", "scripts/prove-live.sh"):
+        body = (ROOT / path).read_text()
+        validation = body.split("--json bisect.json", 1)[1]
+        assert 'bisect = json.loads(Path("bisect.json").read_text())' in validation, path
+        for check in (
+            'bisect["first_bad"] == 6', 'bisect["reproduced"] is True',
+            'bisect["error"] is None', 'bisect.get("expectation_met", True) is True',
+            'bisect["backend"]["simulated"] is False',
+        ):
+            assert f"assert {check}" in validation, path
+
+
 def test_live_proofs_require_real_schedules_and_horizon_findings():
     for path in (".github/workflows/live.yml", "scripts/prove-live.sh"):
         body = (ROOT / path).read_text()

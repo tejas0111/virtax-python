@@ -1664,3 +1664,14 @@ gate. Public test suite grew 474 -> 843 (2 real-cluster skipped), packaging
 wheel/sdist verified, repo-wide ruff clean, and the CI live proof now produces
 and validates nine real-cluster JSON artifacts. Real-cluster execution remains
 user-only (no /dev/kvm here).
+
+## Iteration 167 (round 98: Astra 7/8/7, Iceman 7/7/7, Beam 7/7/8)
+
+All three verified the suite (843 then; 868 now) and ranked outside the prizes
+solely for zero real-cluster runs. Two reproduced defects were fixed with
+tests: default `auto` no longer selects linear in-place for destructive checks
+(`allow_in_place` opt-in, CLI `--allow-in-place`), and `bisect` CLI + live
+proofs now enforce and independently verify `expected_first_bad`. Added a
+memory-only live-state demo (worker killed, socket still listening, disk hashes
+unchanged) to show a failure disk snapshots cannot diagnose. Live site/replay
+text synced.

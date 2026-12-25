@@ -3322,3 +3322,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   - Prod hardening: explicit `--simulate` target isolation, machine-id-before-wait cleanup, precise cleanup diagnostics, JSON write error handling, tireless minimize cleanup/semantics, packaging wheel/sdist test + CI package job, repo-wide ruff clean, hermetic check.sh, 9-artifact live proof with optional guest_service_image + SDK cluster-info + credential gating.
 - **Docs**: CAPACITY.md, REAL_CLUSTER_RECORDING.md, GUEST_SERVICE.md, SCHEDULES.md, HORIZON.md, deep-dive/production-gap research, README/SUBMISSION/site/REVIEW synced to 843 passed, 2 skipped.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (843 passed, 2 real-cluster skipped; ruff over src tests examples scripts; mypy 116+ files; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).
+
+### 2026-12-25 - cycle 251 (round 98 fixes: destructive-check auto, proof integrity, live-state demo)
+
+- **Round 98 judges** (Astra 7/8/7, Iceman 7/7/7, Beam 7/7/8; all verified 843 passed): outside prizes solely for zero live-cluster evidence; two real defects found and fixed:
+  - `strategy="auto"` no longer picks linear in-place by default (destructive checks would re-run on one branch and miss the culprit). Linear is opt-in via explicit strategy or `allow_in_place=True`; CLI `--allow-in-place` + scenario `allow_in_place`; auto picks segmented/checkpointed; docs/site synced.
+  - `bisect` CLI now enforces scenario `expected_first_bad` (mismatch exits 1, `expectation_met:false`; malformed exits 2); `live.yml`/`prove-live.sh` independently validate `first_bad==6`, reproduced, no error, non-simulated backend.
+- **Added memory-only live-state demo**: `examples/memory_live_state.py` shows step 3 kills a worker while TCP 8080 stays LISTEN and all 3 migration file hashes stay unchanged; disk-only comparison misses it, state-predicate bisect finds/confirms culprit; `docs/LIVE_STATE.md` + test; README quickstart.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (868 passed, 2 real-cluster skipped; ruff over src tests examples scripts; mypy clean; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).

@@ -54,7 +54,7 @@ def test_calibration_respects_max_points_of_one(client, machine, cluster):
     spec = migration_scenario(6, 4)
     result = virtax_flow.bisect(
         client, spec["steps"], spec["check"], from_=machine.id,
-        strategy="auto", max_points=1,
+        strategy="auto", max_points=1, allow_in_place=True,
     )
     assert result.first_bad == 4
     assert result.plan is not None and result.plan["expected_points"] == 1
@@ -64,7 +64,7 @@ def test_calibration_respects_max_points_of_one(client, machine, cluster):
 
 def test_plan_one_step_with_budget_one():
     costs = CostModel(step_seconds=(0.01,), point=0.1, fork=0.1, check=0.5)
-    chosen = plan(costs, max_points=1)
+    chosen = plan(costs, max_points=1, allow_in_place=True)
     assert chosen.strategy == "linear"
     assert chosen.expected_points == 1
 

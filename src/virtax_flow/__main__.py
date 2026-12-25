@@ -23,6 +23,7 @@ from pathlib import Path
 from . import capacity, models
 from ._version import __version__
 from .benchmark import run as run_benchmark
+from .bisect import BisectResult
 from .bisect import bisect as run_bisect
 from .client import Client
 from .conformance import run as run_conformance
@@ -192,6 +193,7 @@ def bisect(
     *,
     json_path: str | None = None,
     strategy: str | None = None,
+    allow_in_place: bool = False,
     segment_size: int | None = None,
     max_points: int | None = None,
     simulate: bool = False,
@@ -205,6 +207,15 @@ def bisect(
         return 2
     if not _valid_commands(spec):
         print("bisect  FAIL  scenario needs 'steps' and 'check'")
+        return 2
+    expected = spec.get("expected_first_bad")
+    # Step zero represents a failure in the initial state.
+    if "expected_first_bad" in spec and (type(expected) is not int or expected < 0):
+        print("bisect  FAIL  expected_first_bad must be a non-negative integer")
+        return 2
+    scenario_in_place = spec.get("allow_in_place", False)
+    if not isinstance(scenario_in_place, bool):
+        print("bisect  FAIL  allow_in_place must be a boolean")
         return 2
     ok, target = _choose_target(endpoint, simulate, "bisect")
     if not ok:
@@ -239,12 +250,19 @@ def bisect(
                 name=spec.get("name", "bisect"),
                 timeout=600.0,
                 strategy=strategy if strategy is not None else spec.get("strategy", "auto"),
+                allow_in_place=allow_in_place or scenario_in_place,
                 segment_size=(
                     segment_size if segment_size is not None else spec.get("segment_size")
                 ),
                 max_points=(
                     max_points if max_points is not None else spec.get("max_points")
                 ),
+            )
+        except RuntimeError as error:
+            # A failed step can abort the forward pass before any culprit is found.
+            result = BisectResult(
+                first_bad=None, reproduced=False, steps=len(spec["steps"]),
+                error=str(error), strategy="unknown",
             )
         finally:
             client.close()
@@ -256,9 +274,17 @@ def bisect(
     print(result.format())
     data = result.as_dict()
     data["backend"] = backend
+    success = result.reproduced and result.error is None
+    if expected is not None:
+        met = result.reproduced and result.first_bad == expected
+        data["expected_first_bad"] = expected
+        data["expectation_met"] = met
+        if not met:
+            print(f"bisect  FAIL  expected first bad step {expected}, got {result.first_bad}")
+            success = False
     if json_path is not None and _write_json(json_path, data):
         return 2
-    return 0 if result.reproduced and result.error is None else 1
+    return 0 if success else 1
 
 
 def lineage(
@@ -757,6 +783,10 @@ def main(argv: list[str] | None = None) -> int:
         "--strategy", choices=["auto", "linear", "segmented", "checkpointed"],
         default=None, help="cost-based strategy selection (default: auto or scenario strategy)",
     )
+    split.add_argument(
+        "--allow-in-place", action="store_true",
+        help="let auto consider linear search when checks are safe to run in place",
+    )
     split.add_argument("--segment-size", type=int, default=None, help="segment stride")
     split.add_argument(
         "--max-points", type=int, default=None,
@@ -849,6 +879,7 @@ def main(argv: list[str] | None = None) -> int:
         return bisect(
             args.scenario, endpoint=args.api, json_path=args.json_path,
             strategy=args.strategy, segment_size=args.segment_size,
+            allow_in_place=args.allow_in_place,
             max_points=args.max_points, simulate=args.simulate,
         )
     if args.command == "state-fidelity":
