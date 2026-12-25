@@ -231,7 +231,8 @@ def test_bisect_confirmation_checks_the_step_exit_code(client, machine):
     assert result.reproduced is True
     assert result.confirmed is True
     assert result.first_bad is not None
-    assert any("culprit step failed on confirmation" in probe.text for probe in result.probes)
+    assert any(not probe.ok and "culprit step failed on confirmation" in probe.text
+               for probe in result.probes)
 
 
 def test_bisect_confirm_false_does_not_claim_confirmation(client, machine):

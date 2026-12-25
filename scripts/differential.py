@@ -5,7 +5,7 @@
     python scripts/differential.py --official /path/to/extracted/official/virtax
 
 This starts our fake control plane, then runs the same semantic scenario twice
-in isolated Python processes: once with this checkout's `virtax`, once with the
+in isolated Python processes: once with this checkout's `virtax_flow`, once with the
 official `virtax` wheel from PyPI. It compares what each SDK observes on the
 wire. This is an independent-oracle check on the fake's protocol fidelity; it
 does not claim a real-cluster run.

@@ -351,7 +351,9 @@ def bisect(
     broken. With ``confirm=True`` (the default), the culprit step and check are
     re-run on a fresh fork from the previous checkpoint; a transient failure is
     reported as ``reproduced=False, confirmed=False`` instead of a false cause.
-    Unexpected exceptions propagate after cleanup.
+    A step command that exits non-zero raises ``RuntimeError`` (the check,
+    not a broken step command, is the failure predicate). Unexpected
+    exceptions propagate after cleanup.
 
     All temporary branches are removed, and the checkpoint chain is removed
     unless ``keep_points=True``. ``on_probe(probe)`` is called as each health
@@ -485,7 +487,7 @@ def bisect(
                     ok = bool(getattr(outcome, "ok", outcome))
                     text = _check_text(outcome)
                 else:
-                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
+                    ok, text = False, f"culprit step failed on confirmation (check not run): {_check_text(step_result).strip()[:200]}"
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
@@ -493,7 +495,7 @@ def bisect(
                 for copy_id in reversed(probe_copies):
                     _remove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = (not step_ok) or (not ok)
+            confirmed = not ok
         return BisectResult(
             first_bad=hi if confirmed is not False else None,
             reproduced=confirmed if confirmed is not None else True,
@@ -648,7 +650,7 @@ async def abisect(
                     ok = bool(getattr(outcome, "ok", outcome))
                     text = _check_text(outcome)
                 else:
-                    ok, text = True, f"culprit step failed on confirmation: {_check_text(step_result).strip()[:200]}"
+                    ok, text = False, f"culprit step failed on confirmation (check not run): {_check_text(step_result).strip()[:200]}"
             finally:
                 check_seconds = time.monotonic() - check_began
                 seconds = time.monotonic() - started
@@ -656,7 +658,7 @@ async def abisect(
                 for copy_id in reversed(probe_copies):
                     await _aremove_disk_quietly(client, copy_id)
             probe(hi, branch, ok, text, seconds, check_seconds, cleaned_up)
-            confirmed = (not step_ok) or (not ok)
+            confirmed = not ok
         return result(
             first_bad=hi if confirmed is not False else None,
             reproduced=confirmed if confirmed is not None else True,

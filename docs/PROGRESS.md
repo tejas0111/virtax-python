@@ -2360,3 +2360,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (355 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); fresh clone gate green on public `main`.
+
+### 2026-12-24 - cycle 164 (round twenty-six fixes)
+
+- **Judge**: round twenty-six scores 7/6/8, 6/6/8, 7/6/8 (~7.0); build 8/10
+  from all three; outside the prizes solely without live-cluster evidence.
+- **Fixed**: confirmation probe records FAIL on culprit-step failure; honest
+  step-failure / coverage (89%) / oracle-wording documentation; regenerated
+  films (69.4 s / 119.2 s).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (355 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; 89% line coverage).

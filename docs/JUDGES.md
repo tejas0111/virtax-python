@@ -813,3 +813,20 @@ Third judge: 7/6/7 (~6.7); outside the prizes for the same structural reason
   the official-client adapter supports (bisect, explore, compare, canary,
   Lineage) and that `race`/`arace` and several workflow timeouts are not
   available on that path.
+
+## Iteration 93 (the twenty-sixth blind round)
+
+Scores: 7/6/8, 6/6/8, 7/6/8; average ~7.0, build 8/10 from all three.
+Outside the prizes for the same single decisive objection: no real-cluster
+artifact (`live.yml` has 0 runs, no `GITHUB_TOKEN` here).
+
+Concrete fixes:
+- Confirmation now records `ok=False` (FAIL, not PASS) when the culprit step
+  fails on re-run, with an explicit `(check not run)` reason in `Probe.text`;
+  `docs/BISECT.md` documents step-failure vs transient-check semantics and
+  why non-zero step exits raise `RuntimeError`.
+- Updated README coverage to the measured 89% (7,212 statements) from
+  `./scripts/check.sh --coverage`.
+- Fixed film/oracle wording ("Fixed in both paths" -> "caught a bidi-stream
+  metadata defect in the fake; fixed and cross-checked") and
+  `scripts/differential.py` docstring (`virtax_flow`).

@@ -489,8 +489,7 @@ def scene_oracle(f: Frame, s: float, d: float) -> None:
     f.line([(112, 570), (W - 112, 570)], RULE, 1, a)
     f.text(112, 610, "17 / 17", serif(116), SIGNAL, a)
     f.text(520, 626, "semantic checks agree", serif(38), INK, a)
-    f.text(520, 690, "Caught a real wire defect: initial metadata on bidi streams.", F["body"], MUTED, a)
-    f.text(520, 726, "Fixed in both paths.", F["body"], MUTED, a)
+    f.text(520, 690, "Caught a bidi-stream metadata defect in the fake; fixed and cross-checked.", F["body"], MUTED, a)
     foot(f, f"Also: python -m virtax_flow conformance (13 checks, --json) · interactive replay of {TRACE['counts']['events']} real events",
          False, reveal(s, 4.6))
 
