@@ -28,7 +28,11 @@ differences are reported transparently, but excluded from `StateDiff.identical`
 because they are host/kernel identity signals that may legitimately change
 when a point is resumed, and are not part of the live process/socket/file state
 being measured. (The host-level `Hosted.WhoIs` identity is a separate concern
-documented in `docs/BISECT.md`.)
+documented in `docs/BISECT.md`.) Process, socket and file differences must be
+empty for `identical`; total `rss_kb` is allowed a configurable
+`memory_tolerance_kb` (default 4096 kB, reported in the JSON) so ordinary
+`/proc` accounting jitter on a real kernel does not produce a false negative.
+Pass `compare_states(..., memory_tolerance_kb=0)` for exact equality.
 
 ## Usage
 

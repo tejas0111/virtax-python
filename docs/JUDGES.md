@@ -1554,3 +1554,15 @@ in-guest `/proc` observer as genuinely virtax-specific, but noted its real
 `state-fidelity.json` has not been produced (pending user-run `live.yml`).
 Clarified the differentiators-audit summary to point to the unique
 guest-state observer section.
+
+## Iteration 157 (the ninetieth blind round)
+
+Scores: 7/7/8, 8/7/8, 8/7/7; average ~7.44, outside the prizes solely
+without a live-cluster run. Judges confirmed the workflow layer is genuinely
+point-native and the engineering hygiene is strong, but all three flagged
+`live.yml` defaulting to `install` on `ubuntu-24.04` (which fails its own
+`/dev/kvm` gate) and the exact `memory_delta_kb == 0` check in `StateDiff`
+(real `/proc` jitter would make `identical` always false on a cluster).
+Also: Google Colab QEMU/KVM attempt documented in `docs/COLAB_KVM.md` — QEMU
+8.2.2 installs, but kernel 6.6.159+ has no KVM module, no `/dev/kvm` and no
+vmx/svm CPU flags.

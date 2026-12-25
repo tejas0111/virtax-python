@@ -28,6 +28,10 @@ from .bisect import Action, BisectResult, bisect
 
 AGENT_PATH = "/tmp/virtax_flow_state.py"
 _SCHEMA = 1
+# Real /proc RSS accounting varies by a few MiB between snapshots of the same
+# preserved guest (kernel background threads, page-cache accounting, agent
+# startup).  Large deltas still fail; the exact tolerance is reported in JSON.
+DEFAULT_MEMORY_TOLERANCE_KB = 4096
 def agent_source() -> str:
     """The deployable stdlib agent, packaged as data in the wheel/sdist."""
     return (
@@ -95,6 +99,7 @@ class StateDiff:
     files_changed: tuple[str, ...]
     hostnames_differ: bool
     boot_ids_differ: bool
+    memory_tolerance_kb: int = DEFAULT_MEMORY_TOLERANCE_KB
 
     @property
     def identical(self) -> bool:
@@ -104,7 +109,7 @@ class StateDiff:
             and not self.sockets_added
             and not self.sockets_lost
             and not self.files_changed
-            and self.memory_delta_kb == 0
+            and abs(self.memory_delta_kb) <= self.memory_tolerance_kb
         )  # hostname/boot_id changes are reported, expected on a new fork
 
     def to_dict(self) -> dict[str, Any]:
@@ -114,6 +119,7 @@ class StateDiff:
             "sockets_added": list(self.sockets_added),
             "sockets_lost": list(self.sockets_lost),
             "memory_delta_kb": self.memory_delta_kb,
+            "memory_tolerance_kb": self.memory_tolerance_kb,
             "files_changed": list(self.files_changed),
             "hostnames_differ": self.hostnames_differ,
             "boot_ids_differ": self.boot_ids_differ,
@@ -125,8 +131,17 @@ def _socket_key(entry: dict[str, Any]) -> str:
     return f"{entry.get('proto', 'tcp')}:{entry.get('port')}"
 
 
-def compare_states(before: StateSnapshot, after: StateSnapshot) -> StateDiff:
-    """Compare process/socket multisets, memory totals and file hashes."""
+def compare_states(
+    before: StateSnapshot,
+    after: StateSnapshot,
+    *,
+    memory_tolerance_kb: int = DEFAULT_MEMORY_TOLERANCE_KB,
+) -> StateDiff:
+    """Compare process/socket multisets, memory totals and file hashes.
+
+    ``memory_tolerance_kb`` absorbs ordinary ``/proc`` RSS jitter on a real
+    kernel (default 4 MiB); set it to 0 for exact equality.
+    """
     bp, ap = Counter(before.process_names), Counter(after.process_names)
     bs, as_ = Counter(_socket_key(s) for s in before.sockets), Counter(
         _socket_key(s) for s in after.sockets
@@ -144,6 +159,7 @@ def compare_states(before: StateSnapshot, after: StateSnapshot) -> StateDiff:
         files_changed=tuple(changed),
         hostnames_differ=before.hostname != after.hostname,
         boot_ids_differ=before.boot_id != after.boot_id,
+        memory_tolerance_kb=memory_tolerance_kb,
     )
 
 

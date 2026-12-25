@@ -1,4 +1,6 @@
-# Real-cluster proof on a GitHub-hosted KVM runner (no personal server needed).
+# Real-cluster proof: default `mode=remote` needs no KVM on the runner at all
+# (set VIRTAX_API / VIRTAX_API_KEY secrets); `mode=install` boots a real
+# single-node virtax 0.1.19 cluster on a KVM-capable runner.
 #
 # Trigger: Actions -> "live cluster proof" -> Run workflow.
 # Follows https://docs.virtax.dev/setup/install/one-server with virtax 0.1.19,
@@ -18,8 +20,12 @@ on:
         default: "ubuntu-24.04"
         required: true
       mode:
-        description: "install: boot a single-node cluster on the runner; remote: use VIRTAX_API / VIRTAX_API_KEY secrets"
-        default: "install"
+        description: "remote: use VIRTAX_API / VIRTAX_API_KEY secrets (no KVM needed); install: boot a single-node cluster on a KVM runner"
+        type: choice
+        options:
+          - remote
+          - install
+        default: "remote"
         required: true
 
 permissions:

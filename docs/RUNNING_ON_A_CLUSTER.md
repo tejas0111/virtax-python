@@ -1,9 +1,12 @@
 # Running it on a real cluster
 
-## Fastest path: one GitHub Action on a KVM-capable runner
+## Fastest path: one GitHub Action (`mode=remote`, no KVM needed)
 
-`.github/workflows/live.yml` provisions a **real single-node virtax 0.1.19
-cluster** and then runs `doctor`, `conformance`, `benchmark`, the read-only
+`.github/workflows/live.yml` defaults to `mode=remote`: add `VIRTAX_API` and
+`VIRTAX_API_KEY` as repository secrets and click **Actions → live cluster proof
+→ Run workflow** on any runner. Alternatively `mode=install` provisions a
+**real single-node virtax 0.1.19 cluster** on a KVM-capable runner. Either way
+it runs `doctor`, `conformance`, `benchmark`, the read-only
 live dual-SDK wire check (`scripts/differential.py --api`, 13 read-only
   observations: build, nodes, ranges, networks, machines/phases, disks/sizes,
   points, ports, totals, pool reserve, event kinds), storage-bounded
@@ -12,18 +15,17 @@ live dual-SDK wire check (`scripts/differential.py --api`, 13 read-only
 `state-fidelity.json` (empirical guest state diff across a real memory point
 and fork) and `lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed
 install cannot look green). Open **Actions → live cluster proof → Run
-workflow**. No secrets are required; it follows the official `one-server`
-install recipe used by several other hackathon entries.
+workflow**. `mode=install` needs no secrets and follows the official
+`one-server` install recipe used by several other hackathon entries.
 
-**Runner caveat:** the default `runner` input is `ubuntu-24.04`, but standard
-GitHub-hosted runners may not expose a writable `/dev/kvm` or a 6.17+ kernel.
-The workflow checks both and fails with an actionable message; if so, either
-set `runner` to a KVM-capable runner label or a self-hosted KVM host
-(e.g. `self-hosted, kvm`), **or** set `mode=remote` and add `VIRTAX_API` and
-`VIRTAX_API_KEY` as repository secrets so the same evidence runs against a
-cluster you already have on any runner. If it succeeds, the evidence artifact
-is the real-cluster proof this repository cannot generate inside a
-`/dev/kvm`-less build sandbox.
+**Runner caveat:** the default `runner` input is `ubuntu-24.04`, whose
+standard GitHub-hosted image may not expose a writable `/dev/kvm` or a 6.17+
+kernel. For `mode=install`, the workflow checks both and fails with an
+actionable message; if so set `runner` to a KVM-capable runner label or a
+self-hosted KVM host (e.g. `self-hosted, kvm`). For `mode=remote`, no `/dev/kvm`
+is required at all. If it succeeds, the evidence artifact is the real-cluster
+proof this repository cannot generate inside a `/dev/kvm`-less build sandbox
+(see `docs/COLAB_KVM.md` for the measured QEMU/KVM attempt on Google Colab).
 
 There is also `.github/workflows/cluster.yml` for a shorter remote smoke test
 with those two secrets.

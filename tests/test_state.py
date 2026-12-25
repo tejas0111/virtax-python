@@ -76,6 +76,33 @@ def test_compare_states_detects_process_socket_file_and_memory_changes():
     assert compare_states(before, before).identical
 
 
+def test_memory_delta_tolerance_handles_real_proc_jitter():
+    base = StateSnapshot.from_dict({
+        "schema": 1, "hostname": "h", "boot_id": "b",
+        "processes": [{"pid": 1, "comm": "worker", "state": "S", "rss_kb": 100000}],
+        "sockets": [{"proto": "tcp", "port": 8080, "state": "LISTEN"}],
+        "memory": {"mem_total_kb": 1000000, "rss_kb": 100000},
+        "files": {"/etc/app.conf": "aaa"},
+    })
+    jitter = StateSnapshot.from_dict({
+        "schema": 1, "hostname": "h", "boot_id": "b",
+        "processes": [{"pid": 1, "comm": "worker", "state": "S", "rss_kb": 100512}],
+        "sockets": [{"proto": "tcp", "port": 8080, "state": "LISTEN"}],
+        "memory": {"mem_total_kb": 1000000, "rss_kb": 100512},
+        "files": {"/etc/app.conf": "aaa"},
+    })
+    diff = compare_states(base, jitter)
+    assert diff.memory_delta_kb == 512
+    assert diff.identical, "small /proc RSS jitter must not fail real-cluster fidelity"
+    assert diff.to_dict()["memory_tolerance_kb"] == 4096
+    assert not compare_states(base, jitter, memory_tolerance_kb=0).identical
+    leak = StateSnapshot.from_dict({
+        **jitter.to_dict(),
+        "memory": {"mem_total_kb": 1000000, "rss_kb": 110000},
+    })
+    assert not compare_states(base, leak).identical
+
+
 def test_state_fidelity_measures_resumed_state(client, machine, cluster):
     client.machine.exec(machine.id, ["spawn", "worker"])
     client.machine.exec(machine.id, ["listen", "8080"])

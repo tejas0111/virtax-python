@@ -3069,3 +3069,23 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (434 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean over 111 files).
+
+### 2026-12-25 - cycle 234 (round 90; Colab KVM evidence, remote-first live.yml, /proc jitter tolerance)
+
+- **Judge**: round ninety scores 7/7/8, 8/7/8, 8/7/7 (~7.44); outside the
+  prizes solely without a live-cluster run.
+- **User-requested Colab QEMU/KVM attempt**: installed `qemu-system-x86`
+  8.2.2 on a Colab CPU runtime; kernel 6.6.159+ has no `kvm`/`kvm_intel`/
+  `kvm_amd` module, no `/dev/kvm`, no vmx/svm flags, and `-accel kvm` fails.
+  Documented with verbatim evidence in `docs/COLAB_KVM.md`. No credentials for
+  a remote cluster exist in Colab either; TCG cannot provide virtax's KVM
+  memory semantics.
+- **Fixed**: `.github/workflows/live.yml` now defaults to `mode=remote`
+  (choice input; no KVM required with `VIRTAX_API`/`VIRTAX_API_KEY` secrets),
+  and `docs/RUNNING_ON_A_CLUSTER.md` / `docs/REVIEW.md` updated accordingly.
+- **Fixed**: `StateDiff.identical` now uses a configurable
+  `memory_tolerance_kb` (default 4096 kB, reported in JSON) instead of exact
+  `memory_delta_kb == 0`, so real `/proc` RSS jitter does not cause a false
+  negative; documented in `docs/GUEST_STATE.md`, regression-tested.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (435 tests with the
+  new test; 30/30 proto parity; 27/27 differential; 204 exact events).
