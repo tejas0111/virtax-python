@@ -27,7 +27,7 @@ print(result.format())
 Or from a JSON scenario with the bundled CLI:
 
 ```bash
-python -m virtax_flow bisect examples/bisect-scenario.json --json report.json  # --strategy auto by default
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate --json report.json  # fake; omit --simulate and pass --api/VIRTAX_API for a cluster
 # on a real cluster: add --api https://api.example.com
 ```
 
@@ -243,4 +243,4 @@ together break the check, but either alone is harmless), use
 over warm forks of the starting point. It re-runs smaller subsets on fresh
 forks and returns a minimal failing subset of 1-based step indices, with a
 probe budget (`max_probes`). See `tests/test_minimize.py` for a non-monotonic
-interaction test and `python -m virtax_flow minimize examples/bisect-scenario.json`.
+interaction test and `python -m virtax_flow minimize examples/bisect-scenario.json --simulate` (or a cluster target with `--api`).

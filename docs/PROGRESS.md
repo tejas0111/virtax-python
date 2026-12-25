@@ -3250,3 +3250,24 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (453 passed, 2
   skipped, 0 warnings; 112 files mypy clean; 7 new guest-service tests incl.
   real unix-socket gRPC + CLI subprocess).
+
+### 2026-12-25 - cycle 247 (prod audit blockers fixed)
+
+- **Fixed (prod audit #1)**: CLI `bisect`/`minimize`/`lineage` no longer
+  silently simulates. Require `--api`/`VIRTAX_API` or explicit `--simulate`;
+  reject the fake build (`virtax-fake`) unless `--simulate`; `--simulate`
+  with a real target rejected; JSON outputs include a `backend` object
+  (`simulated`, `build`, `endpoint`). Docs/examples updated.
+- **Fixed (prod audit #2)**: CLI `minimize` now owns and cleans up its base
+  machine, boot disk (and disk on create failure), reports `cleanup FAIL`
+  and exits 4 on failed cleanup; `state-fidelity` no longer references an
+  unbound `machine` when create fails.
+- **Fixed (prod audit #3)**: dependency floors raised to `grpcio>=1.86.1`,
+  `grpcio-status>=1.86.1`, `protobuf>=7.35.1` to match generated stubs;
+  added `[project.scripts] virtax-flow`.
+- **Fixed (prod audit #4)**: `minimize` distinguishes `pass` / `target` /
+  `invalid` probes (a step failure before the check is never a reproduction),
+  requires `max_probes >= 2`, counts both baselines, and reports `status` /
+  `reason` + `budget-exhausted` instead of claiming minimality.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (459 passed, 2
+  skipped, 0 warnings; ruff+mypy clean).

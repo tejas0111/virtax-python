@@ -64,6 +64,51 @@ def doctor(
     return 0
 
 
+
+def _choose_target(
+    endpoint: str | None, simulate: bool, command: str
+) -> tuple[bool, str | None]:
+    """Resolve one explicit target, or require --simulate for the fake."""
+    target = endpoint or os.environ.get("VIRTAX_API") or None
+    if not simulate and not target:
+        print(
+            f"{command}  FAIL  no target: give --api or set VIRTAX_API "
+            "(or pass --simulate to run on the fake control plane)"
+        )
+        return False, None
+    return True, target
+
+
+def _backend(client, simulated: bool, endpoint: str | None) -> dict[str, object]:
+    from contextlib import suppress
+
+    build = ""
+    with suppress(Exception):
+        build = str(client.cluster.version().build)
+    return {"simulated": simulated, "build": build, "endpoint": endpoint or "fake"}
+
+
+def _target_mismatch(client, command: str, simulated: bool) -> bool:
+    try:
+        build = str(client.cluster.version().build)
+    except Exception:
+        return False
+    is_fake = build == "virtax-fake"
+    if simulated and not is_fake:
+        print(
+            f"{command}  FAIL  --simulate is only for the fake control plane; "
+            f"target build is {build}"
+        )
+        return True
+    if not simulated and is_fake:
+        print(
+            f"{command}  FAIL  target is the fake control plane (build virtax-fake); "
+            "pass --simulate to run against it deliberately"
+        )
+        return True
+    return False
+
+
 def conformance(
     endpoint: str | None = None,
     api_key: str | None = None,
@@ -131,35 +176,37 @@ def bisect(
     strategy: str | None = None,
     segment_size: int | None = None,
     max_points: int | None = None,
+    simulate: bool = False,
 ) -> int:
-    """Find the first bad step of a JSON scenario (fake or real cluster).
-
-    Scenario format:
-        {"image": "docker.io/library/busybox:1.37",
-         "steps": [["sh", "-c", "..."], ...],
-         "check": ["sh", "-c", "..."]}
-    """
+    """Find the first bad step of a JSON scenario on a cluster or the fake."""
     with open(scenario, encoding="utf-8") as source:
         spec = json.load(source)
     if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
         print("bisect  FAIL  scenario needs 'steps' and 'check'")
-        return 1
-    fake = endpoint is None
+        return 2
+    ok, target = _choose_target(endpoint, simulate, "bisect")
+    if not ok:
+        return 2
+    fake = target is None
     client = None
+    manager = None
+    backend: dict[str, object] = {
+        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+    }
     try:
         if fake:
             from .testing import StatefulGuest, control
 
             guest = StatefulGuest()
             manager = control(exec_handler=guest.handler)
-        else:
-            manager = None
-            client = Client(endpoint, api_key, timeout=600)
-        if manager is not None:
             cluster = manager.__enter__()
             guest.bind(cluster)
             client = Client(cluster.endpoint, "test", timeout=600)
-        assert client is not None
+        else:
+            client = Client(target, api_key, timeout=600)
+            if _target_mismatch(client, "bisect", simulate):
+                return 2
+        backend = _backend(client, simulate, target)
         try:
             result = run_bisect(
                 client,
@@ -180,13 +227,15 @@ def bisect(
             client.close()
             if manager is not None:
                 manager.__exit__(None, None, None)
-    except (OSError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, ValueError, json.JSONDecodeError, BadEndpoint, VirtaxError) as error:
         print(f"bisect  FAIL  {error}")
         return 1
     print(result.format())
+    data = result.as_dict()
+    data["backend"] = backend
     if json_path:
         with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(result.as_dict(), output, indent=2)
+            json.dump(data, output, indent=2)
             output.write("\n")
     return 0 if result.reproduced and result.error is None else 1
 
@@ -196,12 +245,20 @@ def lineage(
     api_key: str | None = None,
     *,
     json_path: str | None = None,
+    simulate: bool = False,
 ) -> int:
     """Reconstruct fork provenance from Cluster/Events; print Mermaid or JSON."""
+    ok, target = _choose_target(endpoint, simulate, "lineage")
+    if not ok:
+        return 2
+    fake = target is None
     manager = None
     client = None
+    backend: dict[str, object] = {
+        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+    }
     try:
-        if endpoint is None:
+        if fake:
             from .testing import control
 
             manager = control()
@@ -212,7 +269,10 @@ def lineage(
             client.machine.capture(base.id, name="checkpoint", wait=True)
             client.machine.fork(base.id, name="branch")
         else:
-            client = Client(endpoint, api_key, timeout=600)
+            client = Client(target, api_key, timeout=600)
+            if _target_mismatch(client, "lineage", simulate):
+                return 2
+        backend = _backend(client, simulate, target)
         graph = Lineage.from_client(client)
     except (VirtaxError, BadEndpoint, OSError) as error:
         print(f"lineage  FAIL  {error}")
@@ -223,6 +283,7 @@ def lineage(
         if manager is not None:
             manager.__exit__(None, None, None)
     data = graph.as_dict()
+    data["backend"] = backend
     print(f"lineage  {data['events']} events, {data['nodes']} objects, {data['removed']} removed")
     print(graph.to_mermaid())
     if json_path:
@@ -238,18 +299,30 @@ def minimize(
     api_key: str | None = None,
     *,
     json_path: str | None = None,
+    max_probes: int | None = None,
+    simulate: bool = False,
 ) -> int:
     """Delta-debug a failing step sequence; print a minimal failing subset."""
     with open(scenario, encoding="utf-8") as source:
         spec = json.load(source)
     if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
         print("minimize  FAIL  scenario needs 'steps' and 'check'")
-        return 1
+        return 2
+    ok, target = _choose_target(endpoint, simulate, "minimize")
+    if not ok:
+        return 2
+    fake = target is None
     manager = None
     guest = None
     client = None
+    boot_id: str | None = None
+    base_id: str | None = None
+    cleanup_error = ""
+    backend: dict[str, object] = {
+        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+    }
     try:
-        if endpoint is None:
+        if fake:
             from .testing import StatefulGuest, control
 
             guest = StatefulGuest()
@@ -258,23 +331,47 @@ def minimize(
             guest.bind(cluster)
             client = Client(cluster.endpoint, "test", timeout=600)
         else:
-            client = Client(endpoint, api_key, timeout=600)
+            client = Client(target, api_key, timeout=600)
+            if _target_mismatch(client, "minimize", simulate):
+                return 2
+        backend = _backend(client, simulate, target)
         boot = client.image.oci(spec.get("image", "docker.io/library/busybox:1.37"), timeout=600)
+        boot_id = boot.id
         base = client.machine.create(boot.id, name="ddmin-base", wait=True, timeout=600)
-        result = run_minimize(client, spec["steps"], spec["check"], from_=base.id)
+        base_id = base.id
+        limit = max_probes if max_probes is not None else spec.get("max_probes", 100)
+        result = run_minimize(
+            client, spec["steps"], spec["check"], from_=base.id, max_probes=int(limit)
+        )
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"minimize  FAIL  {error}")
         return 1
     finally:
+        if client is not None and base_id is not None:
+            from contextlib import suppress
+
+            from .bisect import _cleanup, _remove_disk_quietly
+
+            machine_gone = _cleanup(client, base_id)
+            if not machine_gone:
+                cleanup_error = f"base machine {base_id} is still present"
+            elif boot_id is not None:
+                with suppress(VirtaxError):
+                    _remove_disk_quietly(client, boot_id)
         if client is not None:
             client.close()
         if manager is not None:
             manager.__exit__(None, None, None)
     print(result.format())
+    data = result.as_dict()
+    data["backend"] = backend
     if json_path:
         with open(json_path, "w", encoding="utf-8") as output:
-            json.dump(result.as_dict(), output, indent=2)
+            json.dump(data, output, indent=2)
             output.write("\n")
+    if cleanup_error:
+        print(f"cleanup  FAIL  {cleanup_error}")
+        return 4
     return 0 if result.reproduced else 1
 
 
@@ -304,6 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     split.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     split.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    split.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     split.add_argument(
         "--strategy", choices=["auto", "linear", "segmented", "checkpointed"],
         default=None, help="cost-based strategy selection (default: auto or scenario strategy)",
@@ -336,8 +434,11 @@ def main(argv: list[str] | None = None) -> int:
     mini.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     mini.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     mini.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
+    mini.add_argument("--max-probes", type=int, default=None, help="probe budget including the two baselines")
+    mini.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     tree.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     tree.add_argument("--json", dest="json_path", default=None, help="save the graph as JSON")
+    tree.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     args = parser.parse_args(argv)
 
     if args.command == "version":
@@ -353,16 +454,19 @@ def main(argv: list[str] | None = None) -> int:
         return bisect(
             args.scenario, endpoint=args.api, json_path=args.json_path,
             strategy=args.strategy, segment_size=args.segment_size,
-            max_points=args.max_points,
+            max_points=args.max_points, simulate=args.simulate,
         )
     if args.command == "state-fidelity":
         return state_fidelity_cmd(
             endpoint=args.api, json_path=args.json_path, paths=args.paths
         )
     if args.command == "lineage":
-        return lineage(endpoint=args.api, json_path=args.json_path)
+        return lineage(endpoint=args.api, json_path=args.json_path, simulate=args.simulate)
     if args.command == "minimize":
-        return minimize(args.scenario, endpoint=args.api, json_path=args.json_path)
+        return minimize(
+            args.scenario, endpoint=args.api, json_path=args.json_path,
+            max_probes=args.max_probes, simulate=args.simulate,
+        )
     if args.command == "guest-service":
         return guest_service_cmd(
             socket_path=args.socket_opt or args.socket_path,
@@ -416,15 +520,17 @@ def state_fidelity_cmd(
 
     with Client(api, api_key, timeout=600) as client:
         boot = client.image.oci("python:3.13-slim", timeout=600)
-        machine_gone = False
+        machine_id = ""
+        machine_gone = True
         try:
             machine = client.machine.create(
                 boot.id, args=["sleep", "3600"], wait=True, timeout=600
             )
+            machine_id = machine.id
             try:
-                report = measure(client, machine.id, paths, timeout=600)
+                report = measure(client, machine_id, paths, timeout=600)
             finally:
-                machine_gone = _cleanup(client, machine.id)
+                machine_gone = _cleanup(client, machine_id)
         finally:
             if machine_gone:
                 _remove_disk_quietly(client, boot.id)
@@ -434,7 +540,7 @@ def state_fidelity_cmd(
                         "conflict",
                         "cleanup-failed",
                         "base machine is still present; boot disk retained",
-                        {"machine": machine.id},
+                        {"machine": machine_id},
                     )
                 )
     diff = report["diff"]

@@ -31,7 +31,7 @@ cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
 pip install -e ".[dev]"
 python examples/demo.py                                 # the SDK tour
 python examples/speculate.py                            # three futures, one winner
-python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed   # first bad step in log2(N) checks
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed   # first bad step in log2(N) checks
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -53,7 +53,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 453 tests pass with no server, root or KVM; the trace verifier and
+hermetic: 459 tests pass with no server, root or KVM; the trace verifier and
 film checks are part of `./scripts/check.sh`.
 
 ## 5. What is not claimed

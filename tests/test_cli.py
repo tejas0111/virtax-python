@@ -40,7 +40,7 @@ def test_bisect_cli_auto_plans_from_measured_costs(capsys, tmp_path):
     import json
 
     report = tmp_path / "bisect.json"
-    assert main(["bisect", "examples/bisect-scenario.json", "--json", str(report)]) == 0
+    assert main(["bisect", "examples/bisect-scenario.json", "--simulate", "--json", str(report)]) == 0
     out = capsys.readouterr().out
     assert "planner  " in out
     data = json.loads(report.read_text(encoding="utf-8"))
@@ -56,7 +56,7 @@ def test_bisect_cli_honors_max_points(capsys, tmp_path):
 
     report = tmp_path / "bisect.json"
     assert main([
-        "bisect", "examples/bisect-scenario.json",
+        "bisect", "examples/bisect-scenario.json", "--simulate",
         "--max-points", "2", "--json", str(report),
     ]) == 0
     capsys.readouterr()
@@ -71,7 +71,7 @@ def test_bisect_cli_forces_checkpointed_strategy(capsys, tmp_path):
 
     report = tmp_path / "bisect.json"
     assert main([
-        "bisect", "examples/bisect-scenario.json",
+        "bisect", "examples/bisect-scenario.json", "--simulate",
         "--strategy", "checkpointed", "--json", str(report),
     ]) == 0
     capsys.readouterr()
@@ -79,3 +79,52 @@ def test_bisect_cli_forces_checkpointed_strategy(capsys, tmp_path):
     assert data["strategy"] == "checkpointed"
     assert data["plan"] is None
     assert len(data["checkpoints"]) == 9
+
+
+def test_cli_requires_explicit_target_or_simulate(monkeypatch, capsys):
+    from virtax_flow.__main__ import main
+
+    monkeypatch.delenv("VIRTAX_API", raising=False)
+    assert main(["bisect", "examples/bisect-scenario.json"]) == 2
+    assert "no target" in capsys.readouterr().out
+    assert main(["minimize", "examples/bisect-scenario.json"]) == 2
+    assert "no target" in capsys.readouterr().out
+    assert main(["lineage"]) == 2
+    assert "no target" in capsys.readouterr().out
+
+
+def test_cli_rejects_fake_build_without_simulate(monkeypatch, capsys, tmp_path):
+    import json
+
+    from virtax_flow.__main__ import main
+    from virtax_flow.testing import control
+
+    with control() as cluster:
+        monkeypatch.setenv("VIRTAX_API_KEY", "test")
+        report = tmp_path / "b.json"
+        assert main(["bisect", "examples/bisect-scenario.json", "--api", cluster.endpoint]) == 2
+        assert "virtax-fake" in capsys.readouterr().out
+        # --simulate explicitly opts in to an already-running fake endpoint.
+        status = main([
+            "bisect", "examples/bisect-scenario.json", "--api", cluster.endpoint,
+            "--simulate", "--json", str(report),
+        ])
+        assert status in (0, 1)
+        out = capsys.readouterr().out
+        assert "virtax-fake)" not in out.splitlines()[0]
+        data = json.loads(report.read_text())
+        assert data["backend"]["simulated"] is True
+        assert data["backend"]["build"] == "virtax-fake"
+
+
+def test_cli_simulate_records_backend(tmp_path, capsys):
+    import json
+
+    from virtax_flow.__main__ import main
+
+    report = tmp_path / "b.json"
+    assert main(["bisect", "examples/bisect-scenario.json", "--simulate", "--json", str(report)]) == 0
+    capsys.readouterr()
+    data = json.loads(report.read_text())
+    assert data["backend"]["simulated"] is True
+    assert data["backend"]["build"] == "virtax-fake"

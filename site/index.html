@@ -113,13 +113,13 @@
       <div class="cell"><span>&middot;</span><b>7</b><small></small></div>
       <div class="cell fail"><span>#1</span><b>8</b><small>FAIL</small></div>
     </div>
-    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
+    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps once (+1 confirmation), 6 checks, 9 points
   vs replay of prefixes: 36 step executions
   vs linear in-place:    8 steps + 8 checks, 0 points
-$ python -m virtax_flow bisect examples/bisect-scenario.json   # --strategy auto
+$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --strategy auto
   planner  linear: boundaries=[0, 8], predicted=0.022s (linear=0.022s, checkpointed=0.061s)</code></pre>
   </section>
 
@@ -134,7 +134,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json   # --strategy auto
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>453</span> tests &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>459</span> tests &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -240,7 +240,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>453 tests</strong>
+        <strong>459 tests</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -255,7 +255,7 @@ with explore(client, machine.id, plans) as run:
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py
-python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>
       <pre class="shell"><code>export VIRTAX_API=https://api.example.com   <span class="dim"># or 10.0.0.10:7400</span>

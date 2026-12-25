@@ -38,11 +38,13 @@ class Reduction:
     seconds: float
     branch: str
     text: str = ""
+    kind: str = "target"
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "candidate": list(self.candidate),
             "reproduced": self.reproduced,
+            "kind": self.kind,
             "seconds": round(self.seconds, 6),
             "branch": self.branch,
             "text": self.text[:400],
@@ -60,6 +62,8 @@ class MinimizeResult:
     budget_exhausted: bool = False
     seconds: float = 0.0
     history: tuple[Reduction, ...] = field(default_factory=tuple)
+    status: str = "minimized"
+    reason: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -68,6 +72,8 @@ class MinimizeResult:
             "probes": self.probes,
             "reproduced": self.reproduced,
             "budget_exhausted": self.budget_exhausted,
+            "status": self.status,
+            "reason": self.reason,
             "seconds": round(self.seconds, 6),
             "history": [item.as_dict() for item in self.history],
         }
@@ -75,7 +81,8 @@ class MinimizeResult:
     def format(self) -> str:
         lines = ["virtax minimize (ddmin)"]
         if not self.reproduced:
-            lines.append("  result   failure did not reproduce on fresh forks")
+            detail = f": {self.reason}" if self.reason else ""
+            lines.append(f"  result   failure did not reproduce on fresh forks{detail}")
         else:
             lines.append(
                 f"  result   minimal failing subset: {list(self.subset)} "
@@ -101,35 +108,45 @@ def minimize(
     """Find a small failing subset of ``steps`` using warm forks of the start.
 
     ``from_`` is a running machine whose state is copied for each probe. Both
-    the full sequence (must fail) and the empty sequence (must pass) are
-    checked first. ``max_probes`` bounds the number of candidate forks.
+    the full sequence (must reach the target check failure) and the empty
+    sequence (check must pass) are checked first; a probe whose steps fail
+    before the check is an ``invalid`` candidate, never a reproduction.
+    ``max_probes`` bounds every probe including the two baselines, so it must
+    be at least 2.
     """
     steps = list(steps)
     if not steps:
         raise ValueError("give at least one step")
     if from_ is None:
         raise ValueError("give from_ (a running machine)")
+    if max_probes < 2:
+        raise ValueError("max_probes must be at least 2 (the two baseline probes)")
     base = from_.id if isinstance(from_, models.Machine) else from_
     begun = time.monotonic()
     history: list[Reduction] = []
     all_steps = tuple(range(1, len(steps) + 1))
 
-    def probe(candidate: Sequence[int]) -> bool:
-        """Return True if ``check`` fails after running the candidate steps."""
+    def probe(candidate: Sequence[int]) -> str:
+        """Return ``pass``, ``target`` or ``invalid`` for a candidate subset.
+
+        ``invalid`` means a step command failed before the health check ran
+        (for example a removed prerequisite); it never counts as reproduction.
+        """
         branch = client.machine.fork(base, name="ddmin-probe", timeout=timeout)
         started = time.monotonic()
-        ok = True
+        kind = "pass"
         text = ""
         try:
             for index in candidate:
                 outcome = _run_action(client, branch, steps[index - 1], timeout)
                 if hasattr(outcome, "ok") and not outcome.ok:
-                    ok = False
+                    kind = "invalid"
                     text = _check_text(outcome).strip()
                     break
-            if ok:
+            if kind == "pass":
                 outcome = _run_action(client, branch, check, timeout)
                 ok = bool(getattr(outcome, "ok", outcome))
+                kind = "pass" if ok else "target"
                 text = _check_text(outcome).strip()
         finally:
             seconds = time.monotonic() - started
@@ -140,30 +157,56 @@ def minimize(
             with suppress(VirtaxError):
                 client.machine.remove(branch.id, disks="all")
         entry = Reduction(
-            candidate=tuple(candidate), reproduced=not ok, seconds=seconds,
-            branch=branch.id, text=text,
+            candidate=tuple(candidate), reproduced=kind == "target", seconds=seconds,
+            branch=branch.id, text=text, kind=kind,
         )
         history.append(entry)
         if on_probe is not None:
             on_probe(entry)
-        return not ok  # True means the failure reproduced
+        return kind
 
-    def finish(subset: Sequence[int], reproduced: bool, exhausted: bool = False) -> MinimizeResult:
+    def finish(
+        subset: Sequence[int],
+        reproduced: bool,
+        exhausted: bool = False,
+        *,
+        status: str = "minimized",
+        reason: str = "",
+    ) -> MinimizeResult:
         if steps_out is not None and reproduced:
             steps_out.clear()
             steps_out.extend(steps[index - 1] for index in subset)
+        if exhausted:
+            status = "budget-exhausted"
         return MinimizeResult(
             subset=tuple(subset), steps=len(steps), probes=len(history),
             reproduced=reproduced, budget_exhausted=exhausted,
             seconds=time.monotonic() - begun, history=tuple(history),
+            status=status, reason=reason,
         )
 
-    if not probe(all_steps):
-        return finish((), False)
-    if probe(()):
-        return finish((), False)
+    full = probe(all_steps)
+    if full != "target":
+        reason = (
+            "the full step sequence failed before the check (invalid baseline)"
+            if full == "invalid"
+            else "the full step sequence passed the check"
+        )
+        return finish(
+            (), False,
+            status="invalid-baseline" if full == "invalid" else "not-reproduced",
+            reason=reason,
+        )
+    empty = probe(())
+    if empty != "pass":
+        return finish(
+            (), False, status="empty-baseline-failed",
+            reason="the check fails even with no steps applied",
+        )
 
     current = list(all_steps)
+    if len(history) >= max_probes:
+        return finish(current, True, exhausted=True)
     granularity = 2
     while len(history) < max_probes:
         size = max(1, (len(current) + granularity - 1) // granularity)
@@ -175,7 +218,7 @@ def minimize(
             candidate = [item for item in current if item not in set(chunk)]
             if not candidate:
                 continue
-            if probe(candidate):
+            if probe(candidate) == "target":
                 current = candidate
                 granularity = max(2, granularity - 1)
                 reduced = True

@@ -96,7 +96,7 @@ def test_cli_flag_overrides_scenario_strategy(capsys, tmp_path):
     scenario.write_text(json.dumps(spec), encoding="utf-8")
     report = tmp_path / "out.json"
     assert main([
-        "bisect", str(scenario), "--strategy", "auto", "--json", str(report)
+        "bisect", str(scenario), "--simulate", "--strategy", "auto", "--json", str(report)
     ]) == 0
     capsys.readouterr()
     data = json.loads(report.read_text(encoding="utf-8"))

@@ -59,7 +59,7 @@ pip install -e ".[dev]"
 ./scripts/check.sh          # lint, types, tests, replay verifier, film, site links, secret scan
 python examples/demo.py     # the SDK tour, no cluster
 python examples/speculate.py  # three futures of one machine, keep the winner
-python -m virtax_flow bisect examples/bisect-scenario.json  # find the broken migration step
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # find the broken migration step on the fake
 python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
@@ -118,7 +118,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 453 against the fake, 2 cluster tests skipped
+pytest -q                        # 459 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -258,7 +258,7 @@ point. A health check then runs on a warm fork resumed from a point, and binary
 search over the checkpoint chain finds the first bad step:
 
 ```
-$ python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed
+$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps once (+1 confirmation), 6 checks, 9 points
@@ -391,7 +391,7 @@ client code, the same protobuf, the same streaming and error paths.
   with `python scripts/record_trace.py --verify`.
 - `python examples/demo.py` runs the SDK tour; `python examples/speculate.py`
   runs three futures and routes a port to the winner;
-  `python -m virtax_flow bisect examples/bisect-scenario.json` finds the culprit step.
+  `python -m virtax_flow bisect examples/bisect-scenario.json --simulate` finds the culprit step on the fake; against a cluster use `--api` or `VIRTAX_API`.
 - The landing page: <https://tejas0111.github.io/virtax-python/> (source
   [`site/index.html`](site/index.html)), with docs at
   <https://tejas0111.github.io/virtax-python/docs.html>.
@@ -424,7 +424,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-453 passed, 2 skipped
+459 passed, 2 skipped
 ```
 
 | File | What it covers |

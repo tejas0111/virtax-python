@@ -1,7 +1,7 @@
 """Reconstruct fork provenance from Cluster/Events, no cluster needed.
 
     python examples/lineage.py
-    python -m virtax_flow lineage          # the same graph via the CLI
+    python -m virtax_flow lineage --simulate   # the same graph via the CLI on the fake
 
 The output distinguishes confirmed edges (PointCaptured.of) from inferred
 edges (disk copy and machine creation inferred from event order).
