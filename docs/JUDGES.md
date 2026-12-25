@@ -1675,3 +1675,13 @@ proofs now enforce and independently verify `expected_first_bad`. Added a
 memory-only live-state demo (worker killed, socket still listening, disk hashes
 unchanged) to show a failure disk snapshots cannot diagnose. Live site/replay
 text synced.
+
+## Iteration 168 (round 99: Astra 7/8/8, Iceman 8/8/7 [2nd behind Branchbox], Beam 7/8/7)
+
+Best round yet (~23/30). All ranked outside prizes / 2nd solely because zero
+real-cluster runs. Astra reproduced a canary rollback defect (restored port to
+candidate inside port 9090 and tore down candidate even when restore failed) —
+fixed with exact-original-target restore, verified restoration before teardown,
+`canary-rollback-incomplete`/`canary-commit-incomplete` states and regression
+tests. Beam noticed differential printed 26 ok keys vs claimed 27/27 — added a
+real 27th shared observation (`rules`), now 27/27. Tests 868 -> 872.

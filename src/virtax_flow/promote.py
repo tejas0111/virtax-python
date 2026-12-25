@@ -18,8 +18,7 @@ import inspect
 import queue
 import threading
 import time
-from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import models
@@ -27,6 +26,21 @@ from .errors import Failure, VirtaxError
 from .speculate import Outcome, _command_timeout, _run
 
 PlanOutcome = Outcome
+Target = tuple[str, str, int]
+
+
+def _target(port: models.PublicPort) -> Target | None:
+    if port.to is None:
+        return None
+    if port.net is None or port.inside is None:
+        raise ValueError(f"incomplete target for port {port.id}")
+    return port.to, port.net, port.inside
+
+
+def _verify_route(port: models.PublicPort, expected: Target | None) -> None:
+    actual = _target(port)
+    if actual != expected:
+        raise RuntimeError(f"port {port.id} targets {actual}, expected {expected}")
 
 
 @dataclass
@@ -40,73 +54,100 @@ class Promotion:
     net: str
     inside: int
     url: str
+    original_target: Target | None
     committed: bool = False
     points: tuple[str, ...] = ()
+    _finalizing: bool = field(default=False, init=False)
 
-    def _release_points(self) -> None:
-        for point_id in reversed(self.points):
-            with suppress(VirtaxError):
-                self.client.point.remove(point_id)
+    @property
+    def candidate_target(self) -> Target:
+        return self.branch.id, self.net, self.inside
 
-    async def _arelease_points(self) -> None:
-        for point_id in reversed(self.points):
-            with suppress(VirtaxError):
-                await self.client.point.remove(point_id)
+    def _incomplete(self, action: str, error: Exception, reason: str = "") -> VirtaxError:
+        return VirtaxError(Failure(
+            "conflict", f"canary-{action}-incomplete",
+            f"{reason + '; ' if reason else ''}{action} incomplete: {error}; "
+            f"check port {self.port}, production {self.production.id}, candidate {self.branch.id}",
+            {"port": self.port, "production": self.production.id, "candidate": self.branch.id,
+             "original_target": self.original_target, "points": self.points},
+        ))
 
-    def rollback(self) -> None:
+    def _rejected(self, reason: str) -> VirtaxError:
+        return VirtaxError(Failure(
+            "conflict", "canary-rejected", reason, {"restored_target": self.original_target}
+        ))
+
+    def rollback(self, reason: str = "") -> None:
         """Point the port back to production and remove the winning branch."""
+        if self.committed or self._finalizing:
+            return
+        self._finalizing = True
         try:
-            self.client.port.point(
-                self.port, to=(self.production.id, self.net, self.inside)
-            )
-        finally:
-            # Even if the repoint failed, try to clean up the branch.
-            with suppress(VirtaxError):
-                self.client.machine.stop(self.branch.id)
-            with suppress(VirtaxError):
-                self.client.machine.remove(self.branch.id, disks="all")
-            self._release_points()
+            restored = self.client.port.point(self.port, to=self.original_target)
+            _verify_route(restored, self.original_target)
+        except Exception as error:
+            raise self._incomplete("rollback", error, reason) from error
+        try:
+            self.client.machine.stop(self.branch.id)
+            self.client.machine.remove(self.branch.id, disks="all")
+            for point_id in reversed(self.points):
+                self.client.point.remove(point_id)
+        except Exception as error:
+            raise self._incomplete("cleanup", error, reason) from error
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine.
 
-        Promotion is irreversible once traffic has moved to the branch, so
-        ``committed`` is set in ``finally``: rollback will never repoint the
-        port at a production machine that may already be stopped or gone. A
-        failure while stopping or removing the old machine propagates to the
-        caller; traffic is already on the branch, so the caller must finish
-        removing the old machine manually rather than rolling back to it.
+        Once retirement starts, never automatically route back to a machine
+        that may already be stopped or gone. Only mark a full success committed.
         """
+        if self._finalizing:
+            raise RuntimeError("promotion already finalized or awaiting recovery")
+        self._finalizing = True
         try:
+            _verify_route(self.client.port.get(self.port), self.candidate_target)
             self.client.machine.stop(self.production.id)
             # The point freezes the old machine's disk; release it before
             # removing that machine.
-            self._release_points()
+            for point_id in reversed(self.points):
+                self.client.point.remove(point_id)
             self.client.machine.remove(self.production.id, disks="all")
-        finally:
-            self.committed = True
+        except Exception as error:
+            raise self._incomplete("commit", error) from error
+        self.committed = True
 
-    async def arollback(self) -> None:
+    async def arollback(self, reason: str = "") -> None:
         """The async form of :meth:`rollback`."""
+        if self.committed or self._finalizing:
+            return
+        self._finalizing = True
         try:
-            await self.client.port.point(
-                self.port, to=(self.production.id, self.net, self.inside)
-            )
-        finally:
-            with suppress(VirtaxError):
-                await self.client.machine.stop(self.branch.id)
-            with suppress(VirtaxError):
-                await self.client.machine.remove(self.branch.id, disks="all")
-            await self._arelease_points()
+            restored = await self.client.port.point(self.port, to=self.original_target)
+            _verify_route(restored, self.original_target)
+        except Exception as error:
+            raise self._incomplete("rollback", error, reason) from error
+        try:
+            await self.client.machine.stop(self.branch.id)
+            await self.client.machine.remove(self.branch.id, disks="all")
+            for point_id in reversed(self.points):
+                await self.client.point.remove(point_id)
+        except Exception as error:
+            raise self._incomplete("cleanup", error, reason) from error
 
     async def acommit(self) -> None:
         """The async form of :meth:`commit`."""
+        if self._finalizing:
+            raise RuntimeError("promotion already finalized or awaiting recovery")
+        self._finalizing = True
         try:
+            _verify_route(await self.client.port.get(self.port), self.candidate_target)
             await self.client.machine.stop(self.production.id)
-            await self._arelease_points()
+            for point_id in reversed(self.points):
+                await self.client.point.remove(point_id)
             await self.client.machine.remove(self.production.id, disks="all")
-        finally:
-            self.committed = True
+        except Exception as error:
+            raise self._incomplete("commit", error) from error
+        self.committed = True
 
     def __enter__(self) -> Promotion:
         return self
@@ -121,6 +162,14 @@ class Promotion:
     async def __aexit__(self, *exc: object) -> None:
         if not self.committed:
             await self.arollback()
+
+
+def _promotion(client, production, branch, given, net, inside, made) -> Promotion:
+    return Promotion(
+        client=client, production=production, branch=branch, port=given.id,
+        net=net or given.net or "eth0", inside=inside or given.inside or 80,
+        url=given.url, original_target=_target(given), points=_points(made),
+    )
 
 
 def canary(
@@ -147,9 +196,6 @@ def canary(
     if not plans:
         raise ValueError("give at least one plan")
     production = client.machine.get(machine)
-    given = client.port.get(port)
-    target_net = net or given.net or "eth0"
-    target_inside = inside or given.inside or 80
     keep: set[str] = set()
     answers: queue.Queue[Outcome] = queue.Queue()
 
@@ -206,38 +252,22 @@ def canary(
                 Failure("conflict", "no-successful-branch", "every plan failed")
             )
         winner = min(successes, key=lambda each: each.seconds)
+        promotion = _promotion(
+            client, production, winner.branch, client.port.get(port), net, inside, made
+        )
         keep.add(winner.branch.id)
 
     try:
-        client.port.point(port, to=(winner.branch.id, target_net, target_inside))
-        passed = probe(given.url)
+        routed = client.port.point(promotion.port, to=promotion.candidate_target)
+        _verify_route(routed, promotion.candidate_target)
+        if probe(promotion.url):
+            return promotion
     except Exception as error:
-        passed = False
-        reason = str(error)
-    else:
-        reason = "the probe rejected the branch"
-    if not passed:
-        Promotion(
-            client=client,
-            production=production,
-            branch=winner.branch,
-            port=port,
-            net=target_net,
-            inside=target_inside,
-            url=given.url,
-            points=_points(made),
-        ).rollback()
-        raise VirtaxError(Failure("conflict", "canary-rejected", reason))
-    return Promotion(
-        client=client,
-        production=production,
-        branch=winner.branch,
-        port=port,
-        net=target_net,
-        inside=target_inside,
-        url=given.url,
-        points=_points(made),
-    )
+        promotion.rollback(str(error))
+        raise promotion._rejected(str(error)) from error
+    reason = "the probe rejected the branch"
+    promotion.rollback(reason)
+    raise promotion._rejected(reason)
 
 
 def _points(made: Any) -> tuple[str, ...]:
@@ -281,9 +311,6 @@ async def acanary(
     if not plans:
         raise ValueError("give at least one plan")
     production = await client.machine.get(machine)
-    given = await client.port.get(port)
-    target_net = net or given.net or "eth0"
-    target_inside = inside or given.inside or 80
     keep: set[str] = set()
     command_timeout = _command_timeout(timeout, plan_timeout)
 
@@ -324,23 +351,25 @@ async def acanary(
                 Failure("conflict", "no-successful-branch", "every plan failed")
             )
         winner = min(successes, key=lambda each: each.seconds)
+        promotion = _promotion(
+            client, production, winner.branch, await client.port.get(port), net, inside, made
+        )
         keep.add(winner.branch.id)
 
-    promotion = Promotion(
-        client=client, production=production, branch=winner.branch,
-        port=port, net=target_net, inside=target_inside, url=given.url,
-        points=_points(made),
-    )
     try:
-        await client.port.point(port, to=(winner.branch.id, target_net, target_inside))
-        passed = probe(given.url)
+        routed = await client.port.point(promotion.port, to=promotion.candidate_target)
+        _verify_route(routed, promotion.candidate_target)
+        passed = probe(promotion.url)
         if inspect.isawaitable(passed):
             passed = await passed
+        if passed:
+            return promotion
+    except asyncio.CancelledError:
+        await promotion.arollback("canary cancelled")
+        raise
     except Exception as error:
-        passed, reason = False, str(error)
-    else:
-        reason = "the probe rejected the branch"
-    if not passed:
-        await promotion.arollback()
-        raise VirtaxError(Failure("conflict", "canary-rejected", reason))
-    return promotion
+        await promotion.arollback(str(error))
+        raise promotion._rejected(str(error)) from error
+    reason = "the probe rejected the branch"
+    await promotion.arollback(reason)
+    raise promotion._rejected(reason)

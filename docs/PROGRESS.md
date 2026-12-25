@@ -3330,3 +3330,20 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   - `bisect` CLI now enforces scenario `expected_first_bad` (mismatch exits 1, `expectation_met:false`; malformed exits 2); `live.yml`/`prove-live.sh` independently validate `first_bad==6`, reproduced, no error, non-simulated backend.
 - **Added memory-only live-state demo**: `examples/memory_live_state.py` shows step 3 kills a worker while TCP 8080 stays LISTEN and all 3 migration file hashes stay unchanged; disk-only comparison misses it, state-predicate bisect finds/confirms culprit; `docs/LIVE_STATE.md` + test; README quickstart.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (868 passed, 2 real-cluster skipped; ruff over src tests examples scripts; mypy clean; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).
+
+### 2026-12-25 - cycle 252 (round 99: canary rollback safety, differential 27th check)
+
+- **Round 99 judges**: Astra 7/8/8 (23/30), Iceman 8/8/7 (23/30, ranked 2nd behind
+  Branchbox), Beam 7/8/7 (22/30); outside prizes solely for zero live-cluster runs.
+- **Fixed (reproduced defect)**: `promote.canary` rollback now captures and
+  restores the exact original port target (e.g. 8080, not candidate 9090),
+  verifies restoration before stopping/removing the candidate, preserves both
+  machines and fork points on rollback failure (`canary-rollback-incomplete`),
+  and protects the serving candidate on partial commit failure
+  (`canary-commit-incomplete`); sync + async; 4 new regression tests.
+- **Fixed**: differential fake mode now truly reports 27/27 (added shared
+  `cluster.version().rules` observation; matched docs/film claim; official SDK
+  0.1.19 exposes `.rules`).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (872 passed, 2
+  real-cluster skipped; ruff src tests examples scripts; mypy; 30/30 proto
+  parity; 27/27 differential; 204 exact events; 0 broken links).

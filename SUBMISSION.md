@@ -138,7 +138,7 @@ not ours).
 Everything in the repository was written during the hackathon. Earlier work:
 the virtax protos themselves (vendored, third-party, under their license).
 
-The hermetic suite recorded **868 passed, 2 skipped**. The two workflow
+The hermetic suite recorded **872 passed, 2 skipped**. The two workflow
 demos below use the fake control plane.
 
 ### [Schedule Explorer](docs/SCHEDULES.md) and [real guest service](docs/GUEST_SERVICE.md)

@@ -41,6 +41,7 @@ with virtax_flow.connect(API, api_key="test") as client:
     )
     out = {}
     out["build"] = client.cluster.version().build
+    out["rules"] = client.cluster.version().rules
     out["nodes"] = len(client.cluster.nodes().members)
     out["hostname"] = client.machine.exec(machine.id, ["hostname"]).text.strip()
     out["exec_exit"] = client.machine.exec(machine.id, ["sh", "-c", "exit 7"]).code
@@ -117,6 +118,7 @@ with virtax.Client(API, proof="test") as client:
     mid = arr.machine.id
     out = {}
     out["build"] = client.cluster.version().build
+    out["rules"] = client.cluster.version().rules
     out["nodes"] = len(client.cluster.nodes().members)
     with client.inside.exec(mid, ["hostname"]) as cmd:
         cmd.end()
@@ -283,6 +285,7 @@ def cluster_differential(
         a_points, b_points = list(ours.point.list()), list(official.point.list())
         observations = {
             "build": (ours.cluster.version().build, official.cluster.version().build),
+            "rules": (ours.cluster.version().rules, official.cluster.version().rules),
             "nodes": (len(ours.cluster.nodes().members), len(official.cluster.nodes().members)),
             "ranges": (
                 sorted(item.name for item in ours.range.list()),

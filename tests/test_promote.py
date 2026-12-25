@@ -97,7 +97,7 @@ def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypat
     )
     port = client.port.allocate("public", "tcp", to=(production.id, "eth0", 8080))
     with (
-        pytest.raises(virtax_flow.VirtaxError),
+        pytest.raises(virtax_flow.VirtaxError, match="commit-incomplete") as caught,
         virtax_flow.canary(
             client,
             production.id,
@@ -107,6 +107,10 @@ def test_commit_never_rolls_back_on_a_partial_failure(client, machine, monkeypat
         ) as promotion,
     ):
         promotion.commit()
+    assert not promotion.committed
+    assert "disk-in-use" in str(caught.value)
+    assert production.id in str(caught.value)
+    assert promotion.branch.id in str(caught.value)
     assert client.port.get(port.id).to == promotion.branch.id
     assert client.machine.get(promotion.branch.id).phase == "running"
 
@@ -158,7 +162,8 @@ async def test_async_canary_rolls_back_on_rejected_probe(aclient):
     with pytest.raises(virtax_flow.VirtaxError, match="canary-rejected"):
         async with await virtax_flow.acanary(
             aclient, production.id, {"a": ["hostname"]},
-            port=port.id, probe=lambda url: False,
+            port=port.id, inside=9090, probe=lambda url: False,
         ):
             pass
-    assert (await aclient.port.get(port.id)).to == production.id
+    restored = await aclient.port.get(port.id)
+    assert (restored.to, restored.net, restored.inside) == (production.id, "eth0", 8080)
