@@ -3104,3 +3104,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (440 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean).
+
+### 2026-12-25 - cycle 236 (user-facing one-command live proof)
+
+- **Added**: `scripts/prove-live.sh` produces all six real-cluster JSON
+  artifacts locally with `VIRTAX_API`/`VIRTAX_API_KEY`, refuses to run without
+  credentials, and mirrors `.github/workflows/live.yml`. Regression test
+  asserts artifact coverage and credential refusal.
+- **Updated**: `SUBMISSION.md` honest notes describe remote-first `live.yml`
+  and `prove-live.sh`, plus the measured Colab KVM limitation.

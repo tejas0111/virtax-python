@@ -41,3 +41,23 @@ def test_the_tutorial_runs_as_one_program():
     exec(compile(source, "docs/TUTORIAL.md", "exec"), namespace)
     # Its last block is a test; run it too.
     namespace["test_a_branch_cannot_change_production"]()
+
+
+def test_live_proof_script_covers_every_workflow_artifact():
+    import os
+    import subprocess
+
+    script = ROOT / "scripts/prove-live.sh"
+    workflow = (ROOT / ".github/workflows/live.yml").read_text()
+    body = script.read_text()
+    artifacts = [
+        "conformance.json", "benchmark.json", "differential.json",
+        "bisect.json", "state-fidelity.json", "lineage.json",
+    ]
+    for name in artifacts:
+        assert name in workflow and name in body, name
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTAX_API", "VIRTAX_API_KEY")}
+    result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "VIRTAX_API:" in result.stderr
+    assert not any((ROOT / name).exists() for name in artifacts)

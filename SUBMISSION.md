@@ -140,15 +140,17 @@ the virtax protos themselves (vendored, third-party, under their license).
   runs the workflow layer on boxd's client; `tests/test_compat.py` exercises
   bisect, explore, compare, canary and lineage that way. See
   `docs/COEXISTENCE.md`.
-- No real cluster was available in this build environment (no `/dev/kvm`).
-  The SDK is tested against the fake and the official protos;
-  `docs/RUNNING_ON_A_CLUSTER.md` is the path to verify it: **Actions → "live cluster
-  proof" → Run workflow** provisions a real virtax 0.1.19 cluster on a
-  KVM-capable runner and uploads `conformance.json`, `benchmark.json`,
-  `bisect.json` and `lineage.json`; set `mode=remote` with `VIRTAX_API` /
-  `VIRTAX_API_KEY` secrets to run the same proof against a cluster you own.
-  Every number shown in the film and replay is from the fake control
-  plane, not a measurement on virtax hardware.
+- No real cluster was available in this build environment (no `/dev/kvm`;
+  Google Colab was checked too and also lacks KVM — see `docs/COLAB_KVM.md`).
+  The SDK is tested against the fake and the official protos. To verify it on
+  virtax, either click **Actions → "live cluster proof" → Run workflow** with
+  `VIRTAX_API` / `VIRTAX_API_KEY` secrets (`mode=remote`, no KVM needed on the
+  runner; `mode=install` provisions a real virtax 0.1.19 cluster on a
+  KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
+  variables set. Both produce `conformance.json`, `benchmark.json`,
+  `differential.json`, `bisect.json`, `state-fidelity.json` and `lineage.json`
+  from real virtax runs; neither can fake them. Every number shown in the film
+  and replay is from the fake control plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
   captions and matching SRT/VTT files; the 72 s cut is narrated too.
 - The repository and site are public. The final hand-in is the submitter's.
