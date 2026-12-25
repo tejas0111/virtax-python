@@ -1402,3 +1402,13 @@ without a live-cluster run. No new code defects; fixed stale 0.1.18 note in
 Scores: 7/7/8, 7/6/8, 6/7/8; average ~7.22, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 415-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 146 (the seventy-ninth blind round)
+
+Scores: 7/6/8, 7/7/7, 7/7/8; average ~7.0, outside the prizes solely
+without a live-cluster run. Two small accuracy fixes:
+- `planner.py` linear docstring and `docs/BISECT.md` baseline table now agree
+  on the linear engine's actual cost (1 point, 3 forks, conceptual baseline 0).
+- Silenced an intermittent `PytestUnhandledThreadExceptionWarning` from the
+  `threading.Timer` in `test_logs_follows_new_lines` (timer could fire after
+  fixture teardown under CPU load); now suppresses `VirtaxError` and joins.

@@ -22,12 +22,24 @@ def test_logs_show_what_the_command_wrote(client, machine):
 
 
 def test_logs_follows_new_lines(client, machine):
+    from contextlib import suppress
+
+    from virtax_flow.errors import VirtaxError
+
     stream = client.machine.logs(machine.id, follow=True)
-    threading.Timer(0.2, lambda: client.machine.exec(machine.id, ["echo", "later"])).start()
+
+    def later():
+        # The timer may fire after fixture teardown under heavy CPU load.
+        with suppress(VirtaxError):
+            client.machine.exec(machine.id, ["echo", "later"])
+
+    timer = threading.Timer(0.2, later)
+    timer.start()
     try:
         assert next(stream).line == "later"
     finally:
         stream.close()
+        timer.join(timeout=2.0)
 
 
 def test_call_goes_to_a_guest_service(client, machine):

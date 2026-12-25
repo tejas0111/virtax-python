@@ -2935,3 +2935,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 221 (round 79; linear doc parity, test timer cleanup)
+
+- **Judge**: round seventy-nine scores 7/6/8, 7/7/7, 7/7/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: aligned `planner.py` linear docstring with `docs/BISECT.md`;
+  removed intermittent unhandled thread exception warning in
+  `tests/test_streams.py` timer.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; ruff + mypy clean over 108 files).

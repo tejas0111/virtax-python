@@ -77,6 +77,11 @@ There are three honest baselines, all reported by `BisectResult.format()`:
 | Prefix replay from cold (check only on final state) | `N(N+1)/2` | `N` | 0 |
 | `virtax_flow.bisect` (checkpointed binary search + confirmation) | `N` (+1 confirmation step) | `≤⌈log₂(N)⌉+3` | `N+1` |
 
+The linear row is the conceptual baseline on one machine. The `linear` engine
+adds one point at step 0 plus an initial check and a fresh confirmation fork
+(1 point, 3 forks) so it never mutates the caller's `from_` machine and can
+detect transient failures; this small constant is what `planner.py` models.
+
 For the 8-step demo: linear in-place is 8 steps + 8 checks with no points;
 prefix replay is 36 step executions; `bisect` is 8 steps + 6 checks + 9 points
 and 14 temporary branch resumes. **When the check is cheap and safe to run

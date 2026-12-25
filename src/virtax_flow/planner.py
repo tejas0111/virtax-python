@@ -7,8 +7,10 @@ points/forks dominate (``docs/BISECT.md`` works this out for the 8-step demo).
 
 This module makes the trade-off explicit instead of assuming one regime:
 
-* ``linear`` - execute steps in place on one disposable branch, check after
-  each step; two points (step 0 and the branch) and zero mid-run forks.
+* ``linear`` - capture point 0, check it on a fresh fork, execute steps in
+  place on one disposable branch checking after each, then confirm on a fresh
+  fork from point 0: one point and three forks total (initial check, in-place
+  pass, confirmation).
 * ``segmented`` - capture checkpoints every ``k`` steps, execute each segment
   in place, binary-search the failing segment over checkpoints, then binary
   -search within that segment by replaying at most ``k-1`` steps per probe.
