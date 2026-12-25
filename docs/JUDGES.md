@@ -1296,3 +1296,15 @@ without a live-cluster run. Two minor fixes:
 - `_calibrate` / `_acalibrate` now include branch cleanup time in
   `CostModel.fork` (previously excluded).
 - `planner.plan` docstring aligned with the `n <= 32` exhaustive DP cap.
+
+## Iteration 132 (the sixty-fifth blind round)
+
+Scores: 6/6/8, 7/7/8, 6/7/8; average ~7.0, outside the prizes solely
+without a live-cluster run. Concrete framing/robustness fixes:
+- Film narration, chapter labels, `docs/demo/film/index.html` and
+  `SUBMISSION.md` no longer call the 27/27 check "Independent proof/oracle";
+  they now say "cross-SDK wire check" and state it does not prove cluster
+  fidelity. Films regenerated (71.9 s short / 125.4 s full) and all duration
+  references synced.
+- `benchmark.py` now detects the fake by exact build string `virtax-fake`
+  instead of a substring `"fake"` match that could misclassify a real build.

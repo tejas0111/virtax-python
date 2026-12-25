@@ -33,16 +33,16 @@
   },
   {
     "id": "oracle",
-    "text": "Independent proof: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven semantic checks against the same fake. That caught a real wire defect.",
+    "text": "Cross-SDK wire check: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven checks against the same fake. That caught a real wire defect, but it does not prove cluster fidelity.",
     "start": 45.77,
-    "voice": 12.192,
-    "duration": 12.742,
-    "clip": "docs/demo/film/voice/04-oracle-518758a9652b.mp3"
+    "voice": 14.712,
+    "duration": 15.262,
+    "clip": "docs/demo/film/voice/04-oracle-2d5201d2600f.mp3"
   },
   {
     "id": "close",
     "text": "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.",
-    "start": 58.512,
+    "start": 61.032,
     "voice": 10.296,
     "duration": 10.846,
     "clip": "docs/demo/film/voice/05-close-e2326e85c20b.mp3"

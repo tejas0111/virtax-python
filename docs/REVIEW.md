@@ -21,8 +21,8 @@ cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
 
 ## 2. See it and run it (two minutes, no cluster)
 
-- Film: [69 s cut](../docs/demo/virtax-python-film-short.mp4) ·
-  [119 s full cut](../docs/demo/virtax-python-film.mp4) ·
+- Film: [72 s cut](../docs/demo/virtax-python-film-short.mp4) ·
+  [125 s full cut](../docs/demo/virtax-python-film.mp4) ·
   [captions](../docs/demo/virtax-python-film.srt)
 - Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
   (`python scripts/record_trace.py --verify` re-runs the recording)

@@ -14,7 +14,7 @@ The official Python SDK now covers the API. This entry installs as
 `virtax_flow.adapt()`, and adds the workflow a client does not give you: fork
 one running machine into many futures and keep the winner,
 find the exact step that broke a migration using memory checkpoints, give every
-test a warm fork, and verify the whole thing against an independent oracle and
+test a warm fork, and verify cross-SDK wire agreement against the fake and
 a re-runnable recorded trace.
 
 ## Problem
@@ -77,7 +77,7 @@ cross-check that plane with the sponsor's own Python SDK.
    CLI); the film and 204-event trace show `--strategy checkpointed`, which is the
    Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
-6. **Independent verification**: `scripts/differential.py` runs this SDK and
+6. **Cross-SDK wire check**: `scripts/differential.py` runs this SDK and
    the official `virtax` 0.1.19 SDK against the same fake — 27/27 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
    `scripts/record_trace.py` records a six-step workflow as 204 real
@@ -150,19 +150,19 @@ the virtax protos themselves (vendored, third-party, under their license).
   Every number shown in the film and replay is from the fake control
   plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
-  captions and matching SRT/VTT files; the 69 s cut is narrated too.
+  captions and matching SRT/VTT files; the 72 s cut is narrated too.
 - The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- Film (69 s cut): `docs/demo/virtax-python-film-short.mp4`
+- Film (72 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: `00:00` speculation on forks · `00:08` many futures, one winner ·
   `00:18` checkpointed bisect · `00:37` compare and canary rollback ·
-  `00:45` independent 27/27 oracle · `00:58` honest limits and one command
+  `00:45` cross-SDK 27/27 wire check · `00:58` honest limits and one command
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
-- Film (119 s full cut): `docs/demo/virtax-python-film.mp4`
+- Film (125 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/

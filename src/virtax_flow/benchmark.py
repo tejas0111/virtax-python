@@ -62,7 +62,7 @@ def run(client, *, image: str = DEFAULT_IMAGE, rounds: int = 3) -> Benchmark:
     build = client.cluster.version().build
     endpoint = client.endpoint.target
     at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    if "fake" in build.lower():
+    if build == "virtax-fake":
         return Benchmark(build=build, endpoint=endpoint, simulated=True, at=at)
 
     boot = client.image.oci(image, timeout=600)

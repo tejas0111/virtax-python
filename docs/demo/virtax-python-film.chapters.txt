@@ -2,5 +2,5 @@
 00:46 Many futures, one winner
 00:56 Checkpointed bisect
 01:15 Compare and canary rollback
-01:35 Independent 27/27 oracle
+01:35 Cross-SDK 27/27 wire check
 01:48 Honest limits and one command

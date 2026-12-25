@@ -465,7 +465,7 @@ def scene_tests(f: Frame, s: float, d: float) -> None:
 
 
 def scene_oracle(f: Frame, s: float, d: float) -> None:
-    kicker(f, "independent verification")
+    kicker(f, "cross-SDK verification")
     big(f, "Not self-certifying.", "Checked against the official SDK.", False, s)
     boxes = ["this SDK", "real gRPC socket", "same fake", "official virtax 0.1.19"]
     x = 112

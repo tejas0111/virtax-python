@@ -15,9 +15,9 @@ And virtax dot bisect finds the exact step that broke a migration. Eight steps r
 Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
 
 5
-00:00:45,890 --> 00:00:57,882
-Independent proof: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven semantic checks against the same fake. That caught a real wire defect.
+00:00:45,890 --> 00:01:00,402
+Cross-SDK wire check: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven checks against the same fake. That caught a real wire defect, but it does not prove cluster fidelity.
 
 6
-00:00:58,632 --> 00:01:08,728
+00:01:01,152 --> 00:01:11,248
 No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.
