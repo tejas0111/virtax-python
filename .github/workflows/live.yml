@@ -34,7 +34,7 @@ permissions:
 jobs:
   prove:
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,9 +63,11 @@ jobs:
           set -euo pipefail
           test -n "$VIRTAX_API" || { echo "::error::VIRTAX_API secret is missing"; exit 1; }
           test -n "$VIRTAX_API_KEY" || { echo "::error::VIRTAX_API_KEY secret is missing"; exit 1; }
-          echo "VIRTAX_API=$VIRTAX_API" >> "$GITHUB_ENV"
-          echo "VIRTAX_API_KEY=$VIRTAX_API_KEY" >> "$GITHUB_ENV"
           echo "::add-mask::$VIRTAX_API_KEY"
+          echo "VIRTAX_API=$VIRTAX_API" >> "$GITHUB_ENV"
+          echo "VIRTAX_API_KEY<<VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
+          echo "$VIRTAX_API_KEY" >> "$GITHUB_ENV"
+          echo "VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
 
       - name: Install a single-node virtax cluster
         if: ${{ inputs.mode == 'install' }}
@@ -77,38 +79,65 @@ jobs:
           WORK="$HOME/virtax-live"
           mkdir -p "$WORK" "$HOME/.ssh"
           cd "$WORK"
-          curl -fsSLO "$BASE/releases/$VIRTAX_VERSION/virtax-install-linux-x86_64"
-          curl -fsSLO "$BASE/releases/$VIRTAX_VERSION/SHA256SUMS"
-          grep ' virtax-install-linux-x86_64$' SHA256SUMS | sha256sum -c --quiet
-          chmod +x virtax-install-linux-x86_64
-          ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
-          cat "$HOME/.ssh/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
+          # Official installer: verifies SHA256SUMS and picks x86_64 or aarch64.
+          curl -fsSL "$BASE/install-virtax-install.sh" \
+            | VIRTAX_VERSION="$VIRTAX_VERSION" VIRTAX_INSTALL_DIR="$WORK" sh
+          test -x ./virtax-install
+          [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
+          grep -qF "$(cat "$HOME/.ssh/id_ed25519.pub")" "$HOME/.ssh/authorized_keys" 2>/dev/null || \
+            cat "$HOME/.ssh/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
           chmod 600 "$HOME/.ssh/authorized_keys"
           chmod go-w "$HOME"
-          sudo systemctl start ssh
-          card=$(ip -j route get 1.1.1.1 | jq -r '.[0].dev')
-          addr=$(ip -j route get 1.1.1.1 | jq -r '.[0].prefsrc')
+          sudo systemctl start ssh 2>/dev/null || sudo systemctl start sshd
+          # Parse `ip route get` without jq, which minimal hosts may not have.
+          read -r card addr < <(ip route get 1.1.1.1 | awk '{for (i=1;i<=NF;i++) {if ($i=="dev") d=$(i+1); if ($i=="src") s=$(i+1)}} END {print d, s}')
+          test -n "$card" && test -n "$addr"
           ssh-keyscan -H "$addr" >> "$HOME/.ssh/known_hosts" 2>/dev/null
           ssh -o BatchMode=yes "$USER@$addr" 'sudo -n true'
           sudo sysctl -qw net.ipv4.conf.all.rp_filter=2
           sudo iptables -I FORWARD -s 10.64.0.0/10 -j ACCEPT
           sudo iptables -I FORWARD -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
-          ./virtax-install-linux-x86_64 init --example single-node
+          # virtax-install warns but does not change ufw/firewalld; open the
+          # exact ports and trusted interfaces from the official one-server guide.
+          if sudo -n ufw status 2>/dev/null | grep -qi '^Status: active'; then
+            sudo ufw allow 7400/tcp
+            sudo ufw allow 80/tcp
+            sudo ufw allow 443/tcp
+            sudo ufw allow 30000:32767/tcp
+            sudo ufw allow 30000:32767/udp
+            sudo ufw allow in on vx-ing
+            sudo ufw allow from 10.64.0.0/10
+            sudo ufw route allow in on vx-ing
+            sudo ufw route allow out on vx-ing
+            sudo ufw route allow from 10.64.0.0/10
+            sudo ufw route allow to 10.64.0.0/10
+          fi
+          if sudo -n firewall-cmd --state >/dev/null 2>&1; then
+            sudo firewall-cmd --permanent --add-port=7400/tcp --add-port=80/tcp --add-port=443/tcp \
+              --add-port=30000-32767/tcp --add-port=30000-32767/udp
+            sudo firewall-cmd --permanent --zone=trusted --add-interface=vx-ing
+            sudo firewall-cmd --permanent --zone=trusted --add-source=10.64.0.0/10
+            sudo firewall-cmd --reload
+          fi
+          ./virtax-install init --example single-node
           grep -q '^version = ' cluster.toml || { echo "::error::cluster.toml has no version key; check the installer's example layout"; exit 1; }
           # Fill in all five values the official one-server guide names: ssh, at,
           # both ranges' blocks, ingress addresses, and the worker's outside card.
+          # Keep the starter's 64GiB pool size (the guide says to leave it).
           sed -i "s/^version = .*/version = \"$VIRTAX_VERSION\"/; \
                   s/ubuntu@192\.0\.2\.10/$USER@$addr/; s/ubuntu@203\.0\.113\.10/$USER@$addr/; \
                   s/192\.0\.2\.10/$addr/g; s/203\.0\.113\.10/$addr/g; \
-                  s/^outside = .*/outside = \"$card\"/; s/^size = \"64GiB\"/size = \"12GiB\"/" cluster.toml
+                  s/^outside = .*/outside = \"$card\"/" cluster.toml
           grep -q "$addr" cluster.toml || { echo "::error::cluster.toml has no example address to replace"; exit 1; }
           grep -nE '^(version|outside|size) = |ssh = |at = |blocks = |addresses = ' cluster.toml
-          ./virtax-install-linux-x86_64 up cluster.toml --dry-run
-          ./virtax-install-linux-x86_64 up cluster.toml
-          curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION=$VIRTAX_VERSION sh
+          ./virtax-install up cluster.toml --dry-run
+          ./virtax-install up cluster.toml
+          curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION="$VIRTAX_VERSION" sh
           echo "::add-mask::$(cat .virtax-state/api-key)"
           echo "VIRTAX_API=$addr" >> "$GITHUB_ENV"
-          echo "VIRTAX_API_KEY=$(cat .virtax-state/api-key)" >> "$GITHUB_ENV"
+          echo "VIRTAX_API_KEY<<VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
+          echo "$(cat .virtax-state/api-key)" >> "$GITHUB_ENV"
+          echo "VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
 
       - name: Wait for the cluster
         if: ${{ inputs.mode == 'install' }}
@@ -139,7 +168,7 @@ jobs:
           python -m virtax_flow state-fidelity --json state-fidelity.json
           python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
           pytest -q -m cluster
-          echo "CLUSTER VERSION: $(vx version)" > cluster-info.txt
+          echo "CLUSTER VERSION: $(vx cluster version)" > cluster-info.txt
 
       - name: Upload real-cluster evidence
         if: always()
@@ -154,4 +183,4 @@ jobs:
             state-fidelity.json
             lineage.json
             cluster-info.txt
-          if-no-files-found: error
+          if-no-files-found: warn

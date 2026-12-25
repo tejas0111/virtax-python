@@ -9,7 +9,7 @@ measures that claim directly on a real cluster:
 
 - `guest/state_agent.py` — a stdlib-only Python agent that reads real
   `/proc/<pid>/stat` and `/proc/<pid>/status` (processes, RSS),
-  `/proc/net/{tcp,tcp6,udp,udp6}` (listening sockets), `/proc/meminfo`
+  `/proc/net/{tcp,tcp6}` (listening TCP sockets; UDP has no LISTEN state), `/proc/meminfo`
   (memory) and sha256 hashes of requested files. It also runs as a
   line-delimited JSON server (`--serve`) for `Inside/Call` guest-service
   transport. `guest/state_agent.Dockerfile` packages it as an OCI image.

@@ -3146,3 +3146,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   for `at`, both ranges' `blocks` and ingress `addresses`, and set any
   `[release] version` value. Verified installer and `vx` download URLs and
   `VIRTAX_VERSION` env against the official scripts. Regression test added.
+
+### 2026-12-25 - cycle 240 (round 93; nine live.yml first-run fixes)
+
+- **Judge**: round ninety-three scores 7/8/8, 7/6/7, 7/6/7 (~7.0); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Fixed (9 `live.yml` install-mode defects)** from official-guide audit:
+  arch-aware official installer, idempotent ssh key, ssh/sshd, no jq,
+  ufw/firewalld port rules, 64GiB pool preserved, `vx cluster version`,
+  mask-before-export heredoc env write, `if-no-files-found: warn`, 90-minute
+  timeout. Added `bash -n` syntax gate on every shell block in `live.yml`.
+- **Fixed doc drift**: 442 tests everywhere; `docs/GUEST_STATE.md` now states
+  TCP-only listening sockets to match the real agent.

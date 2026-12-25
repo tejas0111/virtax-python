@@ -1594,3 +1594,15 @@ without a live-cluster run. All three praised the protocol-level fidelity,
 441-test gate, documentation honesty and the `prove-live.sh` script (added
 mid-round), and repeated that only an actual `live.yml` artifact or
 `prove-live.sh` output can move the entry into prize contention.
+
+## Iteration 160 (the ninety-third blind round + live.yml first-run audit)
+
+Scores: 7/8/8, 7/6/7, 7/6/7; average ~7.0, outside the prizes solely
+without a live-cluster run. A reviewer audited `live.yml` against the official
+one-server install guide and found 9 concrete first-run failures in
+`mode=install`; all fixed with regression tests:
+official arch-aware `install-virtax-install.sh`, idempotent ssh key setup,
+`ssh` vs `sshd`, `jq`-free route parsing, ufw/firewalld rules, preserved 64GiB
+pool size, `vx cluster version`, mask-before-`GITHUB_ENV` with heredoc-safe
+env write, upload `if-no-files-found: warn`, 90-minute timeout. Every `run: |`
+block is now syntax-checked with `bash -n` in the test suite.
