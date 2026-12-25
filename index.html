@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>virtax-python — many futures from one running machine</title>
-<meta name="description" content="Speculative execution, checkpointed bisect, canary promotion and warm-VM tests for virtax. A typed, streaming Python client with a protocol-faithful control plane for CI.">
-<meta property="og:title" content="virtax-python — many futures from one running machine">
-<meta property="og:description" content="Fork one running machine into many futures and keep the winner. Find the broken step in log2(N) health checks.">
+<title>virtax-flow — checkpoint-native correctness and operations for virtax</title>
+<meta name="description" content="Prepare virtax guests for capture, reproduce lost updates on forks, test rollback compatibility and check warm-fleet capacity from Python.">
+<meta property="og:title" content="virtax-flow — can you trust a memory point?">
+<meta property="og:description" content="Verify capture hooks, find lost updates, test rollback and check whether a warm fleet can survive a worker loss.">
 <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tejas0111.github.io/virtax-python/">
@@ -32,14 +32,14 @@
 
 <main id="main">
   <section class="hero">
-    <p class="eyebrow">virtax holiday hackathon &middot; the workflow layer on points</p>
-    <h1>Many futures,<br>one running machine.</h1>
-    <p class="lede">Installs as <code>virtax_flow</code> alongside the official <code>virtax</code> SDK and runs
-      speculative workflows on its synchronous client (<code>adapt()</code>) or on <code>virtax_flow</code>'s own
-      sync and async clients. Fork one machine into many futures and keep the winner, find the exact step that
-      broke a migration, give every test a warm fork, and verify all of it in CI without KVM.</p>
+    <p class="eyebrow">virtax-flow &middot; correctness and operations for virtax</p>
+    <h1>Can you trust<br>a memory point?</h1>
+    <p class="lede">Prepare the guest for capture. Use warm forks to find lost updates,
+      test rollback and diagnose a dead worker behind an open port. Check whether
+      the fleet can afford to lose a worker.</p>
     <p class="cta-row">
-      <a href="#film" class="cta solid">Watch the 72-second film</a>
+      <a href="#what" class="cta solid">Explore the checks</a>
+      <a href="#film" class="cta">Watch the 72-second film</a>
       <a href="replay.html" class="cta">Step through a recorded run <span aria-hidden="true">&rarr;</span></a>
     </p>
 
@@ -131,98 +131,85 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
   <section id="why" class="split">
     <div>
       <p class="kicker">Why</p>
-      <h2>A client is the floor.</h2>
+      <h2>A green check can miss lost data.</h2>
     </div>
     <div class="prose">
-      <p>virtax speaks one gRPC API. <code>vx</code>, the console, TypeScript, Rust and
-        since December 2026 the official Python SDK are clients of it.</p>
-      <p>What a client does not give you is a way to use points as a decision: fork one running
-        machine into many futures and keep the winner, bisect a failing workflow over captured
-        memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>878</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p>A new reader sees every order. Roll back one version and an acknowledged order
+        disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
+      <p>These examples use a protocol-faithful fake control plane. The guest service also
+        runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>885</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
   <section id="what" class="features">
     <p class="kicker">What</p>
-    <h2>The whole client, plus the workflow layer.</h2>
+    <h2>From capture to recovery.</h2>
 
     <ol class="feature-list">
       <li>
         <span class="num">01</span>
-        <h3>Speculative execution</h3>
-        <p>Compare plans on disposable forks or race them for the first success.
-          Set <code>keep_winner=True</code> in a race to retain its machine.</p>
-        <code>virtax_flow.speculate.explore &middot; race &middot; run.best()</code>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Guest service and capture hooks</a></h3>
+        <p>Configure commands to pause writers and flush files before capture. Use <code>guest-hooks</code> to verify capture, start from a point and wake.</p>
+        <code>virtax.init.Guest &middot; Configure &middot; Hook</code>
       </li>
       <li>
         <span class="num">02</span>
-        <h3>Checkpointed bisect</h3>
-        <p>Execute every step once, hold each state as a memory point, and find the first bad step
-          in log&#8322;(N) warm-fork health checks.</p>
-        <code>virtax_flow.bisect &middot; abisect</code>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a></h3>
+        <p>Run legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap reveals the lost update.</p>
       </li>
       <li>
         <span class="num">03</span>
-        <h3>Compare and canary</h3>
-        <p>Diff the files two branches changed, route a public port to the winner, probe it and
-          roll back if the probe rejects it.</p>
-        <code>virtax_flow.compare &middot; canary &middot; Promotion</code>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a></h3>
+        <p>Check both readers after each step. In the simulation the old reader misses an order at boundary 2 and sees it again at 3.</p>
       </li>
       <li>
         <span class="num">04</span>
-        <h3>Warm VMs for tests</h3>
-        <p>One golden machine per session, a fork per test, thrown away afterwards — pytest
-          fixtures shipped inside the package.</p>
-        <code>virtax_golden &middot; virtax_sandbox</code>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N−1 warm-fleet capacity gate</a></h3>
+        <p>Can all forks fit after a worker loss? A read-only max-flow check finds placements. A minimum cut explains shortages. Exhaustive tests check small fleets.</p>
       </li>
       <li>
         <span class="num">05</span>
-        <h3>Machines and event waits</h3>
-        <p>Create, start, stop, pause, hibernate, wake, resize, move; wait for a phase by following
-          <code>Cluster/Events</code>, not by sleeping.</p>
-        <code>Machine/Create &middot; machine.until</code>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/LIVE_STATE.md">A dead worker behind an open port</a></h3>
+        <p>Step 3 kills the simulated worker. TCP 8080 still listens and file hashes match. Inspecting processes on warm forks reveals the failure.</p>
       </li>
       <li>
         <span class="num">06</span>
-        <h3>Streaming exec and files</h3>
-        <p>Run commands with stdin, stdout, stderr and an exit code; read and write files in chunks
-          over the API, with no SSH server in the guest.</p>
-        <code>Inside/Exec &middot; Fs/Read &middot; Fs/Write</code>
+        <h3><a href="#bisect">Checkpointed bisect</a></h3>
+        <p>Find the first bad step. The CLI’s default <code>auto</code> plan isolates destructive checks on fresh forks using segmented or full checkpoints.</p>
       </li>
       <li>
         <span class="num">07</span>
-        <h3>Typed failures and retries</h3>
-        <p><code>grpc-status-details-bin</code> unpacked into typed classes with codes and fields;
-          retries only for failures that changed nothing, never <code>outcome-unknown</code>.</p>
-        <code>MissingError &middot; Retry &middot; ClientConfig</code>
+        <h3>Speculative execution</h3>
+        <p>Compare plans on disposable forks or race them for the first success.
+          Set <code>keep_winner=True</code> in a race to retain its machine.</p>
       </li>
       <li>
         <span class="num">08</span>
-        <h3>A control plane for your tests</h3>
-        <p>21 real gRPC servicers over a real socket, with an event log, capturable points,
-          stateful guest models and a verifiable 204-event recording.</p>
-        <code>virtax_flow.testing.control() &middot; replay.html</code>
+        <h3>Compare and canary</h3>
+        <p>Diff two branches, route a public port to the winner and roll back if the probe rejects it.</p>
       </li>
       <li>
         <span class="num">09</span>
-        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a></h3>
-        <p>One swap can lose a counter update. On the fake control plane, 2 schedules pass and 4 fail.</p>
+        <h3>Warm VMs for tests</h3>
+        <p>Prepare one golden machine per pytest session. Each test gets a fresh fork that the fixture removes afterward.</p>
+        <code>virtax_golden &middot; virtax_sandbox</code>
       </li>
       <li>
         <span class="num">10</span>
-        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a></h3>
-        <p>In the fake-plane migration, the old reader misses an acknowledged order at boundary 2 and recovers at boundary 3.</p>
+        <h3>Official SDK adapter</h3>
+        <p>Install <code>virtax_flow</code> alongside <code>virtax</code>. Use <code>adapt()</code> to run bisect, compare and canary on the official synchronous client.</p>
       </li>
       <li>
         <span class="num">11</span>
-        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Real guest service</a></h3>
-        <p>Inspect guest state and run capture hooks. Verified with local Unix-socket gRPC and fake lifecycle dispatch, not on a real cluster.</p>
+        <h3>A control plane for your tests</h3>
+        <p>Run 21 gRPC services over a local socket with modeled guest state, memory points and an event log. Replay 204 recorded events.</p>
+        <code>virtax_flow.testing.control()</code>
       </li>
       <li>
         <span class="num">12</span>
-        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a></h3>
-        <p>Can all forks start from local copies after losing any one worker? This read-only check identifies shared bottlenecks. Real-cluster validation is pending.</p>
+        <h3>Sync and async clients</h3>
+        <p>Follow machine events, stream commands and files, and handle typed failures. Retries exclude operations with unknown outcomes.</p>
       </li>
     </ol>
   </section>
@@ -266,7 +253,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>878 passed, 2 skipped</strong>
+        <strong>885 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
