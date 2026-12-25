@@ -1331,3 +1331,9 @@ without a live-cluster run. No new code defects; all three verified the gate
 Scores: 6/7/8, 6/6/7, 6/6/8; average ~6.67, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 136 (the sixty-ninth blind round)
+
+Scores: 7/6/8, 6/6/8, 6/6/8; average ~6.67, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
