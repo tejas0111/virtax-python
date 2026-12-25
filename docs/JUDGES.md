@@ -1178,3 +1178,10 @@ under load. Fixed to assert that the explicit CLI flag overrides the scenario's
 `checkpointed` by producing any calibrated `plan`; `./scripts/check.sh
 --coverage` now passes end-to-end (410 passed, 2 skipped, 89% over 8,129
 statements). README statement count updated to match.
+
+## Iteration 120 (the fifty-third blind round)
+
+Scores: 6/7/6, 6/7/7, 6/6/8; average ~6.56, outside the prizes solely
+without a live-cluster run. No new code defects in this round; all three
+reproduced the gate (410 passed, 2 skipped, 30/30 parity, 27/27 differential,
+204 exact trace events) and named the same single blocker.
