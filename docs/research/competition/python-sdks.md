@@ -11,7 +11,7 @@ remaining case for this entry is workflow depth, not being first or only.
 Baseline for the comparison (this entry, not a competitor): `virtax-flow` 0.1.0,
 import name `virtax_flow` (coexists with the official `virtax` SDK), <https://github.com/tejas0111/virtax-python> - sync + async,
 shipped real-socket fake control plane, pytest plugin with warm-VM fixtures,
-`speculate`/`race` with `keep_winner`, 446 tests passing against the fake plus 2
+`speculate`/`race` with `keep_winner`, 453 tests passing against the fake plus 2
 cluster tests skipped; `adapt()` runs five workflow families on the official client.
 
 ## The short table

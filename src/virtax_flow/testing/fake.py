@@ -26,6 +26,7 @@ import ipaddress
 import queue
 import secrets
 import threading
+import time
 from collections.abc import Callable, Iterator
 from concurrent import futures
 from contextlib import contextmanager
@@ -265,6 +266,10 @@ class Control:
                 hooks=[services_model.HOOK_BEFORE_CAPTURE],
             )
         }
+        self._guest_runtimes: dict[tuple[str, str], Any] = {}
+        self._default_guest_runtimes: dict[str, Any] = {}
+        # Every hook the fake dispatched, in order, for assertions and probes.
+        self.guest_hook_log: list[dict[str, Any]] = []
         self._host_services = {
             "metrics": services_model.HostService(
                 name="metrics",
@@ -310,6 +315,80 @@ class Control:
     def endpoint(self) -> str:
         """The address to give :func:`virtax_flow.connect` (no TLS)."""
         return f"127.0.0.1:{self._port}"
+
+    def define_guest_service(
+        self,
+        name: str,
+        *,
+        hooks: Any = (),
+        image: str = "docker.io/library/busybox:1.37",
+        command: Any = ("/bin/true",),
+        keeps: str | None = None,
+    ) -> None:
+        """Declare a guest service the fake cluster offers (like cluster.toml)."""
+        with self._lock:
+            service = services_model.GuestService(
+                name=name, image=image, command=list(command), hooks=list(hooks)
+            )
+            if keeps is not None:
+                service.keeps = keeps
+            self._guest_services[name] = service
+
+    def register_guest_service(
+        self, service: str, runtime: Any, *, machine: str | None = None
+    ) -> None:
+        """Attach an in-process guest service (``GuestServiceCore``) to the fake."""
+        with self._lock:
+            if machine is None:
+                self._default_guest_runtimes[service] = runtime
+            else:
+                self._guest_runtimes[(machine, service)] = runtime
+
+    def _guest_runtime(self, machine: str, service: str) -> Any:
+        with self._lock:
+            return self._guest_runtimes.get((machine, service)) or self._default_guest_runtimes.get(service)
+
+    def _guest_configure(self, machine: str, services: Any, why: int) -> None:
+        for use in services:
+            runtime = self._guest_runtime(machine, use.service)
+            if runtime is not None:
+                runtime.configure(use.config or "", machine, why)
+
+    def _guest_hook(self, machine: str, moment: int) -> None:
+        placed = self._machines.get(machine)
+        if placed is None:
+            return
+        names = {0: "before-capture", 1: "after-start-from-point", 2: "after-wake"}
+        for use in list(placed.inside.services):
+            definition = self._guest_services.get(use.service)
+            if definition is None or moment not in definition.hooks:
+                continue
+            runtime = self._guest_runtime(machine, use.service)
+            if runtime is None:
+                continue
+            box: dict[str, Any] = {}
+
+            def run(core: Any = runtime, which: int = moment, out: dict[str, Any] = box) -> None:
+                try:
+                    out["ok"] = bool(core.hook(which))
+                except BaseException as error:  # a hook must never kill the fake
+                    out["error"] = str(error)
+
+            thread = threading.Thread(target=run, daemon=True)
+            began = time.monotonic()
+            thread.start()
+            thread.join(5.0)
+            timed_out = thread.is_alive()
+            entry = {
+                "machine": machine,
+                "service": use.service,
+                "moment": names.get(moment, str(moment)),
+                "ok": (not timed_out) and bool(box.get("ok", False)),
+                "error": "timeout" if timed_out else str(box.get("error", "")),
+                "duration_ms": round((time.monotonic() - began) * 1000, 2),
+            }
+            with self._lock:
+                self.guest_hook_log.append(entry)
 
     def fail_next(
         self,
@@ -697,6 +776,9 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
             c._processes[mid] = dict(state.get("processes", {}))
             c._sockets[mid] = dict(state.get("sockets", {}))
             c._dirs.setdefault(mid, {b"/"})
+            c._guest_configure(mid, inside.services, 0)
+            if which == "point":
+                c._guest_hook(mid, services_model.HOOK_AFTER_START_FROM_POINT)
             c._emit(cluster_pb2.Event(machine_created=cluster_pb2.MachineCreated(machine=mid)))
             c._emit(
                 cluster_pb2.Event(
@@ -866,11 +948,14 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
 
     def Hibernate(self, request: machine_pb2.HibernateRequest, context) -> cluster_model.Wanted:
         self.c._machine_or_fail(context, request.machine)
+        self.c._guest_hook(request.machine, services_model.HOOK_BEFORE_CAPTURE)
         return self._wanted(request.machine, machine_model.Phase.PHASE_HIBERNATED)
 
     def Wake(self, request: machine_pb2.WakeRequest, context) -> cluster_model.Wanted:
         self.c._machine_or_fail(context, request.machine)
-        return self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
+        wanted = self._wanted(request.machine, machine_model.Phase.PHASE_RUNNING)
+        self.c._guest_hook(request.machine, services_model.HOOK_AFTER_WAKE)
+        return wanted
 
     def Resize(self, request: machine_pb2.ResizeRequest, context) -> cluster_model.Placed:
         placed = self.c._machine_or_fail(context, request.machine)
@@ -1003,6 +1088,12 @@ class _MachineService(machine_pb2_grpc.MachineServicer):
     def Capture(self, request: machine_pb2.CaptureRequest, context) -> model.Point:
         self.c._maybe_fail(context, "Machine.Capture")
         placed = self.c._machine_or_fail(context, request.machine)
+        if placed.phase in (
+            machine_model.Phase.PHASE_RUNNING,
+            machine_model.Phase.PHASE_PAUSED,
+            machine_model.Phase.PHASE_HIBERNATED,
+        ):
+            self.c._guest_hook(placed.id, services_model.HOOK_BEFORE_CAPTURE)
         with self.c._lock:
             if placed.phase not in (
                 machine_model.Phase.PHASE_RUNNING,
@@ -2064,16 +2155,35 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
             placed.inside.services.extend(request.services)
             answer = cluster_model.Placed()
             answer.CopyFrom(placed)
-            return answer
+        self.c._guest_configure(request.machine, request.services, 1)
+        return answer
 
     def Call(
         self, request_iterator: Iterator[inside_pb2.CallRequest], context
     ) -> Iterator[inside_pb2.Chunk]:
         payload = bytearray()
+        start = None
         context.send_initial_metadata(())
         for request in request_iterator:
-            if request.WhichOneof("request") == "chunk":
+            kind = request.WhichOneof("request")
+            if kind == "start":
+                start = request.start
+            elif kind == "chunk":
                 payload += request.chunk.bytes
+        if start is not None:
+            runtime = self.c._guest_runtime(start.machine, start.service)
+            if runtime is not None:
+                try:
+                    answer = runtime.call(start.method, bytes(payload))
+                except KeyError:
+                    context.abort(
+                        grpc.StatusCode.NOT_FOUND,
+                        f"the guest service {start.service} has no method {start.method}",
+                    )
+                except ValueError as error:
+                    context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(error))
+                yield inside_pb2.Chunk(bytes=answer)
+                return
         yield inside_pb2.Chunk(bytes=bytes(payload))
 
     def Tunnel(

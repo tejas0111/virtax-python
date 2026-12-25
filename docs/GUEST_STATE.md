@@ -14,7 +14,9 @@ measures that claim directly on a real cluster:
   line-delimited JSON server (`--serve`) for `Inside/Call` guest-service
   transport. `guest/state_agent.Dockerfile` packages it as an OCI image.
 - `src/virtax_flow/state.py` — SDK facade: `inspect_state(client, machine,
-  paths)` uploads the agent via `Fs/Write` and invokes it via `Inside/Exec`;
+  paths)` prefers the real `virtax-flow` guest service over `Inside/Call`
+  (`docs/GUEST_SERVICE.md`) and falls back to uploading the agent via
+  `Fs/Write` + `Inside/Exec` when the cluster does not offer that service;
   `compare_states(before, after)` produces a deterministic `StateDiff`;
   `state_fidelity(client, machine, paths)` captures a point, forks from it,
   inspects both machines and reports the exact diff; `bisect_state(...)` runs

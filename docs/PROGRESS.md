@@ -3226,3 +3226,27 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   `live.yml` / `prove-live.sh`.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (446 passed, 2
   skipped, 0 warnings).
+
+### 2026-12-25 - cycle 246 (real virtax guest service + capture hooks)
+
+- **Research (Astra subagents)**: `docs/research/PRODUCTION_GAPS.md`,
+  `docs/research/NOVEL_IDEAS.md`, `docs/research/PROD_AUDIT.md` written by
+  `xingchiapi/gpt-6.3-astra`; reading for next upgrades.
+- **Built (novel, prod-grade)**: `src/virtax_flow/guest_service.py` — a real
+  virtax guest service speaking official `virtax.init.Guest` (`Configure`,
+  `Hook` before-capture / after-start-from-point / after-wake) plus
+  `/virtax.flow.State/Inspect` and `/Hooks` over `Inside/Call`.
+  - `GuestServiceCore`: validated JSON config (paths, hook command lists,
+    timeout budget < init's 5 s, fsync), audit log, fail-soft hook results.
+  - `serve_unix` / `serve_forever` + CLI `python -m virtax_flow guest-service`
+    (accepts init's trailing socket path), Dockerfile
+    `guest/virtax-flow-guest.Dockerfile`, `docs/GUEST_SERVICE.md`.
+  - Fake control plane now models guest services for real:
+    `define_guest_service`, `register_guest_service`, hook dispatch on
+    Capture/Hibernate/Create-from-point/Wake, `Inside/Call` routing, 5 s hook
+    budget and `cluster.guest_hook_log`.
+  - `inspect_state` auto-detects the `virtax-flow` guest service and uses the
+    guest transport; falls back to Fs/Write+Exec otherwise.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (453 passed, 2
+  skipped, 0 warnings; 112 files mypy clean; 7 new guest-service tests incl.
+  real unix-socket gRPC + CLI subprocess).

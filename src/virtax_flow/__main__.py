@@ -319,6 +319,14 @@ def main(argv: list[str] | None = None) -> int:
     state_cmd.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     state_cmd.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     state_cmd.add_argument("--paths", nargs="*", default=[], help="files to hash inside the guest")
+    guest = commands.add_parser(
+        "guest-service",
+        help="serve the virtax-flow guest service (Configure/Hook/State) on a unix socket",
+    )
+    guest.add_argument("socket_path", nargs="?", default=None)
+    guest.add_argument("--socket", dest="socket_opt", default=None)
+    guest.add_argument("--paths", nargs="*", default=[])
+    guest.add_argument("--config", default=None)
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
@@ -355,10 +363,36 @@ def main(argv: list[str] | None = None) -> int:
         return lineage(endpoint=args.api, json_path=args.json_path)
     if args.command == "minimize":
         return minimize(args.scenario, endpoint=args.api, json_path=args.json_path)
+    if args.command == "guest-service":
+        return guest_service_cmd(
+            socket_path=args.socket_opt or args.socket_path,
+            paths=args.paths,
+            config=args.config,
+        )
     parser.print_help()
     return 0
 
 
+
+
+def guest_service_cmd(
+    *,
+    socket_path: str | None = None,
+    paths: Sequence[str] = (),
+    config: str | None = None,
+) -> int:
+    """Serve the virtax-flow guest service on the unix socket init gave us."""
+    from .guest_service import GuestServiceCore, serve_forever
+
+    core = GuestServiceCore("virtax-flow")
+    if config is not None or paths:
+        data = json.loads(config) if config else {}
+        if paths:
+            data["paths"] = [str(path) for path in paths]
+        core.configure(json.dumps(data), os.environ.get("VIRTAX_MACHINE", ""), 0)
+    target = socket_path or "/run/virtax/services/virtax-flow.sock"
+    print(f"virtax-flow guest service listening on {target}", flush=True)
+    return serve_forever(target, core)
 
 
 def state_fidelity_cmd(

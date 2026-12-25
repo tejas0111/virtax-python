@@ -28,6 +28,8 @@ from typing import Any
 from .bisect import Action, BisectResult, bisect
 
 AGENT_PATH = "/tmp/virtax_flow_state.py"
+GUEST_SERVICE = "virtax-flow"
+INSPECT_METHOD = "/virtax.flow.State/Inspect"
 _SCHEMA = 1
 # Real /proc RSS accounting varies by a few MiB between snapshots of the same
 # preserved guest (kernel background threads, page-cache accounting, agent
@@ -186,6 +188,14 @@ def compare_states(
     )
 
 
+def _guest_service_available(client, service: str) -> bool:
+    try:
+        services = client.guest_service.list()
+    except Exception:
+        return False
+    return any(str(getattr(item, "name", "")) == service for item in services)
+
+
 def inspect_state(
     client,
     machine: str,
@@ -193,8 +203,28 @@ def inspect_state(
     *,
     agent_path: str = AGENT_PATH,
     timeout: float | None = None,
+    service: str = GUEST_SERVICE,
+    transport: str = "auto",
 ) -> StateSnapshot:
-    """Run the in-guest inspector on ``machine`` and parse its JSON snapshot."""
+    """Inspect live guest state, preferring the real ``virtax-flow`` guest service.
+
+    With ``transport="auto"`` (the default), a cluster that offers the
+    ``virtax-flow`` guest service is called through ``Inside/Call``
+    (``/virtax.flow.State/Inspect``); otherwise the observer is uploaded with
+    ``Fs/Write`` and run with ``Inside/Exec``. ``transport="guest"`` forces the
+    guest service, ``transport="exec"`` forces the upload path.
+    """
+    if transport not in ("auto", "guest", "exec"):
+        raise ValueError(f"unknown transport: {transport}")
+    if transport == "guest" or (
+        transport == "auto" and _guest_service_available(client, service)
+    ):
+        request = json.dumps({"paths": [str(path) for path in paths]}).encode("utf-8")
+        raw = client.machine.call(machine, service, INSPECT_METHOD, request)
+        data = json.loads(raw.decode("utf-8"))
+        if int(data.get("schema", 0)) != _SCHEMA:
+            raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
+        return StateSnapshot.from_dict(data)
     source = agent_source()
     client.machine.fs.write(machine, agent_path, source)
     command = ["python3", agent_path, "inspect"]
