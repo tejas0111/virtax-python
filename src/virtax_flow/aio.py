@@ -843,8 +843,14 @@ class AsyncMachineOperations(_AsyncGroup):
         devices: Iterable[model.Device] | None = None,
         wait: bool = True,
         timeout: float | None = None,
+        keep_point: bool = False,
+        point_out: builtins.list[models.Point] | None = None,
     ) -> models.Machine:
-        """A copy of a running machine, memory included: capture, copy, start."""
+        """A copy of a running machine, memory included: capture, copy, start.
+
+        Pass ``keep_point=True`` and ``point_out`` to retain the source point
+        until the fork is stopped if a real cluster shares its memory pages.
+        """
         source = await self.get(machine)
         if devices is not None:
             devices = list(devices)

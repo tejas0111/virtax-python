@@ -2907,3 +2907,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 218 (round 76; explicit point lifetime on fork())
+
+- **Judge**: round seventy-six scores 6/6/8, 7/7/8, 7/6/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `fork()` (sync, async, compat) now supports `keep_point` /
+  `point_out` like `fork_many()` / `branches()`, with regression test.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

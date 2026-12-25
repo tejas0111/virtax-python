@@ -491,9 +491,11 @@ class _MachineNamespace:
         return manager()
 
     def fork(self, machine: str, *, name=None, devices=None, wait: bool = True,
-             timeout: float | None = None) -> models.Machine:
+             timeout: float | None = None, keep_point: bool = False,
+             point_out: list[str] | None = None) -> models.Machine:
         return self.fork_many(
-            machine, count=1, name=name, devices=devices, wait=wait, timeout=timeout
+            machine, count=1, name=name, devices=devices, wait=wait, timeout=timeout,
+            keep_point=keep_point, point_out=point_out,
         )[0]
 
     @property

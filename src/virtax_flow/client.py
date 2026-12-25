@@ -1359,12 +1359,16 @@ class MachineOperations(_Group):
         devices: Iterable[model.Device] | None = None,
         wait: bool = True,
         timeout: float | None = None,
+        keep_point: bool = False,
+        point_out: builtins.list[models.Point] | None = None,
     ) -> models.Machine:
         """A copy of a running machine, processes included.
 
         It is the four steps the docs give: capture a point, wait until it is
         ready, copy its boot disk, and start a machine from the point and the
-        copy.
+        copy. The point is released by default; pass ``keep_point=True`` and
+        ``point_out`` if a real cluster may share its memory pages with the
+        running fork, and remove the point after stopping the fork.
         """
         source = self.get(machine)
         if devices is not None:
@@ -1399,8 +1403,11 @@ class MachineOperations(_Group):
                 timeout=timeout,
             )
             answer = self.until(forked.id, "running", timeout=timeout) if wait else forked
-            with suppress(VirtaxError):
-                self._client.point.remove(point.id)
+            if point_out is not None:
+                point_out.append(point)
+            if not keep_point:
+                with suppress(VirtaxError):
+                    self._client.point.remove(point.id)
             return answer
         except BaseException:
             if forked is not None:

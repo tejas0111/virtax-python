@@ -793,5 +793,16 @@ def test_branches_keep_their_point_while_a_winner_runs(client, machine, cluster)
     assert not cluster._points
 
 
+def test_fork_can_retain_its_source_point(client, machine, cluster):
+    held: list = []
+    fork = client.machine.fork(machine.id, keep_point=True, point_out=held)
+    assert len(held) == 1
+    assert held[0].id in cluster._points
+    client.machine.stop(fork.id)
+    client.machine.remove(fork.id, disks="all")
+    client.point.remove(held[0].id)
+    assert not cluster._points
+
+
 def test_exit_code_propagates_through_exec(client, machine):
     assert client.machine.exec(machine.id, ["sh", "-c", "exit 7"]).code == 7

@@ -1381,3 +1381,12 @@ without a live-cluster run. No new code defects; all three reproduced the
 Scores: 7/6/8, 7/7/8, 6/6/7; average ~7.0, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 143 (the seventy-sixth blind round)
+
+Scores: 6/6/8, 7/7/8, 7/6/8; average ~7.0, outside the prizes solely
+without a live-cluster run. One concrete point-lifetime consistency fix:
+`fork()` (sync, async, compat) now accepts `keep_point` / `point_out` like
+`fork_many()`, so callers can retain the source point while a real-cluster
+fork may share its memory pages, matching `branches()`'s conservative policy;
+added a regression test.
