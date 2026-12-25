@@ -11,7 +11,7 @@ remaining case for this entry is workflow depth, not being first or only.
 Baseline for the comparison (this entry, not a competitor): `virtax-flow` 0.1.0,
 import name `virtax_flow` (coexists with the official `virtax` SDK), <https://github.com/tejas0111/virtax-python> - sync + async,
 shipped real-socket fake control plane, pytest plugin with warm-VM fixtures,
-`speculate`/`race` with `keep_winner`, 361 tests passing against the fake plus 2
+`speculate`/`race` with `keep_winner`, 362 tests passing against the fake plus 2
 cluster tests skipped; `adapt()` runs five workflow families on the official client.
 
 ## The short table
@@ -144,7 +144,7 @@ cluster tests skipped; `adapt()` runs five workflow families on the official cli
 | Differentiator | Mark | Why |
 | - | - | - |
 | Speculative execution over forks | **Shared** | Branchbox does checkpoint -> fork N -> run per branch -> `keep_winner`; Rewind races repairs from one point and adopts the unique verified winner; XØRATH runs one transaction in 8 VMs and keeps the winning branch. Our edge is only that `explore`/`race`/`best` is a general SDK API (sync and async), not an application. |
-| Warm-VM pytest kit | **Unique** | None of the competitors has pytest fixtures or a pytest plugin for a golden machine plus a warm fork per test. Official Python SDK: no `pytest11` entry point and no fixtures in its package. Branchbox: plain `unittest`, no pytest dependency. `virtax-py`: unittest. TS/Rust SDKs: not applicable. Ours registers `pytest11` and ships `virtax_client`, `virtax_golden`, `virtax_sandbox` and their async forms. |
+| Warm-VM pytest kit | **Rare** | None of the competitors has pytest fixtures or a pytest plugin for a golden machine plus a warm fork per test. Official Python SDK: no `pytest11` entry point and no fixtures in its package. Branchbox: plain `unittest`, no pytest dependency. `virtax-py`: unittest. TS/Rust SDKs: not applicable. Ours registers `pytest11` and ships `virtax_client`, `virtax_golden`, `virtax_sandbox` and their async forms. |
 | Real-socket fake control plane | **Shared** | The official Python SDK's tests already run a fake gRPC control node on a real socket (`sdk/python/tests/fake.py`, `conftest.py`). Branchbox and `virtax-py` use in-memory transports instead. Our edge is packaging: `virtax.testing.control()` is a shipped, public fake over a real gRPC socket, not a private test helper. |
 | `keep_winner` | **Shared** | Branchbox has a literal `keep_winner`; Rewind keeps the unique verified winner; XØRATH keeps the winning branch. Ours is `race(..., keep_winner=True)`. |
 | Full sync + async surface | **Table stakes** | The official Python SDK has `Client` and `AsyncClient`; Branchbox has both; `virtx` is async-only; `virtax-py` is sync-only. Against the top two competitors this is expected, not differentiating. |
@@ -226,5 +226,5 @@ message.
   repository search above is name/description level.
 - Counts are as of 2026-12-23 and move: the official SDK went 0.1.18 -> 0.1.19 in
   one day, and Branchbox is not yet published.
-- "Unique" above means unique among the entries checked in these sources, not
+- "Rare" above means unique among the entries checked in these sources, not
   unique in the world.

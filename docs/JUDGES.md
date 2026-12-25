@@ -960,3 +960,17 @@ a live-cluster run. Concrete fixes:
 - Documented that `compat._with_deadline` is a client-side deadline only and a
   timed-out mutation must be treated as `outcome-unknown` (no blind retry).
 - `live.yml` runner warning now tells the submitter to set the `runner` input.
+
+## Iteration 104 (the thirty-seventh blind round)
+
+Scores: 7/6/8, 7/6/8, 7/7/8; average ~7.22, build 8/10 from all three;
+outside the prizes solely without a live-cluster run.
+
+Concrete fixes:
+- `speculate.race` now enforces `plan_timeout` on callable plans (was an
+  unbounded `answers.get` loop); reduced post-cancel join grace to 0.5 s;
+  added a deadline regression test.
+- `live.yml` upload step now uses `if-no-files-found: error` so a failed
+  install cannot leave a green-looking job.
+- Fixed stale `342 passed` in `docs/demo/film/index.html` and harmonized
+  "Unique"/"Rare" wording in `python-sdks.md`.

@@ -323,10 +323,15 @@ def race(
 
         winner: Outcome | None = None
         outcomes: list[Outcome] = []
+        began = time.monotonic()
+        deadline = None if plan_timeout is None else began + plan_timeout
         try:
             while winner is None and len(outcomes) < len(threads):
+                remaining = None if deadline is None else deadline - time.monotonic()
+                if remaining is not None and remaining <= 0:
+                    break
                 try:
-                    outcome = answers.get(timeout=0.1)
+                    outcome = answers.get(timeout=min(0.1, remaining) if remaining else 0.1)
                 except queue.Empty:
                     continue
                 if outcome.ok:
@@ -343,7 +348,7 @@ def race(
             # Only a short grace is needed once the winner is chosen: commands
             # were cancelled above and callables are cooperative. Do not hold
             # branch teardown for the full plan_timeout.
-            join_deadline = time.monotonic() + 2.0
+            join_deadline = time.monotonic() + 0.5
             for thread in threads:
                 thread.join(timeout=max(0.0, join_deadline - time.monotonic()))
         answer: Outcome | None = winner

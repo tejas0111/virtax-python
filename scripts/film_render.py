@@ -458,7 +458,7 @@ def scene_tests(f: Frame, s: float, d: float) -> None:
         f.text(x + 26, y + 24, "↳ " + name, mono(19), PAPER, a)
     sa = reveal(s, 4.0, 0.5)
     f.rect((112, 690, 1320, 750), fill=PANEL_BOX, outline=PANEL_RULE, alpha=sa)
-    f.text(140, 708, "$ pytest -q   →   361 passed, 2 skipped", mono(21), GREEN, sa)
+    f.text(140, 708, "$ pytest -q   →   362 passed, 2 skipped", mono(21), GREEN, sa)
     f.text(112, 782, "virtax's published medians: capture 0.118 s · disk copy 0.052 s · start from point 0.087 s · cold boot 0.685 s",
            F["mono14"], DIM, sa)
     f.text(112, 812, "(sponsor's measurements on their hardware, not ours)", F["mono14"], MUTED, sa)

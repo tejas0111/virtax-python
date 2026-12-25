@@ -568,3 +568,16 @@ def test_race_does_not_wait_for_a_slow_losing_callable(client, machine):
     winner = virtax_flow.race(client, machine.id, {"slow": slow, "fast": fast})
     assert winner is not None and winner.plan == "fast"
     assert time.monotonic() - began < 2.5
+
+
+def test_race_enforces_a_global_deadline_on_callable_plans(client, machine):
+    import time
+
+    def stuck(branch):
+        time.sleep(5.0)
+        return client.machine.exec(branch.id, ["hostname"])
+
+    began = time.monotonic()
+    answer = virtax_flow.race(client, machine.id, {"slow": stuck}, plan_timeout=0.2)
+    assert time.monotonic() - began < 1.5
+    assert answer is None or not answer.ok

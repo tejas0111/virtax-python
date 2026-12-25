@@ -2484,3 +2484,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (361 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
   over 106 files).
+
+### 2026-12-25 - cycle 175 (round 37; race deadline, honest artifact gate)
+
+- **Judge**: round thirty-seven scores 7/6/8, 7/6/8, 7/7/8 (~7.22); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `race` global `plan_timeout` on callable plans + regression test;
+  `live.yml` artifact upload fails if no evidence produced; stale film/index
+  test count and research wording harmonized.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (362 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).
