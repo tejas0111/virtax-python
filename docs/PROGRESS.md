@@ -3177,3 +3177,17 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Note**: Chromium mobile check could not run because this host is near OOM
   (6.9/8 GB used, ~1 GB available) and Chromium is SIGKILLed on launch;
   earlier mobile verification passed and site changes are text-only.
+
+### 2026-12-25 - cycle 243 (round 96; final handoff checklist)
+
+- **Judge**: round ninety-six scores 7/8/7, 7/6/8, 7/7/8 (~7.22); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Verified**: fresh clone of HEAD ran 444 passed / 2 skipped, 30/30 proto
+  parity and 204-event trace verification.
+- **Checked**: official `virtax` 0.1.19 methods have no `timeout`/`deadline`
+  parameter, so `compat._with_deadline`'s daemon-thread shim is unavoidable
+  until the sponsor SDK adds cancellation.
+- **Added**: `docs/FINAL_HANDOFF.md` — exact user-only steps for live proof,
+  evidence attachment, real-cluster video and final submission.
+- **Fixed**: internal "cycle N" jargon removed from README and
+  `docs/research/competition/differentiators.md`.

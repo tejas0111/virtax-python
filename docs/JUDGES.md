@@ -1624,3 +1624,12 @@ without a live-cluster run. No code defects found; all three confirmed the
 444-test gate, 30/30 proto parity, 27/27 differential, 204-event replay,
 90% coverage and the hardened `live.yml` / `prove-live.sh` path. Checkpoint 7
 written early across the environment restart.
+
+## Iteration 163 (the ninety-sixth blind round)
+
+Scores: 7/8/7, 7/6/8, 7/7/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No code defects; all three verified 444 passed /
+2 skipped, 30/30 proto parity, 27/27 differential, 204-event replay, 90%
+coverage. Added `docs/FINAL_HANDOFF.md` with exact user-side steps to produce
+the six real-cluster JSONs, attach them to SUBMISSION.md and record the
+<=3-minute real-cluster video; removed internal cycle jargon from user docs.
