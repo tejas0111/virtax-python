@@ -14,10 +14,13 @@ import pytest
 
 import virtax_flow
 
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("VIRTAX_API"),
-    reason="needs a real cluster: set VIRTAX_API and VIRTAX_API_KEY",
-)
+pytestmark = [
+    pytest.mark.cluster,
+    pytest.mark.skipif(
+        not os.environ.get("VIRTAX_API"),
+        reason="needs a real cluster: set VIRTAX_API and VIRTAX_API_KEY",
+    ),
+]
 
 
 def test_conformance_on_a_cluster():

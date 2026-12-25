@@ -913,3 +913,19 @@ Fixes committed now:
 - Removed unused `suppress` import (public HEAD green again).
 - `_remove_disk_quietly` no longer swallows arbitrary `VirtaxError`, only
   missing-disk/point codes; added propagation test.
+
+## Iteration 100 (the thirty-third blind round)
+
+Scores: 7/7/7, 6/7/7, 7/7/8; average ~7.0, outside the prizes solely without
+a live-cluster run. One judge found a critical `live.yml` bug: `pytest -m
+cluster` collected zero tests because `tests/test_cluster.py` lacked the
+`cluster` marker, so the workflow's `set -e` step would fail on a real runner.
+
+Fixes committed now:
+- Added `pytest.mark.cluster` to `tests/test_cluster.py` (`-m cluster` now
+  collects the 2 tests; 0 exit when skipped, runs when VIRTAX_API is set).
+- `compat.py` now **enforces** `timeout=` via `_with_deadline` (typed
+  `unavailable/timed-out`) instead of only warning; `strict`/`resume` warned.
+- Rewrote `docs/research/competition/differential-report.md` to a consistent
+  27-check report; softened `speculate.py` "nothing else can do cheaply";
+  moved official-client interop out of README's "Not covered yet".

@@ -41,8 +41,9 @@ with virtax.Client(API, proof=KEY) as official:
 `race`, `compare`, `canary`) plus `Lineage` on the official `virtax.Client`
 against the same fake control plane, with both packages installed side by
 side. `OfficialProcess` translates the official SDK's `inside.exec` stream so
-`race` can cancel losing branches. Official SDK methods do not expose every
-per-call workflow timeout; those are enforced only on `virtax_flow.connect()`.
+`race` can cancel losing branches. Where official SDK methods lack a per-call deadline, `adapt()` enforces
+`timeout=` via a worker thread and raises a typed `unavailable/timed-out`
+error; `strict=` and `resume=` are logged as unsupported.
 
 ## Which client should you use?
 

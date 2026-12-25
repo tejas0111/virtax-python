@@ -2437,3 +2437,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); ruff + mypy clean over 106 files.
+
+### 2026-12-25 - cycle 171 (round 33; live.yml cluster marker, adapter deadlines)
+
+- **Judge**: round thirty-three scores 7/7/7, 6/7/7, 7/7/8 (~7.0); outside
+  the prizes solely for the missing live-cluster run.
+- **Fixed**: `cluster` marker on `tests/test_cluster.py` (fixes `live.yml`'s
+  `pytest -m cluster` step); `_with_deadline` enforces `timeout=` on the
+  official-client adapter with typed timeout errors; consistent 27-check
+  differential report; softened speculative-execution docstring; README
+  interop section placed under its own heading.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); `pytest -m cluster` collects 2 tests, exit 0 when skipped.

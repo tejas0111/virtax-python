@@ -482,13 +482,16 @@ site's links, the secret scan).
 | grpc.aio for the async client | Real async I/O, not `to_thread` in disguise |
 | pytest + real gRPC sockets | Tests exercise the wire format, not mocks of it |
 
+## Official-client interop
+
+`virtax_flow` installs alongside the official `virtax` SDK; see
+[`docs/COEXISTENCE.md`](docs/COEXISTENCE.md). `virtax_flow.adapt(official_client)`
+runs bisect, explore, race, compare, canary and lineage on boxd's client
+(`tests/test_compat.py`). Official SDK methods lack several per-call workflow
+timeouts and `resume`, so those options are logged as unsupported on that path.
+
 ## Not covered yet (the honest small print)
 
-- **Official client interop**: install `virtax_flow` alongside the official
-  `virtax` SDK and call `virtax_flow.adapt(official_client)` to run the
-  workflow layer on boxd's client (`tests/test_compat.py` exercises bisect,
-  explore, compare, canary and lineage that way). See
-  [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
 - Windows and macOS are untested; the suite runs on Linux x86-64.

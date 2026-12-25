@@ -2,8 +2,8 @@
 
 One machine, many futures: fork it, run a plan in each branch, keep the one
 that wins, and throw the rest away. This is the workflow points exist for
-and nothing else can do cheaply, because each branch resumes from the same
-running memory instead of booting.
+because each branch can resume from the same running memory point instead of
+booting (a capability virtax provides, not invented here).
 
     from virtax_flow.speculate import explore, race
 

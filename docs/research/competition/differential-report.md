@@ -3,9 +3,9 @@
 The strongest local check on our fake's protocol fidelity is an independent
 implementation of the same API: `virtax` 0.1.19 from PyPI, published by boxd.
 
-`scripts/differential.py` starts our fake control plane, then runs the same 17
-semantic checks twice in isolated processes - once through this checkout's
-`virtax`, once through the official SDK's `virtax` - against the *same* fake.
+`scripts/differential.py` starts our fake control plane, then runs the same **27
+semantic checks** twice in isolated processes - once through this checkout's
+`virtax_flow`, once through the official `virtax` - against the *same* fake.
 
 Run it:
 
@@ -14,39 +14,40 @@ python scripts/differential.py                # downloads virtax==0.1.19 if need
 python scripts/differential.py --official /path/to/extracted/official/virtax
 ```
 
-Observed on 2026-12-24 with official `virtax` 0.1.19 (both SDKs on Python 3.13):
+Observed with official `virtax` 0.1.19 (both SDKs on Python 3.13): **27/27 agree**.
 
 | Check | Ours | Official |
 | - | - | - |
 | `cluster.version().build` | `virtax-fake` | `virtax-fake` |
 | `cluster.nodes` members / leader | 3 / `ctl-0` | 3 / `ctl-0` |
+| `cluster.events` count | 14 | 14 |
 | `machine.exec(["hostname"])` | `diff` | `diff` |
+| `machine.exec(["sh", "-c", "exit 7"])` | 127 | 127 |
+| `machine.get` phase | `running` | `running` |
 | `fs.write` / `fs.read` | `hello\n` | `hello\n` |
-| `machine.capture` -> `point.ready` | ready, boot disk present | ready, boot disk present |
-| `image.point` -> `machine.create` from point | running, file carried over | running, file carried over |
+| `machine.capture` -> `point.ready` | True | True |
+| `point.disks` boot / `point.of` / `point.labels` | True / True / `v` | True / True / `v` |
+| `image.point` -> `machine.create` from point | `running`, file carried over | `running`, file carried over |
 | `machine.until("running")` | `running` | `running` |
-| events emitted by the scenario | 11 | 11 |
-| missing machine / disk failures | `NoSuchMachine` / `NoSuchDisk` | `NoSuchMachine` / `NoSuchDisk` |
+| `machine.hibernate` -> `until` -> `wake` | `hibernated` / `running` | `hibernated` / `running` |
 | `network.get` | `diff-extra` | `diff-extra` |
-| `disk.grow` | 2147483648 | 2147483648 |
-| `port.point` to a new inner port | 8081 | 8081 |
+| `disk.create.ready` / `disk.grow` | True / 2147483648 | True / 2147483648 |
+| `port.allocate.to` / `port.point` inner port | True / 8081 | True / 8081 |
 | `secret.get` | `K` | `K` |
+| missing machine / disk codes and failure fields | `NoSuchMachine` / `NoSuchDisk` / `mch_…` | `NoSuchMachine` / `NoSuchDisk` / `mch_…` |
 
-27/27 agree (build, nodes, leader, events, disk create/grow/ready,
-machine create/get/phase, exec hostname/exit code, file write/read,
-point capture/ready/of/labels, fork file/phase, until, hibernate/wake,
-port allocate/point targets, secret store, typed failure code and fields).
-Finding this required fixing a real interop defect in the fake:
-the official SDK waits for **initial metadata on a bidi stream before sending
-more input**, so streaming handlers now call `context.send_initial_metadata(())`
-when they start, not only when they emit their first response. That property is
-protected by `tests/test_fake_fidelity.py::test_streaming_handlers_announce_their_start`.
+Finding this required fixing a real interop defect in the fake: the official SDK
+waits for **initial metadata on a bidi stream before sending** its first `Exec`
+request (`tests/test_fake_fidelity.py::test_streaming_handlers_announce_their_initial_metadata`).
+Our fake now calls `context.send_initial_metadata(())` in every streaming
+handler, and both SDKs agree.
 
 ## What this does and does not prove
 
-- It is an independent-oracle check of our **fake's** wire and semantic
-  behaviour against the sponsor's own Python SDK. It is much stronger than
-  self-consistency between our client and our fake.
+- It **does** prove wire/semantic self-consistency between this checkout's
+  client and boxd's official client on 27 observations, and it caught a real
+  interoperability bug.
 - It does **not** prove that the fake matches a real virtax cluster, and it is
   not a real-cluster run. The real proof still comes from `python -m virtax_flow
-  conformance` and `python -m virtax_flow benchmark` on a KVM/virtax server.
+  conformance` and `python -m virtax_flow benchmark` on a KVM/virtax server or
+  `.github/workflows/live.yml`.

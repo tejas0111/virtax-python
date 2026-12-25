@@ -15,15 +15,12 @@ directly instead of a parallel one:
         )
 
 The adapter implements only the operations the workflows call; for full
-control-API access, keep using the official client directly. Official methods
-such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
-`disk.ready`, `point.ready`, `machine.until`, `machine.capture`,
-`image.oci`, `machine.create` and `cluster.events` do not expose the same
-per-call `timeout` (or `resume`) arguments, so those workflow options are
-logged as unsupported when driving an official client. `inside.exec` does
-forward `timeout` as a `timedelta`.
-`adapt()` wraps the official synchronous ``Client``; for async workflows use
-``virtax_flow.aconnect()``.
+control-API access, keep using the official client directly. Where official
+methods lack a per-call `timeout`, `_with_deadline` enforces it in a worker
+thread and raises `unavailable/timed-out` instead of hanging; `strict` and
+`resume` are logged as unsupported. `inside.exec` forwards `timeout` as a
+`timedelta`. `adapt()` wraps the official synchronous ``Client``; for async
+workflows use ``virtax_flow.aconnect()``.
 """
 
 from __future__ import annotations
@@ -33,14 +30,35 @@ import logging
 import queue
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from contextlib import suppress
 from datetime import timedelta
 from typing import Any
 
 from . import models
 from ._pb.virtax.control import inside_pb2
+from .errors import Failure, VirtaxError
 
 _LOG = logging.getLogger("virtax_flow.compat")
+
+
+def _with_deadline(call, timeout: float | None, label: str):
+    """Enforce a workflow deadline on an official SDK call that lacks one.
+
+    A timed-out call continues in its daemon worker until the RPC ends; the
+    caller gets a typed `unavailable/timed-out` error instead of hanging.
+    """
+    if timeout is None:
+        return call()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(call)
+        try:
+            return future.result(timeout=timeout)
+        except FutureTimeout:
+            raise VirtaxError(
+                Failure("unavailable", "timed-out", f"{label} did not finish within {timeout}s")
+            ) from None
 
 
 def _name(value: Any) -> str:
@@ -102,11 +120,13 @@ class _ImageNamespace:
         self.adapter = adapter
 
     def oci(self, image: str, **kwargs: Any) -> models.Disk:
-        if kwargs.get("timeout") is not None:
-            _LOG.warning("official image.oci ignores timeout=")
+        timeout = kwargs.get("timeout")
         allowed = {k: v for k, v in kwargs.items()
                    if k in ("credentials", "architecture", "name", "labels", "tags")}
-        start = self.adapter._official.image.oci(image, **allowed)
+        start = _with_deadline(
+            lambda: self.adapter._official.image.oci(image, **allowed),
+            timeout, "image.oci",
+        )
         return models.Disk(id=str(start.disk), name=image, size=0, ready=True, frozen=False)
 
     def point(self, point: Any, **kwargs: Any) -> models.Disk:
@@ -123,10 +143,12 @@ class _DiskNamespace:
         return _disk(self.adapter._official.disk.copy(disk, name=name, wait=True))
 
     def ready(self, disk: str, *, timeout: float | None = None, strict: bool = False) -> models.Disk:
-        # Official disk.ready takes only the disk reference (no timeout/strict).
-        if timeout is not None or strict:
-            _LOG.warning("official disk.ready ignores timeout=/strict=")
-        return _disk(self.adapter._official.disk.ready(disk))
+        # Official disk.ready takes only the disk reference (no strict option).
+        if strict:
+            _LOG.warning("official disk.ready ignores strict=")
+        return _disk(_with_deadline(
+            lambda: self.adapter._official.disk.ready(disk), timeout, "disk.ready"
+        ))
 
     def remove(self, disk: str) -> Any:
         return self.adapter._official.disk.remove(disk)
@@ -137,10 +159,12 @@ class _PointNamespace:
         self.adapter = adapter
 
     def ready(self, point: str, *, timeout: float | None = None, strict: bool = False) -> models.Point:
-        # Official point.ready takes only the point reference (no timeout/strict).
-        if timeout is not None or strict:
-            _LOG.warning("official point.ready ignores timeout=/strict=")
-        return _point(self.adapter._official.point.ready(point))
+        # Official point.ready takes only the point reference (no strict option).
+        if strict:
+            _LOG.warning("official point.ready ignores strict=")
+        return _point(_with_deadline(
+            lambda: self.adapter._official.point.ready(point), timeout, "point.ready"
+        ))
 
     def remove(self, point: str) -> Any:
         return self.adapter._official.point.remove(point)
@@ -280,8 +304,6 @@ class _MachineNamespace:
     ) -> models.Machine:
         import virtax
 
-        if timeout is not None:
-            _LOG.warning("official machine.create ignores timeout=")
         start: Any
         if point is not None:
             disk = point_disk or self.adapter.point.ready(point).disks["boot"]
@@ -297,8 +319,11 @@ class _MachineNamespace:
         all_devices = list(self._devices(devices) or ())
         for disk_name, disk_id in (point_disks or {}).items():
             all_devices.append(virtax.BlockDevice(name=disk_name, disk=disk_id))
-        placed = self.adapter._official.machine.create(
-            start, name=name, devices=all_devices or None, wait=wait, **supported
+        placed = _with_deadline(
+            lambda: self.adapter._official.machine.create(
+                start, name=name, devices=all_devices or None, wait=wait, **supported
+            ),
+            timeout, "machine.create",
         )
         return _machine(placed)
 
@@ -306,9 +331,10 @@ class _MachineNamespace:
         return _machine(self.adapter._official.machine.get(machine))
 
     def until(self, machine: str, phase: str, *, timeout: float | None = None) -> models.Machine:
-        if timeout is not None:
-            _LOG.warning("official machine.until ignores timeout=")
-        return _machine(self.adapter._official.machine.until(machine, phase))
+        return _machine(_with_deadline(
+            lambda: self.adapter._official.machine.until(machine, phase),
+            timeout, "machine.until",
+        ))
 
     def capture(
         self,
@@ -320,13 +346,12 @@ class _MachineNamespace:
         wait: bool = False,
         timeout: float | None = None,
     ) -> models.Point:
-        if timeout is not None:
-            _LOG.warning("official machine.capture ignores timeout=")
-        return _point(
-            self.adapter._official.machine.capture(
+        return _point(_with_deadline(
+            lambda: self.adapter._official.machine.capture(
                 machine, name=name, labels=labels, tags=tags, wait=wait
-            )
-        )
+            ),
+            timeout, "machine.capture",
+        ))
 
     def exec(self, machine: str, command, *, timeout: float | None = None) -> models.ExecResult:
         import virtax
