@@ -2,5 +2,5 @@
 00:08 Many futures, one winner
 00:18 Checkpointed bisect
 00:37 Compare and canary rollback
-00:45 Independent 17/17 oracle
+00:45 Independent 27/27 oracle
 00:58 Honest limits and one command

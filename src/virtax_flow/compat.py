@@ -17,8 +17,11 @@ directly instead of a parallel one:
 The adapter implements only the operations the workflows call; for full
 control-API access, keep using the official client directly. Official methods
 such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
-`inside.exec` do not expose the same per-call `timeout` arguments, so those
-workflow timeouts are not enforced when driving an official client.
+`disk.ready`, `point.ready`, `machine.until`, `machine.capture`,
+`image.oci`, `machine.create` and `cluster.events` do not expose the same
+per-call `timeout` (or `resume`) arguments, so those workflow options are
+logged as unsupported when driving an official client. `inside.exec` does
+forward `timeout` as a `timedelta`.
 `adapt()` wraps the official synchronous ``Client``; for async workflows use
 ``virtax_flow.aconnect()``.
 """
@@ -99,6 +102,8 @@ class _ImageNamespace:
         self.adapter = adapter
 
     def oci(self, image: str, **kwargs: Any) -> models.Disk:
+        if kwargs.get("timeout") is not None:
+            _LOG.warning("official image.oci ignores timeout=")
         allowed = {k: v for k, v in kwargs.items()
                    if k in ("credentials", "architecture", "name", "labels", "tags")}
         start = self.adapter._official.image.oci(image, **allowed)
@@ -275,6 +280,8 @@ class _MachineNamespace:
     ) -> models.Machine:
         import virtax
 
+        if timeout is not None:
+            _LOG.warning("official machine.create ignores timeout=")
         start: Any
         if point is not None:
             disk = point_disk or self.adapter.point.ready(point).disks["boot"]
@@ -469,6 +476,8 @@ class _ClusterNamespace:
     def events(self, *, after: int | None = None, follow: bool | None = False,
                resume: bool = False, timeout: float | None = None):
         """Yield `{"kind", "data"}` records compatible with `Lineage`."""
+        if timeout is not None or resume:
+            _LOG.warning("official cluster.events ignores timeout=/resume=")
         for event in self.adapter._official.cluster.events(after=after, follow=follow):
             kind = re.sub(r"(?<!^)(?=[A-Z])", "_", type(event).__name__).lower()
             data = {}

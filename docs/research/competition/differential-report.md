@@ -32,7 +32,11 @@ Observed on 2026-12-24 with official `virtax` 0.1.19 (both SDKs on Python 3.13):
 | `port.point` to a new inner port | 8081 | 8081 |
 | `secret.get` | `K` | `K` |
 
-17/17 agree. Finding this required fixing a real interop defect in the fake:
+27/27 agree (build, nodes, leader, events, disk create/grow/ready,
+machine create/get/phase, exec hostname/exit code, file write/read,
+point capture/ready/of/labels, fork file/phase, until, hibernate/wake,
+port allocate/point targets, secret store, typed failure code and fields).
+Finding this required fixing a real interop defect in the fake:
 the official SDK waits for **initial metadata on a bidi stream before sending
 more input**, so streaming handlers now call `context.send_initial_metadata(())`
 when they start, not only when they emit their first response. That property is

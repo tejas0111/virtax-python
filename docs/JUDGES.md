@@ -862,7 +862,7 @@ Concrete fixes:
 
 ## Iteration 96 (the twenty-ninth blind round)
 
-Scores: 7/6/7, 7/8/7, 7/6/6; average ~7.0, still outside the prizes.
+Scores: 7/6/7, 7/8/7, 7/6/6; average ~6.8, still outside the prizes.
 One judge rated problem hardness 8/10 for the event follower, typed failure
 unpacking, `OfficialProcess` and `minimize` ddmin; every judge named the
 absence of a real-cluster run as the decisive blocker.
@@ -870,3 +870,17 @@ absence of a real-cluster run as the decisive blocker.
 Concrete fix after this round: `compat.py` now emits explicit logger warnings
 when `timeout=`/`strict=` are passed to official SDK methods that do not
 support them (no longer silently ignored).
+
+## Iteration 97 (the thirtieth blind round + diff review)
+
+Round 30: 7/7/7 (~7.0); outside the prizes solely without a live-cluster run.
+Diff reviewer caught incomplete timeout-warning coverage and score arithmetic
+drift. Fixed:
+- Expanded the differential oracle from 17 to **27 semantic checks** (adds
+  hibernate/wake, point labels/of, typed failure fields, exit codes, disk
+  readiness, port targets); `models.Point` now exposes `labels`; all docs,
+  site and film updated to 27/27.
+- `compat.py` now warns for unsupported `timeout=`/`resume=` on `image.oci`,
+  `machine.create`, `cluster.events` as well; docstring corrected to note
+  `inside.exec` forwards `timeout`; added `caplog` test.
+- Corrected round-29 average (~6.8).

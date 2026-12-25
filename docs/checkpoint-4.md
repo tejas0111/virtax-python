@@ -11,7 +11,7 @@
   neural Edge TTS, procedural score, SRT/VTT, chapters, cover
 - Submission draft: `SUBMISSION.md`
 - Gate: `./scripts/check.sh` -> `ALL CHECKS PASSED`, **355 passed, 2 real-cluster
-  skipped**, 17/17 differential vs official `virtax` 0.1.19, trace verifier,
+  skipped**, 27/27 differential vs official `virtax` 0.1.19, trace verifier,
   film codec/length checks, 0 broken links, no secrets, ruff + mypy clean over
   105 source files. Fresh clone installs `virtax` 0.1.19 and `virtax_flow`
   side by side and passes the same gate.
@@ -58,7 +58,7 @@ were removed from public docs.
 1. No real-cluster artifact yet (`conformance.json`, `benchmark.json`,
    `bisect.json`, `lineage.json`) and no real-cluster video.
 2. The fake still models points as Python state (files, processes, sockets),
-   not real VM memory; 17/17 differential proves interop with the fake, not
+   not real VM memory; 27/27 differential proves interop with the fake, not
    fidelity to virtax.
 3. ~5,500 lines of parallel client overlap official `virtax` 0.1.19;
    `adapt()` does not enforce every per-call workflow timeout (documented).

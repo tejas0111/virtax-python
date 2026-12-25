@@ -41,11 +41,17 @@ with virtax_flow.connect(API, api_key="test") as client:
     out["build"] = client.cluster.version().build
     out["nodes"] = len(client.cluster.nodes().members)
     out["hostname"] = client.machine.exec(machine.id, ["hostname"]).text.strip()
+    out["exec_exit"] = client.machine.exec(machine.id, ["sh", "-c", "exit 7"]).code
+    out["phase_running"] = client.machine.get(machine.id).phase
     client.machine.fs.write(machine.id, "/etc/hi", "hello\\n")
     out["file"] = client.machine.fs.read_text(machine.id, "/etc/hi")
     point = client.machine.capture(machine.id, name="diff", wait=True)
     out["point_ready"] = point.ready
     out["has_boot"] = "boot" in point.disks
+    out["point_of"] = point.of == machine.id
+    labelled = client.machine.capture(machine.id, name="labelled", labels={"k": "v"}, wait=True)
+    out["point_labels"] = labelled.labels.get("k")
+    client.point.remove(labelled.id)
     copy = client.image.point(point.id)
     fork = client.machine.create(
         point=point.id, point_disk=copy.id, name="diff-fork", wait=True
@@ -58,6 +64,7 @@ with virtax_flow.connect(API, api_key="test") as client:
         client.machine.get("mch_0000000000000000000")
     except virtax_flow.VirtaxError as error:
         out["missing_code"] = "NoSuchMachine" if error.code == "no-such-machine" else error.code
+        out["missing_field"] = error.failure.fields.get("machine")
     out["leader"] = client.cluster.nodes().leader
     extra_net = client.network.create(name="diff-extra")
     out["network_get"] = client.network.get(extra_net.id).name
@@ -66,9 +73,17 @@ with virtax_flow.connect(API, api_key="test") as client:
     out["disk_grow"] = client.disk.grow(extra_disk.id, 2 * 1024**3).size
     client.disk.remove(extra_disk.id)
     extra_port = client.port.allocate("public", "tcp", to=(machine.id, "eth0", 8080))
+    out["port_to"] = extra_port.to == machine.id
     out["port_inside"] = client.port.point(
         extra_port.id, to=(machine.id, "eth0", 8081)
     ).inside
+    extra_disk = client.disk.create(1024**3, name="diff-disk")
+    out["disk_ready"] = extra_disk.ready
+    client.disk.remove(extra_disk.id)
+    client.machine.hibernate(machine.id)
+    out["hibernated"] = client.machine.until(machine.id, "hibernated").phase
+    client.machine.wake(machine.id)
+    out["woke"] = client.machine.until(machine.id, "running").phase
     client.port.release(extra_port.id)
     store = client.secret.create_store(name="diff-store", secrets={"K": "v"})
     out["secret_name"] = client.secret.get(store.id, "K").name
@@ -106,6 +121,12 @@ with virtax.Client(API, proof="test") as client:
         out["hostname"] = b"".join(
             part.bytes for part in cmd if isinstance(part, virtax.Output)
         ).decode().strip()
+    with client.inside.exec(mid, ["sh", "-c", "exit 7"]) as cmd:
+        cmd.end()
+        out["exec_exit"] = next(
+            (part.code for part in cmd if isinstance(part, virtax.Exited)), None
+        )
+    out["phase_running"] = str(client.machine.get(mid).phase)
     client.fs.write(mid, "/etc/hi", b"hello\\n")
     out["file"] = b"".join(
         part.bytes for part in client.fs.read(mid, "/etc/hi")
@@ -115,6 +136,10 @@ with virtax.Client(API, proof="test") as client:
     point = client.point.ready(p)
     out["point_ready"] = point.ready
     out["has_boot"] = any(one.name == "boot" for one in point.disks)
+    out["point_of"] = str(point.of) == mid
+    labelled = client.machine.capture(mid, name="labelled", labels={"k": "v"}, wait=True)
+    out["point_labels"] = labelled.labels.get("k")
+    client.point.remove(labelled)
     copy = client.image.point(point)
     arr2 = client.machine.create(copy, name="diff-fork", wait=True)
     fid = arr2.machine.id
@@ -129,6 +154,7 @@ with virtax.Client(API, proof="test") as client:
         client.machine.get("mch_0000000000000000000")
     except virtax.VirtaxError as error:
         out["missing_code"] = type(error.failure).__name__
+        out["missing_field"] = error.failure.machine
     out["leader"] = client.cluster.nodes().leader
     extra_net = client.network.create(name="diff-extra")
     out["network_get"] = client.network.get(extra_net.id).name
@@ -141,7 +167,15 @@ with virtax.Client(API, proof="test") as client:
     moved = client.port.point(
         extra_port.id, to=virtax.Target(machine=mid, net="eth0", port=8081)
     )
+    out["port_to"] = extra_port.to.machine == mid
     out["port_inside"] = moved.to.port
+    extra_disk = cli_disk = client.disk.create(1024**3, name="diff-disk", wait=True)
+    out["disk_ready"] = extra_disk.ready
+    client.disk.remove(extra_disk.id)
+    client.machine.hibernate(mid)
+    out["hibernated"] = str(client.machine.until(mid, "hibernated").phase)
+    client.machine.wake(mid)
+    out["woke"] = str(client.machine.until(mid, "running").phase)
     client.port.release(extra_port.id)
     store = client.secret.create_store(name="diff-store", secrets={"K": b"v"})
     out["secret_name"] = client.secret.get(virtax.SecretRef(store=store.id, name="K")).name

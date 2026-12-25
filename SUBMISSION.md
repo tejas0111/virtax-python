@@ -74,7 +74,7 @@ cross-check that plane with the sponsor's own Python SDK.
    checkpointed search). `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Independent verification**: `scripts/differential.py` runs this SDK and
-   the official `virtax` 0.1.19 SDK against the same fake — 17/17 semantic
+   the official `virtax` 0.1.19 SDK against the same fake — 27/27 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
    `scripts/record_trace.py` records a six-step workflow as 204 real
    control-plane events; `--verify` re-runs the scenario and checks the
@@ -154,7 +154,7 @@ the virtax protos themselves (vendored, third-party, under their license).
 - Film (69 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: `00:00` speculation on forks · `00:08` many futures, one winner ·
   `00:18` checkpointed bisect · `00:37` compare and canary rollback ·
-  `00:45` independent 17/17 oracle · `00:58` honest limits and one command
+  `00:45` independent 27/27 oracle · `00:58` honest limits and one command
   (`docs/demo/virtax-python-film.chapters.txt`)
 - Film (119 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`

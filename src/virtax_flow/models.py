@@ -120,6 +120,7 @@ class Point:
     ready: bool
     disks: dict[str, str]
     failed: str | None = None
+    labels: dict[str, str] = field(default_factory=dict)
     raw: model.Point = field(repr=False, default=None)  # type: ignore[assignment]
 
     @classmethod
@@ -131,6 +132,7 @@ class Point:
             ready=point.ready,
             disks={each.name: each.disk for each in point.disks},
             failed=point.failed or None,
+            labels=dict(point.labels),
             raw=point,
         )
 

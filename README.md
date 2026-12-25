@@ -25,7 +25,7 @@ protocol-faithful **fake control plane** with no KVM, no root and no server.
 | - | - |
 | **Film** | [69 s cut](docs/demo/virtax-python-film-short.mp4) · [119 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
-| **Independent oracle** | 17/17 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
+| **Independent oracle** | 27/27 semantic checks agree with official `virtax` 0.1.19 ([report](docs/research/competition/differential-report.md)) |
 
 It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
 OCI images, points (snapshots with memory) and forks, networks, public ports,
@@ -73,7 +73,7 @@ build and the leader (and never prints the key), and `python -m virtax_flow conf
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
 An independent-oracle check, `scripts/differential.py`, runs this SDK and the
-official `virtax` 0.1.19 SDK against the same fake: 17/17 semantic checks agree
+official `virtax` 0.1.19 SDK against the same fake: 27/27 semantic checks agree
 ([report](docs/research/competition/differential-report.md)).
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
@@ -109,7 +109,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 358 against the fake, 2 cluster tests skipped
+pytest -q                        # 359 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -406,7 +406,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-358 passed, 2 skipped
+359 passed, 2 skipped
 ```
 
 | File | What it covers |

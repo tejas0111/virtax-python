@@ -105,3 +105,19 @@ def test_race_runs_on_the_official_sdk(official_cluster):
         adapter, base.id, {"a": ["hostname"], "b": ["fail"]}, plan_timeout=10.0
     )
     assert winner is not None and winner.ok and winner.plan == "a"
+
+
+def test_compat_warns_on_unsupported_timeouts(official_cluster, caplog):
+    import logging
+
+    adapter, _guest = official_cluster
+    with caplog.at_level(logging.WARNING, logger="virtax_flow.compat"):
+        boot = adapter.image.oci(
+            "docker.io/library/busybox:1.37", timeout=600
+        )
+        adapter.machine.create(boot.id, name="warn-test", timeout=60, wait=True)
+        list(adapter.cluster.events(after=0, resume=True, timeout=5))
+    messages = "\n".join(record.message for record in caplog.records)
+    assert "official image.oci ignores timeout=" in messages
+    assert "official machine.create ignores timeout=" in messages
+    assert "official cluster.events ignores timeout=/resume=" in messages

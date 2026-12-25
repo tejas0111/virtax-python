@@ -20,7 +20,7 @@
     { id: "tests", theme: "dark", min: 8.5, narration:
       "The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours." },
     { id: "oracle", theme: "paper", min: 8.5, narration:
-      "Independent proof: this SDK and the official virtax zero point one point nineteen agree on seventeen of seventeen semantic checks against the same fake. That caught a real wire defect." },
+      "Independent proof: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven semantic checks against the same fake. That caught a real wire defect." },
     { id: "close", theme: "dark", min: 8.0, narration:
       "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo." },
   ];
