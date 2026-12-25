@@ -1704,3 +1704,11 @@ loaded + 36/36 concurrent), renamed churn-named tests, and repositioned the
 public narrative around checkpoint-native correctness (guest-service hooks,
 Schedule Explorer, Rollback Horizon, capacity gate, live-state demo) with
 bisect/speculation as supporting features. Tests 878 -> 885.
+
+## Iteration 171 (round 102: Astra 7/7/7, Iceman 7/8/7 [2nd], Beam 7/7/7)
+
+~21.3/30; outside prizes solely for zero live-cluster evidence. Astra
+reproduced a Rollback Horizon false-safe (downgrade clearing /ack/ids hid lost
+acknowledged records); fixed by snapshotting expectations before undo/downgrade
+at every boundary, nested all/any support, unavailable ledger → inconclusive.
+Tests 885 -> 892.

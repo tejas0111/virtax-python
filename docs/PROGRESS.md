@@ -3364,3 +3364,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Polish**: renamed four churn-named test files to semantic names; synced counts to 885 passed, 2 skipped.
 - **Positioning**: README/SUBMISSION/site/docs reframed around "virtax-flow — checkpoint-native correctness and operations for virtax": guest-service consistent captures, Schedule Explorer, Rollback Horizon, N−1 capacity gate, memory-only live-state diagnosis; bisect/speculation/warm fixtures/fake/official adapter as supporting features.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (885 passed, 2 skipped; ruff src tests examples scripts; mypy; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).
+
+### 2026-12-25 - cycle 255 (round 102: horizon ack-ledger expectation freeze)
+
+- **Round 102 judges**: Astra 7/7/7 (21/30), Iceman 7/8/7 (22/30, 2nd), Beam 7/7/7 (21/30); outside prizes solely for zero live-cluster runs.
+- **Fixed (reproduced false-safe)**: Rollback Horizon read `lines_present` from the post-downgrade ledger; a downgrade emptying `/ack/ids` made lost records invisible and returned `safe`. Each rollback child now snapshots acknowledged IDs before any undo/downgrade (including boundary 0), supports nested all/any, and unavailable ledger reads are inconclusive. Reviewer scenario now `rollback-window` exit 1 (fail at 2, recover at 3).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (892 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 events; 0 broken links).

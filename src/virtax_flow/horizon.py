@@ -25,7 +25,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import models
-from .actions import evaluate_invariant, run_action, validate_action, validate_invariant
+from .actions import (
+    evaluate_invariant,
+    run_action,
+    snapshot_invariant,
+    validate_action,
+    validate_invariant,
+)
 from .bisect import _cleanup, _remove_disk_quietly, _resume
 from .errors import VirtaxError
 
@@ -257,40 +263,36 @@ def rollback_horizon(
                 rollback_child = _resume(
                     client, point, f"horizon-rollback-{index}", timeout, rollback_copies
                 )
-                valid = True
-                for step in reversed(applied):
-                    for action in step.undo:
-                        ok, detail = run_action(
-                            client, rollback_child.id, action, timeout
-                        )
-                        if not ok:
-                            valid = False
-                            rollback_text = f"undo {step.id}: {detail}"
-                            break
-                    if not valid:
-                        break
-                if valid:
-                    for action in downgrade_actions:
-                        ok, detail = run_action(
-                            client, rollback_child.id, action, timeout
-                        )
-                        if not ok:
-                            valid = False
-                            rollback_text = f"downgrade: {detail}"
-                            break
-                if valid:
-                    try:
-                        ok, rollback_text = evaluate_invariant(
-                            client, rollback_child.id, old_reader, timeout
-                        )
-                    except (VirtaxError, ValueError) as error:
-                        rollback = "invalid"
-                        rollback_error_kind = "unavailable"
-                        rollback_text = f"rollback reader unavailable: {error}"
-                    else:
-                        rollback = "pass" if ok else "fail"
+                try:
+                    frozen_reader = snapshot_invariant(
+                        client, rollback_child.id, old_reader, timeout
+                    )
+                except (VirtaxError, ValueError) as error:
+                    rollback_error_kind = "unavailable"
+                    rollback_text = f"rollback expectations unavailable: {error}"
                 else:
-                    rollback_error_kind = "action"
+                    recipe = [
+                        (f"undo {step.id}", action)
+                        for step in reversed(applied)
+                        for action in step.undo
+                    ]
+                    recipe.extend(("downgrade", action) for action in downgrade_actions)
+                    for phase, action in recipe:
+                        ok, detail = run_action(client, rollback_child.id, action, timeout)
+                        if not ok:
+                            rollback_error_kind = "action"
+                            rollback_text = f"{phase}: {detail}"
+                            break
+                    else:
+                        try:
+                            ok, rollback_text = evaluate_invariant(
+                                client, rollback_child.id, frozen_reader, timeout
+                            )
+                        except (VirtaxError, ValueError) as error:
+                            rollback_error_kind = "unavailable"
+                            rollback_text = f"rollback reader unavailable: {error}"
+                        else:
+                            rollback = "pass" if ok else "fail"
             finally:
                 if rollback_child is not None:
                     _cleanup_child(

@@ -50,7 +50,7 @@ def test_unavailable_old_reader_is_inconclusive(seeded, monkeypatch):
     client, machine, _ = seeded
 
     def evaluate(client, branch, reader, timeout):
-        if reader == OLD_READER:
+        if reader != NEW_READER:
             raise VirtaxError(Failure("unavailable", "unavailable", "busy"))
         return True, "ok"
 
@@ -175,17 +175,28 @@ def test_rollback_horizon_rejects_bad_input(seeded):
         )
 
 
-def test_rollback_horizon_cli_on_bundled_scenario(capsys, tmp_path):
+@pytest.mark.parametrize("clear_ledger", [False, True])
+def test_rollback_horizon_cli_on_bundled_scenario(capsys, tmp_path, clear_ledger):
+    from pathlib import Path
+
     from virtax_flow.__main__ import main
 
+    scenario = Path("examples/horizon-rollback.json")
+    if clear_ledger:
+        spec = json.loads(scenario.read_text())
+        spec["downgrade"].append({"write": ["/ack/ids", ""]})
+        scenario = tmp_path / "clear-ledger.json"
+        scenario.write_text(json.dumps(spec))
     out = tmp_path / "horizon.json"
     status = main([
-        "horizon", "examples/horizon-rollback.json", "--simulate", "--json", str(out)
+        "horizon", str(scenario), "--simulate", "--json", str(out)
     ])
     printed = capsys.readouterr().out
     assert status == 1
     assert "rollback-window" in printed
     data = json.loads(out.read_text())
+    assert [b["rollback"] for b in data["boundaries"]] == ["pass", "pass", "fail", "pass"]
+    assert "order-42" in data["boundaries"][2]["rollback_text"]
     assert data["first_rollback_failure"] == 2
     assert data["recovery_boundary"] == 3
     assert data["backend"]["simulated"] is True

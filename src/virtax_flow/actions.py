@@ -19,7 +19,8 @@ Invariants return ``(passed, observation)``:
 * ``{"all": [invariant, ...]}`` / ``{"any": [invariant, ...]}`` — all/any pass;
 * ``{"lines_present": {"list": path, "in": dir_or_dirs}}`` — every non-empty
   line of ``list`` has a file named after it in at least one directory
-  (``in`` may be one directory string or a list of directories).
+  (``in`` may be one directory string or a list of directories). An explicit
+  ``expected`` list supplies the IDs instead of reading the file.
 """
 
 from __future__ import annotations
@@ -158,6 +159,11 @@ def validate_invariant(invariant: Any) -> None:
             raise ValueError("invariant lines_present needs 'list' and 'in'")
         if not isinstance(value["list"], str):
             raise ValueError("lines_present list must be a path string")
+        if "expected" in value and (
+            not isinstance(value["expected"], list)
+            or not all(isinstance(item, str) for item in value["expected"])
+        ):
+            raise ValueError("lines_present expected must be a list of strings")
         dirs = value["in"]
         if isinstance(dirs, str):
             pass
@@ -165,6 +171,34 @@ def validate_invariant(invariant: Any) -> None:
             raise ValueError("lines_present in must be a path or list of paths")
     else:
         raise ValueError(f"invariant has an unknown key {key!r}")
+
+
+def _expected_ids(client, machine: str, spec: Mapping[str, Any]) -> list[str]:
+    if "expected" in spec:
+        return list(spec["expected"])
+    try:
+        lines = client.machine.fs.read_text(machine, spec["list"]).splitlines()
+    except VirtaxError as error:
+        if not is_missing_error(error):
+            raise
+        return []
+    return [line.strip() for line in lines if line.strip()]
+
+
+def snapshot_invariant(
+    client, machine: str, invariant: Mapping[str, Any], timeout: float | None
+) -> dict[str, Any]:
+    """Freeze acknowledged IDs, leaving visibility checks for evaluation time."""
+    frozen = dict(invariant)
+    for key in ("all", "any"):
+        if key in invariant:
+            frozen[key] = [
+                snapshot_invariant(client, machine, item, timeout) for item in invariant[key]
+            ]
+    if "lines_present" in invariant:
+        spec = invariant["lines_present"]
+        frozen["lines_present"] = {**spec, "expected": _expected_ids(client, machine, spec)}
+    return frozen
 
 
 def evaluate_invariant(
@@ -211,17 +245,10 @@ def evaluate_invariant(
         return passed, details[:400]
     if "lines_present" in invariant:
         spec = invariant["lines_present"]
-        list_path = str(spec["list"])
         dirs = spec["in"]
         if isinstance(dirs, str):
             dirs = [dirs]
-        try:
-            lines = client.machine.fs.read_text(machine, list_path).splitlines()
-        except VirtaxError as error:
-            if not is_missing_error(error):
-                raise
-            lines = []
-        ids = [line.strip() for line in lines if line.strip()]
+        ids = _expected_ids(client, machine, spec)
         missing: list[str] = []
         for item in ids:
             found = False
@@ -250,6 +277,7 @@ def evaluate_invariant(
 __all__ = [
     "evaluate_invariant",
     "run_action",
+    "snapshot_invariant",
     "validate_action",
     "validate_invariant",
 ]

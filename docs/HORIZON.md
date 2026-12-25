@@ -72,6 +72,11 @@ forks two disposable children from a boundary point:
 - **rollback**: apply each applied step's `undo` actions in reverse, then the
   global `downgrade` actions, then run `old_reader`.
 
+At every boundary, including baseline, Horizon snapshots the acknowledged IDs
+from each `old_reader` `lines_present` list before any `undo` or `downgrade`
+action runs. It checks those IDs against the directories after rollback, so
+clearing or rewriting the ledger cannot hide a missing record.
+
 Forward steps are `{"id", "do": [action...], "undo": [action...]}` where
 actions are shared with [Schedule Explorer](SCHEDULES.md): `cmd`, `copy`, `append`, `write`,
 `increment`, `seq`. Invariants: `cmd`, `equals`, `fs_exists`, `contains`,
