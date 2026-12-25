@@ -103,6 +103,15 @@ def _command_timeout(timeout: float | None, plan_timeout: float | None) -> float
     return min(given) if given else None
 
 
+def _timed_out(label: str, branch: models.Machine, seconds: float) -> Outcome:
+    return Outcome(
+        plan=label,
+        branch=branch,
+        seconds=max(0.0, seconds),
+        error=TimeoutError("the plan did not finish before the deadline"),
+    )
+
+
 def _run(
     client,
     branch: models.Machine,
@@ -184,11 +193,15 @@ def explore(
         def attempt(label: str, plan: Plan, branch: models.Machine) -> None:
             began = time.monotonic()
             result, error = _run(client, branch, plan, command_timeout, verify, cancel)
+            finished = time.monotonic()
+            # The cancellation grace period is for cleanup, not verification.
+            if finished > deadline:
+                return
             with lock:
                 answers[label] = Outcome(
                     plan=label,
                     branch=branch,
-                    seconds=time.monotonic() - began,
+                    seconds=finished - began,
                     result=result,
                     error=error,
                 )
@@ -198,11 +211,11 @@ def explore(
             for (label, plan), branch in zip(plans.items(), made, strict=True)
         ]
         began = time.monotonic()
+        # Bound callable plans by the tighter of `timeout` and `plan_timeout`.
+        bound = command_timeout if command_timeout is not None else 600.0
+        deadline = began + bound
         for thread in threads:
             thread.start()
-        # Bound callable plans by the tighter of `timeout` and `plan_timeout`.
-        bound = _command_timeout(timeout, plan_timeout)
-        deadline = began + (bound if bound is not None else 600.0)
         for thread in threads:
             thread.join(timeout=max(0.0, deadline - time.monotonic()))
         if any(thread.is_alive() for thread in threads):
@@ -213,13 +226,7 @@ def explore(
                 thread.join(timeout=1.0)
         with lock:
             run.outcomes = [
-                answers.get(label)
-                or Outcome(
-                    plan=label,
-                    branch=branch,
-                    seconds=time.monotonic() - began,
-                    error=RuntimeError("the plan did not finish before the deadline"),
-                )
+                answers.get(label) or _timed_out(label, branch, bound)
                 for (label, _plan), branch in zip(plans.items(), made, strict=True)
             ]
         yield run
@@ -436,27 +443,19 @@ async def aexplore(
             for label, plan, branch in pairs
         ]
         try:
-            results = await asyncio.wait_for(
-                asyncio.gather(*tasks, return_exceptions=True),
-                timeout=plan_timeout,
-            )
-        except asyncio.TimeoutError:
-            def outcome_of(task):
-                if task.cancelled():
-                    return RuntimeError("the plan was cancelled")
-                if task.done() and task.exception() is not None:
-                    return task.exception()
-                return RuntimeError("the plan did not finish before the deadline")
-
-            results = [outcome_of(task) for task in tasks]
+            # Snapshot unfinished plans before cancellation can change their results.
+            _, pending = await asyncio.wait(tasks, timeout=plan_timeout)
         finally:
             for task in tasks:
                 if not task.done():
                     task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            results = await asyncio.gather(*tasks, return_exceptions=True)
         outcomes = []
-        for (label, _, branch), result in zip(pairs, results, strict=True):
-            if isinstance(result, BaseException):
+        for (label, _, branch), task, result in zip(pairs, tasks, results, strict=True):
+            if task in pending:
+                assert plan_timeout is not None
+                outcomes.append(_timed_out(label, branch, plan_timeout))
+            elif isinstance(result, BaseException):
                 error = (
                     result
                     if isinstance(result, Exception)

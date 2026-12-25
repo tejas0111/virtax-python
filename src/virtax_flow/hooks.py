@@ -71,25 +71,36 @@ def _wait_for_config(
     *, history_length: int = 0,
 ) -> dict[str, Any]:
     deadline = min(deadline, time.monotonic() + (1.0 if deadline == float("inf") else 5.0))
+    data = None
     while True:
         try:
             data = _read_hooks(client, report.source, deadline)
+        except TimeoutError:
+            if data is None:
+                raise
+            break
         except VirtaxError as error:
+            # A final poll can exhaust the deadline. Keep the last observed
+            # configuration rather than losing the missing Configure evidence.
+            if error.code == "timed-out" and data is not None:
+                break
             if error.code == "timed-out" or time.monotonic() >= deadline:
                 raise RuntimeError(f"{report.source}: guest service {why} call failed: {error}") from error
             time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
             continue
         delivered = any(c["why"] == why for c in data["configures"][history_length:])
         matches = all(data["config"].get(k) == v for k, v in config.items())
-        if not (delivered and matches):
-            time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
-        if (delivered and matches) or time.monotonic() >= deadline:
-            report.configures = data["configures"]
-            if not delivered:
-                report.errors.append(f"{report.source}: missing {why} Configure")
-            if not matches:
-                report.errors.append(f"{report.source}: stale guest config")
-            return data
+        if delivered and matches:
+            break
+        time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+        if time.monotonic() >= deadline:
+            break
+    report.configures = data["configures"]
+    if not delivered:
+        report.errors.append(f"{report.source}: missing {why} Configure")
+    if not matches:
+        report.errors.append(f"{report.source}: stale guest config")
+    return data
 
 
 def _check_delta(

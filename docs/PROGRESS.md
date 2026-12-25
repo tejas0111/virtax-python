@@ -3355,3 +3355,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Fixed**: `tests/test_cluster.py` live smoke now cleans captured point/machine/disk/network/client via ExitStack on success and readiness-timeout paths (verified zero leaks against fake).
 - **Docs/site**: nine JSON reports + cluster-info synced; differentiator audit refreshed for guest hooks, Schedule Explorer, Horizon, capacity gate, live-state demo with pending-cluster honesty; site now reports current tests.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (878 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).
+
+### 2026-12-25 - cycle 254 (round 101 fixes: async explore timeout, hook config flake, product repositioning)
+
+- **Round 101 judges**: Astra 7/8/7 (22/30), Iceman 8/8/7 (23/30, 2nd), Beam 7/8/7 (22/30); outside prizes solely for zero real-cluster runs.
+- **Fixed (reproduced)**: async `aexplore()` mislabeled a completed successful sibling as timed out when another plan exceeded `plan_timeout` (winner discarded); sync late-verification race also fixed. 7 regression tests.
+- **Fixed (reproduced flake)**: `hooks._wait_for_config` could lose last observed config evidence if final polling RPC timed out (1/20 loaded, 6/36 concurrent); preserved last read; 20/20 loaded and 36/36 concurrent pass.
+- **Polish**: renamed four churn-named test files to semantic names; synced counts to 885 passed, 2 skipped.
+- **Positioning**: README/SUBMISSION/site/docs reframed around "virtax-flow — checkpoint-native correctness and operations for virtax": guest-service consistent captures, Schedule Explorer, Rollback Horizon, N−1 capacity gate, memory-only live-state diagnosis; bisect/speculation/warm fixtures/fake/official adapter as supporting features.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (885 passed, 2 skipped; ruff src tests examples scripts; mypy; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).

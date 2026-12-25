@@ -71,7 +71,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 878 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 885 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.

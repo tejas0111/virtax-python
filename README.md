@@ -1,7 +1,7 @@
-# virtax-python
+# virtax-flow — checkpoint-native correctness and operations for virtax
 
-**Many futures from one running machine - speculative execution, checkpointed
-bisect and warm-VM tests for [virtax](https://virtax.dev).**
+**Did the guest flush its state before capture? Can the old reader still see
+every acknowledged order after rollback? Can the fleet lose a worker?**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -9,13 +9,21 @@ bisect and warm-VM tests for [virtax](https://virtax.dev).**
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
 [![film: 72 s](https://img.shields.io/badge/film-72s%20%2B%20125s-orange)](docs/demo/virtax-python-film.mp4)
 
-This entry installs as **`virtax_flow`**, alongside the official `virtax` Python
-SDK. It is a **workflow layer on memory points** that can drive either its own
-protocol-level client or the official client via `virtax_flow.adapt()`:
-fork one running machine into many futures and keep the winner, find the exact
-step that broke a migration in log₂(N) health checks, give every test a warm
-fork, promote a canary behind a probe, and run all of it against a
-protocol-faithful **fake control plane** with no KVM, no root and no server.
+`virtax_flow` uses [virtax](https://virtax.dev) memory points to test what
+survives a capture, a migration or a failure. It installs alongside the official
+Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.Guest`
+`Configure` and `Hook`: run application commands before capture, then audit
+`before-capture`, `after-start-from-point` and `after-wake` with `guest-hooks`.
+
+| Question | How to answer it |
+| --- | --- |
+| Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
+| When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
+| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
+| Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
+
+Evidence so far comes from local Unix-socket gRPC, a protocol-faithful fake
+control plane and local placement tests. **Real-cluster validation is pending.**
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
@@ -23,51 +31,36 @@ protocol-faithful **fake control plane** with no KVM, no root and no server.
 
 | | |
 | - | - |
-| **Film** | [72 s cut](docs/demo/virtax-python-film-short.mp4) · [125 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Fork and bisect overview (simulation)** | [72 s cut](docs/demo/virtax-python-film-short.mp4) · [125 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
 | **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.19 on the fake ([report](docs/research/competition/differential-report.md)) |
 
-It covers **every service group of the control API** (per-method status in `docs/API_COVERAGE.md`): machines and their lifecycle, disks and
-OCI images, points (snapshots with memory) and forks, networks, public ports,
-hosts, SSH gateways, DNS zones, certificates and issuers, registry credentials,
-secret stores, licenses and usage reports, guest and host service catalogs,
-cluster nodes (join, drain, exclude, leave) and events, streaming
-`exec`/`logs`/`join`/`call`/`tunnel`/`console`, and file operations inside
-machines - in sync and async forms. Failures are typed,
-streams stay streams, and waits follow the cluster's event stream exactly as
-the Control API documents.
-
-```python
-import virtax_flow
-
-client = virtax_flow.connect()                       # reads VIRTAX_API and VIRTAX_API_KEY
-network = client.network.create(name="web")
-boot = client.image.oci("docker.io/library/busybox:1.37")
-machine = client.machine.create(
-    boot.id,
-    args=["httpd", "-f", "-p", "8080"],
-    devices=[client.machine.device.net("eth0", network.id)],
-    wait=True,
-)
-print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
-```
-
 ## Five minutes
+
+From the repository root, run these demos individually. No KVM, root or
+external server is needed. **Schedules and horizon intentionally exit 1**
+when they reproduce the expected failure.
 
 ```bash
 pip install -e ".[dev]"
+python -m virtax_flow guest-hooks --simulate
+python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
+python -m virtax_flow horizon examples/horizon-rollback.json --simulate        # expected exit 1
+python examples/memory_live_state.py
+python -m virtax_flow bisect examples/bisect-scenario.json --simulate
+```
+
+For the SDK tour, supporting workflows and repository checks:
+
+```bash
+python examples/demo.py
+python examples/speculate.py
+python examples/lineage.py   # Mermaid fork provenance from events
 ./scripts/check.sh          # lint, types, tests, replay verifier, film, site links, secret scan
-python examples/demo.py     # the SDK tour, no cluster
-python examples/speculate.py  # three futures of one machine, keep the winner
-python examples/memory_live_state.py  # live process/socket state a disk snapshot cannot see
-python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # find the broken migration step on the fake
-python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # model-check concurrent actors
-python -m virtax_flow horizon examples/horizon-rollback.json --simulate          # old-reader rollback window
-python examples/lineage.py                             # Mermaid fork provenance from events
 python -m http.server -d site  # landing page, interactive replay and docs on :8000
 ```
-No KVM, no root, no server: the package carries a protocol-faithful control plane.
-See [Diagnosing a dead worker behind a listening port](docs/LIVE_STATE.md).
+
+### On a real cluster
 
 **Actions → "live cluster proof" → Run workflow** defaults to `mode=remote`:
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
@@ -93,13 +86,9 @@ same checks run against the fake or a real cluster.
 point and a warm fork. See [state fidelity](docs/GUEST_STATE.md) and the
 [guest service](docs/GUEST_SERVICE.md) for deployment and capture hooks.
 
-- [Schedule Explorer](docs/SCHEDULES.md): `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
-  checks all six interleavings on the fake plane (2 pass, 4 fail) and shows
-  how one adjacent swap loses an update. `--max-points` bounds prefix caching.
-- [Rollback Horizon](docs/HORIZON.md): `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
-  shows the old reader losing an acknowledged record at boundary 2 and
-  recovering at boundary 3 on the fake plane.
-- [N-1 warm-fleet capacity gate](docs/CAPACITY.md): check whether all requested
+- Run `python -m virtax_flow guest-hooks` to require verification on a cluster
+  with the service registered.
+- Separately, use the [N-1 warm-fleet capacity gate](docs/CAPACITY.md) to check whether all requested
   forks fit together now and after any one candidate worker loss. Replace the
   [example point IDs](examples/capacity-fleet.json) with equal-RAM points from
   your cluster, then run the read-only command
@@ -115,17 +104,20 @@ Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 
 ## Why
 
-virtax ships `vx`, a console, TypeScript and Rust SDKs, and since December 2026
-an official Python SDK (`virtax` on PyPI). This entry is not a replacement for
-that client; it is the workflow layer a client does not give you:
+Each fork can start from the same running state. That lets you vary the actor
+order, reader version or health check without rebuilding the whole environment.
+The same primitive supports:
 
+- **warm-VM diagnosis**: the bisect CLI's default `auto` isolates destructive
+  guest checks on fresh forks using segmented or full checkpoints;
 - **speculative execution** over points and forks: one running machine, many
   futures, keep the winner;
 - **warm-VM tests**: a golden machine once per session and a fork per test;
 - **a fake control plane** that speaks the real protobuf services over a real
   gRPC socket, so all of it runs in CI with no KVM.
 
-Under that it is also a complete sync and async client:
+Use `virtax_flow.adapt()` for [supported workflows on the official Python SDK](docs/COEXISTENCE.md),
+or the bundled sync and async clients covering [every control API service group](docs/API_COVERAGE.md):
 
 - the same endpoint rules as `vx` (`https://name` → ingress on 443, bare name →
   control nodes on 7400, `VIRTAX_API` / `VIRTAX_API_KEY` from the environment);
@@ -143,8 +135,9 @@ Under that it is also a complete sync and async client:
 git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-python examples/demo.py          # no cluster needed
-pytest -q                        # 878 against the fake, 2 cluster tests skipped
+python -m virtax_flow guest-hooks --simulate
+python examples/memory_live_state.py
+pytest -q                        # 885 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -153,6 +146,21 @@ Against a real cluster:
 export VIRTAX_API=https://api.example.com     # or a control node: 10.0.0.10:7400
 export VIRTAX_API_KEY=...                    # from `vx key create`
 python -c "import virtax_flow; print(virtax_flow.connect().cluster.version().build)"
+```
+
+```python
+import virtax_flow
+
+client = virtax_flow.connect()                       # reads VIRTAX_API and VIRTAX_API_KEY
+network = client.network.create(name="web")
+boot = client.image.oci("docker.io/library/busybox:1.37")
+machine = client.machine.create(
+    boot.id,
+    args=["httpd", "-f", "-p", "8080"],
+    devices=[client.machine.device.net("eth0", network.id)],
+    wait=True,
+)
+print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
 ```
 
 ## Architecture
@@ -452,7 +460,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-878 passed, 2 skipped
+885 passed, 2 skipped
 ```
 
 | File | What it covers |

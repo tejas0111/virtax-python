@@ -1694,3 +1694,13 @@ an all-failed `race(keep_winner=True)` retaining a failed machine and point
 test point leak (fixed with ExitStack cleanup). Site/docs stale "eight reports"
 corrected to nine including guest-hooks.json; differentiator audit updated.
 Tests 872 -> 878.
+
+## Iteration 170 (round 101: Astra 7/8/7, Iceman 8/8/7 [2nd], Beam 7/8/7)
+
+~22.3/30; outside prizes solely for zero real-cluster evidence. Fixed async
+`aexplore` timeout mislabeling (successful sibling preserved; sync late
+verification race), fixed `_wait_for_config` evidence-loss flake (proven 20/20
+loaded + 36/36 concurrent), renamed churn-named tests, and repositioned the
+public narrative around checkpoint-native correctness (guest-service hooks,
+Schedule Explorer, Rollback Horizon, capacity gate, live-state demo) with
+bisect/speculation as supporting features. Tests 878 -> 885.

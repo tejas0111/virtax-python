@@ -5,17 +5,66 @@
 
 ## Title
 
-**virtax-python: many futures from one running machine — speculative execution, checkpointed bisect and warm-VM tests for virtax**
+**virtax-flow — checkpoint-native correctness and operations for virtax**
 
 ## Hook
 
-The official Python SDK now covers the API. This entry installs as
-`virtax_flow` alongside it, drives the official client through
-`virtax_flow.adapt()`, and adds the workflow a client does not give you: fork
-one running machine into many futures and keep the winner,
-find the exact step that broke a migration using memory checkpoints, give every
-test a warm fork, and verify cross-SDK wire agreement against the fake and
-a re-runnable recorded trace.
+A migration can pass every new-reader check while the old reader silently
+misses an acknowledged order. `virtax_flow` lets teams prepare the guest for
+capture, then fork each checkpoint to find exactly when rollback breaks and
+when it works again. The same toolkit finds lost updates, checks whether a
+warm fleet can survive a worker loss and diagnoses a dead worker behind a
+listening port.
+
+## What is new
+
+The [competition survey](docs/research/competition/differentiators.md) found
+prior art for individual fork workflows. What distinguishes this entry among
+the surveyed projects is the combination of guest-side capture controls,
+repeatable failure diagnosis and read-only placement checks in Python.
+The workflows were built during the hackathon using the vendored virtax protos.
+
+### 1. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
+
+The service implements `virtax.init.Guest` over gRPC. `Configure` sets the
+application commands and paths. `Hook` can quiesce writers and flush files
+before capture, then run recovery commands after resume. The verifier checks
+`before-capture`, `after-start-from-point` and `after-wake`. Local tests use
+Unix-socket gRPC and fake lifecycle dispatch. Try `python -m virtax_flow guest-hooks --simulate`.
+The ninth live report, `guest-hooks.json`, distinguishes verified hooks from
+an unavailable service. Real-cluster validation is pending.
+
+### 2. [Schedule Explorer](docs/SCHEDULES.md)
+
+`python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
+checks all six legal orders on forks: 2 pass and 4 lose an update (expected
+exit 1). A failing witness and a passing neighbor isolate one adjacent swap.
+`--max-points` bounds the cache of shared prefixes.
+
+### 3. [Rollback Horizon](docs/HORIZON.md)
+
+`python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
+compares a new-reader control with an old reader after downgrade at each
+boundary. The old reader misses `order-42` at boundary 2 and sees it again
+after backfill at 3 (expected exit 1). The new reader passes throughout.
+
+### 4. [N−1 warm-fleet capacity gate](docs/CAPACITY.md)
+
+The read-only gate uses max-flow to place all requested forks together on
+workers with whole local copies, then repeats the calculation after each
+single candidate worker loss. A minimum cut explains shared shortages. An
+[exhaustive small-graph oracle](tests/test_capacity_flow.py) checks placements
+and bottlenecks; [inventory tests](tests/test_capacity_gate.py) use stubs and
+a local fake. The gate reserves nothing. Run it separately from the live proof
+after replacing the [manifest IDs](examples/capacity-fleet.json) with equal-RAM
+points from your cluster:
+`python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
+
+### 5. [A dead worker behind an open port](docs/LIVE_STATE.md)
+
+`python examples/memory_live_state.py` compares a disk-only boot with a warm
+fork. At step 3 the modeled worker dies, yet TCP 8080 still listens and all
+three file hashes match. `bisect_state` confirms the culprit on a fresh fork.
 
 ## Problem
 
@@ -64,7 +113,7 @@ cross-check that plane with the sponsor's own Python SDK.
    `keep_winner=True` to retain its machine. `canary()` routes the
    winner to a public port behind a probe and rolls back on rejection;
    `compare()` diffs the files two branches changed. Async forms included.
-5. **`virtax_flow.bisect`** (the centrepiece): checkpointed binary search.
+5. **`virtax_flow.bisect`**: checkpointed binary search.
    Execute every step once, capture a memory point after each, and binary-search
    the checkpoints from warm forks to find the first bad step in
    ≤⌈log₂(N)⌉+3 health checks instead of re-executing prefixes from cold.
@@ -133,49 +182,10 @@ disk copy 0.052 s, start from a point 0.087 s, against 0.685 s for a cold boot
 (<https://docs.virtax.dev/internals/performance.md>; the sponsor's hardware,
 not ours).
 
-## What is new
-
-Everything in the repository was written during the hackathon. Earlier work:
-the virtax protos themselves (vendored, third-party, under their license).
-
-The hermetic suite recorded **878 passed, 2 skipped**. The two workflow
-demos below use the fake control plane.
-
-### [Schedule Explorer](docs/SCHEDULES.md) and [real guest service](docs/GUEST_SERVICE.md)
-
-- `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
-  model-checks every legal interleaving of concurrent actors on memory forks:
-  it finds 4 lost-update schedules of 6, returns a failing witness and a
-  one-adjacent-swap counterexample, and caches shared prefixes as points under
-  `--max-points`.
-- `virtax_flow.guest_service` is a real virtax guest service speaking
-  `virtax.init.Guest` (`Configure`, `Hook` before-capture / after-start-from-point /
-  after-wake) with a gRPC state endpoint, plus protocol-faithful fake hook
-  dispatch. Verification used local Unix-socket gRPC and fake lifecycle
-  events; real-cluster hook behavior remains unverified.
-
-### [Rollback Horizon](docs/HORIZON.md)
-
-- `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
-  scans every forward boundary on warm forks, runs a new-reader control and a
-  rollback child (per-step undo + downgrade + old reader), and reports the
-  longest guaranteed prefix, the first rollback failure (boundary 2), and the
-  later passing island where compatibility returns (boundary 3).
-
-### Capacity gate (N-1 warm fleet)
-
-The [example manifest](examples/capacity-fleet.json) requests four forks of
-one point and two of another, with a 512 MiB margin per worker. The read-only
-[capacity gate](docs/CAPACITY.md) checks whether all six can use whole local
-copies now and after each possible single candidate loss. It returns `fit` (0),
-`deficit` (1), `invalid` (2) or `unknown` (3). A pool fit cannot pass the gate.
-An [exhaustive small-graph oracle](tests/test_capacity_flow.py) checks placements
-and bottlenecks. [Inventory checks](tests/test_capacity_gate.py) use stubs and
-a local fake; real-cluster validation is pending. No capacity is reserved.
-Run separately from the live proof after substituting equal-RAM cluster point IDs:
-`python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
-
 ## Honest notes
+
+The hermetic suite recorded **885 passed, 2 skipped**. The workflow demos
+above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

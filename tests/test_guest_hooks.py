@@ -39,10 +39,10 @@ def test_lifecycle_and_fork_hash(service):
 
 def test_started_configure_does_not_prove_config_update(service, monkeypatch):
     before = inventory(service)
-    monkeypatch.setattr(type(service.machine), "services", lambda *args: None)
+    monkeypatch.setattr(service.machine, "services", lambda *args: None)
     report = verify_guest_hooks(service)
     assert report.status == "failed"
-    assert f"{report.source}: missing config-changed Configure" in report.errors
+    assert f"{report.source}: missing config-changed Configure" in report.errors, report.format()
     assert report.cleanup_ok and inventory(service) == before
 
 
