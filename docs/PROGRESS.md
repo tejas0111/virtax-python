@@ -2917,3 +2917,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 219 (round 77; API coverage version note)
+
+- **Judge**: round seventy-seven scores 7/6/7, 7/8/8, 7/8/8 (~7.33); outside
+  the prizes solely without a live-cluster run; no new code defects.
+- **Fixed**: `docs/API_COVERAGE.md` references 0.1.19 descriptor parity rather
+  than stale 0.1.18.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

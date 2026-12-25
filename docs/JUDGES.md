@@ -1390,3 +1390,9 @@ without a live-cluster run. One concrete point-lifetime consistency fix:
 `fork_many()`, so callers can retain the source point while a real-cluster
 fork may share its memory pages, matching `branches()`'s conservative policy;
 added a regression test.
+
+## Iteration 144 (the seventy-seventh blind round)
+
+Scores: 7/6/7, 7/8/8, 7/8/8; average ~7.33, outside the prizes solely
+without a live-cluster run. No new code defects; fixed stale 0.1.18 note in
+`docs/API_COVERAGE.md` to 0.1.19 descriptor parity.
