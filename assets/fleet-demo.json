@@ -1,0 +1,458 @@
+{
+  "mode": "fake control plane",
+  "tiers": [
+    "web",
+    "db",
+    "cache"
+  ],
+  "independent": {
+    "initial": [
+      0,
+      0,
+      0
+    ],
+    "machines": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "events": [
+      {
+        "kind": "advance",
+        "epochs": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 1
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 1,
+        "point": "pnt_d6360d0a1ac64e8f307f"
+      },
+      {
+        "kind": "advance",
+        "epochs": [
+          2,
+          2,
+          2
+        ]
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 2
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 2,
+        "point": "pnt_8943560109e26747f0c7"
+      },
+      {
+        "kind": "advance",
+        "epochs": [
+          3,
+          3,
+          3
+        ]
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3,
+        "point": "pnt_b426a9bf910dfc83392f"
+      },
+      {
+        "kind": "restore",
+        "epochs": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "points": {
+      "mch_3002b4d42ac09bdd70c0": "pnt_d6360d0a1ac64e8f307f",
+      "mch_840514293286ea3366da": "pnt_8943560109e26747f0c7",
+      "mch_f281cd56d2fa2542e7ac": "pnt_b426a9bf910dfc83392f"
+    },
+    "restored": [
+      1,
+      2,
+      3
+    ],
+    "cleanup_ok": true,
+    "status": "inconsistent"
+  },
+  "fleet": {
+    "cut_id": "960d1f7655cb4b53b346ff6db2678e77",
+    "machines": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "status": "consistent",
+    "points": {
+      "mch_3002b4d42ac09bdd70c0": "pnt_b5361caeab79a9072d02",
+      "mch_840514293286ea3366da": "pnt_cb3f9c08f37d8d430771",
+      "mch_f281cd56d2fa2542e7ac": "pnt_8cfad149327f553cb7e2"
+    },
+    "prepared": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "resumed": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "errors": [],
+    "cleanup_errors": [],
+    "removed": [],
+    "cleanup_ok": true,
+    "initial": [
+      3,
+      3,
+      3
+    ],
+    "events": [
+      {
+        "kind": "quiesce",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "quiesce",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "quiesce",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "write-refused",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "write-refused",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "write-refused",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3,
+        "point": "pnt_b5361caeab79a9072d02"
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3,
+        "point": "pnt_cb3f9c08f37d8d430771"
+      },
+      {
+        "kind": "ready",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3,
+        "point": "pnt_8cfad149327f553cb7e2"
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 3
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 3
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 3
+      },
+      {
+        "kind": "advance",
+        "epochs": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "kind": "restore",
+        "epochs": [
+          3,
+          3,
+          3
+        ]
+      }
+    ],
+    "refused": 3,
+    "live": [
+      4,
+      4,
+      4
+    ],
+    "restored": [
+      3,
+      3,
+      3
+    ]
+  },
+  "failure": {
+    "cut_id": "6b901981fd774f0a88ef34062c1a6e4d",
+    "machines": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "status": "prepare-failed",
+    "points": {},
+    "prepared": [
+      "mch_3002b4d42ac09bdd70c0"
+    ],
+    "resumed": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da"
+    ],
+    "errors": [
+      "quiesce mch_840514293286ea3366da: injected lost quiesce reply"
+    ],
+    "cleanup_errors": [],
+    "removed": [],
+    "cleanup_ok": true,
+    "initial": [
+      4,
+      4,
+      4
+    ],
+    "events": [
+      {
+        "kind": "quiesce",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "reply-lost",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      }
+    ],
+    "refused": 0
+  },
+  "rollback": {
+    "cut_id": "ae43cc95cd554944b58e517316253c21",
+    "machines": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "status": "capture-failed",
+    "points": {
+      "mch_3002b4d42ac09bdd70c0": "pnt_a41dcb5fca78c2773e4b"
+    },
+    "prepared": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "resumed": [
+      "mch_3002b4d42ac09bdd70c0",
+      "mch_840514293286ea3366da",
+      "mch_f281cd56d2fa2542e7ac"
+    ],
+    "errors": [
+      "capture mch_840514293286ea3366da: injected capture rejection"
+    ],
+    "cleanup_errors": [],
+    "removed": [
+      "pnt_a41dcb5fca78c2773e4b"
+    ],
+    "cleanup_ok": true,
+    "initial": [
+      4,
+      4,
+      4
+    ],
+    "events": [
+      {
+        "kind": "quiesce",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 4
+      },
+      {
+        "kind": "quiesce-ack",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 4
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "write-refused",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "capture",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "capture-error",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_3002b4d42ac09bdd70c0",
+        "epoch": 4
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_840514293286ea3366da",
+        "epoch": 4
+      },
+      {
+        "kind": "resume",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 4
+      },
+      {
+        "kind": "resume-ack",
+        "machine": "mch_f281cd56d2fa2542e7ac",
+        "epoch": 4
+      }
+    ],
+    "refused": 1
+  }
+}

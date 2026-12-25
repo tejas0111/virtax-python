@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fleet Cut · virtax-flow</title>
+  <meta name="description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on the fake control plane.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fleet.css">
+  <script defer src="fleet.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="wordmark" href="index.html"><img src="assets/logo.svg" width="20" height="20" alt="">virtax<span class="signal">-</span>flow</a>
+  <nav aria-label="Main">
+    <a href="index.html">Overview</a><a href="fleet.html" aria-current="page">Fleet Cut</a>
+    <a href="replay.html">Bisect replay</a><a href="docs.html">Docs</a>
+    <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+  <section class="intro">
+    <h1>Fleet Cut <span>— independent captures tear the stack.</span></h1>
+    <p class="sequence">Quiesce, capture, resume.</p>
+    <p>Writes between captures leave web, db and cache at different epochs: <strong>1, 2, 3</strong>. Fence writes across the stack and the points restore at <strong>3, 3, 3</strong>, even after the live machines reach <strong>4, 4, 4</strong>.</p>
+  </section>
+  <section aria-label="Fleet Cut player" id="player">
+    <p class="source">Recorded from a real run against the fake control plane · <a href="assets/fleet-demo.json" id="trace">Event JSON</a></p>
+    <div class="modes" role="group" aria-label="Recording">
+      <button data-mode="independent" aria-pressed="false">Independent captures</button>
+      <button data-mode="fleet" aria-pressed="true">Fleet Cut</button>
+      <button data-mode="failure" aria-pressed="false">Prepare failure</button>
+    </div>
+    <div class="console">
+      <div class="readout"><span id="result"></span><span id="count"></span></div>
+      <table aria-label="Machine lanes by phase">
+        <thead><tr><th>Tier</th><th>Live</th><th>Quiesce</th><th>Capture</th><th>Ready</th><th>Resume</th><th>Point</th></tr></thead>
+        <tbody id="lanes"></tbody>
+      </table>
+      <div class="readout"><span id="barrier"></span><span id="writes"></span></div>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true">Loading recording…</p>
+      <noscript>Enable JavaScript to step through the recording, or read the terminal output below.</noscript>
+    </div>
+    <div class="controls" role="group" aria-label="Playback controls">
+      <input id="scrub" type="range" aria-label="Event step" min="0" value="0">
+      <button id="play">Play</button><button id="back">Step back</button><button id="forward">Step forward</button>
+      <button id="restart">Restart</button><button id="speed">Speed 1×</button>
+    </div>
+  </section>
+  <section class="notes">
+    <h2>How it works</h2>
+    <div>
+      <p>Each guest must acknowledge the same cut ID before the first capture. The coordinator requests every memory point, waits for all points to be ready, then resumes writers. The demo forces a write inside each capture hook and reads <code>/epoch</code> from fresh restores.</p>
+      <dl>
+        <dt>prepare-failed</dt><dd>No points. Resume every guest contacted, including one whose reply went missing.</dd>
+        <dt>capture-failed</dt><dd>Resume first, then remove owned points by default. Inspect uncertain outcomes separately; a label alone cannot prove ownership.</dd>
+        <dt>resume-incomplete</dt><dd>Points are ready, but a resume failed. Check the affected guests before assuming writes are flowing.</dd>
+      </dl>
+      <p>Guest commands must actually fence application writes. This recording shows event order, not timing. Real-cluster validation is pending.</p>
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Read the Fleet Cut protocol →</a>
+    </div>
+  </section>
+  <section class="runs">
+    <h2>Run it yourself</h2>
+    <p>Captured output from two separate fake-plane runs. IDs and elapsed times vary.</p>
+    <div class="terminal"><pre tabindex="0" aria-label="Captured terminal output"><code><b>$ python examples/fleet_cut.py</b>
+fleet-cut ddc7d05dba0c4cc4a5d299ededbe07f8  consistent  0.401s
+  mch_2a721fd10aee5b536017 -&gt; pnt_71028003e31079e3501c  prepared=True resumed=True
+  mch_046ccfa5f261c5ff4bd2 -&gt; pnt_4a6832cda5176b98c86e  prepared=True resumed=True
+  mch_3eb176484f15c24d474b -&gt; pnt_21b6ae6145c7863fadd6  prepared=True resumed=True
+independent captures: web=1,db=2,cache=3 (inconsistent)
+fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4
+
+<b>$ python -m virtax_flow fleet-cut --simulate</b>
+independent captures: [1, 2, 3]; fleet cut: [3, 3, 3]; resumed: [4, 4, 4]
+fleet-cut 445ef1b871ba4868aaa95c4ca73b081b  consistent  0.310s
+  mch_823d18104b5cd193d9fe -&gt; pnt_422af91343088bea4baa  prepared=True resumed=True
+  mch_02bfefa730c45e276a19 -&gt; pnt_6c67b1cf940f9dfafa9d  prepared=True resumed=True
+  mch_64470d28153db1880aae -&gt; pnt_7111fcd7280e18ab6141  prepared=True resumed=True</code></pre></div>
+    <p>Verify the player data: <code>python scripts/record_fleet_demo.py --verify</code></p>
+  </section>
+</main>
+</body>
+</html>
