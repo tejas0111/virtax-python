@@ -1268,3 +1268,10 @@ the standard trio.
 Scores: 6/7/7, 6/6/7, 7/7/8; average ~6.78, outside the prizes solely
 without a live-cluster run. No new code defects; README statement count synced
 to current coverage output (8,151).
+
+## Iteration 128 (the sixty-first blind round)
+
+Scores: 8/7/8, 6/7/8, 7/6/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced 414
+tests, 30/30 proto parity, 27/27 differential, 204 exact trace events and
+89% coverage over 8,151 statements.
