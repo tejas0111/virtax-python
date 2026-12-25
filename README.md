@@ -69,14 +69,17 @@ a real single-node virtax 0.1.19 on a KVM-capable runner and uploads
 `conformance.json`, `benchmark.json`, `bisect.json` and `lineage.json`
 ([`docs/RUNNING_ON_A_CLUSTER.md`](docs/RUNNING_ON_A_CLUSTER.md)); set the
 workflow's `runner` input if the default GitHub-hosted image lacks `/dev/kvm`
-or a 6.17+ kernel.
+or a 6.17+ kernel, or set `mode=remote` with `VIRTAX_API` / `VIRTAX_API_KEY`
+secrets to run the same evidence against a cluster you own.
 `python -m virtax_flow doctor` checks the address, the connection, the
 build and the leader (and never prints the key), and `python -m virtax_flow conformance`
 runs 13 semantic checks with a pass/fail table and `--json report.json` - the
 same checks run against the fake or a real cluster.
-An independent-oracle check, `scripts/differential.py`, runs this SDK and the
+A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
 official `virtax` 0.1.19 SDK against the same fake: 27/27 semantic checks agree
-([report](docs/research/competition/differential-report.md)).
+([report](docs/research/competition/differential-report.md)). It validates
+agreement between the two clients on the fake, **not** fidelity to a real
+cluster; it caught a real bidi-stream initial-metadata interop defect.
 
 Judging? [`docs/REVIEW.md`](docs/REVIEW.md) is the short path through the entry.
 

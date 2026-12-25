@@ -1130,3 +1130,14 @@ as the culprit. Fixed in all four engines (sync/async `bisect.py` and
 `planned.py`): now `reproduced=False, confirmed=False, first_bad=None` with
 the diagnostic in `Probe.text`; added regression test and updated
 `docs/BISECT.md` and the prior behavior test.
+
+## Iteration 116 (the forty-ninth blind round)
+
+Scores: 7/8/8, 6/7/8, 7/6/7; average ~7.17 (best recent round), outside the
+prizes solely without a live-cluster run. Documentation improvements:
+- `README.md` now states the `mode=remote` path next to the KVM caveat and
+  calls `scripts/differential.py` a cross-SDK wire check on the fake (not
+  cluster fidelity).
+- `docs/BISECT.md` records that calibration measures step 1, so a bad or
+  unusually slow first step skews `check`/step estimates unless an explicit
+  `CostModel` is supplied.

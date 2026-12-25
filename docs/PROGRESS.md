@@ -2637,3 +2637,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (407 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 190 (round 49; README/BISECT clarity)
+
+- **Judge**: round forty-nine scores 7/8/8, 6/7/8, 7/6/7 (~7.17); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: README `mode=remote` path and explicit cross-SDK wire-check
+  framing; `docs/BISECT.md` calibration skew caveat.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (407 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace).
