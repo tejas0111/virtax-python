@@ -1396,3 +1396,9 @@ added a regression test.
 Scores: 7/6/7, 7/8/8, 7/8/8; average ~7.33, outside the prizes solely
 without a live-cluster run. No new code defects; fixed stale 0.1.18 note in
 `docs/API_COVERAGE.md` to 0.1.19 descriptor parity.
+
+## Iteration 145 (the seventy-eighth blind round)
+
+Scores: 7/7/8, 7/6/8, 6/7/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+415-test gate, 30/30 parity, 27/27 differential and 204 exact events.
