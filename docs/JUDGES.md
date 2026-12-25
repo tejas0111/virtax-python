@@ -1230,3 +1230,14 @@ without a live-cluster run. Concrete fidelity/cleanup findings fixed:
   protos; new test in `tests/test_control_groups.py`.
 - Removed 22 generated TTS `.mp3` cache variants from git tracking and added
   `docs/demo/film/voice/` to `.gitignore`.
+
+## Iteration 125 (the fifty-eighth blind round)
+
+Scores: 6/7/7, 6/6/8, 7/8/8; average ~7.0, outside the prizes solely
+without a live-cluster run. Concrete findings fixed:
+- `tests/test_cluster.py` no longer asserts `hostname == machine.name`
+  (matching `conformance.py` — OCI images may choose their own hostname).
+- `README.md` and `SUBMISSION.md` now consistently cite 30/30 descriptor
+  parity against official `virtax` 0.1.19 instead of stale 0.1.18 wording;
+  README claim-map label changed from "Independent oracle" to "Cross-SDK
+  wire check".
