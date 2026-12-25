@@ -3059,3 +3059,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; wheel contains `_agent/state_agent.py`; ruff + mypy clean over 111
   files).
+
+### 2026-12-25 - cycle 233 (round 89; audit summary clarified)
+
+- **Judge**: round eighty-nine scores 8/6/8, 7/6/8, 6/7/8 (~7.22); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Fixed**: `docs/research/competition/differentiators.md` summary now points
+  to the post-audit unique guest-state observer section.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (434 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; ruff + mypy clean over 111 files).

@@ -17,8 +17,11 @@ API, TypeScript SDK, Rust SDK, Python SDK, `llms.txt`).
 | Rare | Prior art exists, but only in a few specialized products or as a research primitive; not a mainstream expectation. |
 | Table stakes | Multiple mainstream or same-family implementations; not a differentiator on its own. |
 
-No claim below is marked **unique**. The honest summary is that the entry's
-differentiator is the *bundle* for virtax, not any one primitive.
+None of the original five rows below is marked **unique**: the honest summary
+for that initial audit is that the differentiator is the *bundle* for virtax,
+not any one primitive. The later **Guest state fidelity observer** in the
+section above *is* marked unique among surveyed entries (with real-cluster
+measurement pending the user-run `live.yml`).
 
 ## Added after the 2026-12-23 audit (cycle 225)
 

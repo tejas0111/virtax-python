@@ -1545,3 +1545,12 @@ all fixed with regression tests:
   process list.
 - `docs/GUEST_STATE.md` corrected on `boot_id` vs `Hosted.WhoIs`, Docker build
   context, and JSON snippet.
+
+## Iteration 156 (the eighty-ninth blind round)
+
+Scores: 8/6/8, 7/6/8, 6/7/8; average ~7.22, outside the prizes solely
+without a live-cluster run. All three judges recognized the deployable
+in-guest `/proc` observer as genuinely virtax-specific, but noted its real
+`state-fidelity.json` has not been produced (pending user-run `live.yml`).
+Clarified the differentiators-audit summary to point to the unique
+guest-state observer section.
