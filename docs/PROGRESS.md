@@ -2686,3 +2686,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (410 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files). No code changes needed.
+
+### 2026-12-25 - cycle 195 (round 54; deterministic trace, winner point ownership)
+
+- **Judge**: round fifty-four scores 8/7/8, 7/7/7, 7/7/7 (~7.22); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `Outcome.points` exposes retained source point ids for
+  `keep_winner=True` (sync + async) with regression test; `record_trace.py`
+  explore step deterministic under load (204 exact events, 4 parallel
+  verifications passed); site cross-SDK framing softened to wire agreement.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (411 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

@@ -1185,3 +1185,18 @@ Scores: 6/7/6, 6/7/7, 6/6/8; average ~6.56, outside the prizes solely
 without a live-cluster run. No new code defects in this round; all three
 reproduced the gate (410 passed, 2 skipped, 30/30 parity, 27/27 differential,
 204 exact trace events) and named the same single blocker.
+
+## Iteration 121 (the fifty-fourth blind round)
+
+Scores: 8/7/8, 7/7/7, 7/7/7; average ~7.22, outside the prizes solely
+without a live-cluster run. Concrete findings fixed:
+- `Outcome.points` now exposes retained source point ids when
+  `race(..., keep_winner=True)` / `arace(..., keep_winner=True)`, so the caller
+  owns and can remove both the winner and its point (regression test).
+- `scripts/record_trace.py` explore step made deterministic under CPU load:
+  plan `a` is now the sole success (`c` was a 50 ms sleeping success that could
+  beat `a` under load and flip `explore_winner`). Re-recorded 204-event trace;
+  four parallel `--verify` runs all passed.
+- `site/index.html` cross-SDK section no longer claims "Not self-certifying";
+  it explicitly states the 27/27 check validates wire agreement on the fake,
+  not cluster fidelity.

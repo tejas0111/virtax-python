@@ -29,7 +29,8 @@ import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 from . import models
 
@@ -45,6 +46,7 @@ class Outcome:
     seconds: float
     result: models.ExecResult | None = None
     error: Exception | None = None
+    points: tuple[str, ...] = ()  # source point ids when keep_winner=True
 
     @property
     def ok(self) -> bool:
@@ -238,8 +240,8 @@ def race(
     through ``spawn`` so it can be cancelled; a callable is signalled to stop
     cooperatively before branch teardown.
     Every branch is removed when it returns, the winner's too, unless
-    ``keep_winner`` is true: then the caller owns the winning machine and must
-    remove it.
+    ``keep_winner`` is true: then the caller owns the winning machine and its
+    source point ids (``winner.points``) and must remove both.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -359,6 +361,7 @@ def race(
             pool = succeeded or outcomes
             answer = min(pool, key=lambda each: each.seconds) if pool else None
         if answer is not None and keep_winner:
+            answer = replace(answer, points=_points(made))
             keep.add(answer.branch.id)
         return answer
 
@@ -474,7 +477,8 @@ async def arace(
     """The async form of :func:`race`: every plan at once, the fastest success.
 
     As in :func:`race`, every branch is removed before it returns unless
-    ``keep_winner`` is true: then the caller owns the winning machine.
+    ``keep_winner`` is true: then the caller owns the winning machine and its
+    source point ids (``winner.points``) and must remove both.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -570,5 +574,11 @@ async def arace(
             # Match sync `race`: with no success, report the fastest failure.
             answer = min(finished, key=lambda each: each.seconds) if finished else None
         if answer is not None and keep_winner:
+            answer = replace(answer, points=_points(made))
             keep.add(answer.branch.id)
         return answer
+
+
+def _points(made: Any) -> tuple[str, ...]:
+    """Source point ids attached to a `branches()` yield."""
+    return tuple(getattr(made, "points", ()))

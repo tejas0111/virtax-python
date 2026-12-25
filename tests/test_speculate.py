@@ -67,6 +67,21 @@ def test_race_keeps_the_fastest_success(client, machine):
     assert winner.ok
     assert winner.plan == "a"
 
+def test_race_keep_winner_exposes_source_points(client, machine, cluster):
+    winner = virtax_flow.race(
+        client, machine.id, {"a": ["migrate", "a"], "b": ["fail"]}, keep_winner=True
+    )
+    assert winner is not None and winner.ok
+    assert winner.points
+    # Caller owns both the branch and the retained source point.
+    assert set(winner.points) == set(cluster._points)
+    client.machine.stop(winner.branch.id)
+    client.machine.remove(winner.branch.id, disks="all")
+    for point_id in winner.points:
+        client.point.remove(point_id)
+    assert not cluster._points
+
+
 def test_explore_needs_a_plan(client, machine):
     with pytest.raises(ValueError), virtax_flow.explore(client, machine.id, {}):
         pass

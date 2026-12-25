@@ -143,9 +143,11 @@ def record() -> dict[str, Any]:
 
             def explore_step():
                 plans = {
+                    # `a` is the sole success so the winner is deterministic
+                    # even under heavy CPU load (thread timing cannot flip it).
                     "a": ["migrate", "1", "ok"],
                     "b": ["fail"],
-                    "c": ["slow"],
+                    "c": ["migrate", "1", "skip"],
                 }
                 with virtax_flow.explore(client, machine_id, plans) as run:
                     for outcome in run.outcomes:
