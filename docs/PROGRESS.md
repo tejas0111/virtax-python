@@ -2450,3 +2450,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); `pytest -m cluster` collects 2 tests, exit 0 when skipped.
+
+### 2026-12-25 - cycle 172 (round 34; prompt adapter deadlines)
+
+- **Judge**: round thirty-four scores 7/6/8, 6/6/7, 6/7/7 (~6.7); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `_with_deadline` now uses a daemon worker + queue rather than
+  `ThreadPoolExecutor` (which blocked until the RPC ended); added elapsed-time
+  assertion. `live.yml` checks `/dev/kvm` writability and notes kernel 6.17+.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).

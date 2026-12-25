@@ -30,8 +30,6 @@ import logging
 import queue
 import re
 import threading
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
 from contextlib import suppress
 from datetime import timedelta
 from typing import Any
@@ -46,19 +44,30 @@ _LOG = logging.getLogger("virtax_flow.compat")
 def _with_deadline(call, timeout: float | None, label: str):
     """Enforce a workflow deadline on an official SDK call that lacks one.
 
-    A timed-out call continues in its daemon worker until the RPC ends; the
-    caller gets a typed `unavailable/timed-out` error instead of hanging.
+    A daemon worker runs the call; a deadline returns immediately with a typed
+    `unavailable/timed-out` error, without waiting for the RPC to finish or
+    blocking interpreter shutdown (no ThreadPoolExecutor.join on exit).
     """
     if timeout is None:
         return call()
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(call)
+    results: queue.Queue[tuple[bool, Any]] = queue.Queue(maxsize=1)
+
+    def worker() -> None:
         try:
-            return future.result(timeout=timeout)
-        except FutureTimeout:
-            raise VirtaxError(
-                Failure("unavailable", "timed-out", f"{label} did not finish within {timeout}s")
-            ) from None
+            results.put((True, call()))
+        except BaseException as error:  # propagate any error on the caller's thread
+            results.put((False, error))
+
+    threading.Thread(target=worker, daemon=True).start()
+    try:
+        ok, value = results.get(timeout=timeout)
+    except queue.Empty:
+        raise VirtaxError(
+            Failure("unavailable", "timed-out", f"{label} did not finish within {timeout}s")
+        ) from None
+    if not ok:
+        raise value
+    return value
 
 
 def _name(value: Any) -> str:

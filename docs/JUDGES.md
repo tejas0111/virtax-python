@@ -929,3 +929,13 @@ Fixes committed now:
 - Rewrote `docs/research/competition/differential-report.md` to a consistent
   27-check report; softened `speculate.py` "nothing else can do cheaply";
   moved official-client interop out of README's "Not covered yet".
+
+## Iteration 101 (the thirty-fourth blind round)
+
+Scores: 7/6/8, 6/6/7, 6/7/7; average ~6.7, outside the prizes solely for
+missing live-cluster evidence. Two judges independently found a real bug in
+`compat._with_deadline`: `with ThreadPoolExecutor` waited for the worker on
+`__exit__`, so a timeout took the full RPC duration instead of returning
+promptly. Fixed with a daemon-thread + queue implementation and an elapsed-time
+assertion in `tests/test_compat.py`. Also hardened `.github/workflows/live.yml`
+KVM checks (readability and kernel-version diagnostic).

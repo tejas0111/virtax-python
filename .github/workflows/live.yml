@@ -29,9 +29,10 @@ jobs:
 
       - name: Check KVM support
         run: |
-          test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner"; exit 1; }
-          uname -r
-          nproc
+          test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner; use a KVM-capable runner"; exit 1; }
+          test -w /dev/kvm || { echo "::error::/dev/kvm is not writable on this runner"; exit 1; }
+          echo "kernel: $(uname -r); processors: $(nproc)"
+          echo "virtax may require a 6.17+ kernel; if install fails on the kernel check, rerun on a newer runner image."
 
       - name: Install a single-node virtax cluster
         env:

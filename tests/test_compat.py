@@ -130,6 +130,8 @@ def test_compat_enforces_deadlines_and_warns_only_for_unsupported_options(
         time.sleep(0.5)
         return "late"
 
+    began = time.monotonic()
     with pytest.raises(virtax_flow.VirtaxError) as caught:
         _with_deadline(slow, 0.02, "slow-call")
     assert caught.value.code == "timed-out"
+    assert time.monotonic() - began < 0.25
