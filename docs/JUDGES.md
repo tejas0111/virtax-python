@@ -1369,3 +1369,9 @@ without a live-cluster run. Two doc accuracy fixes:
   KVM runner works by default.
 - `docs/BISECT.md` notes that fake calibration timings vary with host load
   (0.022 s idle vs ~0.18 s under concurrent load).
+
+## Iteration 141 (the seventy-fourth blind round)
+
+Scores: 6/6/8, 8/7/8, 7/7/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No new code defects; all three reproduced the
+414-test gate, 30/30 parity, 27/27 differential and 204 exact events.
