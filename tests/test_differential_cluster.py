@@ -21,6 +21,9 @@ def test_cluster_differential_agrees_on_the_same_endpoint(cluster):
 
     with virtax_flow.connect(cluster.endpoint, api_key="test") as setup:
         setup.network.create(name="diff-cluster-net")
+        boot = setup.image.oci("docker.io/library/busybox:1.37")
+        machine = setup.machine.create(boot.id, wait=True)
+        setup.machine.capture(machine.id, wait=True)
     port = int(cluster.endpoint.rsplit(":", 1)[1])
     original = dialing.port
     dialing.port = port

@@ -3012,3 +3012,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (425 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; workflows YAML valid; ruff + mypy clean over 109 files).
+
+### 2026-12-25 - cycle 229 (round 85; deeper live dual-SDK conformance)
+
+- **Judge**: round eighty-five scores 7/7/7, 7/7/7, 7/8/8 (~7.33); outside
+  the prizes solely without a live-cluster run; no new code defects.
+- **Built**: `scripts/differential.py --api` now compares 13 read-only
+  observations between `virtax_flow` and official `virtax` on the same live
+  API, with regression test exercising all 13 against the fake; docs updated.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (425 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 fake differential; 204 exact
+  events; ruff + mypy clean over 109 files).

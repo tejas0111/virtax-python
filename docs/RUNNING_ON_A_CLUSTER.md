@@ -4,7 +4,9 @@
 
 `.github/workflows/live.yml` provisions a **real single-node virtax 0.1.19
 cluster** and then runs `doctor`, `conformance`, `benchmark`, the read-only
-live dual-SDK wire check (`scripts/differential.py --api`), storage-bounded
+live dual-SDK wire check (`scripts/differential.py --api`, 13 read-only
+  observations: build, nodes, ranges, networks, machines/phases, disks/sizes,
+  points, ports, totals, pool reserve, event kinds), storage-bounded
 `bisect --max-points 4`, `lineage`, and `pytest -m cluster`, uploading
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json` and
 `lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed

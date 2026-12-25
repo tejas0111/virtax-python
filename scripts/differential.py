@@ -258,6 +258,12 @@ def cluster_differential(
     def snake(name: str) -> str:
         return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower().removesuffix("_event")
 
+    def phase(value: Any) -> str:
+        return snake(getattr(value, "name", str(value))).removeprefix("phase_")
+
+    def ids(items: Any) -> list[str]:
+        return sorted(str(item.id) for item in items)
+
     with virtax_flow.connect(api, api_key=api_key) as ours, virtax.Client(
         official_api or api, proof=api_key
     ) as official:
@@ -269,6 +275,11 @@ def cluster_differential(
             snake(type(event).__name__)
             for event in official.cluster.events(after=0, follow=False)
         })
+        a_totals, b_totals = ours.cluster.totals(), official.cluster.totals()
+        a_pool, b_pool = ours.cluster.pool(), official.cluster.pool()
+        a_machines, b_machines = list(ours.machine.list()), list(official.machine.list())
+        a_disks, b_disks = list(ours.disk.list()), list(official.disk.list())
+        a_points, b_points = list(ours.point.list()), list(official.point.list())
         observations = {
             "build": (ours.cluster.version().build, official.cluster.version().build),
             "nodes": (len(ours.cluster.nodes().members), len(official.cluster.nodes().members)),
@@ -276,6 +287,24 @@ def cluster_differential(
                 sorted(item.name for item in ours.range.list()),
                 sorted(item.name for item in official.range.list()),
             ),
+            "networks": (ids(ours.network.list()), ids(official.network.list())),
+            "machines": (ids(a_machines), ids(b_machines)),
+            "machine_phases": (
+                [(str(m.id), phase(m.phase)) for m in sorted(a_machines, key=lambda x: str(x.id))],
+                [(str(m.id), phase(m.phase)) for m in sorted(b_machines, key=lambda x: str(x.id))],
+            ),
+            "disks": (ids(a_disks), ids(b_disks)),
+            "disk_sizes": (
+                [(str(d.id), int(d.size), bool(d.frozen)) for d in sorted(a_disks, key=lambda x: str(x.id))],
+                [(str(d.id), int(d.size), bool(d.frozen)) for d in sorted(b_disks, key=lambda x: str(x.id))],
+            ),
+            "points": (ids(a_points), ids(b_points)),
+            "port_count": (len(list(ours.port.list())), len(list(official.port.list()))),
+            "totals": (
+                [int(getattr(a_totals, f)) for f in ("workers", "machines", "cpus", "memory")],
+                [int(getattr(b_totals, f)) for f in ("workers", "machines", "cpus", "memory")],
+            ),
+            "pool_reserve": (int(a_pool.reserve), int(b_pool.reserve)),
             "event_kinds": (ours_events, theirs_events),
         }
     return {

@@ -1490,3 +1490,11 @@ Six concrete defects found and fixed with regression tests
 - `_infer_strategy` now classifies `(0, 1)` as linear so a 1-step scenario
   respects `max_points=1`.
 Also fixed an intermittent signal/exit race in `test_async_spawn_and_branches`.
+
+## Iteration 152 (the eighty-fifth blind round)
+
+Scores: 7/7/7, 7/7/7, 7/8/8; average ~7.33, outside the prizes solely
+without a live-cluster run. No new code defects; deepened the live dual-SDK
+conformance from 4 read-only facts to 13 (build, nodes, ranges, networks,
+machines/phases, disks/sizes, points, ports, totals, pool reserve, event
+kinds) so `differential.json` on a real cluster is a substantive wire oracle.
