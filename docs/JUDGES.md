@@ -1472,3 +1472,21 @@ without a live-cluster run. No new code defects; fixed secret-mask ordering
 in `live.yml` (`::add-mask::` before writing `VIRTAX_API_KEY` to
 `$GITHUB_ENV`) and softened coverage wording to "~88%" to match recent
 measurements.
+
+## Reviewer pass on novel differentiators (cycle 228)
+
+Six concrete defects found and fixed with regression tests
+(`tests/test_differentiators.py`):
+- `max_points` was silently ignored on the classic `checkpointed` bisect path;
+  a budget below `N+1` now forces budgeted strategy selection in sync/async.
+- Calibration held 2 frozen points, violating `max_points=1`; point 0 is
+  released before capturing point 1 (sync/async).
+- Live dual-SDK event normalization mapped `PointFailedEvent` to
+  `point_failed_event` vs our proto's `point_failed`, causing a false DIFF in
+  `live.yml`; official names now strip the `_event` suffix.
+- `--api` now falls back to `VIRTAX_API` as documented; module docstring updated.
+- Tight-stride formula corrected to `ceil(N/(B-1))` in planner and docs;
+  confirmation replay bound documented as at most `k` steps.
+- `_infer_strategy` now classifies `(0, 1)` as linear so a 1-step scenario
+  respects `max_points=1`.
+Also fixed an intermittent signal/exit race in `test_async_spawn_and_branches`.

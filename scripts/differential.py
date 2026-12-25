@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Differential conformance: our SDK and the official virtax SDK, same fake.
+"""Differential conformance: our SDK and the official virtax SDK, same target.
 
-    python scripts/differential.py
-    python scripts/differential.py --official /path/to/extracted/official/virtax
+    python scripts/differential.py                      # fake control plane
+    python scripts/differential.py --api "$VIRTAX_API"   # live cluster (read-only)
 
-This starts our fake control plane, then runs the same semantic scenario twice
-in isolated Python processes: once with this checkout's `virtax_flow`, once with the
-official `virtax` wheel from PyPI. It compares what each SDK observes on the
-wire. This is an independent-oracle check on the fake's protocol fidelity; it
-does not claim a real-cluster run.
+In fake mode, this starts our fake control plane and runs the same semantic
+scenario twice in isolated Python processes (once with this checkout's
+`virtax_flow`, once with the official `virtax` wheel). In `--api` mode, both
+SDKs talk directly to the same live cluster and read-only invariant facts are
+compared; that mode produces `differential.json` in `live.yml` and is not
+circular with respect to the fake.
 """
 
 from __future__ import annotations
@@ -255,7 +256,7 @@ def cluster_differential(
     import virtax_flow
 
     def snake(name: str) -> str:
-        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower().removesuffix("_event")
 
     with virtax_flow.connect(api, api_key=api_key) as ours, virtax.Client(
         official_api or api, proof=api_key
@@ -295,16 +296,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", dest="json_path", default=None)
     parser.add_argument(
         "--api", default=None,
-        help="run the read-only dual-SDK conformance against a live cluster (or VIRTAX_API)",
+        help="run read-only dual-SDK conformance against a live cluster (or VIRTAX_API)",
     )
     args = parser.parse_args(argv)
 
-    if args.api:
+    api = args.api or os.environ.get("VIRTAX_API")
+    if api:
         api_key = os.environ.get("VIRTAX_API_KEY", "")
         if not api_key:
             print("differential  FAIL  VIRTAX_API_KEY is required in --api mode")
             return 1
-        report = cluster_differential(args.api, api_key)
+        report = cluster_differential(api, api_key)
         print("dual-SDK live-cluster conformance (read-only, both clients on the same API)")
         for key, pair in report["observations"].items():
             mark = "ok  " if pair["ours"] == pair["official"] else "DIFF"

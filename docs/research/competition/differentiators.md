@@ -28,7 +28,7 @@ blind reviews found, and are new relative to the five rows below:
 1. **Storage-bounded checkpoint planning (`--max-points B`)** — `planner.plan`
    enforces an explicit cap on live frozen memory points and their copied
    disks, picks the cheapest uniform/DP checkpoint layout that fits that cap
-   (tightest stride `ceil((N-1)/(B-1))`, or `B=1` for linear), and records the
+   (tightest uniform stride `ceil(N/(B-1))`, or `B=1` for linear), and records the
    budget in `BisectResult.plan`. None of the surveyed entries turns the
    `O(N)` frozen-point storage limit into a tunable, verified strategy
    constraint. `live.yml` exercises `--max-points 4` on a real cluster.

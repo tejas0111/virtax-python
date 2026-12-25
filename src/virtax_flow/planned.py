@@ -59,6 +59,11 @@ def _calibrate(client, base: str, steps: Sequence[Action], check: Action,
     try:
         branch = _resume(client, point0, f"{label}-cal-step", timeout, copies)
         fork_sec = time.monotonic() - begun - point_sec
+        # Release point 0 before capturing point 1 so calibration itself never
+        # holds more than one frozen point (max_points=1 invariant).
+        with suppress(VirtaxError):
+            client.point.remove(point0.id)
+        point0 = None
         step_began = time.monotonic()
         # Only the timing matters; a bad first step is fine here.
         with suppress(Exception):
@@ -111,6 +116,9 @@ async def _acalibrate(client, base: str, steps: Sequence[Action], check: Action,
     try:
         branch = await _aresume(client, point0, f"{label}-cal-step", timeout, copies)
         fork_sec = time.monotonic() - begun - point_sec
+        with suppress(VirtaxError):
+            await client.point.remove(point0.id)
+        point0 = None
         step_began = time.monotonic()
         with suppress(Exception):
             await _arun_action(client, branch, steps[0], timeout)

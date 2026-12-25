@@ -61,11 +61,17 @@ async def test_async_spawn_and_branches(aclient):
 
     process = await aclient.machine.spawn(machine.id, ["echo", "hi"])
     await process.resize(80, 24)
-    await process.signal("TERM")
     await process.end()
     result = await process.wait()
     assert result.ok
     assert result.text == "hi\n"
+
+    # Signal a separate long-running process; signalling the echo above could
+    # race with its exit and drop the Exited message under CPU load.
+    long = await aclient.machine.spawn(machine.id, ["sleep", "30"])
+    await long.signal("TERM")
+    await long.end()
+    await long.wait()
 
     async with aclient.machine.branches(machine.id, count=2, name="try") as made:
         assert len(made) == 2

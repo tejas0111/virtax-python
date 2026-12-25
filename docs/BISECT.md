@@ -185,9 +185,10 @@ disks) at once, which can exhaust a real storage pool on long workflows.
 strategy that respects it:
 
 - `B = 1`: linear in-place (one point at step 0, 3 forks, no mid-run chain).
-- `B >= 2`: uniform stride `k = ceil((N-1)/(B-1))`, or better DP/strided
-  boundaries if they fit within `B`, so each probe replays at most `k-1` steps
-  while **peak frozen point disks stay <= B**.
+- `B >= 2`: uniform stride `k = ceil(N/(B-1))` (so `ceil(N/k)+1 <= B` frozen
+  points), or better DP/strided boundaries that fit within `B`. Each probe
+  replays at most `k-1` steps and confirmation at most `k`, while **peak
+  frozen point disks stay <= B**.
 - Infeasible budgets raise `ValueError` instead of silently exceeding the cap.
 
 `BisectResult.plan["max_points"]` records the budget in JSON reports, and

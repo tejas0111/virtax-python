@@ -203,10 +203,10 @@ def expected_checks(
 
 
 def _infer_strategy(b: tuple[int, ...], n: int) -> str:
-    if b == tuple(range(n + 1)):
-        return "checkpointed"
     if len(b) == 2:
         return "linear"
+    if b == tuple(range(n + 1)):
+        return "checkpointed"
     return "segmented"
 
 
@@ -334,7 +334,7 @@ def plan(
         candidates.append((0, n))
         if max_points is not None and max_points >= 2:
             # Guarantee the tightest budget-respecting stride is considered.
-            tight = max(2, math.ceil((n - 1) / (max_points - 1)))
+            tight = max(2, math.ceil(n / (max_points - 1)))
             candidates.append(stride_boundaries(tight))
         for segments in range(2, limit + 1):
             candidates.append(_dp_boundaries(costs, segments))

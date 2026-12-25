@@ -398,6 +398,17 @@ def bisect(
     strided checkpoints and full checkpointing is executed. ``"linear"``,
     ``"segmented"`` and ``segment_size`` force a specific plan.
     """
+    steps = list(steps)
+    if max_points is not None and max_points < 1:
+        raise ValueError("max_points must be at least 1")
+    # A budget smaller than the full chain forces budgeted strategy selection
+    # instead of silently capturing N+1 points on the classic path.
+    if (
+        strategy == "checkpointed"
+        and max_points is not None
+        and max_points < len(steps) + 1
+    ):
+        strategy = "auto"
     if strategy == "checkpointed" and costs is not None:
         raise ValueError("costs= is only used by planned strategies; set strategy='auto'")
     if strategy != "checkpointed":
@@ -409,7 +420,6 @@ def bisect(
             on_probe=on_probe, strategy=strategy, costs=costs,
             segment_size=segment_size, max_points=max_points,
         )
-    steps = list(steps)
     if not steps:
         raise ValueError("give at least one step")
     if from_ is None and image is None:
@@ -595,6 +605,15 @@ async def abisect(
     max_points: int | None = None,
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
+    steps = list(steps)
+    if max_points is not None and max_points < 1:
+        raise ValueError("max_points must be at least 1")
+    if (
+        strategy == "checkpointed"
+        and max_points is not None
+        and max_points < len(steps) + 1
+    ):
+        strategy = "auto"
     if strategy == "checkpointed" and costs is not None:
         raise ValueError("costs= is only used by planned strategies; set strategy='auto'")
     if strategy != "checkpointed":
@@ -606,7 +625,6 @@ async def abisect(
             on_probe=on_probe, strategy=strategy, costs=costs,
             segment_size=segment_size, max_points=max_points,
         )
-    steps = list(steps)
     if not steps:
         raise ValueError("give at least one step")
     if from_ is None and image is None:
