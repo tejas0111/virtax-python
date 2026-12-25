@@ -2954,3 +2954,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 223 (round 81; async fixture docstring)
+
+- **Judge**: round eighty-one scores 7/7/8, 7/7/7, 7/6/8 (~7.22); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Fixed**: `avirtax_client` docstring now states its per-test scope.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (415 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; ruff + mypy clean over 108 files).

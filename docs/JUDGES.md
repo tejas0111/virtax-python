@@ -1418,3 +1418,9 @@ without a live-cluster run. Two small accuracy fixes:
 Scores: 7/7/7, 7/6/7, 6/6/8; average ~6.89, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced the
 415-test gate, 30/30 parity, 27/27 differential and 204 exact events.
+
+## Iteration 148 (the eighty-first blind round)
+
+Scores: 7/7/8, 7/7/7, 7/6/8; average ~7.22, outside the prizes solely
+without a live-cluster run. No code defects; clarified `avirtax_client`'s
+docstring to state its function scope (matching `asyncio_default_fixture_loop_scope`).

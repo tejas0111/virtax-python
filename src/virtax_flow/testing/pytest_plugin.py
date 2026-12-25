@@ -150,7 +150,7 @@ def virtax_sandbox(request, virtax_client, virtax_golden):
 
 @pytest.fixture
 async def avirtax_client(virtax_cluster):
-    """An async client for the session's cluster; override for a real cluster."""
+    """An async client for the session's cluster, per test; override for a real cluster."""
     from .. import aconnect
 
     client = await aconnect(virtax_cluster.endpoint, api_key="test")
