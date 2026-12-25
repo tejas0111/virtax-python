@@ -3167,3 +3167,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   timeouts under heavy concurrent load); `docs/RUNNING_ON_A_CLUSTER.md`
   now matches `if-no-files-found: warn`; README coverage corrected to the
   freshly measured 90% (`coverage run -m pytest -q`).
+
+### 2026-12-25 - cycle 242 (round 95; checkpoint 7)
+
+- **Judge**: round ninety-five scores 7/7/8, 7/6/8, 7/8/8 (~7.33); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Wrote** `docs/checkpoint-7.md` early (environment restart + strategy
+  shift), documenting verified state, hardened live path and blocked KVM.
+- **Note**: Chromium mobile check could not run because this host is near OOM
+  (6.9/8 GB used, ~1 GB available) and Chromium is SIGKILLed on launch;
+  earlier mobile verification passed and site changes are text-only.
