@@ -538,6 +538,12 @@ class Control:
                 exists = args[1].encode() in self._files.get(machine.id, {})
                 ok = (not exists) if negate else exists
                 return b"", b"", 0 if ok else 1
+        if name == "exit":
+            try:
+                code = int(rest[0]) if rest else 0
+            except ValueError:
+                return b"", b"exit: numeric argument required\n", 2
+            return b"", b"", code & 0xFF
         if name == "rm" and rest:
             with self._lock:
                 self._files.get(machine.id, {}).pop(rest[0].encode(), None)

@@ -2565,3 +2565,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (389 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 182 (round 44; film/CLI consistency, real exit-code check, mobile CSS)
+
+- **Judge**: round forty-four scores 7/6/8, 7/6/8, 7/6/8 (7.0); outside the
+  prizes solely without a live-cluster run.
+- **Fixed**: film/replay/site commands now show `--strategy checkpointed`
+  where the 9-point chain is shown; fake shell implements `exit N` so the
+  differential `exec_exit` check now verifies real code propagation
+  (`ours=7 official=7`); mobile horizontal overflow fixed on both pages
+  (390px viewport: 607/523 -> 375, 0 JS errors).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (391 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

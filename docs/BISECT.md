@@ -27,7 +27,7 @@ print(result.format())
 Or from a JSON scenario with the bundled CLI:
 
 ```bash
-python -m virtax_flow bisect examples/bisect-scenario.json --json report.json
+python -m virtax_flow bisect examples/bisect-scenario.json --json report.json  # --strategy auto by default
 # on a real cluster: add --api https://api.example.com
 ```
 

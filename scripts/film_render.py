@@ -402,7 +402,7 @@ def scene_bisect(f: Frame, s: float, d: float) -> None:
     f.text(x, 616, "6", serif(60), PEACH, a)
     f.text(x, 692, "first bad step", F["mono14"], DIM, a)
     f.text(x + 120, 622, "migrate 6 bad", F["mono16"], PAPER, a)
-    foot(f, "Recorded run: python -m virtax_flow bisect examples/bisect-scenario.json", True)
+    foot(f, "Recorded run: python -m virtax_flow bisect examples/bisect-scenario.json --strategy checkpointed", True)
 
 
 def scene_canary(f: Frame, s: float, d: float) -> None:

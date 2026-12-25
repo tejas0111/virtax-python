@@ -1048,3 +1048,19 @@ keeps `checkpointed` as default so the film and 204-event trace stay exact.
 New blocker documented: provisioning a KVM host via the instabox MCP is also
 unavailable here (no `INSTABOX_API_KEY`), and this VM exposes no `vmx`/`svm`
 flag or `/dev/kvm`. Live-cluster proof remains strictly a user-side step.
+
+## Iteration 111 (the forty-fourth blind round)
+
+Scores: 7/6/8, 7/6/8, 7/6/8; average 7.0, outside the prizes solely without
+a live-cluster run. The cost planner was acknowledged as real engineering but
+did not shift the score ceiling while the cluster evidence is zero. Fixed the
+concrete consistency findings:
+- Film footer, `docs/demo/film/index.html`, `site/replay.html` and
+  `site/index.html` now show `--strategy checkpointed` wherever the 9-point
+  chain is displayed (CLI default is `auto`); film regenerated (69.4 s / 119.2 s).
+- Fake shell now implements `exit N`, so the `exec_exit` differential check
+  propagates a real exit code (`ours=7 official=7`) instead of both returning
+  127; updated `differential-report.md` and added a regression test.
+- Fixed mobile horizontal overflow on both site pages (Playwright measured
+  607px/523px at 390px viewport; now 375px with 0 page errors) and added a
+  CSS regression check.

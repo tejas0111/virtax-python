@@ -22,7 +22,7 @@ Observed with official `virtax` 0.1.19 (both SDKs on Python 3.13): **27/27 agree
 | `cluster.nodes` members / leader | 3 / `ctl-0` | 3 / `ctl-0` |
 | `cluster.events` count | 14 | 14 |
 | `machine.exec(["hostname"])` | `diff` | `diff` |
-| `machine.exec(["sh", "-c", "exit 7"])` | 127 | 127 |
+| `machine.exec(["sh", "-c", "exit 7"])` | 7 | 7 |
 | `machine.get` phase | `running` | `running` |
 | `fs.write` / `fs.read` | `hello\n` | `hello\n` |
 | `machine.capture` -> `point.ready` | True | True |
@@ -36,9 +36,9 @@ Observed with official `virtax` 0.1.19 (both SDKs on Python 3.13): **27/27 agree
 | `secret.get` | `K` | `K` |
 | missing machine / disk codes and failure fields | `NoSuchMachine` / `NoSuchDisk` / `mch_…` | `NoSuchMachine` / `NoSuchDisk` / `mch_…` |
 
-Note: `exec_exit` checks **exit-code propagation** across both SDKs; the fake's
-shell does not implement `exit 7`, so both correctly observe `127` (`not found`)
-from the same guest handler.
+Note: `exec_exit` checks **exit-code propagation** across both SDKs: the fake's
+shell implements `exit N`, so both SDKs must carry `Exited.code = 7` through the
+bidi `Inside/Exec` stream and return `ExecResult.code == 7`.
 
 Finding this required fixing a real interop defect in the fake: the official SDK
 waits for **initial metadata on a bidi stream before sending** its first `Exec`

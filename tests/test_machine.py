@@ -777,3 +777,7 @@ def test_branches_hold_their_point_until_the_branches_are_gone(client, machine, 
         assert points[0].ready
         assert len(made) == 2
     assert list(client.point.list(of=machine.id)) == []
+
+
+def test_exit_code_propagates_through_exec(client, machine):
+    assert client.machine.exec(machine.id, ["sh", "-c", "exit 7"]).code == 7
