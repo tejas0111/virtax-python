@@ -34,6 +34,7 @@ then unused:
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 
 import pytest
 
@@ -41,6 +42,7 @@ from ..errors import VirtaxError
 from .fake import Control
 
 _SANDBOX = pytest.StashKey[tuple]()
+_ASYNC_GOLDEN = pytest.StashKey[tuple]()
 
 
 def pytest_addoption(parser) -> None:
@@ -150,7 +152,7 @@ def virtax_sandbox(request, virtax_client, virtax_golden):
 
 @pytest.fixture
 async def avirtax_client(virtax_cluster):
-    """An async client for the session's cluster, one per test."""
+    """An async client for the session's cluster; override for a real cluster."""
     from .. import aconnect
 
     client = await aconnect(virtax_cluster.endpoint, api_key="test")
@@ -161,8 +163,48 @@ async def avirtax_client(virtax_cluster):
 
 
 @pytest.fixture
-async def avirtax_sandbox(request, avirtax_client, virtax_golden):
+async def avirtax_golden(request, avirtax_client):
+    """A golden machine on ``avirtax_client``, shared across the session.
+
+    Override ``avirtax_client`` in ``conftest.py`` to point the async kit at a
+    real cluster; this fixture and ``avirtax_sandbox`` both follow it.
+    """
+    from ..errors import VirtaxError
+
+    cached = request.session.stash.get(_ASYNC_GOLDEN, None)
+    machine = None
+    if cached is not None:
+        endpoint, machine_id = cached
+        if str(endpoint) == str(avirtax_client.endpoint):
+            with suppress(VirtaxError):
+                machine = await avirtax_client.machine.get(machine_id)
+    if machine is None:
+        boot = await avirtax_client.image.oci("docker.io/library/busybox:1.37")
+        machine = await avirtax_client.machine.create(boot.id, wait=True)
+        request.session.stash[_ASYNC_GOLDEN] = (str(avirtax_client.endpoint), machine.id)
+    yield machine
+    # Remove the golden on the last test that uses avirtax_sandbox, while the
+    # event loop is still running (a session finalizer runs after loop teardown).
+    used = getattr(request.session, "_virtax_async_sandbox_used", 0) + 1
+    request.session._virtax_async_sandbox_used = used
+    total = sum(
+        1 for item in request.session.items
+        if "avirtax_sandbox" in getattr(item, "fixturenames", ())
+    )
+    if used >= total:
+        with suppress(VirtaxError):
+            await avirtax_client.machine.stop(machine.id)
+        for point in await avirtax_client.point.list(of=machine.id):
+            with suppress(VirtaxError):
+                await avirtax_client.point.remove(point.id)
+        with suppress(VirtaxError):
+            await avirtax_client.machine.remove(machine.id, disks="all")
+        request.session.stash[_ASYNC_GOLDEN] = None
+
+
+@pytest.fixture
+async def avirtax_sandbox(request, avirtax_client, avirtax_golden):
     """The async form of ``virtax_sandbox``: a warm fork, removed after the test."""
-    async with avirtax_client.machine.branches(virtax_golden.id, count=1) as made:
+    async with avirtax_client.machine.branches(avirtax_golden.id, count=1) as made:
         request.node.stash[_SANDBOX] = (avirtax_client, made[0])
         yield made[0]

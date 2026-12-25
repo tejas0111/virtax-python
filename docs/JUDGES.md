@@ -884,3 +884,16 @@ drift. Fixed:
   `machine.create`, `cluster.events` as well; docstring corrected to note
   `inside.exec` forwards `timeout`; added `caplog` test.
 - Corrected round-29 average (~6.8).
+
+## Iteration 98 (the thirty-first blind round)
+
+Scores: 7/7/8, 7/8/8, 7/7/8; average ~7.44 (new high), build quality 8/10
+from all three judges, difficulty 8/10 from one. All rank outside the prizes
+solely because no `live.yml` run / real-cluster artifact exists.
+
+Concrete fixes:
+- Async pytest fixtures now truly share one golden machine per session via a
+  session stash (`avirtax_golden`) and follow an overridden `avirtax_client`
+  (the documented way to point the kit at a real cluster); added a regression
+  test and removed the broken per-client golden cache.
+- Fixed stale "five health checks" in `docs/demo/film/film.js`.

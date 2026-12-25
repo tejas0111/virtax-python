@@ -2414,3 +2414,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (359 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); ruff + mypy clean over 106 source files.
+
+### 2026-12-25 - cycle 169 (round 31; async fixture cluster override fix)
+
+- **Judge**: round thirty-one scores 7/7/8, 7/8/8, 7/7/8 (~7.44); outside
+  the prizes only for the missing live-cluster run.
+- **Fixed**: `avirtax_golden` + `avirtax_sandbox` now follow an overridden
+  `avirtax_client` and share one session golden machine (stash-based, no
+  session event-loop scope conflicts); fixed stale film.js check count.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); ruff + mypy clean over 106 source files.

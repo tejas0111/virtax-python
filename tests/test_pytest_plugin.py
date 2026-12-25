@@ -42,9 +42,9 @@ def test_a_sandbox_has_the_golden_state(virtax_client, virtax_golden, virtax_san
 
 
 async def test_the_async_sandbox_is_a_warm_fork(
-    avirtax_client, virtax_golden, avirtax_sandbox
+    avirtax_client, avirtax_golden, avirtax_sandbox
 ):
-    assert avirtax_sandbox.id != virtax_golden.id
+    assert avirtax_sandbox.id != avirtax_golden.id
     assert avirtax_sandbox.phase == "running"
     await avirtax_client.machine.fs.write(avirtax_sandbox.id, "/scratch", "mine")
     assert (
@@ -52,8 +52,19 @@ async def test_the_async_sandbox_is_a_warm_fork(
         == "mine"
     )
     assert b"/scratch" not in [
-        each.path for each in await avirtax_client.machine.fs.list(virtax_golden.id, "/")
+        each.path for each in await avirtax_client.machine.fs.list(avirtax_golden.id, "/")
     ]
+
+
+async def test_async_golden_is_shared_and_follows_avirtax_client(
+    request, avirtax_client, avirtax_golden, avirtax_sandbox
+):
+    from virtax_flow.testing.pytest_plugin import _ASYNC_GOLDEN
+
+    cached = request.session.stash.get(_ASYNC_GOLDEN, None)
+    assert cached is not None and cached[1] == avirtax_golden.id
+    assert (await avirtax_client.machine.get(avirtax_golden.id)).phase == "running"
+    assert avirtax_sandbox.id != avirtax_golden.id
 
 
 def test_a_failed_sandbox_can_be_kept(virtax_client, virtax_sandbox):
