@@ -27,9 +27,16 @@ qemu-system-x86_64 -accel kvm -m 64 -nographic -display none -no-reboot -kernel 
 # qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
 ```
 
-There are also no `VIRTAX_API`, `VIRTAX_API_KEY`, `GITHUB_TOKEN` or
-`INSTABOX_API_KEY` variables in the Colab runtime, so a remote cluster cannot
-be reached from it either.
+The same probe was repeated on the eligible **T4 GPU** runtime (`6.6.159+`,
+QEMU 8.2.2): also no `/dev/kvm`, no `vmx`/`svm`, `-accel kvm` fails identically.
+The eligible V5E1 TPU runtime was unavailable. There are also no
+`VIRTAX_API`, `VIRTAX_API_KEY`, `GITHUB_TOKEN` or `INSTABOX_API_KEY` variables
+in any Colab runtime, so a remote cluster cannot be reached from it either.
+
+We therefore booted a real Debian Linux guest under QEMU **TCG** on Colab to
+exercise `guest/state_agent.py` against real `/proc` and `savevm`/`loadvm`
+snapshots; see `docs/QEMU_TCG_EVIDENCE.md`. That is real QEMU evidence, not KVM
+and not virtax.
 
 ## Why QEMU TCG is not a substitute
 
@@ -43,7 +50,7 @@ therefore cannot produce real virtax runs or real-cluster evidence.
 ## What this unblocks / what it does not
 
 - Confirmed independently: Colab **can** run this repository's fake-plane
-  verification in a clean environment (444 tests, 30/30 proto descriptor
+  verification in a clean environment (446 tests, 30/30 proto descriptor
   parity, 27/27 dual-SDK differential).
 - Confirmed independently: `guest/state_agent.py` works against real `/proc`
   on a real Linux kernel (see `tests/test_state.py`).

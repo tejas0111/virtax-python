@@ -102,6 +102,7 @@ class StateDiff:
     hostnames_differ: bool
     boot_ids_differ: bool
     memory_tolerance_kb: int = DEFAULT_MEMORY_TOLERANCE_KB
+    kernel_threads_changed: int = 0
 
     @property
     def identical(self) -> bool:
@@ -122,6 +123,7 @@ class StateDiff:
             "sockets_lost": list(self.sockets_lost),
             "memory_delta_kb": self.memory_delta_kb,
             "memory_tolerance_kb": self.memory_tolerance_kb,
+            "kernel_threads_changed": self.kernel_threads_changed,
             "files_changed": list(self.files_changed),
             "hostnames_differ": self.hostnames_differ,
             "boot_ids_differ": self.boot_ids_differ,
@@ -133,6 +135,20 @@ def _socket_key(entry: dict[str, Any]) -> str:
     return f"{entry.get('proto', 'tcp')}:{entry.get('port')}"
 
 
+def _process_names(snapshot: StateSnapshot, *, kernel: bool) -> Counter[str]:
+    """Multiset of comm names for kernel threads or user-space processes.
+
+    Kernel worker threads (``kernel: true``, empty ``/proc/<pid>/cmdline``)
+    churn on their own across a snapshot/resume, so they are reported
+    separately instead of being mistaken for lost workload daemons.
+    """
+    return Counter(
+        str(p.get("comm", ""))
+        for p in snapshot.processes
+        if bool(p.get("kernel", False)) == kernel
+    )
+
+
 def compare_states(
     before: StateSnapshot,
     after: StateSnapshot,
@@ -142,9 +158,13 @@ def compare_states(
     """Compare process/socket multisets, memory totals and file hashes.
 
     ``memory_tolerance_kb`` absorbs ordinary ``/proc`` RSS jitter on a real
-    kernel (default 4 MiB); set it to 0 for exact equality.
+    kernel (default 4 MiB); set it to 0 for exact equality. Kernel thread
+    churn is counted in ``kernel_threads_changed`` and does not fail
+    ``identical``.
     """
-    bp, ap = Counter(before.process_names), Counter(after.process_names)
+    bp, ap = _process_names(before, kernel=False), _process_names(after, kernel=False)
+    kb, ka = _process_names(before, kernel=True), _process_names(after, kernel=True)
+    kernel_changed = sum((ka - kb).values()) + sum((kb - ka).values())
     bs, as_ = Counter(_socket_key(s) for s in before.sockets), Counter(
         _socket_key(s) for s in after.sockets
     )
@@ -162,6 +182,7 @@ def compare_states(
         hostnames_differ=before.hostname != after.hostname,
         boot_ids_differ=before.boot_id != after.boot_id,
         memory_tolerance_kb=memory_tolerance_kb,
+        kernel_threads_changed=kernel_changed,
     )
 
 

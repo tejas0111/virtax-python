@@ -57,7 +57,15 @@ def _processes() -> list[dict[str, object]]:
             if line.startswith("VmRSS:"):
                 rss_kb = int(line.split()[1]) if len(line.split()) > 1 else 0
                 break
-        out.append({"pid": pid, "comm": comm, "state": state, "ppid": ppid, "rss_kb": rss_kb})
+        # Kernel threads have an empty /proc/<pid>/cmdline; user processes do not.
+        try:
+            kernel = not _text(f"/proc/{pid}/cmdline").strip("\x00")
+        except OSError:
+            kernel = False
+        out.append({
+            "pid": pid, "comm": comm, "state": state, "ppid": ppid,
+            "rss_kb": rss_kb, "kernel": kernel,
+        })
     return out
 
 

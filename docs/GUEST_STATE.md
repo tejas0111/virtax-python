@@ -32,7 +32,12 @@ documented in `docs/BISECT.md`.) Process, socket and file differences must be
 empty for `identical`; total `rss_kb` is allowed a configurable
 `memory_tolerance_kb` (default 4096 kB, reported in the JSON) so ordinary
 `/proc` accounting jitter on a real kernel does not produce a false negative.
-Pass `compare_states(..., memory_tolerance_kb=0)` for exact equality.
+Pass `compare_states(..., memory_tolerance_kb=0)` for exact equality. Kernel
+worker threads (marked `kernel: true` by the agent from an empty
+`/proc/<pid>/cmdline`) are counted in `kernel_threads_changed` and excluded
+from the user-space process diff: a real QEMU `savevm`/`loadvm` experiment
+(`docs/QEMU_TCG_EVIDENCE.md`) showed user daemons, TCP sockets and file hashes
+restored exactly while `kworker/*` names churned on resume.
 
 ## Usage
 

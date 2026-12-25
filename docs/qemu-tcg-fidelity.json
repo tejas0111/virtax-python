@@ -1,0 +1,54 @@
+{
+  "label": "QEMU 8.2.2 TCG snapshot fidelity of guest/state_agent.py on Colab T4 (NOT virtax, NOT KVM)",
+  "accelerator": "tcg",
+  "kvm_available": false,
+  "dev_kvm": false,
+  "guest_kernel": "6.1.0-50-amd64 (Debian 12 bookworm)",
+  "agent": "guest/state_agent.py from virtax-python main",
+  "mutation_diff": {
+    "processes_added": ["kworker/0:0-mm_percpu_wq", "kworker/0:2-ata_sff"],
+    "processes_lost": [
+      "kworker/0:0-rcu_gp", "kworker/0:0H-kblockd", "kworker/0:2-mm_percpu_wq",
+      "kworker/0:3", "kworker/u2:2-events_unbound", "kworker/u2:3-events_unbound",
+      "python3", "python3", "python3"
+    ],
+    "sockets_added": [],
+    "sockets_lost": ["tcp:8080"],
+    "memory_delta_kb": -24496,
+    "memory_tolerance_kb": 4096,
+    "files_changed": ["/etc/app.conf"],
+    "hostnames_differ": false,
+    "boot_ids_differ": false,
+    "identical": false
+  },
+  "restored_diff": {
+    "processes_added": [
+      "kworker/0:0", "kworker/0:1-mm_percpu_wq", "kworker/0:2-ata_sff",
+      "kworker/u2:1-flush-254:0", "kworker/u2:2"
+    ],
+    "processes_lost": [
+      "kworker/0:0-rcu_gp", "kworker/0:0H-kblockd", "kworker/0:1-ata_sff",
+      "kworker/0:2-mm_percpu_wq", "kworker/0:3",
+      "kworker/u2:1-events_unbound", "kworker/u2:2-events_unbound", "kworker/u2:3-events_unbound"
+    ],
+    "sockets_added": [],
+    "sockets_lost": [],
+    "memory_delta_kb": -408,
+    "memory_tolerance_kb": 4096,
+    "files_changed": [],
+    "hostnames_differ": false,
+    "boot_ids_differ": false,
+    "identical": false
+  },
+  "procs_before": 60,
+  "procs_mutated": 53,
+  "procs_after": 57,
+  "sockets_before": [{"proto": "tcp", "port": 8080, "state": "LISTEN"}],
+  "sockets_after": [{"proto": "tcp", "port": 8080, "state": "LISTEN"}],
+  "files_before": {
+    "/etc/app.conf": "d96184da87610228aed814d772c20c535317fd818aadc43ecce219ec8a356b1e"
+  },
+  "files_after": {
+    "/etc/app.conf": "d96184da87610228aed814d772c20c535317fd818aadc43ecce219ec8a356b1e"
+  }
+}

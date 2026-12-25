@@ -3204,3 +3204,25 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Blocked on user-only step**: `docs/FINAL_HANDOFF.md` lists exact commands
   for `live.yml` / `prove-live.sh`, evidence attachment, real-cluster video
   and final submit. No `STOP` file exists; deadline 2 Jan 2027 23:59 CET.
+
+### 2026-12-25 - cycle 245 (QEMU on Colab: KVM exhausted, TCG real-guest test)
+
+- **User request**: exhaustively tried QEMU+KVM on every eligible Colab runtime
+  (CPU standard, T4 GPU; V5E1 TPU unavailable). Kernel 6.6.159+ on both, no
+  KVM modules, no `/dev/kvm`, no vmx/svm, `-accel kvm` fails. No credentials
+  for a remote cluster.
+- **Used QEMU anyway (honest TCG)**: built a real Debian 12 qcow2 VM with
+  `debootstrap`, booted under QEMU 8.2.2 `-accel tcg` on Colab T4, ran the real
+  `guest/state_agent.py` in-guest, `savevm snap2`, killed 3 user-space daemons
+  + overwrote `/etc/app.conf` (agent detected the diff), then `loadvm snap2`
+  (agent confirmed exact restoration of 3 python3 processes, TCP 8080 LISTEN,
+  `/etc/app.conf` sha256, RSS delta -408 kB).
+- **Empirical finding + fix**: `StateDiff.identical` was false only because
+  Linux `kworker/*` names churned on resume. Agent now marks each process
+  `kernel` from empty `/proc/<pid>/cmdline`; `StateDiff` reports
+  `kernel_threads_changed` and excludes kernel threads from user-space diffs.
+  Evidence: `docs/qemu-tcg-fidelity.json`, `docs/QEMU_TCG_EVIDENCE.md`.
+  This is NOT virtax/KVM evidence; `state-fidelity.json` still requires
+  `live.yml` / `prove-live.sh`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (446 passed, 2
+  skipped, 0 warnings).

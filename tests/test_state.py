@@ -304,3 +304,50 @@ def test_real_agent_reports_only_tcp_listening_sockets():
         assert port not in snap.listening_ports
     finally:
         sock.close()
+
+
+def test_kernel_worker_churn_is_reported_without_failing_user_state_fidelity():
+    def snap(procs, rss=100000):
+        return StateSnapshot.from_dict({
+            "schema": 1, "hostname": "h", "boot_id": "b",
+            "processes": procs,
+            "sockets": [{"proto": "tcp", "port": 8080, "state": "LISTEN"}],
+            "memory": {"mem_total_kb": 1000000, "rss_kb": rss},
+            "files": {"/etc/app.conf": "aaa"},
+        })
+
+    before = snap([
+        {"pid": 1, "comm": "init", "state": "S", "ppid": 0, "rss_kb": 2000},
+        {"pid": 2, "comm": "worker", "state": "S", "ppid": 1, "rss_kb": 98000},
+        {"pid": 3, "comm": "kworker/0:1", "state": "S", "ppid": 2, "rss_kb": 0, "kernel": True},
+    ])
+    after = snap([
+        {"pid": 1, "comm": "init", "state": "S", "ppid": 0, "rss_kb": 2000},
+        {"pid": 2, "comm": "worker", "state": "S", "ppid": 1, "rss_kb": 98000},
+        {"pid": 4, "comm": "kworker/0:2", "state": "S", "ppid": 2, "rss_kb": 0, "kernel": True},
+    ], rss=99592)
+    diff = compare_states(before, after)
+    assert diff.processes_added == () and diff.processes_lost == ()
+    assert diff.kernel_threads_changed == 2
+    assert diff.sockets_lost == () and diff.files_changed == ()
+    assert diff.identical
+    assert diff.to_dict()["kernel_threads_changed"] == 2
+    # Killing a user-space daemon is still a real failure.
+    killed = snap([{"pid": 1, "comm": "init", "state": "S", "ppid": 0, "rss_kb": 100000}])
+    assert compare_states(before, killed).processes_lost == ("worker",)
+
+
+def test_real_agent_marks_kernel_threads_and_user_processes():
+    import json
+    import subprocess
+    import sys
+
+    agent = Path(__file__).resolve().parents[1] / "guest" / "state_agent.py"
+    out = subprocess.run(
+        [sys.executable, str(agent), "inspect"],
+        capture_output=True, text=True, check=True,
+    )
+    data = json.loads(out.stdout.strip().splitlines()[-1])
+    procs = data["processes"]
+    assert any(p.get("kernel") is True for p in procs)
+    assert any(p.get("kernel") is False for p in procs)
