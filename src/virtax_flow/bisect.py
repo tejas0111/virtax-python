@@ -212,7 +212,10 @@ def _remove_disk_quietly(client, disk_id: str) -> None:
     try:
         client.disk.remove(disk_id)
     except Exception as error:
-        if type(error).__name__ not in ("VirtaxError", "Missing", "MissingError", "NoSuchDisk"):
+        code = getattr(error, "code", None)
+        if code not in ("no-such-disk", "no-such-point") and type(error).__name__ not in (
+            "VirtaxError", "Missing", "MissingError", "NoSuchDisk"
+        ):
             raise
 
 
@@ -220,7 +223,10 @@ async def _aremove_disk_quietly(client, disk_id: str) -> None:
     try:
         await client.disk.remove(disk_id)
     except Exception as error:
-        if type(error).__name__ not in ("VirtaxError", "Missing", "MissingError", "NoSuchDisk"):
+        code = getattr(error, "code", None)
+        if code not in ("no-such-disk", "no-such-point") and type(error).__name__ not in (
+            "VirtaxError", "Missing", "MissingError", "NoSuchDisk"
+        ):
             raise
 
 

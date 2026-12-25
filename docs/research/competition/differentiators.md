@@ -4,8 +4,8 @@ Checked 2026-12-23. Scope: the five claimed differentiators of the
 `virtax-python` entry, against direct competition and the public virtax docs.
 
 **Read for this check:** `README.md`, `docs/research/competitors.md`,
-`docs/API_COVERAGE.md`, `SUBMISSION.md`, `src/virtax/speculate.py`,
-`src/virtax/testing/pytest_plugin.py`, `src/virtax/testing/fake.py`, and the
+`docs/API_COVERAGE.md`, `SUBMISSION.md`, `src/virtax_flow/speculate.py`,
+`src/virtax_flow/testing/pytest_plugin.py`, `src/virtax_flow/testing/fake.py`, and the
 public docs at <https://docs.virtax.dev> (index, points, performance, Control
 API, TypeScript SDK, Rust SDK, Python SDK, `llms.txt`).
 

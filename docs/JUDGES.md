@@ -844,3 +844,18 @@ Concrete work completed before the next round:
 - Committed the working tree so public repo, README, site and film all match
   (358 passed, 2 skipped); updated README/SUBMISSION/docs with `minimize`.
 - Confirmed `Probe` confirmation semantics and film/oracle wording.
+
+## Iteration 95 (the twenty-seventh and twenty-eighth blind rounds)
+
+Round 27: 7/6/7, 7/7/8, 6/7/8 (~7.13). Round 28: 7/6/8, 7/7/7, 6/7/8
+(~7.11). Both outside the prizes solely because no `live.yml` run or
+real-cluster JSON evidence exists (no `GITHUB_TOKEN` here).
+
+Concrete fixes:
+- Added `virtax_flow.minimize` (ddmin for non-monotonic step interactions)
+  with CLI, docs and 3 tests; committed all WIP so public repo/site/film
+  agree (358 passed, 2 skipped).
+- Fixed remaining research-doc drift (`src/virtax_flow/*` paths, 2 skipped
+  cluster tests), restricted `compat.py` forwarded image kwargs, made
+  cross-SDK "already gone" disk checks use error codes as well as class
+  names, documented sync-only official adapter and no-timeout methods.

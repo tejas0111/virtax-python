@@ -2381,3 +2381,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (358 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); ruff + mypy clean over 106 source files.
+
+### 2026-12-24 - cycle 166 (rounds 27-28 fixes; adapter hygiene)
+
+- **Judge**: round 27 ~7.13, round 28 ~7.11; build 7–8/10; outside the prizes
+  without a real-cluster run.
+- **Fixed**: committed `minimize` and aligned all artifacts to 358 tests;
+  research-doc path/count drift; `compat.py` kwargs allowlist and explicit
+  no-timeout comments; cross-SDK missing-disk detection by error code.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (358 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); fresh clone gate green; ruff + mypy clean over 106 files.

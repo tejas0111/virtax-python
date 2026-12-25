@@ -19,6 +19,8 @@ control-API access, keep using the official client directly. Official methods
 such as `point.ready`, `disk.ready`, `machine.until`, `machine.capture` and
 `inside.exec` do not expose the same per-call `timeout` arguments, so those
 workflow timeouts are not enforced when driving an official client.
+`adapt()` wraps the official synchronous ``Client``; for async workflows use
+``virtax_flow.aconnect()``.
 """
 
 from __future__ import annotations
@@ -94,11 +96,14 @@ class _ImageNamespace:
         self.adapter = adapter
 
     def oci(self, image: str, **kwargs: Any) -> models.Disk:
-        start = self.adapter._official.image.oci(image, **kwargs)
+        allowed = {k: v for k, v in kwargs.items()
+                   if k in ("credentials", "architecture", "name", "labels", "tags")}
+        start = self.adapter._official.image.oci(image, **allowed)
         return models.Disk(id=str(start.disk), name=image, size=0, ready=True, frozen=False)
 
     def point(self, point: Any, **kwargs: Any) -> models.Disk:
-        start = self.adapter._official.image.point(point, **kwargs)
+        allowed = {k: v for k, v in kwargs.items() if k == "disk"}
+        start = self.adapter._official.image.point(point, **allowed)
         return models.Disk(id=str(start.disk), name="boot", size=0, ready=True, frozen=False)
 
 
@@ -110,6 +115,7 @@ class _DiskNamespace:
         return _disk(self.adapter._official.disk.copy(disk, name=name, wait=True))
 
     def ready(self, disk: str, *, timeout: float | None = None, strict: bool = False) -> models.Disk:
+        # Official disk.ready takes only the disk reference (no timeout/strict).
         return _disk(self.adapter._official.disk.ready(disk))
 
     def remove(self, disk: str) -> Any:
@@ -121,6 +127,7 @@ class _PointNamespace:
         self.adapter = adapter
 
     def ready(self, point: str, *, timeout: float | None = None, strict: bool = False) -> models.Point:
+        # Official point.ready takes only the point reference (no timeout/strict).
         return _point(self.adapter._official.point.ready(point))
 
     def remove(self, point: str) -> Any:
