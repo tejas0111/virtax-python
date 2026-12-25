@@ -134,7 +134,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json   # --strategy auto
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>434</span> tests &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>440</span> tests &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -240,7 +240,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>434 tests</strong>
+        <strong>440 tests</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -282,12 +282,14 @@ with control() as cluster:
   <section class="honest">
     <p class="kicker">Limits &mdash; read this first</p>
     <h2>What it does not do yet.</h2>
-    <p class="prose">It has not run on a real cluster here: this build environment has no
-      <code>/dev/kvm</code>, so the suite runs against the protocol-faithful fake (the protos
-      are the official ones). <code>python -m virtax_flow conformance --json report.json</code> runs
-      13 semantic checks against the fake or a cluster and saves the report, so the real-cluster
-      proof is one command away. <code>docs/API_COVERAGE.md</code> lists every method and its test.
-      Every workflow result shown on this site comes from the fake control plane, not from a
+    <p class="prose">It has not run on a real cluster here: this build environment and Google Colab
+      both lack <code>/dev/kvm</code> (see <code>docs/COLAB_KVM.md</code>), so the suite runs against
+      the protocol-faithful fake (the protos are the official ones).
+      <code>python -m virtax_flow conformance --json report.json</code> runs 13 semantic checks
+      against the fake or a cluster and saves the report; <code>live.yml</code> defaults to
+      <code>mode=remote</code> with <code>VIRTAX_API</code>/<code>VIRTAX_API_KEY</code> secrets,
+      requiring no KVM on the runner. <code>docs/API_COVERAGE.md</code> lists every method and its
+      test. Every workflow result shown on this site comes from the fake control plane, not from a
       measurement on virtax hardware.</p>
   </section>
 </main>
