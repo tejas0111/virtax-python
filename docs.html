@@ -141,6 +141,16 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
 result = bisect(client, steps, ["health"], from_=machine.id)
 assert result.first_bad == 6
 print(result.format())</code></pre>
+      <p>Python defaults to <code>strategy="checkpointed"</code>, as shown in the film and replay.
+        The CLI defaults to <code>--strategy auto</code>, which chooses between
+        <code>segmented</code> and <code>checkpointed</code>. Each probe gets a fresh fork,
+        so destructive guest checks cannot affect later probes. In one simulated run,
+        segmented boundaries <code>[0, 4, 8]</code> found step 6 with 6 checks and 3 points.
+        The plan depends on measured costs.</p>
+      <p>A one-point budget requires opting into in-place checks. Only for idempotent checks
+        that cannot affect later steps or probes, force <code>--strategy linear</code>
+        (<code>strategy="linear"</code> in Python) or let Python consider linear with
+        <code>strategy="auto", allow_in_place=True</code>.</p>
       <h3>More workflows</h3>
       <ul>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a> checks simultaneous fork placement before and after each single worker loss. Read-only; real-cluster validation is pending.</li>

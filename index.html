@@ -97,11 +97,9 @@
     <p class="prose">A migration has eight steps and the final health check fails. Execute each step
       once, capture a memory point after it, and binary-search the checkpoints from warm forks:
       <strong>8 initial steps + 1 confirmation execution, 6 health checks, step 6 is the culprit</strong>.
-      When the check is cheap and safe to run mid-workflow, linear in-place
-      (<strong>8 steps + 8 checks, no points</strong>) is simpler and cheaper; checkpointed
-      bisect earns its <strong>9 points and 14 warm-fork resumes</strong> only when the check is
-      expensive, destructive, or needs isolated state. Replaying every prefix from cold would
-      take 36 step executions.</p>
+      The film and replay use <code>--strategy checkpointed</code>:
+      <strong>9 points and 14 warm-fork resumes</strong>. Replaying every prefix
+      from cold would take 36 step executions.</p>
     <div class="ruler" aria-label="Nine captured checkpoints, probed in the order 8, 0, 4, 6, 5">
       <div class="cell pass"><span>#2</span><b>0</b><small>PASS</small></div>
       <div class="cell"><span>&middot;</span><b>1</b><small></small></div>
@@ -120,7 +118,14 @@
   vs replay of prefixes: 36 step executions
   vs linear in-place:    8 steps + 8 checks, 0 points
 $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --strategy auto
-  planner  linear: boundaries=[0, 8], predicted=0.022s (linear=0.022s, checkpointed=0.061s)</code></pre>
+  planner  segmented: boundaries=[0, 4, 8]
+  result   first bad step: 6 of 8</code></pre>
+    <p class="prose">The CLI defaults to <code>auto</code>. It compares only
+      <code>segmented</code> and <code>checkpointed</code>, running each probe on a fresh fork
+      so a destructive check cannot change the guest state seen by later probes.
+      This simulated run used <strong>6 checks and 3 points</strong>. Timings and boundaries vary.
+      For idempotent checks that cannot affect later steps, force <code>--strategy linear</code>
+      or let Python consider it with <code>strategy="auto", allow_in_place=True</code>.</p>
   </section>
 
   <section id="why" class="split">
@@ -134,7 +139,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>843</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>868</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -261,7 +266,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>843 passed, 2 skipped</strong>
+        <strong>868 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
