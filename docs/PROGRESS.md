@@ -2745,7 +2745,7 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 
 ### 2026-12-25 - cycle 200 (round 59; extra free-model judges requested)
 
-- **Judge**: round fifty-nine scores 7/8/8, 8/7/7, 7/7/8 (~7.44); outside
+- **Judge**: round fifty-nine scores 7/8/8, 8/7/7, 6/5/8 (~7.0); outside
   the prizes solely without a live-cluster run; no new code defects.
 - **Loop**: at the user's request, added `opencode/iceman-free` and
   `opencode-go/beam-contributor` as additional blind-judge subagents.
