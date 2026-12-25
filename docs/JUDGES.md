@@ -1244,7 +1244,7 @@ without a live-cluster run. Concrete findings fixed:
 
 ## Iteration 126 (the fifty-ninth blind round)
 
-Scores: 7/8/8, 8/7/7, 6/5/8; average ~7.0, outside the prizes solely
+Scores: 6/7/8, 6/5/8, 7/7/8; average ~6.67, outside the prizes solely
 without a live-cluster run. No new code defects; all three
 reproduced the 414-test gate, 30/30 proto parity, 27/27 differential and
 204-event trace. At the user's request, additional blind judges using the
