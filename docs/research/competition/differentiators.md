@@ -23,7 +23,7 @@ not any one primitive. The later **Guest state fidelity observer** in the
 section above *is* marked unique among surveyed entries (with real-cluster
 measurement pending the user-run `live.yml`).
 
-## Added after the 2026-12-23 audit (cycle 225)
+## Added after the 2026-12-23 audit
 
 Two capabilities were built to address the concrete weaknesses the audit and
 blind reviews found, and are new relative to the five rows below:
