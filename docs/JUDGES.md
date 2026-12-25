@@ -1275,3 +1275,10 @@ Scores: 8/7/8, 6/7/8, 7/6/8; average ~7.22, outside the prizes solely
 without a live-cluster run. No new code defects; all three reproduced 414
 tests, 30/30 proto parity, 27/27 differential, 204 exact trace events and
 89% coverage over 8,151 statements.
+
+## Iteration 129 (the sixty-second blind round)
+
+Scores: 7/6/8, 7/6/8, 6/7/8; average ~7.0, outside the prizes solely
+without a live-cluster run. Fixed a small wasted-capture defect noted by a
+judge: sync and async `bisect.py` no longer capture a checkpoint in `finally`
+after a failed step (cleanup still runs; `tests/test_bisect.py` verifies).

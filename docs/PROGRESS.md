@@ -2779,3 +2779,13 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   89% coverage over 8,151 statements).
+
+### 2026-12-25 - cycle 204 (round 62; avoid wasted capture on failed step)
+
+- **Judge**: round sixty-two scores 7/6/8, 7/6/8, 6/7/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: sync/async `bisect.py` no longer captures a point after a step
+  that raises (cleanup in `finally` retained).
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

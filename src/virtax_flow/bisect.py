@@ -451,17 +451,14 @@ def bisect(
         for index, action in enumerate(steps, 1):
             branch = _resume(client, points[-1], f"{label}-step-{index}", timeout, copies)
             try:
-                try:
-                    outcome = _run_action(client, branch, action, timeout)
-                    if hasattr(outcome, "ok") and not outcome.ok:
-                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
-                finally:
-                    points.append(
-                        client.machine.capture(
-                            branch.id, name=f"{label}-{index}",
-                            labels=_labels(label, index), wait=True, timeout=timeout,
-                        )
+                outcome = _run_action(client, branch, action, timeout)
+                _ensure_step_ok(outcome, index)
+                points.append(
+                    client.machine.capture(
+                        branch.id, name=f"{label}-{index}",
+                        labels=_labels(label, index), wait=True, timeout=timeout,
                     )
+                )
             finally:
                 # The point just captured freezes this branch's boot disk, so
                 # remove the machine without its disks; copies are removed
@@ -659,17 +656,14 @@ async def abisect(
         for index, action in enumerate(steps, 1):
             branch = await _aresume(client, points[-1], f"{label}-step-{index}", timeout, copies)
             try:
-                try:
-                    outcome = await _arun_action(client, branch, action, timeout)
-                    if hasattr(outcome, "ok") and not outcome.ok:
-                        raise RuntimeError(f"step {index} failed: {_check_text(outcome).strip()[:200]}")
-                finally:
-                    points.append(
-                        await client.machine.capture(
-                            branch.id, name=f"{label}-{index}",
-                            labels=_labels(label, index), wait=True, timeout=timeout,
-                        )
+                outcome = await _arun_action(client, branch, action, timeout)
+                await _aensure_step_ok(outcome, index)
+                points.append(
+                    await client.machine.capture(
+                        branch.id, name=f"{label}-{index}",
+                        labels=_labels(label, index), wait=True, timeout=timeout,
                     )
+                )
             finally:
                 await _acleanup(client, branch.id, disks="none")
 
