@@ -1641,3 +1641,15 @@ without a live-cluster run. No code defects. Two judges flagged the
 "Submission draft" title in SUBMISSION.md; retitled to "Submission" and
 linked `docs/FINAL_HANDOFF.md`. Round 97 confirms the plateau: further
 software work cannot move rank without a user-run real-cluster artifact.
+
+## Iteration 165 (the ninety-seventh blind round + Colab QEMU TCG evidence)
+
+Scores: 6/7/8, 6/6/7, 7/6/8; average ~6.78, outside the prizes solely
+without a live-cluster run. No code defects. `SUBMISSION.md` retitled from
+"Submission draft" to "Submission". Per the user's request, QEMU+KVM was
+probed on every eligible Colab runtime (CPU, T4 GPU; V5E1 TPU unavailable):
+all lack KVM, so a real Debian guest was booted under QEMU TCG and the real
+`guest/state_agent.py` was validated across `savevm`/`loadvm` snapshots. The
+experiment revealed kernel `kworker/*` churn, leading to a kernel-thread-aware
+observer fix (`kernel` flag + `kernel_threads_changed`). Explicitly QEMU TCG,
+not KVM and not virtax (`docs/QEMU_TCG_EVIDENCE.md`).

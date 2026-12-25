@@ -1,0 +1,33 @@
+{
+  "label": "QEMU 8.2.2 TCG v2 agent fidelity (NOT virtax, NOT KVM)",
+  "mutation_diff": {
+    "processes_added": [],
+    "processes_lost": ["python3", "python3", "python3", "python3"],
+    "sockets_added": [],
+    "sockets_lost": ["tcp:8080"],
+    "memory_delta_kb": -31180,
+    "memory_tolerance_kb": 4096,
+    "kernel_threads_changed": 2,
+    "files_changed": ["/etc/app.conf"],
+    "hostnames_differ": false,
+    "boot_ids_differ": false,
+    "identical": false
+  },
+  "restored_diff": {
+    "processes_added": [],
+    "processes_lost": [],
+    "sockets_added": [],
+    "sockets_lost": [],
+    "memory_delta_kb": 56,
+    "memory_tolerance_kb": 4096,
+    "kernel_threads_changed": 6,
+    "files_changed": [],
+    "hostnames_differ": false,
+    "boot_ids_differ": false,
+    "identical": true
+  },
+  "files_equal": true,
+  "sockets_equal": true,
+  "user_procs_before": 7,
+  "user_procs_after": 7
+}

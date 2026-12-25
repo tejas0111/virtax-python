@@ -58,3 +58,19 @@ T4 runtimes. See also `docs/COLAB_KVM.md`.
 This improves fidelity measurement on real kernels; it does **not** validate
 virtax memory-included points. Only a real `live.yml` / `prove-live.sh` run can
 produce `state-fidelity.json` against virtax.
+
+## Re-run with the kernel-aware v2 agent (`docs/qemu-tcg-v2-fidelity.json`)
+
+Repeated the same real QEMU TCG `savevm snap3` → mutate → `loadvm snap3`
+experiment with the updated `guest/state_agent.py` (7 user processes, 51
+kernel threads, TCP 8080 LISTEN, `/etc/app.conf` = `fidelity-v2\n`):
+
+- **After mutation**: `compare_states` reported 4 lost `python3` user
+  processes, `tcp:8080` lost, `/etc/app.conf` changed, `-31180 kB` RSS,
+  `identical: false`.
+- **After `loadvm snap3`**: `identical: true`, exact user processes, TCP 8080
+  LISTEN and file hash restored, RSS delta `+56 kB` (within the 4096 kB
+  tolerance), with `kernel_threads_changed: 6` reported transparently.
+
+This is honest empirical validation of the observer's `/proc` logic against a
+real Linux kernel and a real VM snapshot — not virtax, not KVM.
