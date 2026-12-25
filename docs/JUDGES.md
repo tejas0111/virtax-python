@@ -1352,3 +1352,10 @@ marks `committed=True` in `finally` on partial failure): this is deliberate
 and tested (`test_commit_never_rolls_back_on_a_partial_failure`) — traffic is
 already on the canary, so rolling back to a stopped/partial production
 machine would be worse; docstring now states the operator recovery path.
+
+## Iteration 139 (the seventy-second blind round)
+
+Scores: 7/7/7, 6/7/8, 6/7/7; average ~7.0, outside the prizes solely
+without a live-cluster run. No new code defects (one judge noted
+`naive_replay_steps` is strategy-independent — intentional, it is the
+cold-prefix-replay baseline for every strategy).
