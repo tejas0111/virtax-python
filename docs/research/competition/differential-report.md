@@ -36,6 +36,10 @@ Observed with official `virtax` 0.1.19 (both SDKs on Python 3.13): **27/27 agree
 | `secret.get` | `K` | `K` |
 | missing machine / disk codes and failure fields | `NoSuchMachine` / `NoSuchDisk` / `mch_…` | `NoSuchMachine` / `NoSuchDisk` / `mch_…` |
 
+Note: `exec_exit` checks **exit-code propagation** across both SDKs; the fake's
+shell does not implement `exit 7`, so both correctly observe `127` (`not found`)
+from the same guest handler.
+
 Finding this required fixing a real interop defect in the fake: the official SDK
 waits for **initial metadata on a bidi stream before sending** its first `Exec`
 request (`tests/test_fake_fidelity.py::test_streaming_handlers_announce_their_initial_metadata`).
