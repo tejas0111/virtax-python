@@ -27,7 +27,10 @@ or kernel requirement on the runner) or point `runner` at a self-hosted KVM
 host with kernel 6.17+ (e.g. `self-hosted, kvm`). If it succeeds, the evidence
 artifact is the real-cluster proof this repository cannot generate inside a
 `/dev/kvm`-less build sandbox (see `docs/COLAB_KVM.md` for the measured
-QEMU/KVM attempt on Google Colab).
+QEMU/KVM attempt on Google Colab). `mode=install` follows the official
+`one-server` installer and firewall guidance verbatim (arch-aware installer,
+ufw/firewalld port rules, starter 64GiB pool size), so allow about 64GiB of
+free disk on that host.
 
 There is also `.github/workflows/cluster.yml` for a shorter remote smoke test
 with those two secrets.
