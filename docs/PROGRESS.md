@@ -3131,3 +3131,18 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   the prizes solely without a live-cluster run; no code defects found.
 - **Next target**: user-side live proof via `mode=remote` `live.yml` or
   `scripts/prove-live.sh`; no software-only change closes the evidence gap.
+
+### 2026-12-25 - cycle 239 (strategy shift: harden the user-run live path)
+
+- **Strategy change (no score gain in 10+ cycles)**: scores have plateaued at
+  ~7.1–7.7 solely because zero real-cluster artifacts exist and this sandbox
+  has no KVM (Colab confirmed too, `docs/COLAB_KVM.md`). No further software
+  features can close that gap, so stop feature additions and audit the
+  user-run live path against `docs.virtax.dev/setup/install/one-server`.
+- **Audited & fixed `.github/workflows/live.yml`**: added the official 6.17+
+  kernel check (with clear self-hosted/remote guidance, since a GitHub-hosted
+  runner cannot reboot into a new kernel), made `cluster.toml` address
+  substitution handle both starter examples (`192.0.2.10`, `203.0.113.10`)
+  for `at`, both ranges' `blocks` and ingress `addresses`, and set any
+  `[release] version` value. Verified installer and `vx` download URLs and
+  `VIRTAX_VERSION` env against the official scripts. Regression test added.

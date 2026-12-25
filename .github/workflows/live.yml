@@ -47,7 +47,12 @@ jobs:
           test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner; set runner to a KVM host, or set mode=remote with VIRTAX_API / VIRTAX_API_KEY secrets"; exit 1; }
           test -w /dev/kvm || { echo "::error::/dev/kvm is not writable on this runner"; exit 1; }
           echo "kernel: $(uname -r); processors: $(nproc)"
-          echo "virtax may require a 6.17+ kernel; if install fails on the kernel check, set the 'runner' workflow input to a newer image or a self-hosted KVM host."
+          # virtax's host kernel module needs 6.17+ (docs.virtax.dev/setup/install/one-server).
+          kernel=$(uname -r | cut -d. -f1,2)
+          if [ "$(printf '%s\n' 6.17 "$kernel" | sort -V | head -n 1)" != "6.17" ]; then
+            echo "::error::kernel $(uname -r) is older than virtax's 6.17 minimum; a GitHub-hosted runner cannot reboot into a new kernel, so set 'runner' to a self-hosted KVM host with 6.17+, or use mode=remote with VIRTAX_API / VIRTAX_API_KEY secrets"
+            exit 1
+          fi
 
       - name: Use a pre-existing remote cluster
         if: ${{ inputs.mode == 'remote' }}
@@ -90,10 +95,14 @@ jobs:
           sudo iptables -I FORWARD -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
           ./virtax-install-linux-x86_64 init --example single-node
           grep -q '^version = ' cluster.toml || { echo "::error::cluster.toml has no version key; check the installer's example layout"; exit 1; }
-          sed -i "s/^version = \"latest\"/version = \"$VIRTAX_VERSION\"/; \
-                  s/ubuntu@192\.0\.2\.10/$USER@$addr/; s/192\.0\.2\.10/$addr/g; \
+          # Fill in all five values the official one-server guide names: ssh, at,
+          # both ranges' blocks, ingress addresses, and the worker's outside card.
+          sed -i "s/^version = .*/version = \"$VIRTAX_VERSION\"/; \
+                  s/ubuntu@192\.0\.2\.10/$USER@$addr/; s/ubuntu@203\.0\.113\.10/$USER@$addr/; \
+                  s/192\.0\.2\.10/$addr/g; s/203\.0\.113\.10/$addr/g; \
                   s/^outside = .*/outside = \"$card\"/; s/^size = \"64GiB\"/size = \"12GiB\"/" cluster.toml
-          grep -nE '^(version|outside|size) = ' cluster.toml
+          grep -q "$addr" cluster.toml || { echo "::error::cluster.toml has no example address to replace"; exit 1; }
+          grep -nE '^(version|outside|size) = |ssh = |at = |blocks = |addresses = ' cluster.toml
           ./virtax-install-linux-x86_64 up cluster.toml --dry-run
           ./virtax-install-linux-x86_64 up cluster.toml
           curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION=$VIRTAX_VERSION sh

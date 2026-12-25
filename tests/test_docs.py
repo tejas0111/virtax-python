@@ -61,3 +61,12 @@ def test_live_proof_script_covers_every_workflow_artifact():
     assert result.returncode != 0
     assert "VIRTAX_API:" in result.stderr
     assert not any((ROOT / name).exists() for name in artifacts)
+
+
+def test_live_install_workflow_checks_kvm_kernel_and_example_addresses():
+    body = (ROOT / ".github/workflows/live.yml").read_text()
+    assert 'test -e /dev/kvm' in body and 'test -w /dev/kvm' in body
+    assert '6.17' in body
+    for escaped in (r"192\.0\.2\.10", r"203\.0\.113\.10"):
+        assert escaped in body, f"starter example address {escaped} not replaced"
+    assert 'mode=remote' in body

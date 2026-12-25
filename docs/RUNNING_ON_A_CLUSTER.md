@@ -19,13 +19,15 @@ workflow**. `mode=install` needs no secrets and follows the official
 `one-server` install recipe used by several other hackathon entries.
 
 **Runner caveat:** the default `runner` input is `ubuntu-24.04`, whose
-standard GitHub-hosted image may not expose a writable `/dev/kvm` or a 6.17+
-kernel. For `mode=install`, the workflow checks both and fails with an
-actionable message; if so set `runner` to a KVM-capable runner label or a
-self-hosted KVM host (e.g. `self-hosted, kvm`). For `mode=remote`, no `/dev/kvm`
-is required at all. If it succeeds, the evidence artifact is the real-cluster
-proof this repository cannot generate inside a `/dev/kvm`-less build sandbox
-(see `docs/COLAB_KVM.md` for the measured QEMU/KVM attempt on Google Colab).
+standard GitHub-hosted image has neither a writable `/dev/kvm` nor virtax's
+required 6.17+ kernel (and cannot reboot into a new kernel inside a job).
+For `mode=install`, the workflow checks `/dev/kvm` writability and kernel
+version and fails with an actionable message; use `mode=remote` (no `/dev/kvm`
+or kernel requirement on the runner) or point `runner` at a self-hosted KVM
+host with kernel 6.17+ (e.g. `self-hosted, kvm`). If it succeeds, the evidence
+artifact is the real-cluster proof this repository cannot generate inside a
+`/dev/kvm`-less build sandbox (see `docs/COLAB_KVM.md` for the measured
+QEMU/KVM attempt on Google Colab).
 
 There is also `.github/workflows/cluster.yml` for a shorter remote smoke test
 with those two secrets.
