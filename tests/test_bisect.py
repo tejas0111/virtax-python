@@ -102,6 +102,10 @@ def test_bisect_keeps_points_when_asked(client, machine, cluster):
     assert [cluster._points[point.id].labels["virtax_flow.bisect.step"] for point in result.checkpoints] == [
         "0", "1", "2", "3", "4"
     ]
+    # Every retained copy is a frozen disk held by a kept point; no unfrozen
+    # branch copies leak.
+    frozen = {entry.disk for point in cluster._points.values() for entry in point.disks}
+    assert set(cluster._disks) == frozen
     for point in reversed(result.checkpoints):
         client.point.remove(point.id)
     assert not cluster._points

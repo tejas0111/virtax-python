@@ -2820,3 +2820,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 208 (round 66; keep_points disk invariant)
+
+- **Judge**: round sixty-six scores 6/7/8, 6/6/8, 6/7/7 (~6.89); outside
+  the prizes solely without a live-cluster run.
+- **Checked**: reported `keep_points=True` disk leak is a false positive —
+  retained copies are frozen point disks; added exact invariant assertion and
+  documented lifetime in `docs/BISECT.md`; site spelled-out durations synced.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

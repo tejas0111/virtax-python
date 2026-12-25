@@ -185,7 +185,8 @@ Each captured point is labeled `virtax_flow.bisect.run=<name>` and
 - With `from_` omitted, `image=` creates a temporary base machine and removes
   it afterwards.
 - `keep_points=True` leaves the checkpoint chain for external inspection; the
-  caller is responsible for removing the points.
+  copied disks are the frozen disks those points hold, so they stay until the
+  caller removes the points (which then releases the disks).
 - `check` is a command (exit code 0 = passes) or a callable taking the branch
   machine and returning a truthy value for "passes". Async forms accept async
   callables.

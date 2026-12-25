@@ -1308,3 +1308,14 @@ without a live-cluster run. Concrete framing/robustness fixes:
   references synced.
 - `benchmark.py` now detects the fake by exact build string `virtax-fake`
   instead of a substring `"fake"` match that could misclassify a real build.
+
+## Iteration 133 (the sixty-sixth blind round)
+
+Scores: 6/7/8, 6/6/8, 6/7/7; average ~6.89, outside the prizes solely
+without a live-cluster run. One reported `keep_points=True` disk leak was
+investigated and shown to be a false positive: the retained copies *are* the
+frozen disks held by the kept points, so deleting them before the points fails
+with `disk-held-by-point`. Added an exact invariant assertion to
+`test_bisect_keeps_points_when_asked` and documented the lifetime in
+`docs/BISECT.md`. Also fixed remaining spelled-out film durations in
+`site/index.html` (72 s / 125 s).

@@ -569,6 +569,8 @@ def bisect(
             for point in reversed(points):
                 with suppress(VirtaxError):
                     client.point.remove(point.id)
+        # With keep_points=True, the points hold their frozen copied disks, so
+        # release those copies only after the caller removes the points.
         if not keep_points:
             for copy_id in reversed(copies):
                 _remove_disk_quietly(client, copy_id)
