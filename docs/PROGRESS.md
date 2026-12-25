@@ -2604,3 +2604,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (404 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 186 (round 46; compat strict readiness, arace cleanup)
+
+- **Judge**: round forty-six scores 7/6/8, 6/7/8, 6/6/7 (~6.78); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `compat` `strict=True` on disk/point readiness now raises typed
+  failures (`_disk` carries `failed`); removed dead `succeeded` branch in
+  `arace` and added async failure-parity test.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (406 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  films 69.4s/119.2s; ruff + mypy clean over 108 files).

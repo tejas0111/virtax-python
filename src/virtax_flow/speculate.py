@@ -566,9 +566,9 @@ async def arace(
             await asyncio.gather(*tasks, return_exceptions=True)
         answer: Outcome | None = winner
         if answer is None:
-            succeeded = [each for each in finished if each.ok]
-            pool = succeeded or finished
-            answer = min(pool, key=lambda each: each.seconds) if pool else None
+            # `finished` only holds failures (successes set `winner` directly).
+            # Match sync `race`: with no success, report the fastest failure.
+            answer = min(finished, key=lambda each: each.seconds) if finished else None
         if answer is not None and keep_winner:
             keep.add(answer.branch.id)
         return answer

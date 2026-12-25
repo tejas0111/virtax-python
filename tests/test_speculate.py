@@ -111,6 +111,14 @@ def test_race_with_only_failures_returns_the_fastest(client, machine):
     assert winner is not None
     assert not winner.ok
 
+
+async def test_async_race_with_only_failures_matches_sync(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+    winner = await virtax_flow.arace(aclient, machine.id, {"bad": ["migrate", "b"]})
+    assert winner is not None
+    assert not winner.ok
+
 async def test_async_speculate_with_a_callable_and_a_failure(aclient):
     boot = await aclient.image.oci("docker.io/library/busybox:1.37")
     machine = await aclient.machine.create(boot.id, wait=True)

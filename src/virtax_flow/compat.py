@@ -17,9 +17,9 @@ directly instead of a parallel one:
 The adapter implements only the operations the workflows call; for full
 control-API access, keep using the official client directly. Where official
 methods lack a per-call `timeout`, `_with_deadline` enforces it in a worker
-thread and raises `unavailable/timed-out` instead of hanging; `strict` on
-readiness is logged as unsupported, while `cluster.events` supports `resume=`
-and `timeout=` via a daemon reader thread. `inside.exec` forwards `timeout`
+thread and raises `unavailable/timed-out` instead of hanging; `strict=True`
+on readiness raises typed `disk-failed`/`point-failed`, and `cluster.events`
+supports `resume=` and `timeout=` via a daemon reader thread. `inside.exec` forwards `timeout`
 as a `timedelta`. `adapt()` wraps the official synchronous ``Client``; for
 async workflows use ``virtax_flow.aconnect()``.
 """
@@ -119,10 +119,13 @@ def _point(point: Any) -> models.Point:
 def _disk(disk: Any) -> models.Disk:
     return models.Disk(
         id=str(disk.id),
-        name=str(getattr(disk, "name", "")),
+        name=str(getattr(disk, "name", "") or ""),
         size=int(getattr(disk, "size", 0)),
         ready=bool(getattr(disk, "ready", False)),
         frozen=bool(getattr(disk, "frozen", False)),
+        waiting=getattr(disk, "waiting", None),
+        failed=getattr(disk, "failed", None),
+        architecture=getattr(disk, "architecture", None),
     )
 
 
@@ -159,12 +162,14 @@ class _DiskNamespace:
         return _disk(self.adapter._official.disk.copy(disk, name=name, wait=True))
 
     def ready(self, disk: str, *, timeout: float | None = None, strict: bool = False) -> models.Disk:
-        # Official disk.ready takes only the disk reference (no strict option).
-        if strict:
-            _LOG.warning("official disk.ready ignores strict=")
-        return _disk(_with_deadline(
+        answer = _disk(_with_deadline(
             lambda: self.adapter._official.disk.ready(disk), timeout, "disk.ready"
         ))
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "disk-failed", str(answer.failed), {"disk": answer.id})
+            )
+        return answer
 
     def remove(self, disk: str) -> Any:
         return self.adapter._official.disk.remove(disk)
@@ -175,12 +180,14 @@ class _PointNamespace:
         self.adapter = adapter
 
     def ready(self, point: str, *, timeout: float | None = None, strict: bool = False) -> models.Point:
-        # Official point.ready takes only the point reference (no strict option).
-        if strict:
-            _LOG.warning("official point.ready ignores strict=")
-        return _point(_with_deadline(
+        answer = _point(_with_deadline(
             lambda: self.adapter._official.point.ready(point), timeout, "point.ready"
         ))
+        if strict and answer.failed:
+            raise VirtaxError(
+                Failure("conflict", "point-failed", str(answer.failed), {"point": answer.id})
+            )
+        return answer
 
     def remove(self, point: str) -> Any:
         return self.adapter._official.point.remove(point)

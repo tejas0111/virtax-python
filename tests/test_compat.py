@@ -160,6 +160,35 @@ def test_compat_events_timeout_raises_a_typed_error(official_cluster, monkeypatc
         stop.set()
 
 
+def test_compat_strict_readiness_raises_typed_failures(official_cluster, monkeypatch):
+    import dataclasses
+
+    from virtax_flow.errors import VirtaxError
+
+    adapter, _guest = official_cluster
+    official = adapter._official
+    disk_ready, point_ready = official.disk.ready, official.point.ready
+    monkeypatch.setattr(
+        official.disk, "ready",
+        lambda ref: dataclasses.replace(disk_ready(ref), failed="cannot fetch"),
+    )
+    monkeypatch.setattr(
+        official.point, "ready",
+        lambda ref: dataclasses.replace(point_ready(ref), failed="no room in the pool"),
+    )
+    boot = adapter.image.oci("docker.io/library/busybox:1.37")
+    base = adapter.machine.create(boot.id, name="strict-point", wait=True)
+    with pytest.raises(VirtaxError) as disk_error:
+        adapter.disk.ready(boot.id, strict=True)
+    assert disk_error.value.code == "disk-failed"
+    assert "cannot fetch" in str(disk_error.value)
+    point = adapter.machine.capture(base.id)
+    with pytest.raises(VirtaxError) as point_error:
+        adapter.point.ready(str(point.id), strict=True)
+    assert point_error.value.code == "point-failed"
+    assert "no room in the pool" in str(point_error.value)
+
+
 def test_official_adapter_branches_hold_their_point_until_teardown():
     guest = StatefulGuest()
     with Control(exec_handler=guest.handler) as cluster:

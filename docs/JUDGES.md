@@ -1099,3 +1099,13 @@ README/site/REVIEW that had drifted across cycles. Fixed now:
   (reopen from the last `at` sequence) and `timeout=` (typed `timed-out`
   error from a daemon reader thread) instead of warning and ignoring them;
   updated `docs/COEXISTENCE.md` and added two tests.
+
+## Iteration 113 (the forty-sixth blind round)
+
+Scores: 7/6/8, 6/7/8, 6/6/7 (~6.78), outside the prizes solely without a
+live-cluster run. Concrete findings fixed:
+- `compat.py` now implements `strict=True` on `disk.ready`/`point.ready`
+  (typed `disk-failed`/`point-failed`), fixing `_disk()` to carry `failed`;
+  `docs/COEXISTENCE.md` updated and regression test added.
+- Removed dead `succeeded` filtering in `arace` (it only ever held failures);
+  added async parity test for `race` with only failures.
