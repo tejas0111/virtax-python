@@ -1,7 +1,7 @@
-# Submission draft
+# Submission
 
-> Draft for the submitter. The repository and site are public; the final
-> hand-in is the submitter's.
+> The repository and site are public; the final hand-in is the submitter's.
+> Live-cluster verification steps are in `docs/FINAL_HANDOFF.md`.
 
 ## Title
 
