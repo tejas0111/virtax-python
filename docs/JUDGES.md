@@ -1633,3 +1633,11 @@ without a live-cluster run. No code defects; all three verified 444 passed /
 coverage. Added `docs/FINAL_HANDOFF.md` with exact user-side steps to produce
 the six real-cluster JSONs, attach them to SUBMISSION.md and record the
 <=3-minute real-cluster video; removed internal cycle jargon from user docs.
+
+## Iteration 164 (the ninety-seventh blind round)
+
+Scores: 6/7/8, 6/6/7, 7/6/8; average ~6.78, outside the prizes solely
+without a live-cluster run. No code defects. Two judges flagged the
+"Submission draft" title in SUBMISSION.md; retitled to "Submission" and
+linked `docs/FINAL_HANDOFF.md`. Round 97 confirms the plateau: further
+software work cannot move rank without a user-run real-cluster artifact.

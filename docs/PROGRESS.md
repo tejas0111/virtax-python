@@ -3191,3 +3191,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   evidence attachment, real-cluster video and final submission.
 - **Fixed**: internal "cycle N" jargon removed from README and
   `docs/research/competition/differentiators.md`.
+
+### 2026-12-25 - cycle 244 (round 97; submission title)
+
+- **Judge**: round ninety-seven scores 6/7/8, 6/6/7, 7/6/8 (~6.78); outside
+  the prizes solely without a live-cluster run; no code defects.
+- **Fixed**: `SUBMISSION.md` retitled from "Submission draft" to "Submission"
+  and links `docs/FINAL_HANDOFF.md`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (444 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken
+  links).
+- **Blocked on user-only step**: `docs/FINAL_HANDOFF.md` lists exact commands
+  for `live.yml` / `prove-live.sh`, evidence attachment, real-cluster video
+  and final submit. No `STOP` file exists; deadline 2 Jan 2027 23:59 CET.
