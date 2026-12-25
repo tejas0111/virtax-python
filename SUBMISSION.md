@@ -155,7 +155,8 @@ the virtax protos themselves (vendored, third-party, under their license).
   Chapters: `00:00` speculation on forks · `00:08` many futures, one winner ·
   `00:18` checkpointed bisect · `00:37` compare and canary rollback ·
   `00:45` independent 27/27 oracle · `00:58` honest limits and one command
-  (`docs/demo/virtax-python-film.chapters.txt`)
+  (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
+  `docs/demo/virtax-python-film.chapters.txt`
 - Film (119 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`

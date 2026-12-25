@@ -2473,3 +2473,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (361 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
   over 106 files).
+
+### 2026-12-25 - cycle 174 (round 36; chapters, deadline semantics)
+
+- **Judge**: round thirty-six scores 7/6/7, 7/7/8, 7/6/7 (~7.0); outside the
+  prizes solely without a live-cluster run.
+- **Fixed**: matching full/short film chapter files; explicit client-side
+  deadline / `outcome-unknown` warning in `compat.py` and `COEXISTENCE.md`;
+  actionable `live.yml` runner guidance.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (361 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; ruff + mypy clean
+  over 106 files).

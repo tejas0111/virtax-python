@@ -1,6 +1,6 @@
 00:00 Cold open: speculation on forks
-00:08 Many futures, one winner
-00:18 Checkpointed bisect
-00:37 Compare and canary rollback
-00:45 Independent 27/27 oracle
-00:58 Honest limits and one command
+00:46 Many futures, one winner
+00:56 Checkpointed bisect
+01:15 Compare and canary rollback
+01:35 Independent 27/27 oracle
+01:48 Honest limits and one command

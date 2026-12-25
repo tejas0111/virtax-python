@@ -42,8 +42,11 @@ with virtax.Client(API, proof=KEY) as official:
 against the same fake control plane, with both packages installed side by
 side. `OfficialProcess` translates the official SDK's `inside.exec` stream so
 `race` can cancel losing branches. Where official SDK methods lack a per-call deadline, `adapt()` enforces
-`timeout=` via a worker thread and raises a typed `unavailable/timed-out`
-error; `strict=` and `resume=` are logged as unsupported.
+`timeout=` via a daemon worker and raises a typed `unavailable/timed-out`
+error; `strict=` and `resume=` are logged as unsupported. That deadline is
+**client-side only**: the abandoned RPC may still complete on the server, so
+treat a timed-out mutation as `outcome-unknown` and do not blindly retry it
+(the same rule `virtax_flow.Retry` enforces on the main client).
 
 ## Which client should you use?
 

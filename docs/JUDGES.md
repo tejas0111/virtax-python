@@ -949,3 +949,14 @@ cluster when `VIRTAX_API` is set; added CLI test. Also fixed
 `RUNNING_ON_A_CLUSTER.md` ("2 passed") and added a `runner` input to `live.yml`
 so a self-hosted KVM runner can be selected if GitHub-hosted runners lack
 `/dev/kvm`.
+
+## Iteration 103 (the thirty-sixth blind round)
+
+Scores: 7/6/7, 7/7/8, 7/6/7; average ~7.0, outside the prizes solely without
+a live-cluster run. Concrete fixes:
+- Regenerated canonical full-cut `timings.json` and split chapter files for
+  full (`docs/demo/virtax-python-film.chapters.txt`, matching SRT at 00:56 /
+  01:35) and short (`...-short.chapters.txt`) cuts.
+- Documented that `compat._with_deadline` is a client-side deadline only and a
+  timed-out mutation must be treated as `outcome-unknown` (no blind retry).
+- `live.yml` runner warning now tells the submitter to set the `runner` input.

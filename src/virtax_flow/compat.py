@@ -47,6 +47,11 @@ def _with_deadline(call, timeout: float | None, label: str):
     A daemon worker runs the call; a deadline returns immediately with a typed
     `unavailable/timed-out` error, without waiting for the RPC to finish or
     blocking interpreter shutdown (no ThreadPoolExecutor.join on exit).
+
+    This is a **client-side** deadline only: the abandoned RPC may still
+    complete on the server, so treat a timed-out mutation as `outcome-unknown`
+    and never blindly retry a non-idempotent call (the same rule the main
+    client's `Retry` enforces).
     """
     if timeout is None:
         return call()
