@@ -305,8 +305,19 @@ def plan(
         if strategy == "auto":
             candidates += [(0, n), tuple(range(n + 1))]
     else:
-        candidates = _strides(n)
-        limit = min(n, 64)
+        if n <= 32:
+            candidates = _strides(n)
+            limit = n
+        else:
+            # For long step lists, evaluate a geometric ladder of strides
+            # instead of every stride 2..n-1; `_search_cost` still simulates
+            # every culprit exactly for each candidate.
+            ladder = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
+            candidates = [
+                (*tuple(range(0, n, k)), n)
+                for k in ladder if k < n
+            ] + [(0, n), tuple(range(n + 1))]
+            limit = 0  # skip the O(n^3) DP past 32 steps
         for segments in range(2, limit + 1):
             candidates.append(_dp_boundaries(costs, segments))
         if strategy == "segmented":

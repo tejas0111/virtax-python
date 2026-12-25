@@ -1211,3 +1211,12 @@ without a live-cluster run. Concrete cluster-readiness finding fixed in
 - Discovers the cluster's public range via `client.range.list()` instead of
   hard-coding the fake's `"public"` name.
 - Added a regression test with a custom hostname and renamed range.
+
+## Iteration 123 (the fifty-sixth blind round)
+
+Scores: 7/8/8, 7/6/7, 6/8/8; average ~7.22, outside the prizes solely
+without a live-cluster run. Concrete scaling defect fixed: `planner.plan()`
+took ~40 s for 128 steps due to O(N^3) DP + all N-1 stride candidates. Now
+exhaustive for N <= 32 and a geometric stride ladder with the same exact
+per-culprit simulation above that; measured 0.083 s at 128 steps and 0.129 s
+at 256 steps. Regression test and `docs/BISECT.md` updated.

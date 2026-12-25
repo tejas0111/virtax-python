@@ -2709,3 +2709,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (412 passed, 2
   skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
   films 69.4s/119.2s; ruff + mypy clean over 108 files).
+
+### 2026-12-25 - cycle 197 (round 56; planner scales to long step lists)
+
+- **Judge**: round fifty-six scores 7/8/8, 7/6/7, 6/8/8 (~7.22); outside
+  the prizes solely without a live-cluster run.
+- **Fixed**: `planner.plan()` now uses exhaustive DP/strides for N <= 32 and
+  a geometric stride ladder with exact per-culprit simulation above that
+  (40.4 s -> 0.083 s at N=128; 0.129 s at N=256); test + docs updated.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (413 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).

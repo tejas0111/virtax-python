@@ -145,7 +145,10 @@ model into an executable planner:
   pass, points, forks, prefix step re-executions, checks and confirmation.
 * `plan(costs)` evaluates linear in-place, every uniform checkpoint stride, and
   DP-optimized variable partitions (placing checkpoints before expensive
-  steps, up to `min(N, 64)` segments), then chooses the minimum expected work.
+  steps; exhaustive for `N <= 32`), then chooses the minimum expected work.
+  For `N > 32`, `plan()` evaluates a geometric ladder of strides (plus linear
+  and full chain) using the same exact per-culprit simulation, so planning
+  stays under ~0.2 s even at 256 steps instead of growing as `O(N^3)`.
 
 Three execution strategies share one engine (`src/virtax_flow/planned.py`,
 sync and async):

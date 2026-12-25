@@ -101,6 +101,17 @@ def test_plan_rejects_invalid_cost_models():
         plan(CostModel(step_seconds=[0.1, 0.1], point=0, fork=0, check=0), strategy="bogus")
 
 
+def test_plan_scales_to_long_step_lists():
+    import time
+
+    costs = CostModel(step_seconds=(0.01,) * 128, point=0.1, fork=0.1, check=0.5)
+    began = time.monotonic()
+    chosen = plan(costs)
+    assert time.monotonic() - began < 2.0
+    assert chosen.boundaries[0] == 0 and chosen.boundaries[-1] == 128
+    assert chosen.expected_seconds > 0
+
+
 def test_explicit_strategies_are_honored():
     costs = CostModel(step_seconds=[0.01] * 8, point=0.2, fork=0.2, check=0.002)
     assert plan(costs, strategy="linear").boundaries == (0, 8)
