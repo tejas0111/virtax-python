@@ -16,7 +16,6 @@ import json
 import os
 import sys
 from collections.abc import Sequence
-from contextlib import suppress
 from pathlib import Path
 
 from ._version import __version__
@@ -379,18 +378,20 @@ def state_fidelity_cmd(
         print("state-fidelity  FAIL  give --api or set VIRTAX_API")
         return 1
     api_key = os.environ.get("VIRTAX_API_KEY", "")
+    from .bisect import _cleanup, _remove_disk_quietly
+
     with Client(api, api_key, timeout=600) as client:
         boot = client.image.oci("python:3.13-slim", timeout=600)
-        machine = client.machine.create(
-            boot.id, args=["sleep", "3600"], wait=True, timeout=600
-        )
         try:
-            report = measure(client, machine.id, paths, timeout=600)
+            machine = client.machine.create(
+                boot.id, args=["sleep", "3600"], wait=True, timeout=600
+            )
+            try:
+                report = measure(client, machine.id, paths, timeout=600)
+            finally:
+                _cleanup(client, machine.id)  # stop -> until("stopped") -> remove
         finally:
-            with suppress(VirtaxError):
-                client.machine.stop(machine.id)
-            with suppress(VirtaxError):
-                client.machine.remove(machine.id, disks="all")
+            _remove_disk_quietly(client, boot.id)
     diff = report["diff"]
     print(
         f"state-fidelity  {'IDENTICAL' if diff['identical'] else 'DIFF'}  "

@@ -254,6 +254,7 @@ class Control:
             ),
         ]
         self._next_port = 2000
+        self._agent_paths: set[str] = set()
         self._guest_services = {
             "echo": services_model.GuestService(
                 name="echo",
@@ -493,7 +494,7 @@ class Control:
         if (
             command[0] == "python3"
             and len(command) > 1
-            and command[1] == "/tmp/virtax_flow_state.py"
+            and command[1] in self._agent_paths
             and "inspect" in command
         ):
             # Modelled equivalent of guest/state_agent.py: reads the fake's
@@ -2116,6 +2117,8 @@ class _FsService(fs_pb2_grpc.FsServicer):
                 )
             self.c._files.setdefault(start.machine, {})[start.path] = bytes(data)
             self.c._modes.setdefault(start.machine, {})[start.path] = start.mode or 0o644
+            if b"virtax_flow_state_agent" in data:
+                self.c._agent_paths.add(start.path.decode("utf-8", "replace"))
         return self._entry(start.path, bytes(data), start.mode or 0o644)
 
     def Read(self, request: fs_pb2.ReadRequest, context) -> Iterator[fs_pb2.Read]:

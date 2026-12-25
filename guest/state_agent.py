@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""In-guest live-state inspector for virtax memory-point workflows.
+"""virtax_flow_state_agent: in-guest live-state inspector for memory points.
 
 Stdlib-only so it runs inside any Python-capable OCI image on a real virtax
 cluster. Uploaded via `Fs/Write` and invoked through `Inside/Exec`, or run as
@@ -21,6 +21,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 SCHEMA = 1
 
@@ -62,7 +63,7 @@ def _processes() -> list[dict[str, object]]:
 
 def _sockets() -> list[dict[str, object]]:
     """Listening TCP/UDP ports from /proc/net (hex local addresses)."""
-    out: list[dict[str, object]] = []
+    out: list[dict[str, Any]] = []
     for proto, filename, listen_state in (
         ("tcp", "/proc/net/tcp", "0A"),
         ("tcp6", "/proc/net/tcp6", "0A"),
@@ -81,17 +82,20 @@ def _sockets() -> list[dict[str, object]]:
     return sorted(out, key=lambda item: (str(item["proto"]), int(item["port"])))
 
 
-def _memory() -> dict[str, int]:
+def _memory(procs: list[dict[str, Any]] | None = None) -> dict[str, int]:
     info: dict[str, int] = {}
     for line in _text("/proc/meminfo").splitlines():
         key, _, value = line.partition(":")
         parts = value.split()
         if parts and parts[0].isdigit():
             info[key] = int(parts[0])
+    rss = 0
+    for proc in (procs if procs is not None else _processes()):
+        rss += int(str(proc.get("rss_kb", 0)))
     return {
         "mem_total_kb": info.get("MemTotal", 0),
         "mem_available_kb": info.get("MemAvailable", 0),
-        "rss_kb": sum(int(p["rss_kb"]) for p in _processes()),
+        "rss_kb": rss,
     }
 
 
@@ -108,13 +112,14 @@ def _files(paths: list[str]) -> dict[str, str]:
 
 
 def inspect(paths: list[str] | None = None) -> dict[str, object]:
+    procs = _processes()  # one /proc scan so memory rss matches the process list
     return {
         "schema": SCHEMA,
         "hostname": os.uname().nodename,
         "boot_id": _text("/proc/sys/kernel/random/boot_id").strip(),
-        "processes": _processes(),
+        "processes": procs,
         "sockets": _sockets(),
-        "memory": _memory(),
+        "memory": _memory(procs),
         "files": _files(paths or []),
     }
 
@@ -134,7 +139,7 @@ def serve() -> int:
             if not isinstance(paths, list):
                 raise ValueError("paths must be a list")
             answer: dict[str, object] = {"ok": True, "state": inspect([str(p) for p in paths])}
-        except Exception as error:  # noqa: BLE001 - serialise errors to caller
+        except Exception as error:
             answer = {"ok": False, "error": str(error)}
         sys.stdout.write(json.dumps(answer, separators=(",", ":")) + "\n")
         sys.stdout.flush()

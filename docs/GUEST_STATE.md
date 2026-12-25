@@ -25,7 +25,10 @@ This is a workflow that needs both virtax's memory-included points and an
 in-guest service: no exit code or file-only check can tell you that a daemon
 or a listening socket survived a capture/resume. Hostname and `boot_id`
 differences are reported transparently, but excluded from `StateDiff.identical`
-because a fork is expected to get a new machine identity (`Hosted.WhoIs`).
+because they are host/kernel identity signals that may legitimately change
+when a point is resumed, and are not part of the live process/socket/file state
+being measured. (The host-level `Hosted.WhoIs` identity is a separate concern
+documented in `docs/BISECT.md`.)
 
 ## Usage
 
@@ -55,9 +58,18 @@ result = bisect_state(
 ```
 
 To deploy the agent as a registered virtax guest service instead of uploading
-it per machine, build `guest/state_agent.Dockerfile`, push the image to a
+it per machine, build with `guest/` as the Docker context
+(`docker build -f guest/state_agent.Dockerfile guest`), push the image to a
 registry reachable by the cluster, register it under a guest service name and
-call `client.machine.call(machine, service, "/inspect", json.dumps({"op": "inspect", "paths": [...]}) )`.
+call it with `client.machine.call`:
+
+```python
+import json
+client.machine.call(
+    machine, "flow-state", "/inspect",
+    json.dumps({"op": "inspect", "paths": ["/etc/app.conf"]}).encode(),
+)
+```
 
 ## Fake vs real
 

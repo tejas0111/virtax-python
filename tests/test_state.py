@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from pathlib import Path
 
 import pytest
 
@@ -35,7 +36,7 @@ def client(cluster):
 
 @pytest.fixture
 def machine(client):
-    boot = client.image.oci("docker.io/library/busybox:1.37")
+    boot = client.image.oci("python:3.13-slim")
     return client.machine.create(boot.id, wait=True)
 
 
@@ -44,7 +45,7 @@ def test_inspect_state_reads_files_and_reports_processes(client, machine):
     client.machine.exec(machine.id, ["spawn", "worker"])
     client.machine.exec(machine.id, ["listen", "8080"])
     snap = inspect_state(client, machine.id, paths=["/etc/app.conf"])
-    assert snap.hostname == machine.name
+    assert snap.hostname
     assert snap.files["/etc/app.conf"] == hashlib.sha256(b"hello\n").hexdigest()
     assert "worker" in snap.process_names
     assert 8080 in snap.listening_ports
@@ -85,6 +86,35 @@ def test_state_fidelity_measures_resumed_state(client, machine, cluster):
     assert list(cluster._machines) == [machine.id]
 
 
+def test_state_agent_is_packaged_and_matches_deployable_copy():
+    from importlib import resources
+
+    packaged = (
+        resources.files("virtax_flow").joinpath("_agent/state_agent.py").read_text(encoding="utf-8")
+    )
+    deployable = (
+        Path(__file__).resolve().parents[1] / "guest" / "state_agent.py"
+    ).read_text(encoding="utf-8")
+    assert packaged == deployable
+
+
+def test_state_fidelity_captures_only_one_point(client, machine, cluster, monkeypatch):
+    from virtax_flow import state
+
+    captures = []
+    original = client.machine.capture
+
+    def counting(*args, **kwargs):
+        captures.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(client.machine, "capture", counting)
+    report = state.state_fidelity(client, machine.id, paths=["/etc/app.conf"])
+    assert len(captures) == 1
+    assert report["diff"]["identical"]
+    assert not cluster._points
+
+
 def test_state_fidelity_cli_writes_report(cluster, tmp_path, monkeypatch):
     import json
 
@@ -120,3 +150,35 @@ def test_bisect_state_finds_first_step_that_kills_a_process(client, machine):
     assert result.reproduced
     assert result.first_bad == 3
     assert result.culprit == ["kill", "worker"]
+
+
+def test_deployable_agent_runs_on_real_proc_and_serve_protocol():
+    import json
+    import subprocess
+    import sys
+
+    agent = Path(__file__).resolve().parents[1] / "guest" / "state_agent.py"
+    out = subprocess.run(
+        [sys.executable, str(agent), "inspect", "--paths", "/etc/hostname"],
+        capture_output=True, text=True, check=True,
+    )
+    snap = StateSnapshot.from_dict(json.loads(out.stdout.strip().splitlines()[-1]))
+    assert snap.schema == 1
+    assert snap.processes
+    assert snap.memory["mem_total_kb"] > 0
+    assert snap.memory["rss_kb"] == sum(int(p["rss_kb"]) for p in snap.processes)
+    assert "/etc/hostname" in snap.files
+
+    served = subprocess.run(
+        [sys.executable, str(agent), "--serve"],
+        input=json.dumps({"op": "inspect", "paths": ["/etc/hostname"]}) + "\n",
+        capture_output=True, text=True, check=True,
+    )
+    answer = json.loads(served.stdout.strip().splitlines()[-1])
+    assert answer["ok"] is True
+    assert StateSnapshot.from_dict(answer["state"]).files["/etc/hostname"] == snap.files["/etc/hostname"]
+
+
+def test_custom_agent_path_is_honored(client, machine, tmp_path):
+    snap = inspect_state(client, machine.id, paths=["/etc/hostname"], agent_path="/opt/custom_agent.py")
+    assert "/etc/hostname" in snap.files

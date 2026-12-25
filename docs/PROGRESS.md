@@ -3046,3 +3046,16 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (430 passed, 2
   skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
   events; workflows YAML valid; ruff + mypy clean over 110 files).
+
+### 2026-12-25 - cycle 232 (round 88; guest-state packaging and fidelity fixes)
+
+- **Judge**: round eighty-eight scores 6/7/7, 7/7/7, 6/7/8 (~7.0); outside
+  the prizes solely without a live-cluster run.
+- **Fixed (6 reviewer defects)**: wheel/sdist packaging of state agent,
+  single-point capture in `state_fidelity`, CLI stop-wait + boot-disk cleanup,
+  fake uploaded-agent path handling + real `/proc` agent test, single `/proc`
+  scan consistency, doc corrections.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (434 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 differential; 204 exact
+  events; wheel contains `_agent/state_agent.py`; ruff + mypy clean over 111
+  files).

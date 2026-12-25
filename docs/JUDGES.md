@@ -1524,3 +1524,24 @@ Novel differentiator built to directly address "no real guest-state evidence":
 - `python -m virtax_flow state-fidelity --json state-fidelity.json` wired into
   `live.yml`, plus `docs/GUEST_STATE.md` and differentiator audit entry
   (marked unique among surveyed entries, evidence pending user-side run).
+
+## Iteration 155 (the eighty-eighth blind round + guest-state reviewer fixes)
+
+Scores: 6/7/7, 7/7/7, 6/7/8; average ~7.0, outside the prizes solely
+without a live-cluster run. Reviewer of `41adaef` found six concrete defects,
+all fixed with regression tests:
+- Packaged `_agent/state_agent.py` inside the wheel/sdist via `package-data`
+  (byte-identical to `guest/state_agent.py`, asserted by test); verified wheel
+  contains the agent. SPDX license string replaces deprecated TOML table.
+- `state_fidelity` resumes from the single point it captured (four-step copy
+  recipe) instead of calling `fork()` and capturing a second point; test asserts
+  exactly one capture.
+- CLI waits for `stopped` before removing the base machine and cleans the boot
+  disk; `state_fidelity` releases points/copies only after fork cleanup succeeds.
+- Fake recognizes uploaded agent paths via `Fs/Write` marker (supports custom
+  `agent_path`), and a new test executes the real `guest/state_agent.py` against
+  real `/proc` plus `--serve` protocol.
+- Real agent performs a single `/proc` scan so `memory.rss_kb` matches its
+  process list.
+- `docs/GUEST_STATE.md` corrected on `boot_id` vs `Hosted.WhoIs`, Docker build
+  context, and JSON snippet.

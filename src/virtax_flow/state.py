@@ -21,24 +21,20 @@ import json
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
+from importlib import resources
 from typing import Any
 
 from .bisect import Action, BisectResult, bisect
 
 AGENT_PATH = "/tmp/virtax_flow_state.py"
 _SCHEMA = 1
-_AGENT_FILE = Path(__file__).resolve().parents[2] / "guest" / "state_agent.py"
-
-
 def agent_source() -> str:
-    """The deployable stdlib agent shipped in ``guest/state_agent.py``."""
-    if not _AGENT_FILE.is_file():
-        raise RuntimeError(
-            f"guest state agent missing at {_AGENT_FILE}; install from the "
-            "repository so guest/state_agent.py is available"
-        )
-    return _AGENT_FILE.read_text(encoding="utf-8")
+    """The deployable stdlib agent, packaged as data in the wheel/sdist."""
+    return (
+        resources.files("virtax_flow")
+        .joinpath("_agent/state_agent.py")
+        .read_text(encoding="utf-8")
+    )
 
 
 @dataclass(frozen=True)
@@ -193,8 +189,27 @@ def state_fidelity(
     before = inspect_state(client, machine, paths, timeout=timeout)
     point = client.machine.capture(machine, wait=True, timeout=timeout)
     fork = None
+    copies: list[str] = []
     try:
-        fork = client.machine.fork(machine, wait=True, timeout=timeout)
+        # Resume from the point we just captured (no second capture), copying
+        # every point disk as in the documented four-step fork recipe.
+        extra: dict[str, str] = {}
+        for disk_name, disk_id in point.disks.items():
+            copy = client.disk.copy(disk_id, name=f"{point.name}-{disk_name}")
+            copies.append(copy.id)
+            ready = client.disk.ready(copy.id, timeout=timeout, strict=True)
+            if disk_name == "boot":
+                boot_copy = ready.id
+            else:
+                extra[disk_name] = ready.id
+        fork = client.machine.create(
+            point=point.id,
+            point_disk=boot_copy,
+            point_disks=extra or None,
+            name=f"{point.name}-fork",
+            wait=True,
+            timeout=timeout,
+        )
         after = inspect_state(client, fork.id, paths, timeout=timeout)
         return {
             "before": before.to_dict(),
@@ -202,16 +217,19 @@ def state_fidelity(
             "diff": compare_states(before, after).to_dict(),
         }
     finally:
-        if fork is not None:
-            from .bisect import _cleanup
-
-            _cleanup(client, fork.id)
         from contextlib import suppress
 
+        from .bisect import _cleanup, _remove_disk_quietly
         from .errors import VirtaxError
 
-        with suppress(VirtaxError):
-            client.point.remove(point.id)
+        cleaned = _cleanup(client, fork.id) if fork is not None else True
+        # Only release the point/copies once the fork is gone: a real cluster
+        # may share its memory pages with the running fork.
+        if cleaned:
+            with suppress(VirtaxError):
+                client.point.remove(point.id)
+            for copy_id in reversed(copies):
+                _remove_disk_quietly(client, copy_id)
 
 
 def bisect_state(
