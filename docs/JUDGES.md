@@ -1282,3 +1282,9 @@ Scores: 7/6/8, 7/6/8, 6/7/8; average ~7.0, outside the prizes solely
 without a live-cluster run. Fixed a small wasted-capture defect noted by a
 judge: sync and async `bisect.py` no longer capture a checkpoint in `finally`
 after a failed step (cleanup still runs; `tests/test_bisect.py` verifies).
+
+## Iteration 130 (the sixty-third blind round)
+
+Scores: 7/6/8, 8/7/8, 7/6/8; average ~7.11, outside the prizes solely
+without a live-cluster run. No new code defects; README coverage statement
+count changed to "~8,100" so it does not drift with every commit.
