@@ -202,7 +202,33 @@ what the client makes testable:
   the wire format;
 - speculative execution (`explore`, `race`, keep the winner) and warm-VM pytest
   fixtures built directly on points and forks;
-- 907 tests against the fake, 2 cluster tests skipped, per the README.
+- 930 tests against the fake, 2 cluster tests skipped, per the README.
 
 That combination is the virtax-native story: points and forks are not just a
 feature we wrap, they are how the SDK is tested and how a user's tests get fast.
+
+## Update: 25 December 2026 (evening)
+
+The field moved quickly. A GitHub search on 25 December returned 48 public
+repositories for the hackathon (up from 24 on 23 December). Newly seen entries
+relevant to this submission's flagship workflows:
+
+| Entry | What it does | Closest to | Notes |
+| - | - | - | - |
+| [`Thirumurugan-12/stack-point`](https://github.com/Thirumurugan-12/stack-point) | One command fences an app, Postgres and Redis, captures three VMs, forks the whole stack on its own network | **Fleet Cut** | Live cluster numbers (fence 248 ms, capture 520 ms, held 768 ms; 15.6 ms independent-capture spread measured; torn forks lose 7–10 rows). App-level fencing, not a guest-service RPC, and no rollback of a partial capture described in the README. |
+| [`swiftbotlabs/blackout`](https://github.com/swiftbotlabs/blackout) | Freezes a database cluster once, then power-cuts every combination of servers and checks acknowledged writes | Rollback Horizon / fleet state | Found and reported seven virtax faults on 0.1.19, six fixed on 0.1.21. Real cluster, extensive evidence. |
+| [`satanrayshe/splitbrain`](https://github.com/satanrayshe/splitbrain) | Captures every machine of a cluster at one instant, resumes with TCP alive, runs fault schedules on each copy | Schedule Explorer / group fork | 170 real trials on GitHub Actions; 166 unit tests; real clock-step finding. |
+| [`JahanzaibMohsin9/ramify`](https://github.com/JahanzaibMohsin9/ramify) | Cluster fork + future tree, walkback and blame; guest agents freeze apps and close networks | Fleet Cut / bisect | Real cluster; three upstream bugs reported and fixed. |
+| [`lucab85/labfork`](https://github.com/lucab85/labfork) | Captures a multi-node Kubernetes lab, forks and resets it per learner | Fleet Cut / capacity | Real cluster, explicit "coordinated capture of a quiet cluster, not an atomic snapshot" limit. |
+| [`shiran-yu/virtax-sentry`](https://github.com/shiran-yu/virtax-sentry) | eBPF egress control by name and byte budget for a machine and its forks | Host/guest services | Host-services lane. |
+
+**What this means for the bet.** Fleet Cut now has a direct, live-proven rival
+in stack-point. Its app-specific fence is easier to deploy for one stack; ours
+is a generic guest-service Quiesce/Resume barrier with idempotent cut IDs,
+conflict detection, deadline-bounded commands, capture cleanup and resume on
+partial failure, exposed as SDK + CLI. The fair test is the same three-tier
+stack under a write load: compare torn captures, held-window time, partial
+failure recovery, and whether a second concurrent cut is refused. We can run
+that test only on a real cluster; the fake-plane demo establishes the protocol
+and failure semantics, not the timings. `docs/FLEET_CUT.md` records the demo
+and limits.

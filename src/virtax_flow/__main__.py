@@ -746,6 +746,43 @@ def guest_hooks_cmd(args: argparse.Namespace) -> int:
     return 0 if report.status == "verified" else 1
 
 
+def fleet_cut_cmd(args: argparse.Namespace) -> int:
+    from .fleet import fleet_cut, validate_options
+    from .guest_service import validate_participants
+
+    ok, target = _choose_target(args.api, args.simulate, "fleet-cut")
+    if not ok:
+        return 2
+    try:
+        validate_options(args.service, args.timeout)
+        if args.simulate:
+            from .testing.fleet_demo import run_demo
+
+            if args.api is not None or args.machines is not None:
+                raise ValueError("--simulate creates its own target and machines")
+            report, torn, frozen, live = run_demo(service=args.service, timeout=args.timeout)
+            backend = {"simulated": True, "build": "virtax-fake", "endpoint": "fake"}
+            print(f"independent captures: {torn}; fleet cut: {frozen}; resumed: {live}")
+        else:
+            if not args.machines:
+                raise ValueError("--machines is required")
+            machines = validate_participants([mid.strip() for mid in args.machines.split(",")])
+            with Client(target, timeout=args.timeout) as client:
+                if _target_mismatch(client, "fleet-cut", False):
+                    return 2
+                backend = _backend(client, False, target)
+                report = fleet_cut(client, machines, service=args.service, timeout=args.timeout)
+        print(report.format())
+        failure = _finish_result(report, backend, args.json_path, "")
+        return failure or (0 if report.status == "consistent" else 1)
+    except ValueError as error:
+        print(f"fleet-cut  FAIL  {error}")
+        return 2
+    except (VirtaxError, OSError) as error:
+        print(f"fleet-cut  FAIL  {error}")
+        return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     from .hooks import DEFAULT_IMAGE
 
@@ -754,6 +791,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="print the SDK version")
+    fleet = commands.add_parser("fleet-cut", help="checkpoint a fleet behind an application fence")
+    fleet.add_argument("--machines", help="comma-separated machine ids in fence order")
+    fleet.add_argument("--api")
+    fleet.add_argument("--simulate", action="store_true")
+    fleet.add_argument("--service", default="virtax-flow")
+    fleet.add_argument("--timeout", type=float, default=60.0, help="seconds per RPC")
+    fleet.add_argument("--json", dest="json_path")
     gate = commands.add_parser("capacity-gate", help="check fork capacity without mutations")
     gate.add_argument("manifest", help="capacity manifest JSON file")
     gate.add_argument("--api", default=os.environ.get("VIRTAX_API"), help="API address or VIRTAX_API")
@@ -853,6 +897,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(capacity.canonical_json(capacity.invalid_report()))
         return 2
 
+    if args.command == "fleet-cut":
+        return fleet_cut_cmd(args)
     if args.command == "capacity-gate":
         try:
             if not args.api or not args.api.strip():

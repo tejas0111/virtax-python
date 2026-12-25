@@ -22,6 +22,79 @@ from virtax_flow.guest_service import (
 )
 from virtax_flow.testing import Control
 
+Q = "/virtax.flow.State/Quiesce"
+R = "/virtax.flow.State/Resume"
+PREPARE = b'{"cut":"one","participants":["mch_a"]}'
+RELEASE = b'{"cut":"one"}'
+
+
+@pytest.mark.parametrize("key", ["quiesce", "resume"])
+@pytest.mark.parametrize("bad", [None, "true", [1]])
+def test_barrier_config_types(key, bad):
+    with pytest.raises(ValueError, match=key):
+        GuestServiceCore().configure(json.dumps({key: bad}), "mch_a", 0)
+
+
+def test_barrier_ownership_and_idempotency(tmp_path):
+    log = tmp_path / "commands"
+    core = GuestServiceCore()
+    core.configure(json.dumps({"quiesce": [f"echo pause >> {log}"],
+                               "resume": [f"echo play >> {log}"]}), "mch_a", 0)
+    for bad in [b'{}', RELEASE, PREPARE.replace(b'mch_a', b'mch_b')]:
+        with pytest.raises(ValueError):
+            core.call(Q, bad)
+    assert json.loads(core.call(Q, PREPARE))["ok"]
+    core = core.clone(keep_history=True)
+    assert json.loads(core.call(Q, PREPARE))["ok"]
+    for method, payload in [(Q, PREPARE), (R, RELEASE)]:
+        conflict = json.loads(core.call(method, payload.replace(b'one', b'two')))
+        assert not conflict["ok"] and conflict["cut"] == "one"
+    state = json.loads(core.call("/virtax.flow.State/Hooks", b""))
+    assert state["quiesced"] and state["cut"] == "one" and state["quiesced_at"]
+    for _ in range(2):
+        assert json.loads(core.call(R, RELEASE))["ok"]
+    assert log.read_text().split() == ["pause", "play"]
+    assert [e["moment"] for e in core.audit] == ["quiesce", "resume"]
+
+
+@pytest.mark.parametrize("command", ["exit 3", "sleep 3"])
+def test_failed_fence_can_be_compensated(command, tmp_path):
+    lock = tmp_path / "lock"
+    core = GuestServiceCore()
+    core.configure(json.dumps({"quiesce": [f"touch {lock}", command],
+                               "resume": [f"rm {lock}"], "hook_timeout_seconds": 0.2}), "mch_a", 0)
+    start = time.monotonic()
+    assert not json.loads(core.call(Q, PREPARE))["ok"]
+    assert time.monotonic() - start < 2 and lock.exists()
+    assert not core.audit[-1]["ok"]
+    assert json.loads(core.call(R, RELEASE))["ok"] and not lock.exists()
+
+
+def test_barrier_socket(free_socket):
+    target, path = free_socket
+    server = serve_unix(path)
+    try:
+        with grpc.insecure_channel(target) as channel:
+            with pytest.raises(grpc.RpcError) as exc:
+                channel.unary_unary(Q)(RELEASE, timeout=2)
+            assert exc.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+            assert json.loads(channel.unary_unary(Q)(PREPARE, timeout=2))["ok"]
+            assert json.loads(channel.unary_unary(R)(RELEASE, timeout=2))["ok"]
+    finally:
+        server.stop()
+
+
+def test_failed_resume_does_not_acknowledge_stale_prepare(tmp_path):
+    gate = tmp_path / "gate"
+    core = GuestServiceCore()
+    core.configure(json.dumps({"resume": [f"test -f {gate}"]}), "mch_a", 0)
+    assert json.loads(core.call(Q, PREPARE))["ok"]
+    assert not json.loads(core.call(R, RELEASE))["ok"]
+    assert not json.loads(core.call(Q, PREPARE))["ok"]
+    gate.touch()
+    assert json.loads(core.call(R, RELEASE))["ok"]
+    assert not json.loads(core.call(Q, PREPARE))["ok"]
+
 
 @pytest.fixture
 def free_socket(tmp_path):

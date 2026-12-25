@@ -16,7 +16,7 @@ searching captured memory points (`bisect`), diffs branches and promotes a
 canary behind a probe (`compare`, `canary`), and gives every test a warm fork
 (pytest fixtures). All of it runs in CI against a protocol-faithful fake
 control plane that serves the real protos over a real gRPC socket — and is
-cross-checked against the official `virtax` 0.1.19 SDK and a verifiable
+cross-checked against the official `virtax` 0.1.21 SDK and a verifiable
 204-event recorded trace.
 
 ## 2. See it and run it (two minutes, no cluster)
@@ -35,6 +35,7 @@ python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # CLI default: auto
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
+python examples/fleet_cut.py                            # fleet cut: consistent 3,3,3; independent torn 1,2,3
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -55,13 +56,14 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 | Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py`, `tests/test_lineage.py` | Binary search on warm forks: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points vs 36 executions for prefix replay. |
 | [Schedule Explorer](SCHEDULES.md) | `tests/test_schedules.py` | In the lost-update demo, 2 schedules pass and 4 fail. Replay the witness and compare the adjacent swap. |
 | [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
+| [Fleet Cut](FLEET_CUT.md) | `tests/test_fleet_cut.py`, `tests/test_guest_service.py` | Quiesce/Resume guest barrier with idempotent cuts, conflict detection, strict point readiness, resume-on-failure and owned-point rollback; independent captures restore 1,2,3 vs fleet cut 3,3,3. |
 | [Guest service](GUEST_SERVICE.md) | `tests/test_guest_service.py`, `tests/test_guest_hooks.py` | Local Unix-socket gRPC verifies the protocol; fake lifecycle dispatch checks hook ordering and fork state. |
 | [Memory-only failure](LIVE_STATE.md) | `examples/memory_live_state.py`, `tests/test_memory_live_state.py` | On the fake plane, step 3 kills a worker while the listener and file hashes stay unchanged. |
 | [N-1 warm-fleet capacity gate](CAPACITY.md) | `tests/test_capacity_gate.py`, `tests/test_capacity_flow.py` | Check strict parsing, pin and ARM eligibility, the incomplete-capacity veto and the exhaustive placement oracle. See the [claim-to-test map](../README.md#every-claim-has-a-test). |
 | [State fidelity](GUEST_STATE.md) | `tests/test_state.py` | Compare processes, listening sockets, file hashes and memory across a capture and fork. Real fidelity requires cluster measurements. |
 | Event-driven waits & typed failures | `src/virtax_flow/client.py` (`until`, `watch`), `src/virtax_flow/_events.py`, `src/virtax_flow/errors.py` | The event stream must open before the call, resume from the last event when it ends, and a gRPC iterator cannot be abandoned on a deadline (a daemon follower thread does it). `google.rpc.Status` `Any` details become typed failures with fields. |
 | Official-SDK adapter | `src/virtax_flow/compat.py`, `tests/test_compat.py` | `adapt(official)` runs `bisect`, `explore`, `compare`, `canary` and `Lineage` on boxd's official `virtax.Client` in the same virtualenv; official interop exposed and fixed a point/disk-hold cleanup bug |
-| Provenance, the fake + independent oracle | `src/virtax_flow/testing/fake.py`, `scripts/differential.py`, `src/virtax_flow/lineage.py`, `scripts/record_trace.py` | 21 real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, stateful guest models and API failure details; 27/27 semantic checks agree with boxd's official `virtax` 0.1.19 SDK, and the check caught a real bidi-stream metadata defect. |
+| Provenance, the fake + independent oracle | `src/virtax_flow/testing/fake.py`, `scripts/differential.py`, `src/virtax_flow/lineage.py`, `scripts/record_trace.py` | 21 real generated servicers on a real socket, with an event log, scheduled phases, called-off operations, stateful guest models and API failure details; 27/27 semantic checks agree with boxd's official `virtax` 0.1.21 SDK, and the check caught a real bidi-stream metadata defect. |
 
 Then `src/virtax_flow/speculate.py`, `src/virtax_flow/promote.py`, `src/virtax_flow/compare.py`,
 and `docs/API_COVERAGE.md` (what each namespace covers, and what is honestly
@@ -71,7 +73,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 907 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 930 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
@@ -82,7 +84,7 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   `/dev/kvm` (nor does Google Colab; see `docs/COLAB_KVM.md`).
   `.github/workflows/live.yml` defaults to `mode=remote` against a cluster you
   own with `VIRTAX_API` / `VIRTAX_API_KEY` secrets (no KVM needed), or
-  `mode=install` provisions a real virtax 0.1.19 cluster on demand on a
+  `mode=install` provisions a real virtax 0.1.21 cluster on demand on a
   KVM-capable runner (set the `runner` input; standard `ubuntu-24.04` usually
   lacks writable `/dev/kvm`). The [full proof](RUNNING_ON_A_CLUSTER.md)
   targets nine JSON reports: conformance, benchmark, differential, bisect,

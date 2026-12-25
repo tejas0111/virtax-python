@@ -128,6 +128,28 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
       or let Python consider it with <code>strategy="auto", allow_in_place=True</code>.</p>
   </section>
 
+  <section id="fleet" class="split">
+    <div>
+      <p class="kicker">Fleet Cut &middot; one application fence, many points</p>
+      <h2>Independent captures tear the stack.<br>Quiesce, capture, resume.</h2>
+    </div>
+    <div class="prose">
+      <p>Three writers advance between independent captures, so restoring the three points
+        yields epochs <code>1, 2, 3</code>. <code>fleet_cut()</code> first sends
+        <code>/virtax.flow.State/Quiesce</code> to every guest service with one cut ID, captures
+        every machine only after all barriers acknowledge, waits for all points to be ready,
+        then sends <code>/Resume</code>. A forced write during capture is refused; the restored
+        points all carry epoch 3 and the writers resume at 4.</p>
+      <pre class="shell"><code>$ python examples/fleet_cut.py
+independent captures: web=1,db=2,cache=3 (inconsistent)
+fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</code></pre>
+      <p>Prepare failures resume acknowledged guests; capture failures remove only points created
+        by the attempt and resume everyone; failed resumes keep the ready points for reconciliation.
+        Guest barrier commands are responsible for actually fencing the application. The demo runs
+        on the fake plane; real-cluster validation is pending.</p>
+    </div>
+  </section>
+
   <section id="why" class="split">
     <div>
       <p class="kicker">Why</p>
@@ -138,7 +160,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane. The guest service also
         runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>907</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>930</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -149,65 +171,71 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
     <ol class="feature-list">
       <li>
         <span class="num">01</span>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Fleet Cut across machines</a></h3>
+        <p>Quiesce every application through its guest service, capture all points behind one barrier, then resume. Independent captures restore epochs 1,2,3; a fleet cut restores 3,3,3 and resumes to 4,4,4.</p>
+        <code>fleet-cut &middot; /virtax.flow.State/Quiesce &middot; Resume</code>
+      </li>
+      <li>
+        <span class="num">02</span>
         <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Guest service and capture hooks</a></h3>
         <p>Configure commands to pause writers and flush files before capture. Use <code>guest-hooks</code> to verify capture, start from a point and wake.</p>
         <code>virtax.init.Guest &middot; Configure &middot; Hook</code>
       </li>
       <li>
-        <span class="num">02</span>
+        <span class="num">03</span>
         <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a></h3>
         <p>Run legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap reveals the lost update.</p>
       </li>
       <li>
-        <span class="num">03</span>
+        <span class="num">04</span>
         <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a></h3>
         <p>Check both readers after each step. In the simulation the old reader misses an order at boundary 2 and sees it again at 3.</p>
       </li>
       <li>
-        <span class="num">04</span>
+        <span class="num">05</span>
         <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N−1 warm-fleet capacity gate</a></h3>
         <p>Can all forks fit after a worker loss? A read-only max-flow check finds placements. A minimum cut explains shortages. Exhaustive tests check small fleets.</p>
       </li>
       <li>
-        <span class="num">05</span>
+        <span class="num">06</span>
         <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/LIVE_STATE.md">A dead worker behind an open port</a></h3>
         <p>Step 3 kills the simulated worker. TCP 8080 still listens and file hashes match. Inspecting processes on warm forks reveals the failure.</p>
       </li>
       <li>
-        <span class="num">06</span>
+        <span class="num">07</span>
         <h3><a href="#bisect">Checkpointed bisect</a></h3>
         <p>Find the first bad step. The CLI’s default <code>auto</code> plan isolates destructive checks on fresh forks using segmented or full checkpoints.</p>
       </li>
       <li>
-        <span class="num">07</span>
+        <span class="num">08</span>
         <h3>Speculative execution</h3>
         <p>Compare plans on disposable forks or race them for the first success.
           Set <code>keep_winner=True</code> in a race to retain its machine.</p>
       </li>
       <li>
-        <span class="num">08</span>
+        <span class="num">09</span>
         <h3>Compare and canary</h3>
         <p>Diff two branches, route a public port to the winner and roll back if the probe rejects it.</p>
       </li>
       <li>
-        <span class="num">09</span>
+        <span class="num">10</span>
         <h3>Warm VMs for tests</h3>
         <p>Prepare one golden machine per pytest session. Each test gets a fresh fork that the fixture removes afterward.</p>
         <code>virtax_golden &middot; virtax_sandbox</code>
       </li>
       <li>
-        <span class="num">10</span>
+        <span class="num">11</span>
         <h3>Official SDK adapter</h3>
         <p>Install <code>virtax_flow</code> alongside <code>virtax</code>. Use <code>adapt()</code> to run bisect, compare and canary on the official synchronous client.</p>
       </li>
       <li>
-        <span class="num">11</span>
+        <span class="num">12</span>
         <h3>A control plane for your tests</h3>
         <p>Run 21 gRPC services over a local socket with modeled guest state, memory points and an event log. Replay 204 recorded events.</p>
         <code>virtax_flow.testing.control()</code>
       </li>
       <li>
-        <span class="num">12</span>
+        <span class="num">13</span>
         <h3>Sync and async clients</h3>
         <p>Follow machine events, stream commands and files, and handle typed failures. Retries exclude operations with unknown outcomes.</p>
       </li>
@@ -241,7 +269,7 @@ with explore(client, machine.id, plans) as run:
     <div class="evidence-grid">
       <div>
         <strong>27 / 27</strong>
-        <p>semantic checks agree between this SDK and the official <code>virtax</code> 0.1.19 SDK
+        <p>semantic checks agree between this SDK and the official <code>virtax</code> 0.1.21 SDK
           against the same fake — and caught a real interop defect in bidi stream metadata.
           This checks the two clients against each other on the fake, <em>not</em> fidelity to a
           real cluster.</p>
@@ -253,7 +281,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>907 passed, 2 skipped</strong>
+        <strong>930 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -268,6 +296,7 @@ with explore(client, machine.id, plans) as run:
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py
+python examples/fleet_cut.py
 python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>

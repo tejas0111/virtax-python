@@ -157,6 +157,7 @@ print(result.format())</code></pre>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a> checks simultaneous fork placement before and after each single worker loss. Read-only; real-cluster validation is pending.</li>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a> checks actor interleavings. In the fake-plane lost-update demo, 2 pass and 4 fail.</li>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a> checks both readers after each step. On the fake plane, the old reader fails at boundary 2 and recovers at boundary 3.</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Fleet Cut</a> coordinates Quiesce, capture and Resume across machines through the guest service. Independent captures restore epochs 1,2,3; a fleet cut restores 3,3,3. The demo runs on the fake plane; real-cluster validation is pending.</li>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Real guest service</a> provides capture hooks and state inspection. Verified with local Unix-socket gRPC and fake lifecycle dispatch, not on a real cluster.</li>
       </ul>
       <h3>Retries and the leader</h3>

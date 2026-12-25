@@ -1,0 +1,136 @@
+import json
+
+import pytest
+
+from virtax_flow.__main__ import main
+from virtax_flow.client import Client
+from virtax_flow.fleet import fleet_cut
+from virtax_flow.guest_service import GuestServiceCore
+from virtax_flow.testing import Control
+from virtax_flow.testing.fleet_demo import run_demo
+
+
+@pytest.fixture
+def fleet():
+    with Control() as cluster, Client(cluster.endpoint, "test") as client:
+        cluster.define_guest_service("virtax-flow", hooks=[])
+        cluster.register_guest_service("virtax-flow", GuestServiceCore())
+        machines = [
+            client.machine.create(
+                client.image.oci("alpine").id, services=[("virtax-flow", {})], wait=True
+            ).id
+            for _ in range(3)
+        ]
+        yield cluster, client, machines
+
+
+def test_demo_restores_torn_and_fenced_epochs():
+    report, independent, frozen, live = run_demo()
+    assert independent == [1, 2, 3] and frozen == [3, 3, 3] and live == [4, 4, 4]
+    assert report.status == "consistent" and report.prepared == report.resumed == report.machines
+
+
+def test_prepare_lost_reply_resumes_attempted_only(fleet, monkeypatch):
+    _, client, machines = fleet
+    call = client.machine.call
+
+    def lose(mid, service, method, *args, **kwargs):
+        reply = call(mid, service, method, *args, **kwargs)
+        if mid == machines[1] and method.endswith("Quiesce"):
+            raise TimeoutError("lost")
+        return reply
+
+    monkeypatch.setattr(client.machine, "call", lose)
+    report = fleet_cut(client, machines)
+    assert report.status == "prepare-failed" and report.cleanup_ok
+    assert report.prepared == machines[:1] and report.resumed == machines[:2]
+    assert not client.point.list()
+    monkeypatch.setattr(client.machine, "call", call)
+    assert fleet_cut(client, machines).status == "consistent"
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_strict_failure_only_rolls_back_owned_points(fleet, keep):
+    cluster, client, machines = fleet
+    borrowed = client.machine.capture(machines[0], wait=True)
+    cluster.fail_next_point("broken")
+    report = fleet_cut(client, machines, keep_on_failure=keep, cut_id="sample")
+    assert report.status == "capture-failed" and report.cleanup_ok and report.resumed == machines
+    assert len(report.points) == 3 and "broken" in str(report.errors)
+    remaining = {p.id for p in client.point.list()}
+    assert remaining == {borrowed.id} | (set(report.points.values()) if keep else set())
+
+
+def test_resume_failure_preserves_points_and_continues(fleet, monkeypatch):
+    _, client, machines = fleet
+    call = client.machine.call
+
+    def fail(mid, service, method, *args, **kwargs):
+        if mid == machines[0] and method.endswith("Resume"):
+            return b'{"ok":false,"error":"locked"}'
+        return call(mid, service, method, *args, **kwargs)
+
+    monkeypatch.setattr(client.machine, "call", fail)
+    report = fleet_cut(client, machines)
+    assert report.status == "resume-incomplete" and report.resumed == machines[1:]
+    assert "locked" in str(report.errors)
+    points = client.point.list()
+    assert len(points) == 3
+    assert all(p.labels["virtax_flow.fleet_cut"] == report.cut_id for p in points)
+
+
+def test_capture_timeout_reports_uncertain_outcome_and_rolls_back_known_ids(fleet, monkeypatch):
+    _, client, machines = fleet
+    capture = client.machine.capture
+
+    def lose(mid, **kwargs):
+        for participant in machines:
+            state = json.loads(
+                client.machine.call(participant, "virtax-flow", "/virtax.flow.State/Hooks")
+            )
+            assert state["quiesced"] and state["cut"] == "test"
+        point = capture(mid, **kwargs)
+        if mid == machines[1]:
+            raise TimeoutError("capture reply lost")
+        return point
+
+    monkeypatch.setattr(client.machine, "capture", lose)
+    report = fleet_cut(client, machines, cut_id="test")
+    assert report.status == "capture-failed" and report.resumed == machines
+    assert report.removed == [report.points[machines[0]]]
+    assert not report.cleanup_ok and machines[1] in report.cleanup_errors[0]
+    assert [p.of for p in client.point.list()] == [machines[1]]
+
+
+def test_rollback_continues_after_failed_removal(fleet, monkeypatch):
+    cluster, client, machines = fleet
+    cluster.fail_next_point("failed")
+    remove = client.point.remove
+    attempted = []
+
+    def fail_once(pid):
+        attempted.append(pid)
+        if len(attempted) == 1:
+            raise RuntimeError("pinned")
+        return remove(pid)
+
+    monkeypatch.setattr(client.point, "remove", fail_once)
+    report = fleet_cut(client, machines)
+    assert not report.cleanup_ok and "pinned" in report.cleanup_errors[0]
+    assert report.resumed == machines and report.removed == attempted[1:]
+    assert [p.id for p in client.point.list()] == attempted[:1]
+
+
+@pytest.mark.parametrize("machines", [[], ["bad"], ["mch_a", "mch_a"], ["mch_a b"]])
+def test_validation_before_network(machines, fleet):
+    _, client, _ = fleet
+    with pytest.raises(ValueError):
+        fleet_cut(client, machines)
+
+
+def test_cli_target_and_json(tmp_path):
+    path = tmp_path / "fleet.json"
+    assert main(["fleet-cut", "--api", "localhost"]) == 2
+    assert main(["fleet-cut", "--simulate", "--json", str(path)]) == 0
+    data = json.loads(path.read_text())
+    assert data["backend"]["simulated"] and len(data["points"]) == 3

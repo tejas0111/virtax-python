@@ -13,13 +13,14 @@ one argument, the unix socket it must serve on, and calls two RPCs of
   hibernation).
 
 :class:`GuestServiceCore` and :func:`serve_unix` implement that contract for
-Python, plus two byte methods callable through the control API's
+Python, plus byte methods callable through the control API's
 ``Inside/Call`` (``client.machine.call``):
 
 * ``/virtax.flow.State/Inspect`` — JSON request ``{"paths": [...]}`` (or empty
   to use the configured paths), JSON snapshot response with the same schema as
   ``guest/state_agent.py``.
 * ``/virtax.flow.State/Hooks`` — the configure and hook audit log as JSON.
+* ``/virtax.flow.State/Quiesce`` and ``Resume`` — an application fence owned by a cut.
 
 On ``before-capture`` the service runs the configured quiesce commands in
 order within the hook time budget (init waits 5 seconds per hook) and fsyncs
@@ -49,6 +50,7 @@ from typing import Any
 
 import grpc
 
+from . import ids
 from ._pb.virtax.init import guest_pb2, guest_pb2_grpc, init_pb2
 
 HOOK_BEFORE_CAPTURE = init_pb2.HOOK_BEFORE_CAPTURE
@@ -70,6 +72,8 @@ _WHY_NAMES = {
     guest_pb2.WHY_CONFIG_CHANGED: "config-changed",
 }
 _ALLOWED_CONFIG = {
+    "quiesce",
+    "resume",
     "paths",
     "before_capture",
     "after_start_from_point",
@@ -83,7 +87,26 @@ MAX_HOOK_TIMEOUT_SECONDS = 4.9
 MAX_AUDIT_ENTRIES = 1000
 _INSPECT_METHOD = "/virtax.flow.State/Inspect"
 _HOOKS_METHOD = "/virtax.flow.State/Hooks"
-_INSPECTED_METHODS = {_INSPECT_METHOD, _HOOKS_METHOD}
+QUIESCE = "/virtax.flow.State/Quiesce"
+RESUME = "/virtax.flow.State/Resume"
+_INSPECTED_METHODS = {_INSPECT_METHOD, _HOOKS_METHOD, QUIESCE, RESUME}
+
+
+def validate_cut(cut: Any) -> str:
+    if not isinstance(cut, str) or not cut.strip():
+        raise ValueError("cut must be a nonempty string")
+    return cut
+
+
+def validate_participants(value: Any) -> list[str]:
+    if not isinstance(value, list) or not value:
+        raise ValueError("participants must be a nonempty list")
+    participants = [ids.machine(mid) for mid in value]
+    if len(set(participants)) != len(participants) or any(
+        any(c.isspace() for c in mid) for mid in participants
+    ):
+        raise ValueError("participants must be distinct machine ids without whitespace")
+    return participants
 
 _inspect_fn: Callable[[list[str] | None], dict[str, object]] | None = None
 
@@ -126,16 +149,30 @@ class GuestServiceCore:
         self.audit: deque[dict[str, Any]] = deque(maxlen=MAX_AUDIT_ENTRIES)
         self.configures: deque[dict[str, Any]] = deque(maxlen=200)
         self._lock = threading.Lock()
+        self._operation = threading.Lock()
+        self.cut: str | None = None
+        self.quiesced_at: float | None = None
+        self._released: deque[str] = deque(maxlen=MAX_AUDIT_ENTRIES)
+        self._resume_commands: list[str] = []
         self._flush_worker: threading.Thread | None = None
 
     def clone(self, *, keep_history: bool = False) -> GuestServiceCore:
         """Start fresh, retaining history only for a same-machine config update."""
         candidate = GuestServiceCore(self.service)
         if keep_history:
-            with self._lock:
-                candidate.audit.extend(self.audit)
-                candidate.configures.extend(self.configures)
+            self._copy_history(candidate)
         return candidate
+
+    def _copy_history(self, candidate: GuestServiceCore) -> None:
+        with self._operation, self._lock:
+            candidate.machine = self.machine
+            candidate.config = self.config.copy()
+            candidate.cut = self.cut
+            candidate.quiesced_at = self.quiesced_at
+            candidate._released.extend(self._released)
+            candidate._resume_commands = self._resume_commands.copy()
+            candidate.audit.extend(self.audit)
+            candidate.configures.extend(self.configures)
 
     def configure(self, config_json: str, machine: str, why: Any) -> bool:
         """Apply init's Configure call: validate config JSON and remember the machine."""
@@ -168,7 +205,11 @@ class GuestServiceCore:
             "fsync": bool(data.get("fsync", True)),
         }
         name = _WHY_NAMES.get(why, str(why))
-        with self._lock:
+        for key in ("quiesce", "resume"):
+            if key in data and data[key] is None:
+                raise ValueError(f"{key} must be a list of strings")
+            config[key] = _string_list(data.get(key), key)
+        with self._operation, self._lock:
             self.machine = str(machine or self.machine)
             self.why = name
             self.config = config
@@ -259,10 +300,21 @@ class GuestServiceCore:
         if max_budget is not None:
             timeout_total = min(timeout_total, max_budget)
         deadline = started + timeout_total
-        results: list[dict[str, Any]] = []
+        results = self._commands(commands, deadline)
         fsync_errors: list[str] = []
         fsync_missing: list[str] = []
+        if name == "before-capture" and fsync and paths:
+            fsync_errors, fsync_missing = self._flush(paths, deadline)
+        entry = self._entry(name, machine, started, deadline, results, fsync_errors, fsync_missing)
+        with self._lock:
+            self.audit.append(entry)
+        return bool(entry["ok"])
+
+    def _commands(self, commands: list[str], deadline: float, *, fail_fast: bool = False) -> list[dict[str, Any]]:
+        results: list[dict[str, Any]] = []
         for command in commands:
+            if fail_fast and results and not results[-1]["ok"]:
+                break
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 results.append(
@@ -302,11 +354,15 @@ class GuestServiceCore:
                     "duration_ms": round((time.monotonic() - began) * 1000, 2),
                 }
             )
-        if name == "before-capture" and fsync and paths:
-            fsync_errors, fsync_missing = self._flush(paths, deadline)
+        return results
+
+    @staticmethod
+    def _entry(name: str, machine: str, started: float, deadline: float,
+               results: list[dict[str, Any]], fsync_errors: list[str],
+               fsync_missing: list[str]) -> dict[str, Any]:
         expired = time.monotonic() >= deadline
         ok = all(result["ok"] for result in results) and not fsync_errors and not expired
-        entry = {
+        return {
             "moment": name,
             "machine": machine,
             "ok": ok,
@@ -319,12 +375,66 @@ class GuestServiceCore:
             "fsync_missing": fsync_missing,
             "duration_ms": round((time.monotonic() - started) * 1000, 2),
         }
-        with self._lock:
-            self.audit.append(entry)
-        return ok
+
+    def _barrier(self, method: str, payload: bytes) -> dict[str, Any]:
+        request = json.loads(payload)
+        if not isinstance(request, dict):
+            raise ValueError("expected a JSON object")
+        cut = validate_cut(request.get("cut"))
+        prepare = method == QUIESCE
+        name = "quiesce" if prepare else "resume"
+        with self._operation:
+            if prepare:
+                participants = validate_participants(request.get("participants"))
+                if self.machine and self.machine not in participants:
+                    raise ValueError("machine missing from participants")
+            if self.cut is not None and cut != self.cut:
+                error = "already quiesced" if prepare else "cut mismatch"
+                return {"ok": False, "error": error, "cut": self.cut}
+            success = {"ok": True, "cut": cut, "machine": self.machine}
+            if prepare and cut in self._released:
+                return {"ok": False, "cut": cut, "error": "cut already released"}
+            if prepare and self.cut == cut:
+                if self.quiesced_at is None:
+                    return {"ok": False, "cut": cut, "error": "resume required"}
+                return success
+            if not prepare and self.cut is None:
+                # A timed-out Quiesce may arrive after its compensating Resume.
+                if cut not in self._released:
+                    self._released.append(cut)
+                return success
+
+            started = time.monotonic()
+            deadline = started + self.config.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
+            if prepare:
+                # Pin compensation across configuration changes, even on partial failure.
+                self._resume_commands = list(self.config.get("resume", []))
+            commands = self.config.get(name, []) if prepare else self._resume_commands
+            results = self._commands(commands, deadline, fail_fast=prepare)
+            entry = self._entry(name, self.machine, started, deadline, results, [], [])
+            entry.update(cut=cut, timestamp=time.time())
+            with self._lock:
+                self.audit.append(entry)
+                if prepare:
+                    self.cut = cut
+                    self.quiesced_at = entry["timestamp"] if entry["ok"] else None
+                elif entry["ok"]:
+                    self.cut = self.quiesced_at = None
+                    self._released.append(cut)
+                    self._resume_commands = []
+                else:
+                    # Some writers may already be live. Keep ownership for retry,
+                    # but never certify this fence again.
+                    self.quiesced_at = None
+            if not entry["ok"]:
+                reason = "timeout" if entry["budget_exhausted"] else f"exit {entry['returncode']}"
+                return {"ok": False, "cut": cut, "error": f"{name} failed: {reason}"}
+            return success
 
     def call(self, method: str, payload: bytes) -> bytes:
         """Handle a byte method invoked via the control API's Inside/Call."""
+        if method in (QUIESCE, RESUME):
+            return json.dumps(self._barrier(method, payload)).encode()
         if method == _INSPECT_METHOD:
             paths: list[str] | None = None
             if payload.strip():
@@ -351,6 +461,9 @@ class GuestServiceCore:
                     "config": self.config,
                     "configures": list(self.configures),
                     "audit": list(self.audit),
+                    "cut": self.cut,
+                    "quiesced": self.quiesced_at is not None,
+                    "quiesced_at": self.quiesced_at,
                 }
             return json.dumps(answer, separators=(",", ":")).encode("utf-8")
         raise KeyError(method)

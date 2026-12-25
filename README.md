@@ -17,6 +17,7 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 
 | Question | How to answer it |
 | --- | --- |
+| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
 | When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
@@ -33,7 +34,7 @@ control plane and local placement tests. **Real-cluster validation is pending.**
 | - | - |
 | **Fork and bisect overview (simulation)** | [72 s cut](docs/demo/virtax-python-film-short.mp4) · [125 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
-| **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.19 on the fake ([report](docs/research/competition/differential-report.md)) |
+| **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)) |
 
 ## Five minutes
 
@@ -44,6 +45,7 @@ when they reproduce the expected failure.
 ```bash
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
+python examples/fleet_cut.py
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate        # expected exit 1
 python examples/memory_live_state.py
@@ -65,7 +67,7 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 **Actions → "live cluster proof" → Run workflow** defaults to `mode=remote`:
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
 needs no KVM. With `mode=install`, choose a KVM-capable `runner` with kernel
-6.17+ to provision a single-node virtax 0.1.19 cluster. Both modes and
+6.17+ to provision a single-node virtax 0.1.21 cluster. Both modes and
 `./scripts/prove-live.sh` target the same nine reports:
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
 `state-fidelity.json`, `lineage.json`, `schedules.json`, `horizon.json` and
@@ -95,7 +97,7 @@ point and a warm fork. See [state fidelity](docs/GUEST_STATE.md) and the
   `python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
 
 A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
-official `virtax` 0.1.19 SDK against the same fake: 27/27 semantic checks agree
+official `virtax` 0.1.21 SDK against the same fake: 27/27 semantic checks agree
 ([report](docs/research/competition/differential-report.md)). It validates
 agreement between the two clients on the fake, **not** fidelity to a real
 cluster; it caught a real bidi-stream initial-metadata interop defect.
@@ -137,7 +139,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 907 against the fake, 2 cluster tests skipped
+pytest -q                        # 930 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -447,10 +449,11 @@ Everything in this repository was written during the hackathon:
   labels and complete `PointCaptured.of` / `PointReady.of` events.
 - The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
   `bisect` (storage-bounded checkpoint planning + binary search over memory points, `--max-points`), and `virtax_flow.state` (deployable in-guest observer measuring real `/proc` state across capture/fork).
-- The vendored proto tree, taken from `virtax@0.1.16` on npm, with the three
-  rpc/return name collisions `protoc` cannot read fixed (documented in
-  `proto/README.md`); `scripts/check_proto_parity.py` verifies 30/30 shared
-  descriptors byte-identical to official `virtax` 0.1.19.
+- The vendored proto tree, taken from `virtax@0.1.16` on npm and updated to
+  `v0.1.21` for `cluster.proto` and `storage.proto` (rules 10 capture fields),
+  with the three rpc/return name collisions `protoc` cannot read fixed
+  (documented in `proto/README.md`); `scripts/check_proto_parity.py` verifies
+  30/30 shared descriptors byte-identical to official `virtax` 0.1.21.
 - The docs, the interactive replay (204 verifiable events), the launch film
   with SRT/VTT captions, and self-hosted typography on the landing page.
 
@@ -460,7 +463,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-907 passed, 2 skipped
+930 passed, 2 skipped
 ```
 
 | File | What it covers |

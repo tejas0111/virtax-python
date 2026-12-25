@@ -14,7 +14,9 @@ misses an acknowledged order. `virtax_flow` lets teams prepare the guest for
 capture, then fork each checkpoint to find exactly when rollback breaks and
 when it works again. The same toolkit finds lost updates, checks whether a
 warm fleet can survive a worker loss and diagnoses a dead worker behind a
-listening port.
+listening port. `fleet-cut` also fences application writers across machines
+through the guest service, captures every tier behind one barrier and safely
+resumes or rolls back partial failures.
 
 ## What is new
 
@@ -24,7 +26,22 @@ the surveyed projects is the combination of guest-side capture controls,
 repeatable failure diagnosis and read-only placement checks in Python.
 The workflows were built during the hackathon using the vendored virtax protos.
 
-### 1. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
+### 1. [Fleet Cut](docs/FLEET_CUT.md)
+
+`python examples/fleet_cut.py` restores independent and coordinated points of
+three tiers under one live writer. Independent captures restore
+`web=1, db=2, cache=3` (torn). `fleet_cut()` sends `/virtax.flow.State/Quiesce`
+to every guest service, captures all three machines only after every barrier
+acknowledges the same cut, waits for strict point readiness, then sends
+`/Resume`: the restored points all show epoch 3 and the machines continue at 4.
+A failed prepare resumes acknowledged guests without capturing; a failed capture
+removes only points issued by the attempt and resumes everyone; a failed resume
+keeps the complete point set and reports `resume-incomplete`. The guest barrier
+is implemented in the real guest service and tested over Unix-socket gRPC; the
+three-tier demo runs on the protocol-faithful fake. Real-cluster validation is
+pending.
+
+### 2. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
 
 The service implements `virtax.init.Guest` over gRPC. `Configure` sets the
 application commands and paths. `Hook` can quiesce writers and flush files
@@ -34,21 +51,21 @@ Unix-socket gRPC and fake lifecycle dispatch. Try `python -m virtax_flow guest-h
 The ninth live report, `guest-hooks.json`, distinguishes verified hooks from
 an unavailable service. Real-cluster validation is pending.
 
-### 2. [Schedule Explorer](docs/SCHEDULES.md)
+### 3. [Schedule Explorer](docs/SCHEDULES.md)
 
 `python -m virtax_flow schedules examples/schedules-lost-update.json --simulate`
 checks all six legal orders on forks: 2 pass and 4 lose an update (expected
 exit 1). A failing witness and a passing neighbor isolate one adjacent swap.
 `--max-points` bounds the cache of shared prefixes.
 
-### 3. [Rollback Horizon](docs/HORIZON.md)
+### 4. [Rollback Horizon](docs/HORIZON.md)
 
 `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
 compares a new-reader control with an old reader after downgrade at each
 boundary. The old reader misses `order-42` at boundary 2 and sees it again
 after backfill at 3 (expected exit 1). The new reader passes throughout.
 
-### 4. [N−1 warm-fleet capacity gate](docs/CAPACITY.md)
+### 5. [N−1 warm-fleet capacity gate](docs/CAPACITY.md)
 
 The read-only gate uses max-flow to place all requested forks together on
 workers with whole local copies, then repeats the calculation after each
@@ -60,7 +77,7 @@ after replacing the [manifest IDs](examples/capacity-fleet.json) with equal-RAM
 points from your cluster:
 `python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
 
-### 5. [A dead worker behind an open port](docs/LIVE_STATE.md)
+### 6. [A dead worker behind an open port](docs/LIVE_STATE.md)
 
 `python examples/memory_live_state.py` compares a disk-only boot with a warm
 fork. At step 3 the modeled worker dies, yet TCP 8080 still listens and all
@@ -132,7 +149,7 @@ cross-check that plane with the sponsor's own Python SDK.
    Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Cross-SDK wire check**: `scripts/differential.py` runs this SDK and
-   the official `virtax` 0.1.19 SDK against the same fake — 27/27 semantic
+   the official `virtax` 0.1.21 SDK against the same fake — 27/27 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
    `scripts/record_trace.py` records a six-step workflow as 204 real
    control-plane events; `--verify` re-runs the scenario and checks the
@@ -147,7 +164,7 @@ steps — `Machine/Capture`, `Point/Ready`, `Disk/Copy`, `Machine/Create` from
 the point. Waits use `Cluster/Events` plus `Machine/Get`, reopening the stream
 from the last event if it ends. `exec` is the bidirectional `Inside/Exec`;
 files are `Fs/Read` and `Fs/Write`. The protos are the official ones from
-`virtax` (vendored at `0.1.16`, 30/30 shared descriptors byte-identical to official `0.1.19`), with three
+`virtax` (protos updated to `0.1.21`, 30/30 shared descriptors byte-identical to official `0.1.21`), with three
 documented rpc/return name fixes so `protoc` can read them.
 
 ## The surprise: many futures, one winner — and one culprit
@@ -184,7 +201,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **907 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **930 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official
@@ -197,7 +214,7 @@ above use the fake control plane.
   The SDK is tested against the fake and the official protos. To verify it on
   virtax, either click **Actions → "live cluster proof" → Run workflow** with
   `VIRTAX_API` / `VIRTAX_API_KEY` secrets (default `mode=remote`, no KVM needed on the
-  runner; `mode=install` provisions a real virtax 0.1.19 cluster on a
+  runner; `mode=install` provisions a real virtax 0.1.21 cluster on a
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
   variables set. A successful proof produces nine reports: `conformance.json`,
   `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
