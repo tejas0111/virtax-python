@@ -162,8 +162,9 @@ sync and async):
 The `bisect` CLI defaults to `--strategy auto`; the Python API keeps
 `strategy="checkpointed"` for reproducibility with the 204-event trace and the
 film. On the in-memory fake, the measured calibration for the 8-step scenario
-is `linear=0.022s, checkpointed=0.061s`, so `auto` picks linear with **1 point
-instead of 9**. On a real cluster the same calibration uses real capture, fork,
+is `linear=0.022s, checkpointed=0.061s` on an idle host (timings vary with
+load; ~0.18 s vs ~0.41 s was measured under heavy concurrent load), so `auto`
+picks linear with **1 point instead of 9**. On a real cluster the same calibration uses real capture, fork,
 step and check timings — no fake numbers are carried over. The cost model is
 only as good as its uniform-culprit prior and its step-cost estimate (calibration
 measures step 1 and assumes equal step costs unless `costs=` is supplied; if

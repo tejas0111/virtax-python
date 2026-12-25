@@ -1359,3 +1359,13 @@ Scores: 7/7/7, 6/7/8, 6/7/7; average ~7.0, outside the prizes solely
 without a live-cluster run. No new code defects (one judge noted
 `naive_replay_steps` is strategy-independent — intentional, it is the
 cold-prefix-replay baseline for every strategy).
+
+## Iteration 140 (the seventy-third blind round)
+
+Scores: 8/7/7, 8/6/6, 7/6/7; average ~6.89, outside the prizes solely
+without a live-cluster run. Two doc accuracy fixes:
+- `docs/REVIEW.md` now states `live.yml` needs a KVM-capable `runner` or
+  `mode=remote` secrets and has 0 runs, instead of claiming a GitHub-hosted
+  KVM runner works by default.
+- `docs/BISECT.md` notes that fake calibration timings vary with host load
+  (0.022 s idle vs ~0.18 s under concurrent load).
