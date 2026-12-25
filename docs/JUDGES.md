@@ -897,3 +897,19 @@ Concrete fixes:
   (the documented way to point the kit at a real cluster); added a regression
   test and removed the broken per-client golden cache.
 - Fixed stale "five health checks" in `docs/demo/film/film.js`.
+
+## Iteration 99 (the thirty-second blind round + diff review)
+
+Round 32: 7/7/6 (~6.7), noting public HEAD `f03ff0f` failed `ruff` (F401
+unused `suppress`), which the reviewer also attributed to the broken
+stash-based async golden lifecycle.
+
+Fixes committed now:
+- Removed the fragile stash-based async golden. `avirtax_sandbox` again uses
+  the proven session-scoped sync `virtax_golden` (reliable session teardown)
+  and explicitly checks that `avirtax_client` and `virtax_client` share an
+  endpoint — overriding both for a real cluster is now documented and
+  verified instead of silently forking the fake's golden.
+- Removed unused `suppress` import (public HEAD green again).
+- `_remove_disk_quietly` no longer swallows arbitrary `VirtaxError`, only
+  missing-disk/point codes; added propagation test.

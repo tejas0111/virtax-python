@@ -280,3 +280,18 @@ async def test_async_bisect_leaves_no_disks_or_points_behind():
             assert not cluster._points
         finally:
             await aclient.close()
+
+
+def test_disk_cleanup_propagates_real_errors(monkeypatch):
+    from virtax_flow.bisect import _remove_disk_quietly
+    from virtax_flow.errors import ConflictError, Failure
+
+    class BadDisk:
+        def remove(self, _disk):
+            raise ConflictError(Failure("conflict", "disk-in-use", "in use"))
+
+    class Holder:
+        disk = BadDisk()
+
+    with pytest.raises(ConflictError):
+        _remove_disk_quietly(Holder(), "dsk_123")

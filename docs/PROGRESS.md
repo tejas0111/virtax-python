@@ -2425,3 +2425,15 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
   skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
   69.4 s); ruff + mypy clean over 106 source files.
+
+### 2026-12-25 - cycle 170 (round 32; HEAD hygiene restored)
+
+- **Judge**: round thirty-two 7/7/6 (~6.7); flagged red public HEAD (ruff
+  F401) and over-broad `VirtaxError` swallowing in disk cleanup.
+- **Fixed**: removed fragile async golden stash lifecycle; async sandbox
+  uses session-scoped golden with explicit endpoint-match check; removed
+  unused import; narrowed cross-SDK cleanup suppression to missing-disk
+  errors with a propagation test.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (360 passed, 2
+  skipped; 27/27 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); ruff + mypy clean over 106 files.

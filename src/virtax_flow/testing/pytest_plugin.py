@@ -34,7 +34,6 @@ then unused:
 from __future__ import annotations
 
 from collections.abc import Iterator
-from contextlib import suppress
 
 import pytest
 
@@ -42,7 +41,6 @@ from ..errors import VirtaxError
 from .fake import Control
 
 _SANDBOX = pytest.StashKey[tuple]()
-_ASYNC_GOLDEN = pytest.StashKey[tuple]()
 
 
 def pytest_addoption(parser) -> None:
@@ -163,48 +161,20 @@ async def avirtax_client(virtax_cluster):
 
 
 @pytest.fixture
-async def avirtax_golden(request, avirtax_client):
-    """A golden machine on ``avirtax_client``, shared across the session.
+async def avirtax_sandbox(request, avirtax_client, virtax_client, virtax_golden):
+    """The async form of ``virtax_sandbox``: a warm fork, removed after the test.
 
-    Override ``avirtax_client`` in ``conftest.py`` to point the async kit at a
-    real cluster; this fixture and ``avirtax_sandbox`` both follow it.
+    ``virtax_golden`` is session-scoped on ``virtax_client`` so its cleanup is
+    reliable at session teardown. To run async warm forks against a real
+    cluster, override both ``virtax_client`` (session scope) and
+    ``avirtax_client`` with the same endpoint; a mismatch raises instead of
+    silently forking the fake's golden.
     """
-    from ..errors import VirtaxError
-
-    cached = request.session.stash.get(_ASYNC_GOLDEN, None)
-    machine = None
-    if cached is not None:
-        endpoint, machine_id = cached
-        if str(endpoint) == str(avirtax_client.endpoint):
-            with suppress(VirtaxError):
-                machine = await avirtax_client.machine.get(machine_id)
-    if machine is None:
-        boot = await avirtax_client.image.oci("docker.io/library/busybox:1.37")
-        machine = await avirtax_client.machine.create(boot.id, wait=True)
-        request.session.stash[_ASYNC_GOLDEN] = (str(avirtax_client.endpoint), machine.id)
-    yield machine
-    # Remove the golden on the last test that uses avirtax_sandbox, while the
-    # event loop is still running (a session finalizer runs after loop teardown).
-    used = getattr(request.session, "_virtax_async_sandbox_used", 0) + 1
-    request.session._virtax_async_sandbox_used = used
-    total = sum(
-        1 for item in request.session.items
-        if "avirtax_sandbox" in getattr(item, "fixturenames", ())
-    )
-    if used >= total:
-        with suppress(VirtaxError):
-            await avirtax_client.machine.stop(machine.id)
-        for point in await avirtax_client.point.list(of=machine.id):
-            with suppress(VirtaxError):
-                await avirtax_client.point.remove(point.id)
-        with suppress(VirtaxError):
-            await avirtax_client.machine.remove(machine.id, disks="all")
-        request.session.stash[_ASYNC_GOLDEN] = None
-
-
-@pytest.fixture
-async def avirtax_sandbox(request, avirtax_client, avirtax_golden):
-    """The async form of ``virtax_sandbox``: a warm fork, removed after the test."""
-    async with avirtax_client.machine.branches(avirtax_golden.id, count=1) as made:
+    if str(avirtax_client.endpoint) != str(virtax_client.endpoint):
+        raise RuntimeError(
+            "avirtax_client and virtax_client point at different clusters; "
+            "override both with the same endpoint for async warm forks"
+        )
+    async with avirtax_client.machine.branches(virtax_golden.id, count=1) as made:
         request.node.stash[_SANDBOX] = (avirtax_client, made[0])
         yield made[0]
