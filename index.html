@@ -96,7 +96,7 @@
     <h2>Find the broken step<br>without replaying the prefix.</h2>
     <p class="prose">A migration has eight steps and the final health check fails. Execute each step
       once, capture a memory point after it, and binary-search the checkpoints from warm forks:
-      <strong>8 steps, 6 health checks (incl. confirmation), step 6 is the culprit</strong>.
+      <strong>8 initial steps + 1 confirmation execution, 6 health checks, step 6 is the culprit</strong>.
       When the check is cheap and safe to run mid-workflow, linear in-place
       (<strong>8 steps + 8 checks, no points</strong>) is simpler and cheaper; checkpointed
       bisect earns its <strong>9 points and 14 warm-fork resumes</strong> only when the check is
@@ -134,7 +134,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
       <p>What a client does not give you is a way to use points as a decision: fork one running
         machine into many futures and keep the winner, bisect a failing workflow over captured
         memory, give every test a warm fork, and run all of it in CI without KVM.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>466</span> tests &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>843</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -146,8 +146,8 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
       <li>
         <span class="num">01</span>
         <h3>Speculative execution</h3>
-        <p>Fork one running machine once per plan, run them in parallel or in sequence, keep the
-          fastest success and clean up the losers.</p>
+        <p>Compare plans on disposable forks or race them for the first success.
+          Set <code>keep_winner=True</code> in a race to retain its machine.</p>
         <code>virtax_flow.speculate.explore &middot; race &middot; run.best()</code>
       </li>
       <li>
@@ -199,6 +199,26 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
           stateful guest models and a verifiable 204-event recording.</p>
         <code>virtax_flow.testing.control() &middot; replay.html</code>
       </li>
+      <li>
+        <span class="num">09</span>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a></h3>
+        <p>One swap can lose a counter update. On the fake control plane, 2 schedules pass and 4 fail.</p>
+      </li>
+      <li>
+        <span class="num">10</span>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a></h3>
+        <p>In the fake-plane migration, the old reader misses an acknowledged order at boundary 2 and recovers at boundary 3.</p>
+      </li>
+      <li>
+        <span class="num">11</span>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Real guest service</a></h3>
+        <p>Inspect guest state and run capture hooks. Verified with local Unix-socket gRPC and fake lifecycle dispatch, not on a real cluster.</p>
+      </li>
+      <li>
+        <span class="num">12</span>
+        <h3><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a></h3>
+        <p>Can all forks start from local copies after losing any one worker? This read-only check identifies shared bottlenecks. Real-cluster validation is pending.</p>
+      </li>
     </ol>
   </section>
 
@@ -218,8 +238,9 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
     <pre class="shell"><code>from virtax_flow.speculate import explore
 
 with explore(client, machine.id, plans) as run:
-    winner = run.best()
-    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+    for outcome in run.outcomes:
+        print(outcome.plan, outcome.ok, outcome.seconds)</code></pre>
+    <p class="prose"><code>explore()</code> removes its branches on exit. Use <code>canary()</code> to promote a branch and keep traffic routed to it.</p>
   </section>
 
   <section class="evidence">
@@ -240,7 +261,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>466 tests</strong>
+        <strong>843 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -288,7 +309,9 @@ with control() as cluster:
       <code>python -m virtax_flow conformance --json report.json</code> runs 13 semantic checks
       against the fake or a cluster and saves the report; <code>live.yml</code> defaults to
       <code>mode=remote</code> with <code>VIRTAX_API</code>/<code>VIRTAX_API_KEY</code> secrets,
-      requiring no KVM on the runner. <code>docs/API_COVERAGE.md</code> lists every method and its
+      requiring no KVM on the runner. The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof</a>
+      produces eight JSON reports and validates the expected failures in <code>schedules.json</code> and <code>horizon.json</code>.
+      <code>docs/API_COVERAGE.md</code> lists every method and its
       test. Every workflow result shown on this site comes from the fake control plane, not from a
       measurement on virtax hardware.</p>
   </section>

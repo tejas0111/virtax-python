@@ -73,6 +73,10 @@ client = virtax_flow.connect()                 # https://api.example.com  or  10
         <code>ca=</code> or <code>VIRTAX_CA</code>.</p>
       <p>Against a cluster, <code>python -m virtax_flow doctor</code> checks the address, the
         connection, the build and the leader, and never prints the key.</p>
+      <p>The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof workflow</a>
+        defaults to <code>mode=remote</code>. A successful run bundles eight JSON reports,
+        including <code>schedules.json</code> and <code>horizon.json</code>, with SDK-generated
+        <code>cluster-info.txt</code>.</p>
       <h3>Your first machine</h3>
       <pre><code>network = client.network.create(name="web")
 boot = client.image.oci("docker.io/library/busybox:1.37")
@@ -120,25 +124,30 @@ except virtax_flow.VirtaxError as error:
       <h3>Speculative execution</h3>
       <p>A fork is a decision if you run the same state many ways and keep the winner.
         <code>explore</code> runs each plan and collects the outcomes; <code>race</code>
-        runs them at once and keeps the fastest success. Branches are removed when the
-        block ends.</p>
+        returns the first successful outcome. Pass <code>keep_winner=True</code> to
+        <code>race</code> to retain its machine. The <code>explore</code> block cleans up on exit.</p>
       <pre><code>from virtax_flow.speculate import explore, race
 
 with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
     for outcome in run.outcomes:
-        print(outcome.plan, outcome.ok, outcome.seconds)
-    winner = run.best()        # the fastest success
-    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
+        print(outcome.plan, outcome.ok, outcome.seconds)</code></pre>
       <h3>Checkpointed bisect</h3>
       <p>When a check fails at the end of a stateful workflow, <code>bisect</code> finds the
         first step that broke it. Each step runs once and its resulting state is captured as
         a memory point; binary search over warm forks from those points needs at most
-        ⌈log₂(N)⌉+2 checks, with no prefix replay. <code>abisect</code> is the async form.</p>
+        ⌈log₂(N)⌉+3 checks including confirmation. <code>abisect</code> is the async form.</p>
       <pre><code>from virtax_flow.bisect import bisect
 
 result = bisect(client, steps, ["health"], from_=machine.id)
 assert result.first_bad == 6
 print(result.format())</code></pre>
+      <h3>More workflows</h3>
+      <ul>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a> checks simultaneous fork placement before and after each single worker loss. Read-only; real-cluster validation is pending.</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a> checks actor interleavings. In the fake-plane lost-update demo, 2 pass and 4 fail.</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a> checks both readers after each step. On the fake plane, the old reader fails at boundary 2 and recovers at boundary 3.</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Real guest service</a> provides capture hooks and state inspection. Verified with local Unix-socket gRPC and fake lifecycle dispatch, not on a real cluster.</li>
+      </ul>
       <h3>Retries and the leader</h3>
       <p>Failures that changed nothing (<code>no-leader</code>, <code>api-unreachable</code>)
         are retried with backoff; <code>outcome-unknown</code> never is. With
@@ -220,10 +229,10 @@ with control() as cluster:                       # on a cluster: delete this blo
     "a": ["sh", "-c", "migrate --variant a"],
     "b": ["sh", "-c", "migrate --variant b"],
 }) as run:
-    winner = run.best()
-    client.port.point(port.id, to=(winner.branch.id, "eth0", 8080))</code></pre>
-      <p>Every branch started from the same running state, and the port went to the
-        branch that succeeded fastest.</p>
+    for outcome in run.outcomes:
+        print(outcome.plan, outcome.ok, outcome.seconds)</code></pre>
+      <p>Compare results before the block removes the branches. For persistent port
+        routing, promote a branch with <code>canary()</code>.</p>
     </section>
   </article>
 </main>
