@@ -1,5 +1,9 @@
 # Python SDK competitors for the virtax control API
 
+
+> Update 25 Dec 2026: official `virtax` is now 0.1.21 (PyPI and cluster).
+> Our vendored descriptors match 0.1.21 30/30, the dual-SDK differential is 27/27,
+> and `live.yml` installs 0.1.21 by default. Counts below are the 23 Dec snapshot.
 As of **2026-12-23**. Starting point: [`docs/research/competitors.md`](../competitors.md).
 
 **Headline: the "no Python SDK" gap has closed.** On 22-23 December 2026 boxd
@@ -11,7 +15,7 @@ remaining case for this entry is workflow depth, not being first or only.
 Baseline for the comparison (this entry, not a competitor): `virtax-flow` 0.1.0,
 import name `virtax_flow` (coexists with the official `virtax` SDK), <https://github.com/tejas0111/virtax-python> - sync + async,
 shipped real-socket fake control plane, pytest plugin with warm-VM fixtures,
-`speculate`/`race` with `keep_winner`, 907 tests passing against the fake plus 2
+`speculate`/`race` with `keep_winner`, 930 tests passing against the fake plus 2
 cluster tests skipped; `adapt()` runs five workflow families on the official client.
 
 ## The short table

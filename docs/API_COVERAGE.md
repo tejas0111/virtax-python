@@ -89,8 +89,8 @@ Every service of the control API has a client path, sync and async, and
 `certificate.update` and `registry.update` are wrapped too. Nothing the SDK
 wraps is unimplemented or unexercised: the only indirect row is `range get`,
 which another tested operation drives. Shared protobuf descriptors are
-byte-identical to official `virtax` 0.1.19 (`scripts/check_proto_parity.py`);
-what is left is any method added to the API after 0.1.19.
+byte-identical to official `virtax` 0.1.21 (`scripts/check_proto_parity.py`);
+what is left is any method added to the API after 0.1.21.
 
 ## What this table means
 

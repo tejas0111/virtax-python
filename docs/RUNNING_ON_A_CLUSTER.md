@@ -5,7 +5,7 @@
 `.github/workflows/live.yml` defaults to `mode=remote`: add `VIRTAX_API` and
 `VIRTAX_API_KEY` as repository secrets and click **Actions → live cluster proof
 → Run workflow** on any runner. Alternatively `mode=install` provisions a
-**single-node virtax 0.1.19 cluster** on a KVM-capable runner using the
+**single-node virtax 0.1.21 cluster** on a KVM-capable runner using the
 official `one-server` recipe. Install mode needs no cluster secrets.
 
 Both modes run `doctor`, the nine report commands and `pytest -q -m cluster`.

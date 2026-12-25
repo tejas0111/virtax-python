@@ -10,7 +10,7 @@ for an existing cluster or a KVM host that can provision one.
    variables → Actions → New repository secret**, add `VIRTAX_API` (bare host
    or `https://...`) and `VIRTAX_API_KEY` from `vx` / `.virtax-state/api-key`.
 2. **Actions → live cluster proof → Run workflow**, keep defaults
-   (`mode=remote`, `version=0.1.19`), click **Run workflow**.
+   (`mode=remote`, `version=0.1.21`), click **Run workflow**.
 3. Check the job result and download `real-cluster-evidence`. A failed job
    can upload partial evidence. For hook verification in remote mode, the
    operator must first [register `virtax-flow`](GUEST_SERVICE.md#install-on-a-cluster).

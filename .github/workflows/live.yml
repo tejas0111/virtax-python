@@ -13,7 +13,7 @@ on:
     inputs:
       version:
         description: virtax release to install
-        default: "0.1.19"
+        default: "0.1.21"
         required: true
       runner:
         description: One runner label (e.g. ubuntu-24.04, self-hosted, or virtax-kvm configured on your runner)

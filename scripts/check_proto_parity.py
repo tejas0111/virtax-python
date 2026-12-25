@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare our vendored protobuf descriptors with the official virtax 0.1.19 wheel.
+"""Compare our vendored protobuf descriptors with the official virtax 0.1.21 wheel.
 
     python scripts/check_proto_parity.py
 

@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cvirtax/cluster/storage.proto\x12\x0evirtax.cluster\"L\n\x0fStoredLayerName\x12\x0e\n\x04\x64isk\x18\x01 \x01(\tH\x00\x12\x10\n\x06memory\x18\x02 \x01(\tH\x00\x12\x0f\n\x05state\x18\x03 \x01(\tH\x00\x42\x06\n\x04name\"h\n\nChainLayer\x12\r\n\x05layer\x18\x01 \x01(\t\x12)\n\x02is\x18\x02 \x01(\x0e\x32\x1d.virtax.cluster.ChainLayer.Is\" \n\x02Is\x12\r\n\tIS_FROZEN\x10\x00\x12\x0b\n\x07IS_LIVE\x10\x01\"\xbd\x01\n\x06Volume\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0c\n\x04size\x18\x02 \x01(\x04\x12)\n\x05\x63hain\x18\x03 \x03(\x0b\x32\x1a.virtax.cluster.ChainLayer\x12\x11\n\x04open\x18\x04 \x01(\tH\x00\x88\x01\x01\x12\x11\n\x04held\x18\x05 \x01(\tH\x01\x88\x01\x01\x12+\n\x04left\x18\x06 \x01(\x0b\x32\x18.virtax.cluster.LiveLeftH\x02\x88\x01\x01\x42\x07\n\x05_openB\x07\n\x05_heldB\x07\n\x05_left\"8\n\x08LiveLeft\x12\r\n\x05layer\x18\x01 \x01(\t\x12\x0b\n\x03\x65nd\x18\x02 \x01(\x04\x12\x10\n\x08sequence\x18\x03 \x01(\x04\"\xe3\x02\n\x07Segment\x12\n\n\x02on\x18\x01 \x01(\t\x12\n\n\x02\x61t\x18\x02 \x01(\x04\x12,\n\x04\x66ree\x18\x03 \x01(\x0b\x32\x1c.virtax.cluster.Segment.FreeH\x00\x12,\n\x04held\x18\x04 \x01(\x0b\x32\x1c.virtax.cluster.Segment.HeldH\x00\x12\x30\n\x06sealed\x18\x05 \x01(\x0b\x32\x1e.virtax.cluster.Segment.SealedH\x00\x1a\x06\n\x04\x46ree\x1ai\n\x04Held\x12\n\n\x02\x62y\x18\x01 \x01(\t\x12.\n\x05layer\x18\x02 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerName\x12\x13\n\x0bincarnation\x18\x03 \x01(\x04\x12\x10\n\x08sequence\x18\x04 \x01(\x04\x1a\x38\n\x06Sealed\x12.\n\x05layer\x18\x01 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerNameB\x05\n\x03use\"Z\n\x0bStoredLayer\x12.\n\x05layer\x18\x01 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerName\x12\r\n\x05whole\x18\x02 \x01(\x08\x12\x0c\n\x04here\x18\x03 \x03(\t\"8\n\x0cMemoryRegion\x12\n\n\x02\x61t\x18\x01 \x01(\x04\x12\x0c\n\x04size\x18\x02 \x01(\x04\x12\x0e\n\x06layers\x18\x03 \x03(\t\")\n\tTakenDisk\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06volume\x18\x02 \x01(\t\"e\n\x05Taken\x12,\n\x06memory\x18\x02 \x03(\x0b\x32\x1c.virtax.cluster.MemoryRegion\x12(\n\x05\x64isks\x18\x03 \x03(\x0b\x32\x19.virtax.cluster.TakenDiskJ\x04\x08\x01\x10\x02\"`\n\nPointTaken\x12\r\n\x05point\x18\x01 \x01(\t\x12$\n\x05taken\x18\x02 \x01(\x0b\x32\x15.virtax.cluster.Taken\x12\x0c\n\x04kept\x18\x03 \x01(\x08\x12\x0f\n\x07machine\x18\x04 \x01(\t\"J\n\rMachineRegion\x12\x0f\n\x07machine\x18\x01 \x01(\t\x12\n\n\x02\x61t\x18\x02 \x01(\x04\x12\x0c\n\x04size\x18\x03 \x01(\x04\x12\x0e\n\x06layers\x18\x04 \x03(\tb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cvirtax/cluster/storage.proto\x12\x0evirtax.cluster\"L\n\x0fStoredLayerName\x12\x0e\n\x04\x64isk\x18\x01 \x01(\tH\x00\x12\x10\n\x06memory\x18\x02 \x01(\tH\x00\x12\x0f\n\x05state\x18\x03 \x01(\tH\x00\x42\x06\n\x04name\"h\n\nChainLayer\x12\r\n\x05layer\x18\x01 \x01(\t\x12)\n\x02is\x18\x02 \x01(\x0e\x32\x1d.virtax.cluster.ChainLayer.Is\" \n\x02Is\x12\r\n\tIS_FROZEN\x10\x00\x12\x0b\n\x07IS_LIVE\x10\x01\"\xec\x01\n\x06Volume\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0c\n\x04size\x18\x02 \x01(\x04\x12)\n\x05\x63hain\x18\x03 \x03(\x0b\x32\x1a.virtax.cluster.ChainLayer\x12\x11\n\x04open\x18\x04 \x01(\tH\x00\x88\x01\x01\x12\x11\n\x04held\x18\x05 \x01(\tH\x01\x88\x01\x01\x12+\n\x04left\x18\x06 \x01(\x0b\x32\x18.virtax.cluster.LiveLeftH\x02\x88\x01\x01\x12-\n\x08\x63\x61ptures\x18\x07 \x03(\x0b\x32\x1b.virtax.cluster.HeldCaptureB\x07\n\x05_openB\x07\n\x05_heldB\x07\n\x05_left\"S\n\x0bHeldCapture\x12\x0c\n\x04\x64isk\x18\x01 \x01(\t\x12\r\n\x05\x61sked\x18\x02 \x01(\t\x12\'\n\x04left\x18\x03 \x03(\x0b\x32\x19.virtax.cluster.LeftLayer\")\n\tLeftLayer\x12\r\n\x05layer\x18\x01 \x01(\t\x12\r\n\x05under\x18\x02 \x01(\t\"8\n\x08LiveLeft\x12\r\n\x05layer\x18\x01 \x01(\t\x12\x0b\n\x03\x65nd\x18\x02 \x01(\x04\x12\x10\n\x08sequence\x18\x03 \x01(\x04\"\xe3\x02\n\x07Segment\x12\n\n\x02on\x18\x01 \x01(\t\x12\n\n\x02\x61t\x18\x02 \x01(\x04\x12,\n\x04\x66ree\x18\x03 \x01(\x0b\x32\x1c.virtax.cluster.Segment.FreeH\x00\x12,\n\x04held\x18\x04 \x01(\x0b\x32\x1c.virtax.cluster.Segment.HeldH\x00\x12\x30\n\x06sealed\x18\x05 \x01(\x0b\x32\x1e.virtax.cluster.Segment.SealedH\x00\x1a\x06\n\x04\x46ree\x1ai\n\x04Held\x12\n\n\x02\x62y\x18\x01 \x01(\t\x12.\n\x05layer\x18\x02 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerName\x12\x13\n\x0bincarnation\x18\x03 \x01(\x04\x12\x10\n\x08sequence\x18\x04 \x01(\x04\x1a\x38\n\x06Sealed\x12.\n\x05layer\x18\x01 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerNameB\x05\n\x03use\"Z\n\x0bStoredLayer\x12.\n\x05layer\x18\x01 \x01(\x0b\x32\x1f.virtax.cluster.StoredLayerName\x12\r\n\x05whole\x18\x02 \x01(\x08\x12\x0c\n\x04here\x18\x03 \x03(\t\"8\n\x0cMemoryRegion\x12\n\n\x02\x61t\x18\x01 \x01(\x04\x12\x0c\n\x04size\x18\x02 \x01(\x04\x12\x0e\n\x06layers\x18\x03 \x03(\t\"6\n\tTakenDisk\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06volume\x18\x02 \x01(\t\x12\x0b\n\x03top\x18\x03 \x01(\t\"e\n\x05Taken\x12,\n\x06memory\x18\x02 \x03(\x0b\x32\x1c.virtax.cluster.MemoryRegion\x12(\n\x05\x64isks\x18\x03 \x03(\x0b\x32\x19.virtax.cluster.TakenDiskJ\x04\x08\x01\x10\x02\"`\n\nPointTaken\x12\r\n\x05point\x18\x01 \x01(\t\x12$\n\x05taken\x18\x02 \x01(\x0b\x32\x15.virtax.cluster.Taken\x12\x0c\n\x04kept\x18\x03 \x01(\x08\x12\x0f\n\x07machine\x18\x04 \x01(\t\"J\n\rMachineRegion\x12\x0f\n\x07machine\x18\x01 \x01(\t\x12\n\n\x02\x61t\x18\x02 \x01(\x04\x12\x0c\n\x04size\x18\x03 \x01(\x04\x12\x0e\n\x06layers\x18\x04 \x03(\tb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,27 +38,31 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CHAINLAYER_IS']._serialized_start=198
   _globals['_CHAINLAYER_IS']._serialized_end=230
   _globals['_VOLUME']._serialized_start=233
-  _globals['_VOLUME']._serialized_end=422
-  _globals['_LIVELEFT']._serialized_start=424
-  _globals['_LIVELEFT']._serialized_end=480
-  _globals['_SEGMENT']._serialized_start=483
-  _globals['_SEGMENT']._serialized_end=838
-  _globals['_SEGMENT_FREE']._serialized_start=660
-  _globals['_SEGMENT_FREE']._serialized_end=666
-  _globals['_SEGMENT_HELD']._serialized_start=668
-  _globals['_SEGMENT_HELD']._serialized_end=773
-  _globals['_SEGMENT_SEALED']._serialized_start=775
-  _globals['_SEGMENT_SEALED']._serialized_end=831
-  _globals['_STOREDLAYER']._serialized_start=840
-  _globals['_STOREDLAYER']._serialized_end=930
-  _globals['_MEMORYREGION']._serialized_start=932
-  _globals['_MEMORYREGION']._serialized_end=988
-  _globals['_TAKENDISK']._serialized_start=990
-  _globals['_TAKENDISK']._serialized_end=1031
-  _globals['_TAKEN']._serialized_start=1033
-  _globals['_TAKEN']._serialized_end=1134
-  _globals['_POINTTAKEN']._serialized_start=1136
-  _globals['_POINTTAKEN']._serialized_end=1232
-  _globals['_MACHINEREGION']._serialized_start=1234
-  _globals['_MACHINEREGION']._serialized_end=1308
+  _globals['_VOLUME']._serialized_end=469
+  _globals['_HELDCAPTURE']._serialized_start=471
+  _globals['_HELDCAPTURE']._serialized_end=554
+  _globals['_LEFTLAYER']._serialized_start=556
+  _globals['_LEFTLAYER']._serialized_end=597
+  _globals['_LIVELEFT']._serialized_start=599
+  _globals['_LIVELEFT']._serialized_end=655
+  _globals['_SEGMENT']._serialized_start=658
+  _globals['_SEGMENT']._serialized_end=1013
+  _globals['_SEGMENT_FREE']._serialized_start=835
+  _globals['_SEGMENT_FREE']._serialized_end=841
+  _globals['_SEGMENT_HELD']._serialized_start=843
+  _globals['_SEGMENT_HELD']._serialized_end=948
+  _globals['_SEGMENT_SEALED']._serialized_start=950
+  _globals['_SEGMENT_SEALED']._serialized_end=1006
+  _globals['_STOREDLAYER']._serialized_start=1015
+  _globals['_STOREDLAYER']._serialized_end=1105
+  _globals['_MEMORYREGION']._serialized_start=1107
+  _globals['_MEMORYREGION']._serialized_end=1163
+  _globals['_TAKENDISK']._serialized_start=1165
+  _globals['_TAKENDISK']._serialized_end=1219
+  _globals['_TAKEN']._serialized_start=1221
+  _globals['_TAKEN']._serialized_end=1322
+  _globals['_POINTTAKEN']._serialized_start=1324
+  _globals['_POINTTAKEN']._serialized_end=1420
+  _globals['_MACHINEREGION']._serialized_start=1422
+  _globals['_MACHINEREGION']._serialized_end=1496
 # @@protoc_insertion_point(module_scope)

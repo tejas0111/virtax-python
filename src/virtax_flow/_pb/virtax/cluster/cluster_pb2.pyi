@@ -1,12 +1,12 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.machine import machine_pb2 as _machine_pb2
-from virtax._pb.virtax.machine import model_pb2 as _model_pb2
-from virtax._pb.virtax.cluster import ingress_pb2 as _ingress_pb2
-from virtax._pb.virtax.cluster import access_pb2 as _access_pb2
-from virtax._pb.virtax.cluster import storage_pb2 as _storage_pb2
-from virtax._pb.virtax.cluster import changes_pb2 as _changes_pb2
+from virtax_flow._pb.virtax.machine import machine_pb2 as _machine_pb2
+from virtax_flow._pb.virtax.machine import model_pb2 as _model_pb2
+from virtax_flow._pb.virtax.cluster import ingress_pb2 as _ingress_pb2
+from virtax_flow._pb.virtax.cluster import access_pb2 as _access_pb2
+from virtax_flow._pb.virtax.cluster import storage_pb2 as _storage_pb2
+from virtax_flow._pb.virtax.cluster import changes_pb2 as _changes_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -778,14 +778,16 @@ class Making(_message.Message):
     def __init__(self, disk: _Optional[str] = ..., image: _Optional[str] = ..., url: _Optional[str] = ..., empty: _Optional[int] = ..., credentials: _Optional[_Union[_changes_pb2.ImageCredentials, _Mapping]] = ..., digest: _Optional[str] = ..., architecture: _Optional[_Union[_machine_pb2.Architecture, str]] = ...) -> None: ...
 
 class ReadyDisk(_message.Message):
-    __slots__ = ("disk", "size", "says")
+    __slots__ = ("disk", "size", "says", "layer")
     DISK_FIELD_NUMBER: _ClassVar[int]
     SIZE_FIELD_NUMBER: _ClassVar[int]
     SAYS_FIELD_NUMBER: _ClassVar[int]
+    LAYER_FIELD_NUMBER: _ClassVar[int]
     disk: str
     size: int
     says: _model_pb2.ImageSays
-    def __init__(self, disk: _Optional[str] = ..., size: _Optional[int] = ..., says: _Optional[_Union[_model_pb2.ImageSays, _Mapping]] = ...) -> None: ...
+    layer: str
+    def __init__(self, disk: _Optional[str] = ..., size: _Optional[int] = ..., says: _Optional[_Union[_model_pb2.ImageSays, _Mapping]] = ..., layer: _Optional[str] = ...) -> None: ...
 
 class TakenHere(_message.Message):
     __slots__ = ("point", "of", "machine")
@@ -822,7 +824,7 @@ class Ended(_message.Message):
     def __init__(self, machine: _Optional[str] = ..., code: _Optional[int] = ..., signal: _Optional[str] = ...) -> None: ...
 
 class Reported(_message.Message):
-    __slots__ = ("transition", "granted", "whole", "frozen", "here", "gone", "kept", "ready", "failed", "taken", "regions", "ended", "resolved", "unreadable", "moved", "stayed", "empty", "waiting", "disk_waiting", "room_wanted", "room_given", "given_back", "dropped", "local", "by", "incarnation", "sequence", "made_of")
+    __slots__ = ("transition", "granted", "whole", "frozen", "here", "gone", "kept", "ready", "failed", "taken", "regions", "ended", "resolved", "unreadable", "moved", "stayed", "empty", "waiting", "disk_waiting", "room_wanted", "room_given", "given_back", "dropped", "local", "holds_nothing", "by", "incarnation", "sequence", "made_of")
     class Granted(_message.Message):
         __slots__ = ("granted", "to", "by", "also", "runs")
         GRANTED_FIELD_NUMBER: _ClassVar[int]
@@ -980,6 +982,7 @@ class Reported(_message.Message):
     GIVEN_BACK_FIELD_NUMBER: _ClassVar[int]
     DROPPED_FIELD_NUMBER: _ClassVar[int]
     LOCAL_FIELD_NUMBER: _ClassVar[int]
+    HOLDS_NOTHING_FIELD_NUMBER: _ClassVar[int]
     BY_FIELD_NUMBER: _ClassVar[int]
     INCARNATION_FIELD_NUMBER: _ClassVar[int]
     SEQUENCE_FIELD_NUMBER: _ClassVar[int]
@@ -1008,11 +1011,12 @@ class Reported(_message.Message):
     given_back: Reported.GivenBack
     dropped: Reported.Dropped
     local: Reported.Local
+    holds_nothing: str
     by: str
     incarnation: int
     sequence: int
     made_of: Places
-    def __init__(self, transition: _Optional[_Union[Transition, _Mapping]] = ..., granted: _Optional[_Union[Reported.Granted, _Mapping]] = ..., whole: _Optional[_Union[_storage_pb2.StoredLayerName, _Mapping]] = ..., frozen: _Optional[_Union[Reported.Frozen, _Mapping]] = ..., here: _Optional[_Union[Reported.Here, _Mapping]] = ..., gone: _Optional[_Union[Reported.Gone, _Mapping]] = ..., kept: _Optional[str] = ..., ready: _Optional[_Union[ReadyDisk, _Mapping]] = ..., failed: _Optional[_Union[Reported.Failed, _Mapping]] = ..., taken: _Optional[_Union[TakenHere, _Mapping]] = ..., regions: _Optional[_Union[Regions, _Mapping]] = ..., ended: _Optional[_Union[Ended, _Mapping]] = ..., resolved: _Optional[_Union[Reported.Resolved, _Mapping]] = ..., unreadable: _Optional[_Union[Reported.Unreadable, _Mapping]] = ..., moved: _Optional[_Union[Reported.Moved, _Mapping]] = ..., stayed: _Optional[_Union[Reported.Stayed, _Mapping]] = ..., empty: _Optional[str] = ..., waiting: _Optional[_Union[Reported.Waiting, _Mapping]] = ..., disk_waiting: _Optional[_Union[Reported.DiskWaiting, _Mapping]] = ..., room_wanted: _Optional[_Union[Reported.RoomWanted, _Mapping]] = ..., room_given: _Optional[_Union[Reported.RoomGiven, _Mapping]] = ..., given_back: _Optional[_Union[Reported.GivenBack, _Mapping]] = ..., dropped: _Optional[_Union[Reported.Dropped, _Mapping]] = ..., local: _Optional[_Union[Reported.Local, _Mapping]] = ..., by: _Optional[str] = ..., incarnation: _Optional[int] = ..., sequence: _Optional[int] = ..., made_of: _Optional[_Union[Places, _Mapping]] = ...) -> None: ...
+    def __init__(self, transition: _Optional[_Union[Transition, _Mapping]] = ..., granted: _Optional[_Union[Reported.Granted, _Mapping]] = ..., whole: _Optional[_Union[_storage_pb2.StoredLayerName, _Mapping]] = ..., frozen: _Optional[_Union[Reported.Frozen, _Mapping]] = ..., here: _Optional[_Union[Reported.Here, _Mapping]] = ..., gone: _Optional[_Union[Reported.Gone, _Mapping]] = ..., kept: _Optional[str] = ..., ready: _Optional[_Union[ReadyDisk, _Mapping]] = ..., failed: _Optional[_Union[Reported.Failed, _Mapping]] = ..., taken: _Optional[_Union[TakenHere, _Mapping]] = ..., regions: _Optional[_Union[Regions, _Mapping]] = ..., ended: _Optional[_Union[Ended, _Mapping]] = ..., resolved: _Optional[_Union[Reported.Resolved, _Mapping]] = ..., unreadable: _Optional[_Union[Reported.Unreadable, _Mapping]] = ..., moved: _Optional[_Union[Reported.Moved, _Mapping]] = ..., stayed: _Optional[_Union[Reported.Stayed, _Mapping]] = ..., empty: _Optional[str] = ..., waiting: _Optional[_Union[Reported.Waiting, _Mapping]] = ..., disk_waiting: _Optional[_Union[Reported.DiskWaiting, _Mapping]] = ..., room_wanted: _Optional[_Union[Reported.RoomWanted, _Mapping]] = ..., room_given: _Optional[_Union[Reported.RoomGiven, _Mapping]] = ..., given_back: _Optional[_Union[Reported.GivenBack, _Mapping]] = ..., dropped: _Optional[_Union[Reported.Dropped, _Mapping]] = ..., local: _Optional[_Union[Reported.Local, _Mapping]] = ..., holds_nothing: _Optional[str] = ..., by: _Optional[str] = ..., incarnation: _Optional[int] = ..., sequence: _Optional[int] = ..., made_of: _Optional[_Union[Places, _Mapping]] = ...) -> None: ...
 
 class Places(_message.Message):
     __slots__ = ("places",)

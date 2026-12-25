@@ -4,7 +4,7 @@
 alongside boxd's official `virtax` Python SDK in the same virtualenv:
 
 ```bash
-pip install virtax==0.1.19 -e ".[dev]"
+pip install virtax==0.1.21 -e ".[dev]"
 python -c "import virtax, virtax_flow; print(virtax.__file__, virtax_flow.__file__)"
 ```
 

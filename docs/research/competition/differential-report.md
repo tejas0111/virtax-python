@@ -1,7 +1,8 @@
 # Differential conformance against the official Python SDK
 
 The strongest local check on our fake's protocol fidelity is an independent
-implementation of the same API: `virtax` 0.1.19 from PyPI, published by boxd.
+implementation of the same API: `virtax` 0.1.21 from PyPI, published by boxd
+(re-run on 25 Dec 2026; 0.1.19 had also passed 27/27).
 
 `scripts/differential.py` starts our fake control plane, then runs the same **27
 semantic checks** twice in isolated processes - once through this checkout's
@@ -10,11 +11,11 @@ semantic checks** twice in isolated processes - once through this checkout's
 Run it:
 
 ```bash
-python scripts/differential.py                # downloads virtax==0.1.19 if needed
+python scripts/differential.py                # downloads virtax==0.1.21 if needed
 python scripts/differential.py --official /path/to/extracted/official/virtax
 ```
 
-Observed with official `virtax` 0.1.19 (both SDKs on Python 3.13): **27/27 agree**.
+Observed with official `virtax` 0.1.21 (both SDKs on Python 3.13): **27/27 agree**.
 
 | Check | Ours | Official |
 | - | - | - |

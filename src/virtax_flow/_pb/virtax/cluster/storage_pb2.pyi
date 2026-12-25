@@ -31,20 +31,40 @@ class ChainLayer(_message.Message):
     def __init__(self, layer: _Optional[str] = ..., **kwargs) -> None: ...
 
 class Volume(_message.Message):
-    __slots__ = ("name", "size", "chain", "open", "held", "left")
+    __slots__ = ("name", "size", "chain", "open", "held", "left", "captures")
     NAME_FIELD_NUMBER: _ClassVar[int]
     SIZE_FIELD_NUMBER: _ClassVar[int]
     CHAIN_FIELD_NUMBER: _ClassVar[int]
     OPEN_FIELD_NUMBER: _ClassVar[int]
     HELD_FIELD_NUMBER: _ClassVar[int]
     LEFT_FIELD_NUMBER: _ClassVar[int]
+    CAPTURES_FIELD_NUMBER: _ClassVar[int]
     name: str
     size: int
     chain: _containers.RepeatedCompositeFieldContainer[ChainLayer]
     open: str
     held: str
     left: LiveLeft
-    def __init__(self, name: _Optional[str] = ..., size: _Optional[int] = ..., chain: _Optional[_Iterable[_Union[ChainLayer, _Mapping]]] = ..., open: _Optional[str] = ..., held: _Optional[str] = ..., left: _Optional[_Union[LiveLeft, _Mapping]] = ...) -> None: ...
+    captures: _containers.RepeatedCompositeFieldContainer[HeldCapture]
+    def __init__(self, name: _Optional[str] = ..., size: _Optional[int] = ..., chain: _Optional[_Iterable[_Union[ChainLayer, _Mapping]]] = ..., open: _Optional[str] = ..., held: _Optional[str] = ..., left: _Optional[_Union[LiveLeft, _Mapping]] = ..., captures: _Optional[_Iterable[_Union[HeldCapture, _Mapping]]] = ...) -> None: ...
+
+class HeldCapture(_message.Message):
+    __slots__ = ("disk", "asked", "left")
+    DISK_FIELD_NUMBER: _ClassVar[int]
+    ASKED_FIELD_NUMBER: _ClassVar[int]
+    LEFT_FIELD_NUMBER: _ClassVar[int]
+    disk: str
+    asked: str
+    left: _containers.RepeatedCompositeFieldContainer[LeftLayer]
+    def __init__(self, disk: _Optional[str] = ..., asked: _Optional[str] = ..., left: _Optional[_Iterable[_Union[LeftLayer, _Mapping]]] = ...) -> None: ...
+
+class LeftLayer(_message.Message):
+    __slots__ = ("layer", "under")
+    LAYER_FIELD_NUMBER: _ClassVar[int]
+    UNDER_FIELD_NUMBER: _ClassVar[int]
+    layer: str
+    under: str
+    def __init__(self, layer: _Optional[str] = ..., under: _Optional[str] = ...) -> None: ...
 
 class LiveLeft(_message.Message):
     __slots__ = ("layer", "end", "sequence")
@@ -110,12 +130,14 @@ class MemoryRegion(_message.Message):
     def __init__(self, at: _Optional[int] = ..., size: _Optional[int] = ..., layers: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class TakenDisk(_message.Message):
-    __slots__ = ("name", "volume")
+    __slots__ = ("name", "volume", "top")
     NAME_FIELD_NUMBER: _ClassVar[int]
     VOLUME_FIELD_NUMBER: _ClassVar[int]
+    TOP_FIELD_NUMBER: _ClassVar[int]
     name: str
     volume: str
-    def __init__(self, name: _Optional[str] = ..., volume: _Optional[str] = ...) -> None: ...
+    top: str
+    def __init__(self, name: _Optional[str] = ..., volume: _Optional[str] = ..., top: _Optional[str] = ...) -> None: ...
 
 class Taken(_message.Message):
     __slots__ = ("memory", "disks")

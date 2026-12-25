@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-OFFICIAL_VERSION = "0.1.19"
+OFFICIAL_VERSION = "0.1.21"
 
 # Each SDK has its own ergonomics; this script normalises both to the same
 # observation keys. Both run against the exact same fake control plane.
