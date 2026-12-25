@@ -2974,3 +2974,19 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   or `vmx`/`svm` — virtax cannot run on Colab either.
 - **Verified locally**: `./scripts/check.sh` -> ALL CHECKS PASSED (415
   passed, 2 skipped, 0 warnings).
+
+### 2026-12-25 - cycle 225 (round 83; storage-bounded planner, live dual-SDK conformance)
+
+- **Judge**: round eighty-three scores 7/7/8, 6/7/7, 7/6/7 (~6.89); outside
+  the prizes solely without a live-cluster run. Fixed a race-timing test flake.
+- **Built (novel differentiators)**:
+  - `--max-points B` storage-bounded checkpoint planning end-to-end (planner,
+    sync/async bisect, CLI, JSON, exact simulation under the cap, regression
+    tests); `live.yml` runs `--max-points 4`.
+  - `scripts/differential.py --api` read-only dual-SDK live-cluster conformance
+    emitting `differential.json` in `live.yml`, with test against the fake.
+  - Documented in `docs/BISECT.md`, `docs/RUNNING_ON_A_CLUSTER.md` and
+    `docs/research/competition/differentiators.md`.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (420 passed, 2
+  skipped, 0 warnings; 30/30 proto parity; 27/27 fake differential; 204 exact
+  events; workflows YAML valid; ruff + mypy clean over 109 files).

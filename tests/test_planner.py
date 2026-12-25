@@ -18,7 +18,7 @@ def test_expected_cost_prefers_linear_for_cheap_checks_and_expensive_points():
     chosen = plan(_UNIFORM)
     assert chosen.strategy == "linear"
     assert chosen.boundaries == (0, 8)
-    assert chosen.expected_points == 2
+    assert chosen.expected_points == 1
     assert "linear" in chosen.reason.lower()
 
 
@@ -110,6 +110,25 @@ def test_plan_scales_to_long_step_lists():
     assert time.monotonic() - began < 2.0
     assert chosen.boundaries[0] == 0 and chosen.boundaries[-1] == 128
     assert chosen.expected_seconds > 0
+
+
+def test_max_points_caps_checkpoints_and_chooses_cheapest_feasible_plan():
+    costs = CostModel(step_seconds=(0.01,) * 16, point=0.0, fork=0.0, check=0.5)
+    assert plan(costs).strategy == "checkpointed"  # 17 points unconstrained
+    chosen = plan(costs, max_points=5)
+    assert len(chosen.boundaries) <= 5
+    assert chosen.strategy == "segmented"
+    assert chosen.boundaries == (0, 4, 8, 12, 16)
+    assert chosen.max_points == 5
+
+
+def test_max_points_rejects_infeasible_budgets():
+    costs = CostModel(step_seconds=(0.01,) * 8, point=0.1, fork=0.1, check=0.5)
+    with pytest.raises(ValueError, match="max_points"):
+        plan(costs, max_points=0)
+    with pytest.raises(ValueError, match="max_points"):
+        plan(costs, strategy="checkpointed", max_points=3)
+    assert len(plan(costs, max_points=1).boundaries) == 2  # linear's single point
 
 
 def test_explicit_strategies_are_honored():

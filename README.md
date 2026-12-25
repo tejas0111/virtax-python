@@ -114,7 +114,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 415 against the fake, 2 cluster tests skipped
+pytest -q                        # 420 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -406,7 +406,7 @@ Everything in this repository was written during the hackathon:
   stateful guest models (`virtax_flow.testing.StatefulGuest`), provenance point
   labels and complete `PointCaptured.of` / `PointReady.of` events.
 - The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
-  `bisect` (checkpointed binary search over memory points).
+  `bisect` (storage-bounded checkpoint planning + binary search over memory points, `--max-points`).
 - The vendored proto tree, taken from `virtax@0.1.16` on npm, with the three
   rpc/return name collisions `protoc` cannot read fixed (documented in
   `proto/README.md`); `scripts/check_proto_parity.py` verifies 30/30 shared
@@ -420,7 +420,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-415 passed, 2 skipped
+420 passed, 2 skipped
 ```
 
 | File | What it covers |

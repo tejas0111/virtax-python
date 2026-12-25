@@ -20,6 +20,25 @@ API, TypeScript SDK, Rust SDK, Python SDK, `llms.txt`).
 No claim below is marked **unique**. The honest summary is that the entry's
 differentiator is the *bundle* for virtax, not any one primitive.
 
+## Added after the 2026-12-23 audit (cycle 225)
+
+Two capabilities were built to address the concrete weaknesses the audit and
+blind reviews found, and are new relative to the five rows below:
+
+1. **Storage-bounded checkpoint planning (`--max-points B`)** — `planner.plan`
+   enforces an explicit cap on live frozen memory points and their copied
+   disks, picks the cheapest uniform/DP checkpoint layout that fits that cap
+   (tightest stride `ceil((N-1)/(B-1))`, or `B=1` for linear), and records the
+   budget in `BisectResult.plan`. None of the surveyed entries turns the
+   `O(N)` frozen-point storage limit into a tunable, verified strategy
+   constraint. `live.yml` exercises `--max-points 4` on a real cluster.
+2. **Live dual-SDK wire conformance (`scripts/differential.py --api`)** — a
+   read-only comparison of `virtax_flow` and boxd's official `virtax` client
+   against the *same live cluster* (build, node count, ranges, event kinds),
+   emitted as `differential.json` by `live.yml`. This removes the
+   self-referential-fake objection once a real cluster is available, instead
+   of only comparing two clients on the author's fake.
+
 ## Summary table
 
 | Claim | Prior art found | Verdict | Evidence URL | What would make it stronger |

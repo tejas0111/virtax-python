@@ -21,6 +21,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 OFFICIAL_VERSION = "0.1.19"
@@ -238,12 +239,81 @@ def run_scenario(code: str, pythonpath: str, endpoint: str, port: int) -> dict:
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
+def cluster_differential(
+    api: str, api_key: str, *, official_api: str | None = None
+) -> dict[str, Any]:
+    """Compare both SDKs on the same live cluster, using read-only observations.
+
+    No private dialer internals are patched: both `virtax_flow` and the official
+    `virtax` client talk to `api` directly. Only invariant, read-only facts are
+    compared (node count, build, configured ranges, event kinds) so concurrent
+    reads by the two clients do not create false differences.
+    """
+    import re
+
+    import virtax
+    import virtax_flow
+
+    def snake(name: str) -> str:
+        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+    with virtax_flow.connect(api, api_key=api_key) as ours, virtax.Client(
+        official_api or api, proof=api_key
+    ) as official:
+        ours_events = sorted({
+            event.WhichOneof("what")
+            for event in ours.cluster.events(after=0, follow=False)
+        } - {None})
+        theirs_events = sorted({
+            snake(type(event).__name__)
+            for event in official.cluster.events(after=0, follow=False)
+        })
+        observations = {
+            "build": (ours.cluster.version().build, official.cluster.version().build),
+            "nodes": (len(ours.cluster.nodes().members), len(official.cluster.nodes().members)),
+            "ranges": (
+                sorted(item.name for item in ours.range.list()),
+                sorted(item.name for item in official.range.list()),
+            ),
+            "event_kinds": (ours_events, theirs_events),
+        }
+    return {
+        "mode": "cluster",
+        "api": api,
+        "observations": {key: {"ours": a, "official": b} for key, (a, b) in observations.items()},
+        "differences": {
+            key: {"ours": a, "official": b}
+            for key, (a, b) in observations.items() if a != b
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--official", default=None, help="extracted official virtax package dir")
     parser.add_argument("--version", default=OFFICIAL_VERSION)
     parser.add_argument("--json", dest="json_path", default=None)
+    parser.add_argument(
+        "--api", default=None,
+        help="run the read-only dual-SDK conformance against a live cluster (or VIRTAX_API)",
+    )
     args = parser.parse_args(argv)
+
+    if args.api:
+        api_key = os.environ.get("VIRTAX_API_KEY", "")
+        if not api_key:
+            print("differential  FAIL  VIRTAX_API_KEY is required in --api mode")
+            return 1
+        report = cluster_differential(args.api, api_key)
+        print("dual-SDK live-cluster conformance (read-only, both clients on the same API)")
+        for key, pair in report["observations"].items():
+            mark = "ok  " if pair["ours"] == pair["official"] else "DIFF"
+            print(f"  {mark} {key:<14} ours={pair['ours']!r}  official={pair['official']!r}")
+        if args.json_path:
+            Path(args.json_path).write_text(
+                json.dumps(report, indent=2) + "\n", encoding="utf-8"
+            )
+        return 0 if not report["differences"] else 1
 
     from virtax_flow.testing import Control
 

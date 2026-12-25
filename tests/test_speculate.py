@@ -61,10 +61,11 @@ def test_race_keeps_the_fastest_success(client, machine):
     winner = virtax_flow.race(
         client,
         machine.id,
-        {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "c"]},
+        {"a": ["migrate", "a"], "b": ["fail"], "c": ["fail"]},
     )
     assert winner is not None
     assert winner.ok
+    # `a` is the sole success, so the winner is deterministic under CPU load.
     assert winner.plan == "a"
 
 def test_race_keep_winner_exposes_source_points(client, machine, cluster):

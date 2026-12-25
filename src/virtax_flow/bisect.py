@@ -369,6 +369,7 @@ def bisect(
     strategy: str = "checkpointed",
     costs: Any = None,
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> BisectResult:
     """Find the first step in ``steps`` that makes ``check`` fail.
 
@@ -406,7 +407,7 @@ def bisect(
             client, steps, check, from_=from_, image=image, name=name,
             timeout=timeout, keep_points=keep_points, confirm=confirm,
             on_probe=on_probe, strategy=strategy, costs=costs,
-            segment_size=segment_size,
+            segment_size=segment_size, max_points=max_points,
         )
     steps = list(steps)
     if not steps:
@@ -591,6 +592,7 @@ async def abisect(
     strategy: str = "checkpointed",
     costs: Any = None,
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
     if strategy == "checkpointed" and costs is not None:
@@ -602,7 +604,7 @@ async def abisect(
             client, steps, check, from_=from_, image=image, name=name,
             timeout=timeout, keep_points=keep_points, confirm=confirm,
             on_probe=on_probe, strategy=strategy, costs=costs,
-            segment_size=segment_size,
+            segment_size=segment_size, max_points=max_points,
         )
     steps = list(steps)
     if not steps:

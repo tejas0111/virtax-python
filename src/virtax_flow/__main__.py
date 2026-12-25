@@ -128,6 +128,7 @@ def bisect(
     json_path: str | None = None,
     strategy: str | None = None,
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> int:
     """Find the first bad step of a JSON scenario (fake or real cluster).
 
@@ -168,6 +169,9 @@ def bisect(
                 strategy=strategy if strategy is not None else spec.get("strategy", "auto"),
                 segment_size=(
                     segment_size if segment_size is not None else spec.get("segment_size")
+                ),
+                max_points=(
+                    max_points if max_points is not None else spec.get("max_points")
                 ),
             )
         finally:
@@ -303,6 +307,10 @@ def main(argv: list[str] | None = None) -> int:
         default=None, help="cost-based strategy selection (default: auto or scenario strategy)",
     )
     split.add_argument("--segment-size", type=int, default=None, help="segment stride")
+    split.add_argument(
+        "--max-points", type=int, default=None,
+        help="cap live frozen memory points / point disks (storage budget)",
+    )
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
@@ -329,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
         return bisect(
             args.scenario, endpoint=args.api, json_path=args.json_path,
             strategy=args.strategy, segment_size=args.segment_size,
+            max_points=args.max_points,
         )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path)

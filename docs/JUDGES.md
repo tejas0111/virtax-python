@@ -1442,3 +1442,25 @@ runtime, Python 3.13.18, fresh clone of `main`):
 - Colab host has kernel 6.6.159+, no `/dev/kvm`, no `vmx`/`svm` flags, so
   virtax cannot boot there either (third independent host path confirmed
   blocked; live proof remains a submitter-side KVM/remote-cluster step).
+
+## Iteration 150 (the eighty-third blind round + novel differentiators)
+
+Scores: 7/7/8, 6/7/7, 7/6/7; average ~6.89, outside the prizes solely
+without a live-cluster run. One timing flake fixed (`test_race_keeps_the_fastest_success`
+now has a single successful plan under load).
+
+Novel differentiators built to attack the two strongest software critiques:
+- **Storage-bounded checkpoint planning** (`--max-points B`, `plan(max_points=B)`,
+  `Plan.max_points` in JSON): guarantees peak frozen memory points and copied
+  disks stay <= B while choosing the cheapest exact-simulated strategy that
+  fits (`B=1` linear; `B>=2` stride `ceil((N-1)/(B-1))` or better DP/strided
+  boundaries). `live.yml` runs `--max-points 4`. Documented in `docs/BISECT.md`
+  and `docs/research/competition/differentiators.md`.
+- **Live dual-SDK wire conformance** (`scripts/differential.py --api`):
+  read-only comparison of `virtax_flow` and official `virtax` on the same live
+  cluster (build, nodes, ranges, event kinds), emitted as `differential.json`
+  in `live.yml`, replacing circular fake-only differential evidence once a
+  user runs the workflow.
+
+QEMU/KVM path checked and blocked: no `qemu-system-x86_64`, no `/dev/kvm`, no
+`vmx`/`svm` flags on this host or on Colab (kernel 6.6.159+).

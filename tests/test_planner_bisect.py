@@ -121,6 +121,19 @@ def test_planned_bisect_cleans_up_after_a_failing_step(client, machine, cluster,
     assert len(cluster._disks) == 1  # only the fixture boot disk
 
 
+def test_max_points_caps_live_frozen_points_end_to_end(client, machine, cluster):
+    costs = CostModel(step_seconds=(0.01,) * 8, point=0.0, fork=0.0, check=0.5)
+    result = bisect(
+        client, steps_with_bad(8, 6), ["healthy"], from_=machine.id,
+        strategy="auto", costs=costs, max_points=3,
+    )
+    assert result.first_bad == 6
+    assert len(result.checkpoints) <= 3
+    assert result.plan is not None and result.plan["max_points"] == 3
+    assert not cluster._points
+    assert len(cluster._disks) == 1
+
+
 def test_planned_segmented_beats_full_chain_when_checks_are_expensive():
     costs = CostModel(step_seconds=(0.01,) * 8, point=0.4, fork=0.4, check=0.9)
     assert expected_cost(costs, (0, 2, 4, 6, 8)) < expected_cost(costs, tuple(range(9)))

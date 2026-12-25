@@ -181,6 +181,7 @@ def bisect_planned(
     strategy: str = "auto",
     costs: CostModel | None = None,
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> BisectResult:
     """Cost-planned bisect (sync), selecting linear/segmented/checkpointed."""
     steps = list(steps)
@@ -219,7 +220,9 @@ def bisect_planned(
         assert base is not None
         if costs is None:
             costs = _calibrate(client, base, steps, check, timeout=timeout, label=label)
-        chosen = plan(costs, strategy=strategy, segment_size=segment_size)
+        chosen = plan(
+            costs, strategy=strategy, segment_size=segment_size, max_points=max_points
+        )
         mode, boundaries = chosen.strategy, chosen.boundaries
 
         state.points[0] = client.machine.capture(
@@ -419,6 +422,7 @@ async def abisect_planned(
     strategy: str = "auto",
     costs: CostModel | None = None,
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> BisectResult:
     """Cost-planned bisect (async), selecting linear/segmented/checkpointed."""
     steps = list(steps)
@@ -456,7 +460,9 @@ async def abisect_planned(
         assert base is not None
         if costs is None:
             costs = await _acalibrate(client, base, steps, check, timeout=timeout, label=label)
-        chosen = plan(costs, strategy=strategy, segment_size=segment_size)
+        chosen = plan(
+            costs, strategy=strategy, segment_size=segment_size, max_points=max_points
+        )
         mode, boundaries = chosen.strategy, chosen.boundaries
 
         state.points[0] = await client.machine.capture(

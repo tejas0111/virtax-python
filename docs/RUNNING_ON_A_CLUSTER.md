@@ -3,10 +3,11 @@
 ## Fastest path: one GitHub Action on a KVM-capable runner
 
 `.github/workflows/live.yml` provisions a **real single-node virtax 0.1.19
-cluster** and then runs `doctor`, `conformance`, `benchmark`, `bisect`,
-`lineage`, and `pytest -m cluster`, uploading `conformance.json`,
-`benchmark.json`, `bisect.json` and `lineage.json` as the
-`real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed
+cluster** and then runs `doctor`, `conformance`, `benchmark`, the read-only
+live dual-SDK wire check (`scripts/differential.py --api`), storage-bounded
+`bisect --max-points 4`, `lineage`, and `pytest -m cluster`, uploading
+`conformance.json`, `benchmark.json`, `differential.json`, `bisect.json` and
+`lineage.json` as the `real-cluster-evidence` artifact (with `if-no-files-found: error` so a failed
 install cannot look green). Open **Actions → live cluster proof → Run
 workflow**. No secrets are required; it follows the official `one-server`
 install recipe used by several other hackathon entries.

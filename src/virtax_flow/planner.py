@@ -27,6 +27,7 @@ hard-coded or invented here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -93,6 +94,7 @@ class Plan:
     expected_points: int
     costs: CostModel
     reason: str = ""
+    max_points: int | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -103,6 +105,7 @@ class Plan:
             "expected_points": self.expected_points,
             "costs": self.costs.as_dict(),
             "reason": self.reason,
+            "max_points": self.max_points,
         }
 
 
@@ -275,6 +278,7 @@ def plan(
     *,
     strategy: Strategy = "auto",
     segment_size: int | None = None,
+    max_points: int | None = None,
 ) -> Plan:
     """Choose the cheapest checkpoint strategy for ``costs``.
 
@@ -283,20 +287,26 @@ def plan(
     ladder above that), scoring each with the
     exact expected cost. ``strategy="linear"``, ``"segmented"`` and
     ``"checkpointed"`` force the corresponding family.
+
+    ``max_points`` caps the number of live frozen memory points (and thus
+    frozen point disks) at any time. For a budget ``B >= 2`` over ``N`` steps,
+    the tightest uniform stride uses ``ceil((N-1)/(B-1))`` steps per segment;
+    ``B = 1`` allows only the linear strategy. Every candidate is still scored
+    with exact per-culprit simulation, and an infeasible budget raises
+    ``ValueError``.
     """
     if strategy not in ("auto", "linear", "segmented", "checkpointed"):
         raise ValueError(f"unknown strategy {strategy!r}")
     n = costs.n
+    if max_points is not None and max_points < 1:
+        raise ValueError("max_points must be at least 1")
     if segment_size is not None and segment_size < 2 and strategy in ("auto", "segmented"):
         raise ValueError("segment_size must be at least 2")
     if strategy == "segmented" and n < 3:
         raise ValueError("segmented strategy requires at least 3 steps")
 
     def stride_boundaries(size: int) -> tuple[int, ...]:
-        b = list(range(0, n, size))
-        if b[-1] != n:
-            b.append(n)
-        return tuple(b)
+        return (*tuple(range(0, n, size)), n)
 
     candidates: list[tuple[int, ...]]
     if strategy == "linear":
@@ -317,16 +327,31 @@ def plan(
             # every culprit exactly for each candidate.
             ladder = (2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
             candidates = [
-                (*tuple(range(0, n, k)), n)
+                stride_boundaries(k)
                 for k in ladder if k < n
             ] + [(0, n), tuple(range(n + 1))]
             limit = 0  # skip the O(n^3) DP past 32 steps
+        candidates.append((0, n))
+        if max_points is not None and max_points >= 2:
+            # Guarantee the tightest budget-respecting stride is considered.
+            tight = max(2, math.ceil((n - 1) / (max_points - 1)))
+            candidates.append(stride_boundaries(tight))
         for segments in range(2, limit + 1):
             candidates.append(_dp_boundaries(costs, segments))
         if strategy == "segmented":
             candidates = [c for c in candidates if _infer_strategy(c, n) == "segmented"]
         else:
             candidates = list(dict.fromkeys(candidates))
+
+    if max_points is not None:
+        candidates = [
+            b for b in candidates
+            if (1 if _infer_strategy(b, n) == "linear" else len(b)) <= max_points
+        ]
+    if not candidates:
+        raise ValueError(
+            f"no {strategy} strategy fits max_points={max_points} for {n} steps"
+        )
 
     best: Plan | None = None
     linear_cost = expected_cost(costs, (0, n), strategy="linear")
@@ -341,7 +366,7 @@ def plan(
                 boundaries=boundaries,
                 expected_seconds=sec,
                 expected_checks=expected_checks(costs, boundaries, strategy=mode),
-                expected_points=len(boundaries),
+                expected_points=1 if mode == "linear" else len(boundaries),
                 costs=costs,
             )
     assert best is not None
@@ -357,5 +382,6 @@ def plan(
         expected_points=best.expected_points,
         costs=best.costs,
         reason=f"minimum expected work ({alternatives}) under uniform culprit prior",
+        max_points=max_points,
     )
     return best

@@ -51,6 +51,21 @@ def test_bisect_cli_auto_plans_from_measured_costs(capsys, tmp_path):
     assert data["plan"]["boundaries"][-1] == 8
 
 
+def test_bisect_cli_honors_max_points(capsys, tmp_path):
+    import json
+
+    report = tmp_path / "bisect.json"
+    assert main([
+        "bisect", "examples/bisect-scenario.json",
+        "--max-points", "2", "--json", str(report),
+    ]) == 0
+    capsys.readouterr()
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["first_bad"] == 6
+    assert data["plan"]["max_points"] == 2
+    assert len(data["checkpoints"]) <= 2
+
+
 def test_bisect_cli_forces_checkpointed_strategy(capsys, tmp_path):
     import json
 

@@ -176,6 +176,24 @@ measures step 1 and assumes equal step costs unless `costs=` is supplied; if
 step 1 already fails or its check is much slower than later checks, pass an
 explicit `CostModel` measured on representative steps).
 
+## Storage-bounded checkpoint planning (`--max-points`)
+
+The classic full chain holds `N+1` frozen memory points (and their copied
+disks) at once, which can exhaust a real storage pool on long workflows.
+`bisect(..., max_points=B)` and the CLI `--max-points B` put an explicit
+**budget on live frozen points** and let `planner.py` choose the cheapest
+strategy that respects it:
+
+- `B = 1`: linear in-place (one point at step 0, 3 forks, no mid-run chain).
+- `B >= 2`: uniform stride `k = ceil((N-1)/(B-1))`, or better DP/strided
+  boundaries if they fit within `B`, so each probe replays at most `k-1` steps
+  while **peak frozen point disks stay <= B**.
+- Infeasible budgets raise `ValueError` instead of silently exceeding the cap.
+
+`BisectResult.plan["max_points"]` records the budget in JSON reports, and
+`live.yml` runs the real-cluster bisect step with `--max-points 4`. This turns
+the `O(N)` storage caveat into a tunable, verified invariant rather than prose.
+
 ## Provenance
 
 Each captured point is labeled `virtax_flow.bisect.run=<name>` and
