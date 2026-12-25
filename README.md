@@ -109,7 +109,7 @@ git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python examples/demo.py          # no cluster needed
-pytest -q                        # 355 against the fake, 2 cluster tests skipped
+pytest -q                        # 358 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -266,7 +266,10 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json
 Every captured point carries `virtax_flow.bisect.run` and `virtax_flow.bisect.step`
 labels, so the chain is inspectable on a real cluster too. `abisect` is the
 async form, `on_probe` streams probes as they happen, and `keep_points=True`
-leaves the chain for inspection. This is a workflow only memory-included
+leaves the chain for inspection. For **non-monotonic** failures caused by a step
+interaction, `virtax_flow.minimize()` applies classic ddmin over warm forks of
+the starting point and returns a minimal failing subset (`python -m
+virtax_flow minimize examples/bisect-scenario.json`). This is a workflow only memory-included
 points make cheap: steps that mutate live processes or sockets need not be
 replayed from a cold boot. When a cheap check can safely run after every step
 on one machine, a linear pass (8 steps + 8 checks, no points) is simpler and
@@ -403,7 +406,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-355 passed, 2 skipped
+358 passed, 2 skipped
 ```
 
 | File | What it covers |

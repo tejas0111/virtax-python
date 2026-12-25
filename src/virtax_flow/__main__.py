@@ -23,6 +23,7 @@ from .conformance import run as run_conformance
 from .endpoint import BadEndpoint
 from .errors import VirtaxError
 from .lineage import Lineage
+from .minimize import minimize as run_minimize
 
 
 def doctor(
@@ -208,6 +209,52 @@ def lineage(
     return 0
 
 
+def minimize(
+    scenario: str,
+    endpoint: str | None = None,
+    api_key: str | None = None,
+    *,
+    json_path: str | None = None,
+) -> int:
+    """Delta-debug a failing step sequence; print a minimal failing subset."""
+    with open(scenario, encoding="utf-8") as source:
+        spec = json.load(source)
+    if not isinstance(spec, dict) or "steps" not in spec or "check" not in spec:
+        print("minimize  FAIL  scenario needs 'steps' and 'check'")
+        return 1
+    manager = None
+    guest = None
+    client = None
+    try:
+        if endpoint is None:
+            from .testing import StatefulGuest, control
+
+            guest = StatefulGuest()
+            manager = control(exec_handler=guest.handler)
+            cluster = manager.__enter__()
+            guest.bind(cluster)
+            client = Client(cluster.endpoint, "test", timeout=600)
+        else:
+            client = Client(endpoint, api_key, timeout=600)
+        boot = client.image.oci(spec.get("image", "docker.io/library/busybox:1.37"), timeout=600)
+        base = client.machine.create(boot.id, name="ddmin-base", wait=True, timeout=600)
+        result = run_minimize(client, spec["steps"], spec["check"], from_=base.id)
+    except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
+        print(f"minimize  FAIL  {error}")
+        return 1
+    finally:
+        if client is not None:
+            client.close()
+        if manager is not None:
+            manager.__exit__(None, None, None)
+    print(result.format())
+    if json_path:
+        with open(json_path, "w", encoding="utf-8") as output:
+            json.dump(result.as_dict(), output, indent=2)
+            output.write("\n")
+    return 0 if result.reproduced else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
@@ -237,6 +284,12 @@ def main(argv: list[str] | None = None) -> int:
     tree = commands.add_parser(
         "lineage", help="reconstruct fork provenance from Cluster/Events"
     )
+    mini = commands.add_parser(
+        "minimize", help="delta-debug a failing step sequence with ddmin"
+    )
+    mini.add_argument("scenario", help="JSON file with 'steps' and 'check'")
+    mini.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
+    mini.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     tree.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     tree.add_argument("--json", dest="json_path", default=None, help="save the graph as JSON")
     args = parser.parse_args(argv)
@@ -254,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
         return bisect(args.scenario, endpoint=args.api, json_path=args.json_path)
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path)
+    if args.command == "minimize":
+        return minimize(args.scenario, endpoint=args.api, json_path=args.json_path)
     parser.print_help()
     return 0
 

@@ -145,3 +145,13 @@ divergence). `virtax_flow.bisect` contributes a general step-level ddmin-style
 workflow in the Python SDK, with exact work accounting, provenance labels,
 sync/async forms and a one-command CLI, usable on arbitrary stateful steps
 rather than a purpose-built replay harness.
+
+## Non-monotonic failures: `virtax_flow.minimize`
+
+`bisect` assumes monotonic failure. When two steps interact (step 2 and step 5
+together break the check, but either alone is harmless), use
+`virtax_flow.minimize(client, steps, check, from_=machine.id)` — Zeller's ddmin
+over warm forks of the starting point. It re-runs smaller subsets on fresh
+forks and returns a minimal failing subset of 1-based step indices, with a
+probe budget (`max_probes`). See `tests/test_minimize.py` for a non-monotonic
+interaction test and `python -m virtax_flow minimize examples/bisect-scenario.json`.

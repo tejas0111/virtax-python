@@ -47,6 +47,7 @@ from .errors import (
 )
 from .ids import InvalidId, id
 from .lineage import Lineage, Node
+from .minimize import MinimizeResult, Reduction, minimize
 from .models import (
     Disk,
     ExecResult,
@@ -79,6 +80,7 @@ __all__ = [
     "Lineage",
     "Machine",
     "MiB",
+    "MinimizeResult",
     "MissingError",
     "Network",
     "Node",
@@ -90,6 +92,7 @@ __all__ = [
     "Promotion",
     "PublicPort",
     "Range",
+    "Reduction",
     "Report",
     "Retry",
     "UnavailableError",
@@ -111,5 +114,6 @@ __all__ = [
     "explore",
     "id",
     "ids",
+    "minimize",
     "race",
 ]

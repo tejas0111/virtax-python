@@ -2370,3 +2370,14 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   films (69.4 s / 119.2 s).
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (355 passed, 2
   skipped; 17/17 differential; 204-event trace verifier; 89% line coverage).
+
+### 2026-12-24 - cycle 165 (round 27 fixes; ddmin minimize)
+
+- **Judge**: round twenty-seven scores 7/6/7, 7/7/8, 6/7/8 (~7.13); outside
+  the prizes solely without a live-cluster run; judges flagged uncommitted WIP.
+- **Built**: `virtax_flow.minimize` (ddmin over warm forks for non-monotonic
+  step interactions) + CLI + 3 tests; README/BISECT/API_COVERAGE/SUBMISSION
+  updated; working tree committed so public artifacts agree.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (358 passed, 2
+  skipped; 17/17 differential; 204-event trace verifier; films 119.2 s /
+  69.4 s); ruff + mypy clean over 106 source files.

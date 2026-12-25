@@ -830,3 +830,17 @@ Concrete fixes:
 - Fixed film/oracle wording ("Fixed in both paths" -> "caught a bidi-stream
   metadata defect in the fake; fixed and cross-checked") and
   `scripts/differential.py` docstring (`virtax_flow`).
+
+## Iteration 94 (the twenty-seventh blind round)
+
+Scores: 7/6/7, 7/7/8, 6/7/8; average ~7.13, build 7–8/10. All rank outside
+the prizes because `live.yml` has 0 runs (no `GITHUB_TOKEN` in this sandbox).
+
+Concrete work completed before the next round:
+- Added `virtax_flow.minimize` (Zeller's ddmin over warm forks) for
+  **non-monotonic** failures where `bisect` cannot apply, plus CLI
+  `python -m virtax_flow minimize`, docs and `tests/test_minimize.py`
+  proving it finds an interacting step pair `(1, 4)`.
+- Committed the working tree so public repo, README, site and film all match
+  (358 passed, 2 skipped); updated README/SUBMISSION/docs with `minimize`.
+- Confirmed `Probe` confirmation semantics and film/oracle wording.

@@ -109,3 +109,4 @@ tested directly or indirectly. The protos for the whole API are vendored.
 | `virtax_golden`, `virtax_sandbox`, `avirtax_sandbox`, `--virtax-keep-failed` | Capture + Disk/Copy + Create + Machine/Stop/Remove | T |
 | `virtax_flow.testing.StatefulGuest`, `migration_scenario` | Inside/Exec (fake guest handler) | T |
 | `python -m virtax_flow conformance`, `bisect`, `lineage`, `doctor`, `benchmark` | control API (fake or cluster) | T |
+| `minimize` (ddmin over warm forks, non-monotonic failures) | Capture + Disk/Copy + Create + Inside/Exec | T |
