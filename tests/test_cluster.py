@@ -9,6 +9,7 @@ hermetic. On a server with virtax (see docs/RUNNING_ON_A_CLUSTER.md):
 from __future__ import annotations
 
 import os
+from contextlib import ExitStack
 
 import pytest
 
@@ -37,20 +38,24 @@ def test_conformance_on_a_cluster():
 
 
 def test_smoke_on_a_cluster():
-    client = virtax_flow.connect()
-    network = client.network.create(name="hackathon-smoke")
-    machine = None
-    boot = None
-    try:
-        boot = client.image.oci("docker.io/library/busybox:1.37", timeout=600)
+    with virtax_flow.connect() as client, ExitStack() as cleanup:
+        # Register each resource before waiting, so timeouts also unwind it.
+        network = client.network.create(name="hackathon-smoke")
+        cleanup.callback(client.network.remove, network.id)
+        boot = client.disk.from_image("docker.io/library/busybox:1.37")
+        cleanup.callback(client.disk.remove, boot.id)
+        client.disk.ready(boot.id, timeout=600, strict=True)
         machine = client.machine.create(
             boot.id,
             args=["sleep", "300"],
             devices=[client.machine.device.net("eth0", network.id)],
             name="hackathon-smoke",
-            wait=True,
-            timeout=600,
+            wait=False,
         )
+        cleanup.callback(client.machine.remove, machine.id)
+        cleanup.callback(client.machine.until, machine.id, "stopped", timeout=600)
+        cleanup.callback(client.machine.stop, machine.id)
+        client.machine.until(machine.id, "running", timeout=600)
         answer = client.machine.exec(machine.id, ["hostname"])
         assert answer.ok
         # OCI images may choose their own hostname; require a real answer,
@@ -60,19 +65,10 @@ def test_smoke_on_a_cluster():
         client.machine.fs.write(machine.id, "/tmp/hello", "world\n")
         assert client.machine.fs.read_text(machine.id, "/tmp/hello") == "world\n"
 
-        point = client.machine.capture(machine.id, name="smoke", wait=True, timeout=600)
+        point = client.machine.capture(machine.id, name="smoke")
+        cleanup.callback(client.point.remove, point.id)
+        point = client.point.ready(point.id, timeout=600, strict=True)
         assert point.ready and "boot" in point.disks
 
         version = client.cluster.version()
         assert version.build
-    finally:
-        if machine is not None:
-            try:
-                client.machine.stop(machine.id)
-                client.machine.remove(machine.id, disks="boot")
-            except virtax_flow.VirtaxError:
-                pass
-        elif boot is not None:
-            client.disk.remove(boot.id)
-        client.network.remove(network.id)
-        client.close()

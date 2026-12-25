@@ -1,6 +1,6 @@
 # Differentiators, vetted against prior art
 
-Checked 2026-12-23. Scope: the five claimed differentiators of the
+Original audit, 2026-12-23. Scope: the five claimed differentiators of the
 `virtax-python` entry, against direct competition and the public virtax docs.
 
 **Read for this check:** `README.md`, `docs/research/competitors.md`,
@@ -17,16 +17,17 @@ API, TypeScript SDK, Rust SDK, Python SDK, `llms.txt`).
 | Rare | Prior art exists, but only in a few specialized products or as a research primitive; not a mainstream expectation. |
 | Table stakes | Multiple mainstream or same-family implementations; not a differentiator on its own. |
 
-None of the original five rows below is marked **unique**: the honest summary
-for that initial audit is that the differentiator is the *bundle* for virtax,
-not any one primitive. The later **Guest state fidelity observer** in the
-section above *is* marked unique among surveyed entries (with real-cluster
-measurement pending the user-run `live.yml`).
+The original audit found prior art for all five primitives. The stronger
+comparison today is what the workflows can diagnose: which interleaving lost
+an update, when rollback became unsafe, or why a healthy port hid a dead
+worker. The additions below have local evidence, but the original searches
+do not establish that any of them is unique.
 
 ## Added after the 2026-12-23 audit
 
-Two capabilities were built to address the concrete weaknesses the audit and
-blind reviews found, and are new relative to the five rows below:
+These results come from the fake control plane, local protocol tests and
+placement checks. Real-cluster validation is pending. The [live proof](../../RUNNING_ON_A_CLUSTER.md)
+defines the expected reports; it is not a record of a completed run.
 
 1. **Storage-bounded checkpoint planning (`--max-points B`)** — `planner.plan`
    enforces an explicit cap on live frozen memory points and their copied
@@ -35,27 +36,54 @@ blind reviews found, and are new relative to the five rows below:
    For `B >= 2`, the tightest uniform stride is `ceil(N/(B-1))`. A one-point
    budget requires `--strategy linear` or Python `strategy="auto", allow_in_place=True`,
    only for idempotent checks that cannot affect later steps or probes.
-   None of the surveyed entries turns the
-   `O(N)` frozen-point storage limit into a tunable, verified strategy
-   constraint. `live.yml` exercises `--max-points 4` on a real cluster.
+   `live.yml` requests `--max-points 4`. See the [planner guide](../../BISECT.md)
+   and [budget tests](../../../tests/test_planner_bisect.py).
 1. **Guest state fidelity observer (`guest/state_agent.py`, `virtax_flow.state`)** — a
    deployable stdlib-only in-guest agent that reads real `/proc` processes,
    listening sockets, memory and file hashes, plus `state_fidelity` (capture →
    fork → inspect → diff) and `bisect_state` (checkpointed binary search with
-   an in-guest state predicate). No surveyed entry ships a guest agent that
-   empirically measures what a virtax memory point preserves across a fork;
-   this directly targets the official roadmap's "guest services" idea. **Unique
-   among the surveyed entries** (real-cluster measurement is produced by
-   `live.yml` → `state-fidelity.json`, and is not claimed until run). See
-   `docs/GUEST_STATE.md`.
-2. **Live dual-SDK wire conformance (`scripts/differential.py --api`)** — a
-   read-only comparison of `virtax_flow` and boxd's official `virtax` client
-   against the *same live cluster* (build, node count, ranges, event kinds),
-   emitted as `differential.json` by `live.yml`. This removes the
-   self-referential-fake objection once a real cluster is available, instead
-   of only comparing two clients on the author's fake.
+   an in-guest state predicate). The [state tests](../../../tests/test_state.py)
+   check inspection and diffing. A [live fidelity report](../../GUEST_STATE.md)
+   is needed to measure what virtax actually preserves.
+1. **[Guest service and consistency hooks](../../GUEST_SERVICE.md)** — the
+   [service](../../../src/virtax_flow/guest_service.py) accepts per-machine
+   configuration, runs quiesce commands and best-effort fsync before capture,
+   and audits actions after start from a point and after wake. [Unix-socket
+   gRPC tests](../../../tests/test_guest_service.py) exercise the protocol;
+   [fake lifecycle tests](../../../tests/test_guest_hooks.py) check hook
+   ordering, configuration and the fork's file hash. Only `verified` in
+   `guest-hooks.json` establishes hook evidence on a live run. `unavailable`
+   records an absent service.
+1. **[Schedule Explorer](../../SCHEDULES.md)** — instead of requiring a known
+   failing trace, the [explorer](../../../src/virtax_flow/schedules.py) generates
+   legal actor orders and reuses shared prefixes under a checkpoint budget.
+   In the [lost-update tests](../../../tests/test_schedules.py), 2 orders pass
+   and 4 fail. A witness and a passing neighbor show how swapping two adjacent
+   steps changes the result.
+1. **[Rollback Horizon](../../HORIZON.md)** — the [runner](../../../src/virtax_flow/horizon.py)
+   checks every forward boundary with separate new-reader and rollback forks.
+   In the [rollback tests](../../../tests/test_horizon.py), the old reader loses
+   an acknowledged order at boundary 2 and sees it again at 3 after backfill.
+   The new reader passes throughout. A monotonic binary search could miss that recovery.
+1. **[N−1 warm-fleet capacity gate](../../CAPACITY.md)** — the read-only
+   [gate](../../../src/virtax_flow/capacity.py) checks whether all requested
+   forks fit on workers with whole local copies, now and after each single
+   candidate worker loss. A minimum cut explains shared bottlenecks that
+   per-point checks miss. [Inventory tests](../../../tests/test_capacity_gate.py)
+   and an [exhaustive small-graph oracle](../../../tests/test_capacity_flow.py)
+   check the model. It reserves no capacity and runs separately from the live proof.
+1. **[Memory-only failure diagnosis](../../LIVE_STATE.md)** — the [demo](../../../examples/memory_live_state.py)
+   contrasts a disk-only boot with a warm fork. At step 3 the worker dies,
+   but TCP 8080 still listens and all three migration file hashes match step 2.
+   `bisect_state` confirms the culprit on a fresh fork. The [tests](../../../tests/test_memory_live_state.py)
+   exercise modeled processes and sockets, not actual RAM or TCP restoration.
+1. **Dual-SDK wire comparison** — [the differential script](../../../scripts/differential.py)
+   can compare `virtax_flow` and boxd's official `virtax` client against the
+   same cluster with `--api`. `differential.json` records read-only observations
+   such as build, node count, ranges and event kinds. Agreement on the fake
+   alone cannot establish real-cluster behavior.
 
-## Summary table
+## Original five-claim comparison
 
 | Claim | Prior art found | Verdict | Evidence URL | What would make it stronger |
 | - | - | - | - | - |

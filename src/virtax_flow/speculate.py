@@ -27,12 +27,14 @@ import inspect
 import queue
 import threading
 import time
+import warnings
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from . import models
+from .errors import MissingError, VirtaxError
 
 Plan = Sequence[str] | Callable[[models.Machine], models.ExecResult]
 
@@ -88,7 +90,8 @@ class Exploration:
 
     @property
     def winner(self) -> Outcome | None:
-        return self.best()
+        best = self.best()
+        return best if best is not None and best.ok else None
 
     def of(self, plan: str) -> Outcome | None:
         return next((each for each in self.outcomes if each.plan == plan), None)
@@ -242,6 +245,7 @@ def race(
     Every branch is removed when it returns, the winner's too, unless
     ``keep_winner`` is true: then the caller owns the winning machine and its
     source point ids (``winner.points``) and must remove both.
+    If all plans fail, the fastest failure is returned without retaining resources.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -360,10 +364,14 @@ def race(
             succeeded = [each for each in outcomes if each.ok]
             pool = succeeded or outcomes
             answer = min(pool, key=lambda each: each.seconds) if pool else None
-        if answer is not None and keep_winner:
+        if keep_winner and answer is not None and answer.ok:
             answer = replace(answer, points=_points(made))
             keep.add(answer.branch.id)
-        return answer
+    if keep_winner:
+        for get, resource in _cleanup_checks(client, made, keep):
+            with _expect_removed(resource):
+                get(resource)
+    return answer
 
 
 async def _verify_async(branch: models.Machine, result, verify) -> None:
@@ -479,6 +487,7 @@ async def arace(
     As in :func:`race`, every branch is removed before it returns unless
     ``keep_winner`` is true: then the caller owns the winning machine and its
     source point ids (``winner.points``) and must remove both.
+    If all plans fail, the fastest failure is returned without retaining resources.
     """
     if not plans:
         raise ValueError("give at least one plan")
@@ -573,10 +582,40 @@ async def arace(
             # `finished` only holds failures (successes set `winner` directly).
             # Match sync `race`: with no success, report the fastest failure.
             answer = min(finished, key=lambda each: each.seconds) if finished else None
-        if answer is not None and keep_winner:
+        if keep_winner and answer is not None and answer.ok:
             answer = replace(answer, points=_points(made))
             keep.add(answer.branch.id)
-        return answer
+    if keep_winner:
+        for get, resource in _cleanup_checks(client, made, keep):
+            with _expect_removed(resource):
+                await get(resource)
+    return answer
+
+
+def _cleanup_checks(client: Any, made: Any, keep: set[str]) -> Iterator[tuple[Callable, str]]:
+    # Native branches() suppresses teardown errors. Check only this race's IDs;
+    # the official SDK adapter lacks point.get and native MissingError semantics.
+    if not hasattr(client.point, "get"):
+        return
+    for branch in made:
+        if branch.id not in keep:
+            yield client.machine.get, branch.id
+    if not keep:
+        for point in _points(made):
+            yield client.point.get, point
+
+
+@contextmanager
+def _expect_removed(resource: str) -> Iterator[None]:
+    try:
+        yield
+    except MissingError:
+        return
+    except VirtaxError as error:
+        message = f"Could not verify race cleanup for {resource}: {error}"
+    else:
+        message = f"Race cleanup left {resource} behind"
+    warnings.warn(message, RuntimeWarning, stacklevel=3)
 
 
 def _points(made: Any) -> tuple[str, ...]:

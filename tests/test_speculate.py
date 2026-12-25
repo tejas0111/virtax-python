@@ -346,6 +346,7 @@ def test_best_does_not_give_a_key_a_failure_with_no_result(client, machine):
     with virtax_flow.explore(client, machine.id, {"boom": boom}) as run:
         winner = run.best(key=lambda outcome: outcome.result.code)
         assert winner is not None and not winner.ok
+        assert run.winner is None
 
 
 def test_a_spawn_that_returns_after_the_winner_is_cancelled(client, machine, monkeypatch):

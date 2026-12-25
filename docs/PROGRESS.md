@@ -3347,3 +3347,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (872 passed, 2
   real-cluster skipped; ruff src tests examples scripts; mypy; 30/30 proto
   parity; 27/27 differential; 204 exact events; 0 broken links).
+
+### 2026-12-25 - cycle 253 (round 100 fixes: race cleanup, smoke test cleanup, nine-report site sync)
+
+- **Round 100 judges**: Astra 7/8/8 (23/30), Iceman 8/8/7 (23/30), Beam 7/6/8 (21/30); outside prizes solely for zero live-cluster runs.
+- **Fixed (reproduced)**: `explore.race`/async `arace` with `keep_winner=True` retained a failed machine + source point when every plan failed; now failed explorations never retain resources (`Exploration.winner` None, `points` empty), mixed races retain only the fastest success, cleanup leaks warn. 6 regression cases.
+- **Fixed**: `tests/test_cluster.py` live smoke now cleans captured point/machine/disk/network/client via ExitStack on success and readiness-timeout paths (verified zero leaks against fake).
+- **Docs/site**: nine JSON reports + cluster-info synced; differentiator audit refreshed for guest hooks, Schedule Explorer, Horizon, capacity gate, live-state demo with pending-cluster honesty; site now reports current tests.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (878 passed, 2 skipped; 30/30 proto parity; 27/27 differential; 204 exact events; 0 broken links).

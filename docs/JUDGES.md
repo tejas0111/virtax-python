@@ -1685,3 +1685,12 @@ fixed with exact-original-target restore, verified restoration before teardown,
 `canary-rollback-incomplete`/`canary-commit-incomplete` states and regression
 tests. Beam noticed differential printed 26 ok keys vs claimed 27/27 — added a
 real 27th shared observation (`rules`), now 27/27. Tests 868 -> 872.
+
+## Iteration 169 (round 100: Astra 7/8/8, Iceman 8/8/7, Beam 7/6/8)
+
+~22.3/30; outside prizes solely for zero real-cluster evidence. Astra reproduced
+an all-failed `race(keep_winner=True)` retaining a failed machine and point
+(fixed sync/async, no failed resources retained; winner None) and a live smoke
+test point leak (fixed with ExitStack cleanup). Site/docs stale "eight reports"
+corrected to nine including guest-hooks.json; differentiator audit updated.
+Tests 872 -> 878.
