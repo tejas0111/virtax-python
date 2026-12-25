@@ -2762,3 +2762,12 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   solely without a live-cluster run.
 - **Verified**: `git ls-files` confirms 0 committed cache/bytecode files;
   `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2 skipped).
+
+### 2026-12-25 - cycle 202 (round 60; statement count sync)
+
+- **Judge**: round sixty scores 6/7/7, 6/6/7, 7/7/8 (~6.78); outside the
+  prizes solely without a live-cluster run; no new code defects.
+- **Fixed**: README coverage statement count 8,129 -> 8,151.
+- **Verified**: `./scripts/check.sh` -> ALL CHECKS PASSED (414 passed, 2
+  skipped; 30/30 proto parity; 27/27 differential; 204 exact-event trace;
+  ruff + mypy clean over 108 files).
