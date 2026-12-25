@@ -1586,3 +1586,11 @@ fixes were fixed with regression tests:
   overwriting or another machine invalidates the modelled response.
 - Real agent reports TCP listening sockets only (UDP `07` is not LISTEN).
 - `tests/test_state.py` no longer skips without optional `virtax`.
+
+## Iteration 159 (the ninety-second blind round)
+
+Scores: 7/8/7, 6/6/8, 6/6/7; average ~7.11, outside the prizes solely
+without a live-cluster run. All three praised the protocol-level fidelity,
+441-test gate, documentation honesty and the `prove-live.sh` script (added
+mid-round), and repeated that only an actual `live.yml` artifact or
+`prove-live.sh` output can move the entry into prize contention.

@@ -3124,3 +3124,10 @@ reopen happened (without it the wait only spins on Get). The gate is green.
   read-only probes.
 - **Verified independently**: fresh clone on Colab CPU runtime installed with
   `pip install -e ".[dev]"` -> 441 passed, 2 skipped.
+
+### 2026-12-25 - cycle 238 (round 92)
+
+- **Judge**: round ninety-two scores 7/8/7, 6/6/8, 6/6/7 (~7.11); outside
+  the prizes solely without a live-cluster run; no code defects found.
+- **Next target**: user-side live proof via `mode=remote` `live.yml` or
+  `scripts/prove-live.sh`; no software-only change closes the evidence gap.
