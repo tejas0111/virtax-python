@@ -1,39 +1,118 @@
 1
-00:00:00,120 --> 00:00:07,768
-Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run against the fake control plane.
+00:00:00,000 --> 00:00:02,009
+Our checkout team restores a backup.
 
 2
-00:00:08,518 --> 00:00:24,182
-The official Python SDK now exists. This entry installs as virtax flow beside it, adapts that client, and adds the workflow layer on memory points: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests.
+00:00:02,009 --> 00:00:04,848
+The web tier remembers an order the database never saw.
 
 3
-00:00:24,932 --> 00:00:35,652
-Real gRPC calls over the control API: a network, a boot disk, a machine, streaming exec, files without SSH, a point, and a fork.
+00:00:04,848 --> 00:00:07,512
+Here's how that can happen on a fake control plane.
 
 4
-00:00:36,402 --> 00:00:45,514
-In virtax, a fork is four steps you own: capture running memory, copy on write the boot disk, start from the point, and route a port.
+00:00:07,892 --> 00:00:10,167
+We captured each tier separately.
 
 5
-00:00:46,264 --> 00:00:55,376
-Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.
+00:00:10,167 --> 00:00:15,140
+To coordinate checkpoints, we install virtax-flow
+alongside the official Python SDK.
 
 6
-00:00:56,126 --> 00:01:14,886
-And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.
+00:00:15,520 --> 00:00:18,380
+Fleet Cut asks every guest service to pause writes.
 
 7
-00:01:15,636 --> 00:01:21,916
-Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
+00:00:18,380 --> 00:00:20,209
+Only then does capture start.
 
 8
-00:01:23,636 --> 00:01:34,932
-The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours.
+00:00:20,209 --> 00:00:22,178
+We force a write during capture.
 
 9
-00:01:35,682 --> 00:01:53,914
-Cross-SDK wire check: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven checks against the same fake. That caught a real wire defect, but it does not prove cluster fidelity.
+00:00:22,178 --> 00:00:23,632
+The guest refuses it.
 
 10
-00:01:54,664 --> 00:02:04,760
-No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.
+00:00:24,012 --> 00:00:26,644
+Each point must be ready before writers resume.
+
+11
+00:00:26,644 --> 00:00:28,630
+All three restore at epoch three.
+
+12
+00:00:28,630 --> 00:00:30,432
+Live writers advance to four.
+
+13
+00:00:30,432 --> 00:00:32,556
+A partial capture triggers rollback.
+
+14
+00:00:32,936 --> 00:00:35,031
+Can two checkouts lose an update?
+
+15
+00:00:35,031 --> 00:00:37,955
+Schedule Explorer tries six legal orders on forks.
+
+16
+00:00:37,955 --> 00:00:38,929
+Four fail.
+
+17
+00:00:38,929 --> 00:00:42,584
+Swap this commit and read, and the counter drops from two
+to one.
+
+18
+00:00:42,964 --> 00:00:44,867
+Can we roll back our migration?
+
+19
+00:00:44,867 --> 00:00:48,395
+Rollback Horizon checks every acknowledged order at each
+boundary.
+
+20
+00:00:48,395 --> 00:00:50,947
+The old reader misses order forty-two at two.
+
+21
+00:00:50,947 --> 00:00:52,804
+Backfill restores it at three.
+
+22
+00:00:53,184 --> 00:00:55,962
+Now take one worker offline in the placement test.
+
+23
+00:00:55,962 --> 00:00:57,906
+Only four of six warm forks fit.
+
+24
+00:00:57,906 --> 00:01:01,008
+The read-only capacity gate tells us to hold the rollout.
+
+25
+00:01:01,388 --> 00:01:04,875
+We tested a real guest service over a local Unix socket.
+
+26
+00:01:04,875 --> 00:01:07,516
+The live workflow produces JSON reports.
+
+27
+00:01:07,516 --> 00:01:10,580
+There's no KVM here, so we claim no cluster run.
+
+28
+00:01:10,960 --> 00:01:13,301
+Try Fleet Cut on the fake control plane.
+
+29
+00:01:13,301 --> 00:01:15,736
+Run this example, then explore the replay.

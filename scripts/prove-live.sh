@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Produce the nine real-cluster JSON evidence artifacts in one command.
+# Produce the ten real-cluster JSON evidence artifacts in one command.
 #
 # Usage (on your own machine, with a real virtax cluster):
 #   export VIRTAX_API=<address> VIRTAX_API_KEY=<key>
@@ -44,7 +44,10 @@ assert state["backend"]["build"] and state["backend"]["build"] != "virtax-fake"
 assert state["cleanup_ok"] is True and state["cleanup_errors"] == [], state["cleanup_errors"]
 PY
 python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
-python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json
+hooks_rc=0
+python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json || hooks_rc=$?
+python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json
+test "$hooks_rc" -eq 0
 # Both examples deliberately find a failure. Require fresh evidence.
 : > schedules.json
 rc=0
@@ -59,6 +62,17 @@ import json
 from pathlib import Path
 
 import os
+
+fleet = json.loads(Path("fleet-cut.json").read_text())
+assert fleet["backend"]["simulated"] is False
+assert fleet["status"] in ("consistent", "unavailable")
+assert fleet["cleanup_ok"] is True and fleet["cleanup_errors"] == []
+if fleet["status"] == "consistent":
+    assert len(fleet["points"]) == 3 and len(fleet["hooks"]) == 3
+    assert {h["machine"] for h in fleet["hooks"]} == set(fleet["points"])
+    assert all(h["quiesce_ok"] is True and h["resume_ok"] is True for h in fleet["hooks"])
+else:
+    assert not fleet["points"] and not fleet["hooks"] and fleet["note"]
 
 hooks = json.loads(Path("guest-hooks.json").read_text())
 if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
@@ -89,4 +103,4 @@ for report in (schedules, horizon):
 PY
 pytest -q -m cluster
 
-echo "Wrote conformance.json benchmark.json differential.json bisect.json state-fidelity.json lineage.json schedules.json horizon.json guest-hooks.json"
+echo "Wrote conformance.json benchmark.json differential.json bisect.json state-fidelity.json lineage.json schedules.json horizon.json guest-hooks.json fleet-cut.json"

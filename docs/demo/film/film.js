@@ -1,241 +1,174 @@
-/* Deterministic 1920×1080 motion deck. Every visual is a pure function of t. */
-(function () {
-  "use strict";
+// One display list for Canvas and Pillow. Times are absolute, never wall-clock deltas.
+const ink = '#141918', paper = '#f7f3e9', amber = '#ff995d', mint = '#94e7bd';
+const slate = '#23302d', white = '#fffdf6', soft = '#b2c0ba', line = '#43514c';
+const clamp = v => Math.min(1, Math.max(0, v));
+function frame(t, timings) {
+  const scene = timings.filter(s => s.start <= t).pop() || timings[0];
+  const {id, start, duration, title} = scene;
+  const p = (t - start) / duration;
+  const ramp = (at, span = .08) => 1 - (1 - clamp((p - at) / span)) ** 3;
+  const last = timings[timings.length - 1];
+  const dark = !['product', 'horizon', 'proof'].includes(id);
+  const bg = dark ? ink : paper, fg = dark ? paper : ink;
+  const faint = dark ? soft : '#505e56', rule = dark ? line : '#cdcfc4';
+  const red = dark ? amber : '#b33915', green = dark ? mint : '#116747';
+  const ops = [];
+  const box = (x,y,w,h,c,r=0) => ops.push(['box',x,y,w,h,c,r]);
+  const text = (x,y,str,size,c=fg,font='Inter',align='left') =>
+    ops.push(['text',x,y,String(str),size,c,font,align]);
+  const code = (x,y,str,size=34,c=fg,a='left') => text(x,y,str,size,c,'Plex',a);
+  const headline = str => text(104,243,str,96,fg,'Newsreader');
+  const note = (str,c=faint) => code(106,824,str,35,c);
+  const center = (x,y,str,size,c) => text(x,y,str,size,c,'Inter','center');
+  box(0,0,1920,1080,bg);
+  for(let i=0;i<3;i++) box(106+i*14,53-i*6,9,19+i*6,red);
+  text(162,76,'virtax-flow',39);
+  code(418,75,'/  '+title.toUpperCase(),29,faint);
+  code(1814,75,id==='capacity'?'PLACEMENT TEST':id==='proof'?'LOCAL TESTS':'FAKE CONTROL PLANE',29,red,'right');
+  box(106,110,1708,2,rule);
+  box(106,109,1708*t/(last.start+last.duration),4,red);
 
-  const SCENES = [
-    { id: "open", theme: "dark", min: 6.0, narration:
-      "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run." },
-    { id: "position", theme: "paper", min: 8.5, narration:
-      "The official Python SDK now exists. This entry installs as virtax flow beside it, adapts that client, and adds the workflow layer on memory points: speculation, checkpointed bisect, canary rollbacks, and warm-VM tests." },
-    { id: "terminal", theme: "dark", min: 10.5, narration:
-      "Real gRPC calls over the control API: a network, a boot disk, a machine, streaming exec, files without SSH, a point, and a fork." },
-    { id: "fork", theme: "paper", min: 8.0, narration:
-      "In virtax, a fork is four steps you own: capture running memory, copy on write the boot disk, start from the point, and route a port." },
-    { id: "speculate", theme: "paper", min: 9.0, narration:
-      "Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up." },
-    { id: "bisect", theme: "dark", min: 12.5, narration:
-      "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler." },
-    { id: "canary", theme: "paper", min: 8.0, narration:
-      "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails." },
-    { id: "tests", theme: "dark", min: 8.5, narration:
-      "The pytest kit gives every test a warm fork of one golden machine. The full suite passes hermetically without KVM. Those capture medians are virtax's published numbers, not ours." },
-    { id: "oracle", theme: "paper", min: 8.5, narration:
-      "Independent proof: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven semantic checks against the same fake. That caught a real wire defect." },
-    { id: "close", theme: "dark", min: 8.0, narration:
-      "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo." },
-  ];
-
-  const TERMINAL = [
-    ["$ python examples/demo.py", "prompt"],
-    ["network   net_b5545f…  checkout", ""],
-    ["boot disk dsk_29444b…  ready=True", ""],
-    ["machine   mch_656c54…  checkout-1  running", "ok"],
-    ["exec      hostname -> checkout-1", ""],
-    ["file      /srv/index.html -> 'checkout v1'", ""],
-    ["point     pnt_eda868…  ready=True", "signal"],
-    ["          (memory, devices and disks at one instant)", "dim"],
-    ["fork      mch_854299…  checkout-canary  running", "ok"],
-    ["          capture -> copy boot disk -> start", "dim"],
-    ["compare   original='checkout v1'  fork='checkout v2'", ""],
-    ["port      198.51.100.0:2000 -> fork:eth0:8080", "signal"],
-    ["typed     missing: no-such-machine", "dim"],
-  ];
-
-  const $ = (s, root = document) => root.querySelector(s);
-  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const clamp = (x) => Math.max(0, Math.min(1, x));
-  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
-
-  function show(el, s, at, dur = 0.45, rise = 20) {
-    const p = ease((s - at) / dur);
-    el.style.opacity = String(p);
-    el.style.transform = `translateY(${(1 - p) * rise}px)`;
-  }
-
-  function populate() {
-    const body = $("#term-lines");
-    body.innerHTML = TERMINAL.map(([text, style]) =>
-      `<div class="tline ${style}">${text.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`
-    ).join("");
-
-    const chain = $("#bisect-chain");
-    chain.innerHTML = Array.from({ length: 9 }, (_, i) =>
-      `<div class="bcell${i === 6 ? " bad" : ""}" data-cell="${i}">
-        <div class="dot"></div><div class="lbl">${i === 0 ? "start" : "step " + i}</div></div>`
-    ).join("");
-
-    const ruler = $("#bisect-ruler");
-    // The exact probe order recorded by scripts/record_trace.py.
-    const probes = { 8: [1, "FAIL"], 0: [2, "PASS"], 4: [3, "PASS"], 6: [4, "FAIL"], 5: [5, "PASS"] };
-    // probe #6 re-runs the culprit step and check for confirmation
-    document.querySelector('[data-rcell="6"] .rank').textContent = "#4,#6";
-    ruler.innerHTML = Array.from({ length: 9 }, (_, i) => {
-      const p = probes[i];
-      return `<div class="rcell${p ? (p[1] === "PASS" ? " pass" : " fail") : ""}${i === 6 ? " culprit" : ""}"
-        data-rcell="${i}" data-rank="${p ? p[0] : 0}">
-        <span class="rank">${p ? "#" + p[0] : "&middot;"}</span>${i}<span class="verdict">${p ? p[1] : ""}</span></div>`;
-    }).join("");
-  }
-
-  let durations = SCENES.map((s) => s.min);
-  let cumulative = [];
-  let total = 0;
-
-  function recalc() {
-    cumulative = [];
-    total = 0;
-    for (const d of durations) { cumulative.push(total); total += d; }
-  }
-  recalc();
-
-  function sceneFromTime(t) {
-    for (let i = cumulative.length - 1; i >= 0; i--) {
-      if (t >= cumulative[i]) return i;
-    }
-    return 0;
-  }
-
-  function renderScene(scene, s, d, t, index) {
-    const fade = 0.45;
-    let alpha = clamp(s / fade) * clamp((d - s) / fade);
-    alpha = ease(alpha * 2);
-    scene.style.opacity = String(alpha);
-    scene.style.visibility = alpha > 0.005 ? "visible" : "hidden";
-    scene.style.transform = `translateY(${(1 - ease(s / 0.6)) * 14}px)`;
-
-    const id = scene.dataset.scene;
-    if (id === "open") {
-      $$(".code-line", scene).forEach((el, i) => show(el, s, 0.3 + i * 0.55));
-      const rows = $$(".race-row", scene);
-      rows.forEach((row, i) => {
-        const at = 2.0 + i * 0.3;
-        const w = ease((s - at) / (i === 1 ? 1.1 : 1.9)) * (i === 1 ? 34 : (i === 0 ? 96 : 72));
-        $(".track i", row).style.width = w + "%";
-        if (s > at + 1.1) {
-          $(".verdict", row).style.opacity = String(ease((s - at - 1.1) / 0.35));
+  if (['open','barrier','restore'].includes(id)) {
+    const torn=id==='open', fence=id==='barrier';
+    headline(torn?'The order is missing.':fence?'Fleet Cut pauses every writer.':'Fleet Cut restores one epoch.');
+    code(106,327,torn?'Independent captures  /  restored epochs':fence?'/virtax.flow.State/Quiesce':'Capture all   →   strict ready   →   /virtax.flow.State/Resume',36,faint);
+    const ready = p>.34;
+    ['web','db','cache'].forEach((tier,i)=>{
+      const x=106+i*580, a=ramp(.04+i*.085), y=375+32*(1-a);
+      const c=torn?amber:mint;
+      box(x,y,548,340,slate,24);
+      box(x+26,y,496*a,6,c);
+      code(x+38,y+67,tier,42);
+      if (a>.15) {
+        if(fence) {
+          center(x+274,y+198,'Quiesced',62,mint);
+          code(x+274,y+290,ready?'capture':'writes paused',35,soft,'center');
+        } else {
+          center(x+274,y+227,torn?i+1:3,166,c);
+          code(x+274,y+300,!torn && ready?'resumed → 4':'restored',35,soft,'center');
         }
-      });
-      if (s > 4.2) rows[0].classList.add("win"); else rows[0].classList.remove("win");
-    }
-    if (id === "position") {
-      show($("h1", scene), s, 0.2, 0.6);
-      show($$(".col-card", scene)[0], s, 1.1, 0.6);
-      show($$(".col-card", scene)[1], s, 2.0, 0.6, 28);
-    }
-    if (id === "terminal") {
-      const lines = $$(".tline", scene);
-      const step = (d - 1.6) / lines.length;
-      lines.forEach((el, i) => {
-        const p = ease((s - 0.5 - i * step) / 0.3);
-        el.style.opacity = String(p);
-        el.classList.toggle("active", s >= 0.5 + i * step && s < 0.5 + (i + 1) * step);
-      });
-    }
-    if (id === "fork") {
-      show($("h2", scene), s, 0.2, 0.6);
-      $$(".fs-step", scene).forEach((el, i) => show(el, s, 0.9 + i * 1.0, 0.6));
-    }
-    if (id === "speculate") {
-      show($("h2", scene), s, 0.2, 0.6);
-      show($(".spec-origin", scene), s, 0.8, 0.6);
-      const branches = $$(".spec-branch", scene);
-      branches.forEach((row, i) => {
-        const at = 1.6 + i * 0.25;
-        const pct = ease((s - at) / (i === 1 ? 1.2 : 2.5)) * (i === 1 ? 42 : (i === 0 ? 100 : 78));
-        $(".bar i", row).style.width = pct + "%";
-        if (s > at + 1.3) $(".res", row).style.opacity = String(ease((s - at - 1.3) / 0.3));
-        row.classList.toggle("failed", i === 1 && s > at + 1.3);
-      });
-      show($(".spec-winner", scene), s, 5.0, 0.6);
-    }
-    if (id === "bisect") {
-      show($("h2", scene), s, 0.2, 0.6);
-      $$(".bcell", scene).forEach((el, i) => show(el, s, 0.7 + i * 0.22, 0.3, 8));
-      $$(".rcell", scene).forEach((el) => {
-        const rank = Number(el.dataset.rank);
-        const at = 3.0 + (rank ? rank * 1.05 : 0);
-        show(el, s, at, 0.35, 8);
-      });
-      $$(".bisect-stats > div", scene).forEach((el, i) => show(el, s, 3.4 + i * 0.55, 0.5));
-    }
-    if (id === "canary") {
-      show($("h2", scene), s, 0.2, 0.6);
-      $$(".diff-line", scene).forEach((el, i) => show(el, s, 0.9 + i * 0.55, 0.35, 8));
-      const prod = $('[data-route="prod"]', scene);
-      const fork = $('[data-route="fork"]', scene);
-      show(prod, s, 2.4, 0.4);
-      show(fork, s, 3.4, 0.4);
-      prod.classList.toggle("live", s > 2.8 && s < 4.4);
-      fork.classList.toggle("live", s >= 4.4 && s < 6.2);
-      if (s >= 6.2) prod.classList.add("live");
-      else prod.classList.remove("live");
-      show($(".probe-note", scene), s, 4.0, 0.4);
-    }
-    if (id === "tests") {
-      show($("h2", scene), s, 0.2, 0.6);
-      show($(".golden", scene), s, 1.0, 0.5);
-      $$(".wf", scene).forEach((el, i) => show(el, s, 1.8 + i * 0.45, 0.4));
-      show($(".test-stats", scene), s, 4.0, 0.5);
-    }
-    if (id === "oracle") {
-      show($("h2", scene), s, 0.2, 0.6);
-      $$(".of-box, .of-arrow", scene).forEach((el, i) => show(el, s, 0.9 + i * 0.35, 0.4, 10));
-      show($(".oracle-result", scene), s, 3.0, 0.6);
-      show($(".foot-note", scene), s, 4.6, 0.5);
-    }
-    if (id === "close") {
-      show($("h2", scene), s, 0.2, 0.6);
-      show($(".close-cmd", scene), s, 1.6, 0.5);
-      show($$(".close-links > div", scene)[0], s, 2.8, 0.5);
-      show($$(".close-links > div", scene)[1], s, 3.4, 0.5);
-    }
-  }
-
-  function renderAt(t) {
-    const index = sceneFromTime(t);
-    const s = t - cumulative[index];
-    const d = durations[index];
-    document.getElementById("stage").dataset.theme = SCENES[index].theme;
-    $$(".scene").forEach((scene, i) => {
-      if (i === index) renderScene(scene, s, d, t, i);
-      else {
-        scene.style.opacity = "0";
-        scene.style.visibility = "hidden";
       }
     });
-    $("#progress-fill").style.width = (100 * clamp(t / total)) + "%";
-    $("#chrome-meta").textContent = `0${index + 1} / 0${SCENES.length}  ·  virtax holiday hackathon`;
-    const cap = SCENES[index].narration;
-    const capEl = $("#captions");
-    capEl.innerHTML = `<span>${cap.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`;
-    const inAlpha = clamp(s / 0.25) * clamp((d - s) / 0.35);
-    capEl.style.opacity = String(ease(inAlpha * 2) * 0.98);
+    if(torn) note('web=1,db=2,cache=3 (inconsistent)',amber);
+    else if(fence) {
+      box(106,761,1708*ramp(.37,.18),4,amber);
+      note(p<.48?'Barrier: wait for every guest':'Forced write during capture  →  “writer fenced”',p<.48?soft:amber);
+    } else note(p<.69?'fleet cut: web=3,db=3,cache=3 (consistent)':'Partial capture failure  →  roll back points and resume writers',p<.69?mint:amber);
+  } else if(id==='product') {
+    headline('virtax-flow');
+    text(106,332,'Checkpoint-native correctness and operations',49);
+    const layers=[['Official Python SDK','virtax 0.1.21'],['Installed alongside','virtax-flow']];
+    layers.forEach(([label,name],i)=>{
+      const x=106+i*875, y=420+50*(1-ramp(i*.18,.2));
+      box(x,y,833,243,i?ink:white,24);
+      code(x+44,y+69,label,34,i?mint:faint);
+      text(x+44,y+174,name,74,i?paper:ink);
+    });
+    code(106,759,'Guest service  /  Fleet Cut  /  Schedule Explorer',36,green);
+    code(106,823,'Rollback Horizon  /  N-1 capacity gate',36,green);
+  } else if(id==='schedules') {
+    headline('Which checkout loses an update?');
+    code(106,329,'6 legal orders on forks',37,soft);
+    for (let i=0;i<6;i++) {
+      const color=i<2?mint:amber;
+      box(106+i*289,378,263,76,slate,14);
+      if(p>i*.043) code(237+i*289,429,i<2?'PASS':'FAIL',36,color,'center');
+    }
+    code(106,552,'PASS',36,mint);
+    const swap=ramp(.63,.16);
+    code(106,695,swap<1?'SWAP':'FAIL',36,amber);
+    ['A.read','A.commit','B.read','B.commit'].forEach((label,i)=>{
+      const x=435+i*342;
+      const moving=i===1||i===2;
+      code(x,551,label,40,moving?mint:paper,'center');
+      const k=i===1?1:i===2?-1:0;
+      code(x+k*342*swap,695+k*49*Math.sin(Math.PI*swap),label,40,moving?amber:paper,'center');
+    });
+    if(swap<1) box(628,574,645,4,mint);
+    else box(628,717,645,4,amber);
+    note(swap<1?'2 pass, 4 fail   /   adjacent swap at index 1':"Lost update   /   /count='1' expected '2'",swap<1?soft:amber);
+  } else if(id==='horizon') {
+    headline('Can we roll back checkout?');
+    code(106,325,'Check cumulative acknowledged IDs at every boundary',36,faint);
+    ['Boundary','New reader','Old reader','Old: seen / ack'].forEach((s,i)=>code(106,452+i*96,s,32,faint));
+    ['baseline','expand','write-v2','backfill-v1'].forEach((name,i)=>{
+      const x=606+i*342;
+      const active=p>[0,.13,.29,.63][i];
+      if(active) box(x-159,380,318,405,i===2?'#f7d8c7':'#deebdd',20);
+      code(x,452,i+' '+name,32,ink,'center');
+      if(active) {
+        center(x,548,'pass',46,green);
+        center(x,644,i===2?'FAIL':'pass',46,i===2?red:green);
+        code(x,742,['0 / 0','0 / 0','0 / 1','1 / 1'][i],35,ink,'center');
+      }
+    });
+    note(p<.29?'Rollback guaranteed through boundary 1':p<.63?'Old reader  /  missing 1/1: order-42':'order-42 visible again  /  compatibility returns at [3]',p<.29?faint:p<.63?red:green);
+  } else if(id==='capacity') {
+    headline('Can the warm fleet lose a worker?');
+    code(106,326,'Read-only max-flow / min-cut   ·   checked against an exhaustive oracle',34,soft);
+    const lost=p>.23;
+    ['x','y','z'].forEach((w,i)=>{
+      const x=106+i*580, c=i===2?soft:i===0&&lost?amber:mint;
+      box(x,388,548,188,slate,21);
+      code(x+274,454,'worker '+w,38,paper,'center');
+      center(x+274,532,i===2?'Not pinned':i===0&&lost?'Lost':'Eligible',46,c);
+    });
+    for(let i=0;i<6;i++) box(106+i*288,632,266,53,i>=4&&lost?amber:mint,9);
+    text(106,801,lost?'4 available   /   6 required':'6 warm forks fit',58);
+    code(1814,799,lost?'DEFICIT  2':'FIT',50,lost?amber:mint,'right');
+  } else if(id==='proof') {
+    headline('What we verified locally');
+    const rows=[['940 passed','2 cluster tests skipped'],['30/30','Shared proto descriptors match virtax 0.1.21'],['27/27','Dual-SDK differential checks on the fake'],['204 events','Recorded control-plane replay'],['Guest service','Real gRPC over a local Unix socket']];
+    rows.forEach(([value,label],i)=>{
+      const y=352+i*86;
+      box(106,y+24,1708*ramp(i*.05,.14),2,rule);
+      code(106,y,value,39,green);
+      text(591,y,label,41);
+    });
+    code(106,792,'Live proof workflow  →  schedules.json  /  horizon.json',33,faint);
+    code(106,850,'No /dev/kvm here. No real-cluster run claimed.',35,red);
+  } else if(id==='close') {
+    headline('Try Fleet Cut.');
+    box(106,327,1708,166,slate,24);
+    code(160,431,'python examples/fleet_cut.py',65,mint);
+    box(160,467,1092*ramp(0,.27),4,mint);
+    code(106,610,'REPO',34,soft);
+    code(368,610,'github.com/tejas0111/virtax-python',43);
+    code(106,696,'REPLAY',34,soft);
+    code(368,696,'tejas0111.github.io/virtax-python/replay.html',43);
+    note('Apache-2.0   /   Not an official virtax release',amber);
   }
+  box(0,890,1920,190,'#0c100f');
+  const cue=scene.cues.find(c=>t>=c.start && t<c.end);
+  if(cue) cue.lines.forEach((s,i)=>center(960,(cue.lines.length===1?1000:969)+i*57,s,43,white));
+  return ops;
+}
 
-  populate();
-  window.FILM = {
-    scenes: SCENES,
-    setDurations(list) { durations = list.slice(); recalc(); },
-    get total() { return total; },
-    renderAt,
+if (typeof window === 'undefined') {
+  // Stream one display list at a time so both cuts have bounded memory use.
+  const timings=JSON.parse(require('fs').readFileSync(0,'utf8'));
+  const frames=Math.round(timings.reduce((sum,s)=>sum+s.duration,0)*24);
+  for(let i=0;i<frames;i++) console.log(JSON.stringify(frame(i/24,timings)));
+} else {
+  const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+  let timings;
+  window.FILM={
+    setTimings(data) { timings=data; },
+    renderAt(t) {
+      for(const [kind,x,y,a,b,color,font,align] of frame(t,timings)) {
+        ctx.fillStyle=color;
+        if(kind==='box') {
+          ctx.beginPath(); ctx.roundRect(x,y,a,b,font); ctx.fill();
+        } else {
+          ctx.textAlign=align;
+          ctx.font=`${font==='Inter'?600:400} ${b}px ${font}`;
+          ctx.fillText(a,x,y);
+        }
+      }
+    }
   };
-  renderAt(0);
-  // scenes.json is the single source of truth for timings and voiceover text.
-  fetch("scenes.json")
-    .then((r) => r.json())
-    .then((spec) => {
-      for (const item of spec) {
-        const scene = SCENES.find((s) => s.id === item.id);
-        if (scene) { scene.min = item.min; scene.narration = item.narration; }
-      }
-      durations = SCENES.map((s) => s.min);
-      recalc();
-      const query = new URLSearchParams(location.search).get("t");
-      if (query !== null) {
-        const t = Number(query);
-        if (Number.isFinite(t)) renderAt(t);
-      }
-      window.__ready = true;
-    })
-    .catch(() => { window.__ready = true; });
-})();
+  Promise.all([fetch('timings.json').then(r=>r.json()),document.fonts.load('600 43px Inter'),
+    document.fonts.load('96px Newsreader'),document.fonts.load('36px Plex')]).then(([data])=>{
+    timings=data; window.FILM.renderAt(0); window.__ready=true;
+  });
+}

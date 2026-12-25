@@ -7,7 +7,7 @@ every acknowledged order after rollback? Can the fleet lose a worker?**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 72 s](https://img.shields.io/badge/film-72s%20%2B%20125s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 54 s](https://img.shields.io/badge/film-54s%20%2B%2076s-orange)](docs/demo/virtax-python-film.mp4)
 
 `virtax_flow` uses [virtax](https://virtax.dev) memory points to test what
 survives a capture, a migration or a failure. It installs alongside the official
@@ -32,8 +32,8 @@ control plane and local placement tests. **Real-cluster validation is pending.**
 
 | | |
 | - | - |
-| **Fork and bisect overview (simulation)** | [72 s cut](docs/demo/virtax-python-film-short.mp4) · [125 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
-| **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) |
+| **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [54 s cut](docs/demo/virtax-python-film-short.mp4) · [76 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
 | **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)) |
 
 ## Five minutes
@@ -68,10 +68,13 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
 needs no KVM. With `mode=install`, choose a KVM-capable `runner` with kernel
 6.17+ to provision a single-node virtax 0.1.21 cluster. Both modes and
-`./scripts/prove-live.sh` target the same nine reports:
+`./scripts/prove-live.sh` target the same ten reports:
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
-`state-fidelity.json`, `lineage.json`, `schedules.json`, `horizon.json` and
-`guest-hooks.json`. Schedules and horizon must exit 1 and match the expected
+`state-fidelity.json`, `lineage.json`, `schedules.json`, `horizon.json`,
+`guest-hooks.json` and `fleet-cut.json`. The Fleet Cut proof creates three
+machines when `virtax-flow` is registered, verifies quiesce/resume audit entries,
+point labels and cleanup; when the service is absent it writes an honest
+`unavailable` report without creating resources. Schedules and horizon must exit 1 and match the expected
 failures on a non-simulated backend with successful cleanup. `guest-hooks --optional`
 reports `verified` only with hook evidence, or `unavailable` if the service is
 absent. For install mode, supply a pullable [guest service image](docs/FINAL_HANDOFF.md)
@@ -139,7 +142,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 930 against the fake, 2 cluster tests skipped
+pytest -q                        # 940 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -412,8 +415,8 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The launch film ([72 s cut](docs/demo/virtax-python-film-short.mp4),
-  [125 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+- The launch film ([54 s cut](docs/demo/virtax-python-film-short.mp4),
+  [76 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by
@@ -463,7 +466,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-930 passed, 2 skipped
+940 passed, 2 skipped
 ```
 
 | File | What it covers |

@@ -45,9 +45,10 @@ export VIRTAX_API_KEY="$(cat ~/.virtax-state/api-key)"  # adjust the path
 ```
 The script refuses to run without both variables and writes only real output.
 
-All three paths produce nine JSON reports on success: `conformance.json`,
+All three paths produce ten JSON reports on success: `conformance.json`,
 `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
-`lineage.json`, `schedules.json`, `horizon.json` and `guest-hooks.json`.
+`lineage.json`, `schedules.json`, `horizon.json`, `guest-hooks.json` and
+`fleet-cut.json`.
 In both remote and install
 modes, Actions also writes `cluster-info.txt` using the Python SDK to record
 the cluster build, rules and member count. Remote mode does not need `vx`.
@@ -65,6 +66,14 @@ and `backend.simulated=false` in `guest-hooks.json` and accept two outcomes:
 - `unavailable`: the service was absent; `moments`, `audit` and `configures`
   must all be empty. This is a valid report, **not evidence that hooks ran**.
   An actual verification failure still fails the proof.
+
+`fleet-cut.json` is produced by `scripts/live_fleet_cut.py`. With the
+`virtax-flow` service registered it boots three disposable `python:3.13-slim`
+machines, runs a real three-machine `fleet_cut`, verifies each point's label and
+readiness and each guest's successful quiesce/resume audit, and removes every
+resource it created. Without the service it records `status="unavailable"` and
+creates nothing. The proof's `sync` commands verify the RPC/audit path only;
+they do not fence an application.
 
 `live.yml` and `scripts/prove-live.sh` require **exit 1** from each of the
 two deliberate failure scenarios. They also validate the fresh reports:
@@ -93,14 +102,14 @@ after each single candidate worker loss without reserving capacity.
 
 Add a short section with the cluster build (from `cluster-info.txt` in Actions
 or `python -m virtax_flow doctor` locally), the exact commands run, and links
-to the nine JSON files (commit them under
+to the ten JSON files (commit them under
 `evidence/` or attach them as required by the submission form). State plainly
 which numbers came from the cluster and which came from the fake plane.
 
 ## 3. Record a ≤3-minute real-cluster video
 
 Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md). Keep the
-72 s / 125 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
+54 s / 76 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
 
 ## 4. Final submit
 

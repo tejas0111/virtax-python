@@ -21,6 +21,7 @@
   <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
   <nav aria-label="Main">
     <a href="#film">Film</a>
+    <a href="fleet.html">Fleet Cut</a>
     <a href="#bisect">Bisect</a>
     <a href="replay.html">Replay</a>
     <a href="#what">What</a>
@@ -39,7 +40,7 @@
       the fleet can afford to lose a worker.</p>
     <p class="cta-row">
       <a href="#what" class="cta solid">Explore the checks</a>
-      <a href="#film" class="cta">Watch the 72-second film</a>
+      <a href="#film" class="cta">Watch the 54-second film</a>
       <a href="replay.html" class="cta">Step through a recorded run <span aria-hidden="true">&rarr;</span></a>
     </p>
 
@@ -70,12 +71,12 @@
   <section id="film" class="film-section">
     <div class="film-head">
       <div>
-        <p class="kicker">The product, in 72 seconds</p>
-        <h2>See it run.</h2>
+        <p class="kicker">virtax-flow in 54 seconds</p>
+        <h2>Why did checkout lose an order?</h2>
       </div>
-      <p class="prose">Neural voiceover, timed captions, and a 125-second full cut with chapters
-        (<code>.srt</code> / <code>.vtt</code> included). Every line shown comes from an actual run
-        against the fake control plane.</p>
+      <p class="prose">Watch Fleet Cut restore three tiers to the same epoch. Then follow the team
+        through a lost update, a rollback, and a worker loss. Both cuts use fake-plane demos
+        and local tests, with narration and burned-in captions.</p>
     </div>
     <div class="player">
       <video controls preload="metadata" poster="assets/cover.jpg" playsinline>
@@ -85,9 +86,13 @@
       </video>
     </div>
     <p class="film-links">
-      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 125 s cut</a>
-      &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">Captions (SRT)</a>
-      &middot; <a href="replay.html">Interactive replay of 204 real events</a>
+      Short captions: <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film-short.srt">SRT</a> /
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film-short.vtt">VTT</a>
+      &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 76 s cut</a>:
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.chapters.txt">chapters</a> /
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">SRT</a> /
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.vtt">VTT</a>
+      &middot; <a href="replay.html">Replay 204 recorded events</a>
     </p>
   </section>
 
@@ -147,6 +152,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         by the attempt and resume everyone; failed resumes keep the ready points for reconciliation.
         Guest barrier commands are responsible for actually fencing the application. The demo runs
         on the fake plane; real-cluster validation is pending.</p>
+      <p><a href="fleet.html">Step through the recorded Fleet Cut run <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
 
@@ -160,7 +166,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane. The guest service also
         runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>930</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>940</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -281,7 +287,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>930 passed, 2 skipped</strong>
+        <strong>940 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -331,7 +337,7 @@ with control() as cluster:
       against the fake or a cluster and saves the report; <code>live.yml</code> defaults to
       <code>mode=remote</code> with <code>VIRTAX_API</code>/<code>VIRTAX_API_KEY</code> secrets,
       requiring no KVM on the runner. The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof</a>
-      bundles nine JSON reports with <code>cluster-info.txt</code> and validates the expected failures
+      bundles ten JSON reports with <code>cluster-info.txt</code> and validates the expected failures
       in <code>schedules.json</code> and <code>horizon.json</code>. Check <code>guest-hooks.json</code>:
       <code>verified</code> confirms the hooks ran; <code>unavailable</code> means the service was absent.
       <code>docs/API_COVERAGE.md</code> lists every method and its

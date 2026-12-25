@@ -1,7 +1,7 @@
 # Real-cluster terminal recording: 180 seconds or less
 
-Record this on a connected virtax cluster when one is available. The 72 s and
-125 s fake-plane films are overviews only. The proof is the terminal recording:
+Record this on a connected virtax cluster when one is available. The 54 s and
+76 s fake-plane films are overviews only. The proof is the terminal recording:
 show the commands, the cluster's responses and the actual outcomes. The values
 below are expectations, not measurements from this sandbox.
 
@@ -117,7 +117,7 @@ python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTA
   culprit and work counts rather than quoting the fake-plane film.
 
 **172–180 s:** Hold on the result. If you also recorded `./scripts/prove-live.sh`
-on this cluster, show its actual final `Wrote` line listing the [nine JSON
+on this cluster, show its actual final `Wrote` line listing the [ten JSON
 reports](FINAL_HANDOFF.md). State the hook status separately. Actions also
 provides `cluster-info.txt`; the local script does not.
 

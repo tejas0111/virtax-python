@@ -1,6 +1,9 @@
-00:00 Cold open: speculation on forks
-00:08 Many futures, one winner
-00:18 Checkpointed bisect
-00:37 Compare and canary rollback
-00:45 Cross-SDK 27/27 wire check
-00:58 Honest limits and one command
+00:00 A torn checkpoint
+00:06 virtax-flow
+00:11 Fleet Cut · Guest barrier
+00:17 Fleet Cut · Restore and resume
+00:23 Schedule Explorer
+00:30 Rollback Horizon
+00:37 N-1 capacity gate
+00:43 Local evidence
+00:49 Try Fleet Cut

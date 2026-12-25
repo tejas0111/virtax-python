@@ -54,12 +54,16 @@ def test_live_proof_script_covers_every_workflow_artifact():
     artifacts = [
         "conformance.json", "benchmark.json", "differential.json",
         "bisect.json", "state-fidelity.json", "lineage.json",
-        "schedules.json", "horizon.json", "guest-hooks.json",
+        "schedules.json", "horizon.json", "guest-hooks.json", "fleet-cut.json",
     ]
     upload = workflow.split("name: real-cluster-evidence", 1)[1]
     assert re.findall(r"^ +([\w.-]+\.(?:json|txt))$", upload, re.M) == [*artifacts, "cluster-info.txt"]
     for name in artifacts:
         assert f"--json {name}" in workflow and f"--json {name}" in body, name
+    for proof in (workflow, body):
+        assert 'python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json' in proof
+        assert 'assert fleet["backend"]["simulated"] is False' in proof
+        assert 'assert fleet["status"] in ("consistent", "unavailable")' in proof
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTAX_API", "VIRTAX_API_KEY")}
     result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
     assert result.returncode != 0

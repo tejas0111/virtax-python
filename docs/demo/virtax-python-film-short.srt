@@ -1,23 +1,72 @@
 1
-00:00:00,120 --> 00:00:07,768
-Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run against the fake control plane.
+00:00:00,000 --> 00:00:05,440
+On a fake control plane, our restored web tier remembers
+an order the database never saw.
 
 2
-00:00:08,518 --> 00:00:17,630
-Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.
+00:00:06,000 --> 00:00:10,160
+We install virtax-flow beside the official Python SDK.
 
 3
-00:00:18,380 --> 00:00:37,140
-And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.
+00:00:11,000 --> 00:00:13,652
+Fleet Cut pauses writes on every guest.
 
 4
-00:00:37,890 --> 00:00:44,170
-Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.
+00:00:13,652 --> 00:00:16,520
+A forced write during capture gets refused.
 
 5
-00:00:45,890 --> 00:01:00,402
-Cross-SDK wire check: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven checks against the same fake. That caught a real wire defect, but it does not prove cluster fidelity.
+00:00:17,000 --> 00:00:19,139
+All three restore at epoch three.
 
 6
-00:01:01,152 --> 00:01:11,248
-No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.
+00:00:19,139 --> 00:00:20,780
+Writers resume at four.
+
+7
+00:00:20,780 --> 00:00:22,620
+Partial captures roll back.
+
+8
+00:00:23,000 --> 00:00:26,178
+Schedule Explorer tries six legal orders on forks.
+
+9
+00:00:26,178 --> 00:00:27,766
+Four lose an update.
+
+10
+00:00:27,766 --> 00:00:29,620
+Watch this adjacent swap.
+
+11
+00:00:30,000 --> 00:00:33,623
+Rollback Horizon catches a missing order at boundary two.
+
+12
+00:00:33,623 --> 00:00:35,787
+Backfill restores it at three.
+
+13
+00:00:37,000 --> 00:00:38,372
+Lose one worker.
+
+14
+00:00:38,372 --> 00:00:40,588
+Only four of six warm forks fit.
+
+15
+00:00:40,588 --> 00:00:42,013
+Hold the rollout.
+
+16
+00:00:43,000 --> 00:00:45,585
+We tested real guest RPCs locally.
+
+17
+00:00:45,585 --> 00:00:48,640
+No KVM here, so no cluster run is claimed.
+
+18
+00:00:49,020 --> 00:00:52,353
+Try Fleet Cut on the fake control plane with this command.

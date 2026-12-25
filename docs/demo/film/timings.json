@@ -1,50 +1,316 @@
 [
   {
     "id": "open",
-    "text": "Fork one running machine into many futures, and keep the winner. Every line you see comes from a real run against the fake control plane.",
+    "title": "A torn checkpoint",
+    "text": "Our checkout team restores a backup. The web tier remembers an order the database never saw. Here's how that can happen on a fake control plane.",
+    "cues": [
+      {
+        "start": 0.0,
+        "end": 2.009,
+        "lines": [
+          "Our checkout team restores a backup."
+        ]
+      },
+      {
+        "start": 2.009,
+        "end": 4.848,
+        "lines": [
+          "The web tier remembers an order the database never saw."
+        ]
+      },
+      {
+        "start": 4.848,
+        "end": 7.512,
+        "lines": [
+          "Here's how that can happen on a fake control plane."
+        ]
+      }
+    ],
+    "tempo": 1.0,
     "start": 0.0,
-    "voice": 7.848,
-    "duration": 8.398,
-    "clip": "docs/demo/film/voice/00-open-e8ff4f6ce9e8.mp3"
+    "voice": 7.512,
+    "duration": 7.892,
+    "clip": "docs/demo/film/voice/00-open-bb9ff4a17b4c.mp3"
   },
   {
-    "id": "speculate",
-    "text": "Speculative execution runs three plans from one memory point. One fails, the fastest success wins, and the losers and the point are cleaned up.",
-    "start": 8.398,
-    "voice": 9.312,
-    "duration": 9.862,
-    "clip": "docs/demo/film/voice/01-speculate-727c91e3c2de.mp3"
+    "id": "product",
+    "title": "virtax-flow",
+    "text": "We captured each tier separately. To coordinate checkpoints, we install virtax-flow alongside the official Python SDK.",
+    "cues": [
+      {
+        "start": 7.892,
+        "end": 10.167,
+        "lines": [
+          "We captured each tier separately."
+        ]
+      },
+      {
+        "start": 10.167,
+        "end": 15.14,
+        "lines": [
+          "To coordinate checkpoints, we install virtax-flow",
+          "alongside the official Python SDK."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 7.892,
+    "voice": 7.248,
+    "duration": 7.628,
+    "clip": "docs/demo/film/voice/01-product-5483f0a48896.mp3"
   },
   {
-    "id": "bisect",
-    "text": "And virtax dot bisect finds the exact step that broke a migration. Eight steps run once, nine memory points, six health checks including a confirmation, and step six is the culprit. That pays off when the check is expensive or unsafe mid workflow; for a cheap check, linear in place is simpler.",
-    "start": 18.26,
-    "voice": 18.96,
-    "duration": 19.51,
-    "clip": "docs/demo/film/voice/02-bisect-780989a9f395.mp3"
+    "id": "barrier",
+    "title": "Fleet Cut \u00b7 Guest barrier",
+    "text": "Fleet Cut asks every guest service to pause writes. Only then does capture start. We force a write during capture. The guest refuses it.",
+    "cues": [
+      {
+        "start": 15.52,
+        "end": 18.38,
+        "lines": [
+          "Fleet Cut asks every guest service to pause writes."
+        ]
+      },
+      {
+        "start": 18.38,
+        "end": 20.209,
+        "lines": [
+          "Only then does capture start."
+        ]
+      },
+      {
+        "start": 20.209,
+        "end": 22.178,
+        "lines": [
+          "We force a write during capture."
+        ]
+      },
+      {
+        "start": 22.178,
+        "end": 23.632,
+        "lines": [
+          "The guest refuses it."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 15.52,
+    "voice": 8.112,
+    "duration": 8.492,
+    "clip": "docs/demo/film/voice/02-barrier-fde143a9bcbc.mp3"
   },
   {
-    "id": "canary",
-    "text": "Compare diffs the branches. Canary routes a public port to the winner and flips it back when the probe fails.",
-    "start": 37.77,
-    "voice": 6.48,
-    "duration": 8.0,
-    "clip": "docs/demo/film/voice/03-canary-7d8f67271f0d.mp3"
+    "id": "restore",
+    "title": "Fleet Cut \u00b7 Restore and resume",
+    "text": "Each point must be ready before writers resume. All three restore at epoch three. Live writers advance to four. A partial capture triggers rollback.",
+    "cues": [
+      {
+        "start": 24.012,
+        "end": 26.644,
+        "lines": [
+          "Each point must be ready before writers resume."
+        ]
+      },
+      {
+        "start": 26.644,
+        "end": 28.63,
+        "lines": [
+          "All three restore at epoch three."
+        ]
+      },
+      {
+        "start": 28.63,
+        "end": 30.432,
+        "lines": [
+          "Live writers advance to four."
+        ]
+      },
+      {
+        "start": 30.432,
+        "end": 32.556,
+        "lines": [
+          "A partial capture triggers rollback."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 24.012,
+    "voice": 8.544,
+    "duration": 8.924,
+    "clip": "docs/demo/film/voice/03-restore-3665fd5104e4.mp3"
   },
   {
-    "id": "oracle",
-    "text": "Cross-SDK wire check: this SDK and the official virtax zero point one point nineteen agree on twenty seven of twenty seven checks against the same fake. That caught a real wire defect, but it does not prove cluster fidelity.",
-    "start": 45.77,
-    "voice": 14.712,
-    "duration": 15.262,
-    "clip": "docs/demo/film/voice/04-oracle-2d5201d2600f.mp3"
+    "id": "schedules",
+    "title": "Schedule Explorer",
+    "text": "Can two checkouts lose an update? Schedule Explorer tries six legal orders on forks. Four fail. Swap this commit and read, and the counter drops from two to one.",
+    "cues": [
+      {
+        "start": 32.936,
+        "end": 35.031,
+        "lines": [
+          "Can two checkouts lose an update?"
+        ]
+      },
+      {
+        "start": 35.031,
+        "end": 37.955,
+        "lines": [
+          "Schedule Explorer tries six legal orders on forks."
+        ]
+      },
+      {
+        "start": 37.955,
+        "end": 38.929,
+        "lines": [
+          "Four fail."
+        ]
+      },
+      {
+        "start": 38.929,
+        "end": 42.584,
+        "lines": [
+          "Swap this commit and read, and the counter drops from two",
+          "to one."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 32.936,
+    "voice": 9.648,
+    "duration": 10.028,
+    "clip": "docs/demo/film/voice/04-schedules-bbb5bad88099.mp3"
+  },
+  {
+    "id": "horizon",
+    "title": "Rollback Horizon",
+    "text": "Can we roll back our migration? Rollback Horizon checks every acknowledged order at each boundary. The old reader misses order forty-two at two. Backfill restores it at three.",
+    "cues": [
+      {
+        "start": 42.964,
+        "end": 44.867,
+        "lines": [
+          "Can we roll back our migration?"
+        ]
+      },
+      {
+        "start": 44.867,
+        "end": 48.395,
+        "lines": [
+          "Rollback Horizon checks every acknowledged order at each",
+          "boundary."
+        ]
+      },
+      {
+        "start": 48.395,
+        "end": 50.947,
+        "lines": [
+          "The old reader misses order forty-two at two."
+        ]
+      },
+      {
+        "start": 50.947,
+        "end": 52.804,
+        "lines": [
+          "Backfill restores it at three."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 42.964,
+    "voice": 9.84,
+    "duration": 10.22,
+    "clip": "docs/demo/film/voice/05-horizon-861edc7bf0d8.mp3"
+  },
+  {
+    "id": "capacity",
+    "title": "N-1 capacity gate",
+    "text": "Now take one worker offline in the placement test. Only four of six warm forks fit. The read-only capacity gate tells us to hold the rollout.",
+    "cues": [
+      {
+        "start": 53.184,
+        "end": 55.962,
+        "lines": [
+          "Now take one worker offline in the placement test."
+        ]
+      },
+      {
+        "start": 55.962,
+        "end": 57.906,
+        "lines": [
+          "Only four of six warm forks fit."
+        ]
+      },
+      {
+        "start": 57.906,
+        "end": 61.008,
+        "lines": [
+          "The read-only capacity gate tells us to hold the rollout."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 53.184,
+    "voice": 7.824,
+    "duration": 8.204,
+    "clip": "docs/demo/film/voice/06-capacity-c203026d322c.mp3"
+  },
+  {
+    "id": "proof",
+    "title": "Local evidence",
+    "text": "We tested a real guest service over a local Unix socket. The live workflow produces JSON reports. There's no KVM here, so we claim no cluster run.",
+    "cues": [
+      {
+        "start": 61.388,
+        "end": 64.875,
+        "lines": [
+          "We tested a real guest service over a local Unix socket."
+        ]
+      },
+      {
+        "start": 64.875,
+        "end": 67.516,
+        "lines": [
+          "The live workflow produces JSON reports."
+        ]
+      },
+      {
+        "start": 67.516,
+        "end": 70.58,
+        "lines": [
+          "There's no KVM here, so we claim no cluster run."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 61.388,
+    "voice": 9.192,
+    "duration": 9.572,
+    "clip": "docs/demo/film/voice/07-proof-cc41a4e0d39f.mp3"
   },
   {
     "id": "close",
-    "text": "No KVM here, so no real-cluster run is claimed. One command on a KVM host produces the conformance report. Explore the recorded replay and the repo.",
-    "start": 61.032,
-    "voice": 10.296,
-    "duration": 10.846,
-    "clip": "docs/demo/film/voice/05-close-e2326e85c20b.mp3"
+    "title": "Try Fleet Cut",
+    "text": "Try Fleet Cut on the fake control plane. Run this example, then explore the replay.",
+    "cues": [
+      {
+        "start": 70.96,
+        "end": 73.301,
+        "lines": [
+          "Try Fleet Cut on the fake control plane."
+        ]
+      },
+      {
+        "start": 73.301,
+        "end": 75.736,
+        "lines": [
+          "Run this example, then explore the replay."
+        ]
+      }
+    ],
+    "tempo": 1.0,
+    "start": 70.96,
+    "voice": 4.776,
+    "duration": 5.156,
+    "clip": "docs/demo/film/voice/08-close-45d58692afd3.mp3"
   }
 ]

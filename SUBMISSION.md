@@ -48,8 +48,10 @@ application commands and paths. `Hook` can quiesce writers and flush files
 before capture, then run recovery commands after resume. The verifier checks
 `before-capture`, `after-start-from-point` and `after-wake`. Local tests use
 Unix-socket gRPC and fake lifecycle dispatch. Try `python -m virtax_flow guest-hooks --simulate`.
-The ninth live report, `guest-hooks.json`, distinguishes verified hooks from
-an unavailable service. Real-cluster validation is pending.
+The `guest-hooks.json` live report distinguishes verified hooks from an
+unavailable service; `fleet-cut.json` runs a three-machine cut against
+registered guests and records the audit, points and cleanup, or `unavailable`
+when the service is not registered. Real-cluster validation is pending.
 
 ### 3. [Schedule Explorer](docs/SCHEDULES.md)
 
@@ -201,7 +203,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **930 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **940 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official
@@ -216,9 +218,10 @@ above use the fake control plane.
   `VIRTAX_API` / `VIRTAX_API_KEY` secrets (default `mode=remote`, no KVM needed on the
   runner; `mode=install` provisions a real virtax 0.1.21 cluster on a
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
-  variables set. A successful proof produces nine reports: `conformance.json`,
+  variables set. A successful proof produces ten reports: `conformance.json`,
   `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
-  `lineage.json`, `schedules.json`, `horizon.json` and `guest-hooks.json`.
+  `lineage.json`, `schedules.json`, `horizon.json`, `guest-hooks.json` and
+  `fleet-cut.json`.
   Both proof paths require schedules and horizon to exit 1, reproduce the
   expected failures and clean up on a non-simulated backend. `guest-hooks --optional`
   distinguishes `verified` from `unavailable` when the service is absent.
@@ -228,20 +231,20 @@ above use the fake control plane.
   Every number shown in the film
   and replay is from the fake control plane, not a measurement on virtax hardware.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
-  captions and matching SRT/VTT files; the 72 s cut is narrated too.
+  captions and matching SRT/VTT files; both the 54 s and 76 s cuts are narrated.
 - The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- Film (72 s cut): `docs/demo/virtax-python-film-short.mp4`
-  Chapters: `00:00` speculation on forks · `00:08` many futures, one winner ·
-  `00:18` checkpointed bisect · `00:37` compare and canary rollback ·
-  `00:45` cross-SDK 27/27 wire check · `00:58` honest limits and one command
+- Film (54 s cut): `docs/demo/virtax-python-film-short.mp4`
+  Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
+  Rollback Horizon, capacity gate, evidence and limits
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
-- Film (125 s full cut): `docs/demo/virtax-python-film.mp4`
+- Film (76 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/
 - Interactive replay: https://tejas0111.github.io/virtax-python/replay.html
+- Fleet Cut step-through: https://tejas0111.github.io/virtax-python/fleet.html

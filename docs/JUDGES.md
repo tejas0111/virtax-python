@@ -1734,3 +1734,9 @@ Outside prizes solely for zero live-cluster evidence. Astra reproduced a
 Horizon false recovery when a forward step clears the ack ledger; fixed with
 monotonic cumulative expected IDs; repro now rollback-window with no recovery.
 Tests 903 -> 907.
+
+## Iteration 175 (cycle 259: Fleet Cut, 0.1.21, tenth proof artifact, rebuilt film)
+
+- Upgraded to official virtax 0.1.21: 30/30 shared proto descriptors identical, 27/27 dual-SDK differential on the fake.
+- Added Fleet Cut (guest-service Quiesce/Resume barrier + coordinator + CLI + demo), interactive `site/fleet.html`, rebuilt 54 s/76 s launch film leading with Fleet Cut/Schedule/Horizon/Capacity, and `fleet-cut.json` as the tenth real-cluster proof artifact (honest `unavailable` when service absent).
+- 940 passed, 2 clustered skipped; full gate green. Judges for round 107 to be run against the new commit and site.

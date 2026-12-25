@@ -74,9 +74,10 @@ client = virtax_flow.connect()                 # https://api.example.com  or  10
       <p>Against a cluster, <code>python -m virtax_flow doctor</code> checks the address, the
         connection, the build and the leader, and never prints the key.</p>
       <p>The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof workflow</a>
-        defaults to <code>mode=remote</code>. A successful run bundles nine JSON reports,
-        including <code>schedules.json</code>, <code>horizon.json</code> and <code>guest-hooks.json</code>,
-        with SDK-generated <code>cluster-info.txt</code>. The hook report says <code>verified</code>
+        defaults to <code>mode=remote</code>. A successful run bundles ten JSON reports,
+        including <code>schedules.json</code>, <code>horizon.json</code>, <code>guest-hooks.json</code>
+        and <code>fleet-cut.json</code>, with SDK-generated <code>cluster-info.txt</code>.
+        The Fleet Cut report records an honest <code>unavailable</code> when the service is absent. The hook report says <code>verified</code>
         when the lifecycle checks pass or <code>unavailable</code> when the service is absent.</p>
       <h3>Your first machine</h3>
       <pre><code>network = client.network.create(name="web")

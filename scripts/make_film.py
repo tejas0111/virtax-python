@@ -5,9 +5,9 @@
     python scripts/make_film.py --no-audio  # silent master only (faster iteration)
     python scripts/make_film.py --short     # the 55-second cut
 
-Every visual is rendered from docs/demo/film/index.html by stepping
+By default each visual is rendered from docs/demo/film/index.html by stepping
 window.FILM.renderAt(t) frame by frame through headless Chromium's DevTools
-protocol. The voice is Microsoft Edge neural TTS, cached per scene; the score
+protocol. --pillow runs the same display list with Node and Pillow. The voice is Microsoft Edge neural TTS, cached per scene; the score
 is a quiet procedural pad. Captions are exported as .srt and .vtt.
 
 No claim in the film is fabricated: every code line and result comes from a
@@ -25,10 +25,13 @@ import http.server
 import json
 import math
 import os
+import re
 import socket
 import struct
 import subprocess
 import sys
+import tempfile
+import textwrap
 import threading
 import time
 import wave
@@ -43,7 +46,7 @@ OUT = ROOT / "docs" / "demo"
 VOICE = FILM / "voice"
 W, H, FPS = 1920, 1080, 24
 VOICE_NAME = "en-US-AndrewNeural"
-VOICE_RATE = "-4%"
+VOICE_RATE = "+6%"
 
 
 def probe_duration(path: Path) -> float:
@@ -62,7 +65,7 @@ def generate_voice(scenes: list[dict]) -> dict[str, Path]:
     VOICE.mkdir(parents=True, exist_ok=True)
     clips: dict[str, Path] = {}
     for index, scene in enumerate(scenes):
-        text = scene["narration"]
+        text = scene["narration"].replace("virtax-flow", "Vir tax flow")
         key = hashlib.sha256((VOICE_NAME + VOICE_RATE + text).encode()).hexdigest()[:12]
         target = VOICE / f"{index:02d}-{scene['id']}-{key}.mp3"
         if not target.exists() or target.stat().st_size == 0:
@@ -129,21 +132,32 @@ def srt_time(t: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 
+def caption_cues(text: str, start: float, voice: float) -> list[dict]:
+    # Prefer sentence boundaries, keeping each card to two readable lines.
+    groups = []
+    for sentence in re.split(r"(?<=[.!?]) ", text):
+        lines = textwrap.wrap(sentence, 58, break_on_hyphens=False)
+        groups.extend(lines[i:i+2] for i in range(0, len(lines), 2))
+    weights = [len(" ".join(lines)) + 10 for lines in groups]
+    at = start
+    cues = []
+    for lines, weight in zip(groups, weights, strict=False):
+        end = at + voice * weight / sum(weights)
+        cues.append({"start": round(at, 3), "end": round(end, 3), "lines": lines})
+        at = end
+    return cues
+
+
 def write_captions(timings: list[dict], prefix: str) -> None:
-    def lines(sep: str, stamp) -> str:
+    cues = [cue for item in timings for cue in item["cues"]]
+    for ext, header, sep in [("srt", "", ","), ("vtt", "WEBVTT\n\n", ".")]:
         out = []
-        for i, item in enumerate(timings, 1):
-            start, end = item["start"] + 0.12, item["start"] + item["voice"] - 0.08
-            text = item["text"].replace("\n", " ")
-            out.append(f"{i}\n{stamp(start)} --> {stamp(end)}\n{text}\n")
-        return sep.join(out)
-    (OUT / f"{prefix}.srt").write_text(
-        lines("\n", srt_time), encoding="utf-8"
-    )
-    (OUT / f"{prefix}.vtt").write_text(
-        "WEBVTT\n\n" + lines("\n", lambda t: srt_time(t).replace(",", ".")),
-        encoding="utf-8",
-    )
+        for i, cue in enumerate(cues, 1):
+            times = " --> ".join(srt_time(cue[k]).replace(",", sep) for k in ("start", "end"))
+            out.append(f"{i}\n{times}\n" + "\n".join(cue["lines"]) + "\n")
+        (OUT / f"{prefix}.{ext}").write_text(header + "\n".join(out), encoding="utf-8")
+    chapters = [f'{srt_time(i["start"])[3:8]} {i["title"]}' for i in timings]
+    (OUT / f"{prefix}.chapters.txt").write_text("\n".join(chapters) + "\n", encoding="utf-8")
 
 
 def free_port() -> int:
@@ -197,7 +211,7 @@ def launch_chromium(port: int, width: int = W, height: int = H) -> tuple[subproc
 
 class CDP:
     def __init__(self, url: str) -> None:
-        self.ws = websocket.create_connection(url, timeout=30, max_size=32 * 1024 * 1024)
+        self.ws = websocket.create_connection(url, timeout=30, suppress_origin=True, max_size=32 * 1024 * 1024)
         self.seq = 0
 
     def call(self, method: str, params: dict | None = None) -> dict:
@@ -224,7 +238,7 @@ class CDP:
         self.ws.close()
 
 
-def render_chunk(http_port: int, durations: list[float],
+def render_chunk(http_port: int, timings: list[dict],
                  first: int, last: int) -> list[bytes]:
     """Render [first, last) frames in one short-lived Chromium session."""
     chromium, ws_url = launch_chromium(http_port)
@@ -243,7 +257,7 @@ def render_chunk(http_port: int, durations: list[float],
             time.sleep(0.1)
         else:
             raise RuntimeError("film deck did not initialize")
-        cdp.eval("window.FILM.setDurations(" + json.dumps(durations) + ")")
+        cdp.eval("window.FILM.setTimings(" + json.dumps(timings) + ")")
         frames = []
         for frame in range(first, last):
             cdp.eval(f"window.FILM.renderAt({frame / FPS:.6f})")
@@ -267,17 +281,12 @@ def render_frames(timings: list[dict], output: Path, cover: Path | None = None) 
     so a retry resumes from the first missing frame instead of starting over.
     """
     total = sum(item["duration"] for item in timings)
-    durations = [item["duration"] for item in timings]
     count = round(total * FPS)
-    starts: list[float] = []
-    acc = 0.0
-    for item in timings:
-        starts.append(acc)
-        acc += item["duration"]
-    cover_at = starts[5] + 6.2  # bisect scene, after the ruler reveals
-    spool = Path(os.environ.get("FILM_SPOOL", "/dev/shm/virtax-film-frames"))
-    spool.mkdir(parents=True, exist_ok=True)
-    chunk = 8
+    restore = next(i for i in timings if i["id"] == "restore")
+    cover_at = restore["start"] + .53 * restore["duration"]
+    temp = tempfile.TemporaryDirectory(dir=os.environ.get("FILM_SPOOL", "/dev/shm"))
+    spool = Path(temp.name)
+    chunk = 96
 
     server, http_port = start_server()
     try:
@@ -290,7 +299,7 @@ def render_frames(timings: list[dict], output: Path, cover: Path | None = None) 
                     continue
                 last = min(frame + chunk, count)
                 try:
-                    frames = render_chunk(http_port, durations, frame, last)
+                    frames = render_chunk(http_port, timings, frame, last)
                 except Exception as error:
                     print(f"  restart after {frame}/{count}: {type(error).__name__}", flush=True)
                     time.sleep(2.0)
@@ -298,7 +307,7 @@ def render_frames(timings: list[dict], output: Path, cover: Path | None = None) 
                 for offset, data in enumerate(frames):
                     t = (frame + offset) / FPS
                     (spool / f"frame_{frame + offset:05d}.jpg").write_bytes(data)
-                    if cover is not None and abs(t - cover_at) < 0.5 / FPS and not cover.exists():
+                    if cover is not None and abs(t - cover_at) < 0.5 / FPS:
                         cover.write_bytes(data)
                 frame = last
                 if frame % (chunk * 10) == 0 or frame == count:
@@ -317,6 +326,7 @@ def render_frames(timings: list[dict], output: Path, cover: Path | None = None) 
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)],
         check=True,
     )
+    temp.cleanup()
 
 
 def mix_audio(timings: list[dict], silent: Path, final: Path, prefix: str) -> None:
@@ -335,7 +345,7 @@ def mix_audio(timings: list[dict], silent: Path, final: Path, prefix: str) -> No
         clip = ROOT / item["clip"]
         inputs += ["-i", str(clip)]
         delay = round(item["start"] * 1000)
-        filters.append(f"[{index}:a]adelay={delay}|{delay},volume=1.35[v{index}]")
+        filters.append(f"[{index}:a]atempo={item['tempo']},adelay={delay}|{delay},volume=1.35[v{index}]")
         labels.append(f"[v{index}]")
     filters.append(
         "".join(labels) + f"amix=inputs={len(labels)}:normalize=0:duration=longest,"
@@ -361,29 +371,33 @@ def mix_audio(timings: list[dict], silent: Path, final: Path, prefix: str) -> No
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-audio", action="store_true")
-    parser.add_argument("--short", action="store_true", help="six-scene 55-second cut")
-    parser.add_argument("--pillow", action="store_true", help="use the pure-Python motion renderer")
+    parser.add_argument("--short", action="store_true", help="condensed narration")
+    parser.add_argument("--pillow", action="store_true", help="use the Pillow + Node motion renderer")
     args = parser.parse_args()
 
     scenes = json.loads((FILM / "scenes.json").read_text(encoding="utf-8"))
     if args.short:
-        keep = {"open", "speculate", "bisect", "canary", "oracle", "close"}
-        scenes = [s for s in scenes if s["id"] in keep]
+        for scene in scenes:
+            scene["narration"] = scene["short"]
 
     clips = generate_voice(scenes) if not args.no_audio else {}
     timings: list[dict] = []
     at = 0.0
     for scene in scenes:
         voice = probe_duration(clips[scene["id"]]) if not args.no_audio else scene["min"] - 0.5
-        duration = max(scene["min"], voice + 0.55)
+        tempo = max(.90, min(1.0, voice / (scene["min"] - .38))) if args.short else 1.0
+        voice /= tempo
+        duration = round(max(scene["min"], voice + 0.38), 3)
         timings.append({
-            "id": scene["id"], "text": scene["narration"],
+            "id": scene["id"], "title": scene["title"], "text": scene["narration"],
+            "cues": caption_cues(scene["narration"], at, voice), "tempo": tempo,
             "start": round(at, 3), "voice": round(voice, 3),
             "duration": round(duration, 3),
             "clip": str(clips[scene["id"]].relative_to(ROOT)) if scene["id"] in clips else None,
         })
         at += duration
-    (FILM / "timings.json").write_text(json.dumps(timings, indent=2) + "\n", encoding="utf-8")
+    if not args.short:
+        (FILM / "timings.json").write_text(json.dumps(timings, indent=2) + "\n", encoding="utf-8")
     total = sum(item["duration"] for item in timings)
     print(f"{len(timings)} scenes, {total:.1f}s total")
 

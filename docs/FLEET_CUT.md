@@ -13,6 +13,9 @@ python examples/fleet_cut.py
 python -m virtax_flow fleet-cut --simulate --json /tmp/fc.json
 ```
 
+An interactive step-through of the torn, consistent and prepare-failure runs is on
+the site at `site/fleet.html` (published under `/fleet.html`).
+
 The example prints the machine-to-point map, then:
 
 ```text
@@ -57,6 +60,16 @@ external traffic until every tier has resumed. Coordinate replication, queues,
 other external systems and lifecycle hooks with the same fence. Virtax may
 continue a capture after a failed lifecycle hook; put mandatory checks in
 `quiesce`, where the coordinator can abort.
+
+## Live proof
+
+`scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json` (also run
+by `live.yml` and `prove-live.sh`) boots three disposable machines from
+`python:3.13-slim` when `virtax-flow` is registered, configures the barrier,
+runs `fleet_cut`, verifies each point's label and readiness and each guest's
+quiesce/resume audit, then removes everything it created. If the service is not
+registered it writes `status: "unavailable"` and creates nothing. The proof's
+`sync` commands only verify the RPC/audit path; they do not fence an application.
 
 ## Run against a cluster
 

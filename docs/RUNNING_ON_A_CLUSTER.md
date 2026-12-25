@@ -8,9 +8,9 @@
 **single-node virtax 0.1.21 cluster** on a KVM-capable runner using the
 official `one-server` recipe. Install mode needs no cluster secrets.
 
-Both modes run `doctor`, the nine report commands and `pytest -q -m cluster`.
+Both modes run `doctor`, the ten report commands and `pytest -q -m cluster`.
 With both environment variables set locally, `./scripts/prove-live.sh` runs
-the same checks. A successful proof produces nine JSON reports:
+the same checks. A successful proof produces ten JSON reports:
 
 - `conformance.json`, `benchmark.json` and `differential.json` cover API
   behavior, fork timings and read-only comparisons between the two SDKs.
@@ -27,8 +27,14 @@ the same checks. A successful proof produces nine JSON reports:
   [pullable OCI image with the launcher](FINAL_HANDOFF.md). The machine must
   provide Python 3.13 and matching glibc (`python:3.13-slim` by default).
   EFI machines cannot take guest services. For remote mode, register the
-  [guest service](GUEST_SERVICE.md#install-on-a-cluster) on the cluster first
-  if you want hook evidence.
+  [guest service](GUEST_SERVICE.md#install-on-a-cluster) on the cluster first.
+- `fleet-cut.json` creates three disposable `python:3.13-slim` machines when the
+  `virtax-flow` guest service is registered, runs a three-machine Fleet Cut and
+  checks quiesce/resume audit entries, point labels, readiness and cleanup.
+  When the service is absent it records `unavailable` without creating anything.
+  The `sync` fence commands only prove the protocol; application consistency
+  requires real fence commands. For remote mode the service must already be
+  registered on the cluster.
 
 Actions bundles the reports as `real-cluster-evidence` with `cluster-info.txt`.
 Both modes use the Python SDK to record the build, rules and member count.

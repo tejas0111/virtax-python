@@ -21,11 +21,13 @@ cross-checked against the official `virtax` 0.1.21 SDK and a verifiable
 
 ## 2. See it and run it (two minutes, no cluster)
 
-- Film: [72 s cut](../docs/demo/virtax-python-film-short.mp4) ·
-  [125 s full cut](../docs/demo/virtax-python-film.mp4) ·
+- Film: [54 s cut](../docs/demo/virtax-python-film-short.mp4) ·
+  [76 s full cut](../docs/demo/virtax-python-film.mp4) ·
   [captions](../docs/demo/virtax-python-film.srt)
 - Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
   (`python scripts/record_trace.py --verify` re-runs the recording)
+- Fleet Cut step-through: <https://tejas0111.github.io/virtax-python/fleet.html>
+  (`python scripts/record_fleet_demo.py --verify` re-runs the recording)
 
 ```bash
 pip install -e ".[dev]"
@@ -73,7 +75,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 930 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 940 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
@@ -87,16 +89,20 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   `mode=install` provisions a real virtax 0.1.21 cluster on demand on a
   KVM-capable runner (set the `runner` input; standard `ubuntu-24.04` usually
   lacks writable `/dev/kvm`). The [full proof](RUNNING_ON_A_CLUSTER.md)
-  targets nine JSON reports: conformance, benchmark, differential, bisect,
-  state fidelity, lineage, schedules, horizon and guest hooks. Both Actions modes add
+  targets ten JSON reports: conformance, benchmark, differential, bisect,
+  state fidelity, lineage, schedules, horizon, guest hooks and Fleet Cut. Both Actions modes add
   SDK-generated `cluster-info.txt`.
 - `live.yml` and `scripts/prove-live.sh` require exit 1 for both deliberate
   failures and validate the [schedule witness](SCHEDULES.md#live-proof) and
   [rollback window](HORIZON.md#live-proof), cleanup and non-simulated backend.
   Check `guest-hooks.json` separately: `verified` confirms the lifecycle
   checks passed; `unavailable` records an absent service without proving hooks ran.
+- `fleet-cut.json` creates three disposable machines when `virtax-flow` is
+  registered and records the Fleet Cut quiesce/resume audit, point labels and
+  cleanup; when the service is absent it records `unavailable` without creating
+  resources. It does not prove application-level fencing on its own.
 - The [N−1 capacity gate](CAPACITY.md) and [memory-only demo](LIVE_STATE.md)
-  are separate from the nine-report proof. Real-cluster validation is pending.
+  are separate from the ten-report proof. Real-cluster validation is pending.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance. No KVM
