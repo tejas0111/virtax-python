@@ -8,7 +8,7 @@
 .source { color: var(--muted); margin: 0 0 16px; }
 .modes, .controls { display: flex; flex-wrap: wrap; gap: 6px; }
 button {
-  cursor: pointer; background: transparent; color: var(--ink); min-height: 44px;
+  cursor: pointer; background: transparent; color: var(--ink); min-height: 48px;
   border: 1px solid var(--rule); border-radius: 4px; padding: 8px 14px;
 }
 button:disabled { opacity: .52; cursor: default; }

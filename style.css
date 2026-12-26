@@ -6,7 +6,7 @@
   --ink: #151412;
   --muted: #5f584d;
   --rule: #d6cfbf;
-  --signal: #b83a12;
+  --signal: #a83a12;
   --signal-2: #e06a3d;
   --sage: #566653;
   --panel: #151412;
@@ -70,7 +70,7 @@ code, pre { font-family: var(--mono); }
 .top nav { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
 .top nav a {
   font-family: var(--mono); font-size: 12.5px; text-decoration: none; color: var(--muted);
-  padding: 6px 0; position: relative;
+  padding: 0 2px; min-height: 48px; display: inline-flex; align-items: center; position: relative;
 }
 .top nav a:hover { color: var(--signal); }
 .top nav a[aria-current="page"],
@@ -357,7 +357,7 @@ footer p { margin: 0; }
   body { font-size: 17px; }
   .top { padding: 14px 16px; flex-direction: column; gap: 8px; align-items: flex-start; }
   .top nav { gap: 6px 12px; }
-  .top nav a { padding: 6px 0; min-height: 40px; display: inline-flex; align-items: center; }
+  .top nav a { padding: 0 4px; min-height: 48px; display: inline-flex; align-items: center; }
   .table-scroll { overflow-x: auto; max-width: 100%; }
   .table-scroll table { min-width: 680px; }
   main, footer { padding-left: 20px; padding-right: 20px; }

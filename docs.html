@@ -14,7 +14,7 @@
   .docs aside, .docs article { min-width: 0; }
   .docs aside { position: sticky; top: 24px; align-self: start; }
   .docs aside p { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
-  .docs aside a { display: block; font-family: var(--mono); font-size: 13px; text-decoration: none; padding: 6px 0; color: var(--muted); }
+  .docs aside a { display: flex; align-items: center; min-height: 44px; font-family: var(--mono); font-size: 13px; text-decoration: none; padding: 8px 0; color: var(--muted); }
   .docs aside a:hover { color: var(--signal); }
   .docs article { max-width: 72ch; }
   .docs pre { max-width: 100%; }
@@ -61,16 +61,16 @@
       <p class="kicker">Getting started</p>
       <h2>Test a checkpoint before you rely on it.</h2>
       <h3>Check the real-cluster results offline</h3>
-      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 2,549 pre-cut acknowledgments on three networked guests.
-        A fourth guest sent orders. Independent points restored 5 / 645 / 1,265 and missed 1,260 acknowledged orders.
-        A fresh stack rejected 6 without writing. The cut restored 2,557 on each tier; fresh services persisted 2,558 on all three.
-        One worker hosted the guests. Restarts used ledger bytes, not live TCP sessions.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 4,649 pre-cut acknowledgments on three networked guests.
+        A fourth guest sent orders. Back-to-back independent points (~4.1 s apart) restored 5 / 25 / 45 and lost 110 of 111 capture-window acknowledgments from the earliest tier; a separate spaced run restored 2,314 / 2,885 / 3,464 and missed 1,146 acknowledged orders.
+        A fresh stack rejected 6 without writing. The cut restored 4,663 on each tier; fresh services persisted 4,664 on all three.
+        One worker hosted the guests. Restarts used ledger bytes, not live TCP sessions. Real restored forks of all three cut points resumed their stopped processes and accepted order 210 equally on all three tiers (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fork-continue-live.json">fork-continue-live.json</a>).</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/horizon-sqlite.json">Eight SQLite warm forks</a> from eight real memory points retained a connection-local marker.
         The forward reader passed throughout. The old reader missed acknowledged <code>order-42</code> at boundary 2 and recovered at 3.
         Dual-write made both readers pass all four boundaries.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 83, 259 and 204 ms to recover after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded. Both writers advanced.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs. Fleet Cut epochs matched in 10/10, at a higher median combined time (4.784 vs 3.200 s). This was a small, fixed-order sample.</p>
-      <p><a href="index.html#film">Watch the proof</a> &mdash; typeset replay of actual captured terminal output &middot; motion reconstruction.
+      <p><a href="index.html#film">Watch the proof</a> &mdash; motion reconstruction of saved real-cluster evidence.
         <a href="assets/winning-proof-82s.mp4">Open MP4</a> &middot;
         <a href="assets/winning-proof-poster-v2.jpg">Poster</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4">GitHub</a> &middot;
@@ -78,10 +78,23 @@
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.srt">Captions SRT</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.vtt">Captions VTT</a></p>
+      <!-- Actual live terminal run section -->
+      <div class="live-terminal-run-card" style="margin-top: 24px; padding: 16px; background: var(--panel); border-radius: 8px; border: 1px solid var(--rule);">
+        <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px;">Actual live terminal run</p>
+        <p style="font-size: 14px; margin: 4px 0 8px;">Real cluster terminal execution, not motion reconstruction</p>
+        <video controls style="width: 100%; max-width: 640px; margin: 8px 0;" playsinline>
+          <source src="assets/live-run.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+          <a href="assets/live-run.mp4">Download the live run video</a>.
+        </video>
+        <p style="font-size: 11px; color: var(--muted);">
+          139 s · 1920×1080 · H.264 + AAC · LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026
+        </p>
+      </div>
       <p>From the repository root run <code>python scripts/verify_evidence.py</code> (standard library only).
-        Expect <code>PASS: 22 JSON files passed, build 8c7846ee18fee6db</code>.
+        Expect <code>PASS: 23 JSON files passed, build 8c7846ee18fee6db</code>.
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>Local suite: 1,091 passed, 2 skipped.</p>
+      <p>Local suite: 1,124 passed, 2 skipped.</p>
       <h3>Run the examples</h3>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>
