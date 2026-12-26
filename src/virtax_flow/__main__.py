@@ -747,38 +747,70 @@ def guest_hooks_cmd(args: argparse.Namespace) -> int:
 
 
 def fleet_cut_cmd(args: argparse.Namespace) -> int:
-    from .fleet import fleet_cut, validate_options
+    from .fleet import _demo_journal, fleet_cut, recover_fleet_cut, validate_options
     from .guest_service import validate_participants
 
     ok, target = _choose_target(args.api, args.simulate, "fleet-cut")
     if not ok:
         return 2
     try:
-        validate_options(args.service, args.timeout)
+        service = "virtax-flow" if args.service is None else args.service
+        validate_options(service, args.timeout)
+        if args.recover is not None and (
+            args.journal is not None or args.machines is not None or args.simulate
+        ):
+            raise ValueError("--recover excludes --journal, --machines and --simulate")
+        if args.cleanup_points and args.recover is None:
+            raise ValueError("--cleanup-points requires --recover")
+        journal = args.recover if args.recover is not None else args.journal
+        if (
+            journal is not None
+            and args.json_path is not None
+            and (Path(journal).resolve() == Path(args.json_path).resolve())
+        ):
+            raise ValueError("journal and JSON report must use different paths")
         if args.simulate:
             from .testing.fleet_demo import run_demo
 
             if args.api is not None or args.machines is not None:
                 raise ValueError("--simulate creates its own target and machines")
-            report, torn, frozen, live = run_demo(service=args.service, timeout=args.timeout)
+            token = _demo_journal.set(args.journal)
+            try:
+                report, torn, frozen, live = run_demo(service=service, timeout=args.timeout)
+            finally:
+                _demo_journal.reset(token)
             backend = {"simulated": True, "build": "virtax-fake", "endpoint": "fake"}
             print(f"independent captures: {torn}; fleet cut: {frozen}; resumed: {live}")
         else:
-            if not args.machines:
+            if args.recover is None and not args.machines:
                 raise ValueError("--machines is required")
-            machines = validate_participants([mid.strip() for mid in args.machines.split(",")])
+            if args.machines:
+                machines = validate_participants([mid.strip() for mid in args.machines.split(",")])
             with Client(target, timeout=args.timeout) as client:
                 if _target_mismatch(client, "fleet-cut", False):
                     return 2
                 backend = _backend(client, False, target)
-                report = fleet_cut(client, machines, service=args.service, timeout=args.timeout)
+                if args.recover is not None:
+                    recovery = recover_fleet_cut(
+                        client,
+                        args.recover,
+                        service=args.service,
+                        timeout=args.timeout,
+                        cleanup_points=args.cleanup_points,
+                    )
+                    print(recovery.format())
+                    failure = _finish_result(recovery, backend, args.json_path, "")
+                    return failure or (0 if recovery.status == "recovered" else 1)
+                report = fleet_cut(
+                    client, machines, service=service, timeout=args.timeout, journal=args.journal
+                )
         print(report.format())
         failure = _finish_result(report, backend, args.json_path, "")
         return failure or (0 if report.status == "consistent" else 1)
-    except ValueError as error:
+    except (ValueError, OSError) as error:
         print(f"fleet-cut  FAIL  {error}")
         return 2
-    except (VirtaxError, OSError) as error:
+    except VirtaxError as error:
         print(f"fleet-cut  FAIL  {error}")
         return 1
 
@@ -787,15 +819,23 @@ def main(argv: list[str] | None = None) -> int:
     from .hooks import DEFAULT_IMAGE
 
     parser = argparse.ArgumentParser(
-        prog="python -m virtax_flow", description="Check, bisect and trace point workflows for virtax."
+        prog="python -m virtax_flow",
+        description="Check, bisect and trace point workflows for virtax.",
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="print the SDK version")
     fleet = commands.add_parser("fleet-cut", help="checkpoint a fleet behind an application fence")
     fleet.add_argument("--machines", help="comma-separated machine ids in fence order")
-    fleet.add_argument("--api")
     fleet.add_argument("--simulate", action="store_true")
-    fleet.add_argument("--service", default="virtax-flow")
+    fleet.add_argument(
+        "--recover", metavar="JOURNAL", help="release this cut on the original cluster"
+    )
+    fleet.add_argument("--journal", metavar="PATH", help="durably record cut progress")
+    fleet.add_argument(
+        "--cleanup-points", action="store_true", help="remove recorded points during recovery"
+    )
+    fleet.add_argument("--api")
+    fleet.add_argument("--service", help="guest service (default: journal service or virtax-flow)")
     fleet.add_argument("--timeout", type=float, default=60.0, help="seconds per RPC")
     fleet.add_argument("--json", dest="json_path")
     gate = commands.add_parser("capacity-gate", help="check fork capacity without mutations")

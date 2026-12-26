@@ -9,7 +9,7 @@ flowchart TB
     tests["Tests"]
   end
   subgraph sdk["virtax-python"]
-    wf["Workflow layer<br/>speculate · bisect · compare · canary<br/>lineage · pytest fixtures"]
+    wf["Workflow layer<br/>Fleet Cut · guest service · schedules · horizon<br/>capacity gate · speculate · bisect · canary"]
     client["Client / AsyncClient<br/>endpoint, auth, errors, waits"]
     groups["Namespaces<br/>machine · disk · point · network<br/>port · host · range · cluster · access · secret"]
     views["Models<br/>Machine · Disk · Point · PublicPort · ExecResult"]
@@ -56,6 +56,44 @@ sequenceDiagram
   K-->>C: Event MachinePhase
   C-->>P: Machine (running)
 ```
+
+## Fleet Cut: quiesce, capture, resume
+
+`virtax_flow.fleet.fleet_cut` coordinates an application fence across
+machines. Every guest service acknowledges the same cut id before any capture
+is requested; every point must be strictly ready before any writer is resumed.
+On a failed prepare or capture, the coordinator resumes attempted guests first,
+then removes only points issued by this attempt.
+
+```mermaid
+sequenceDiagram
+  participant O as fleet_cut
+  participant A as Guest service A
+  participant B as Guest service B
+  participant K as Control API
+  O->>A: Inside/Call /virtax.flow.State/Quiesce {cut, participants}
+  A->>A: run configured quiesce commands (bounded)
+  A-->>O: {ok:true, cut, machine} or ok:false error
+  O->>B: Quiesce {cut, participants}
+  B-->>O: {ok:true, cut, machine}
+  Note over O: only after all barrier acks
+  O->>K: Machine/Capture(wait=false, labels fleet_cut=cut) × N
+  K-->>O: point ids
+  O->>K: Point/Ready(strict=true) × N
+  K-->>O: ready
+  O->>A: /virtax.flow.State/Resume {cut}
+  O->>B: /virtax.flow.State/Resume {cut}
+  A-->>O: ok:true (idempotent; stale cuts rejected)
+  Note over O,K: on prepare/capture failure: resume first, then remove owned points;
+```
+
+The guest service stores the active cut and its configured resume commands in
+guest memory, audits each quiesce/resume command with its budget, remembers
+released cut ids to reject late prepares, and reports state through
+`/virtax.flow.State/Hooks`. A restored point can itself contain a fenced
+application, so restored writers are inspected before admitting traffic. The
+coordinator cannot intercept arbitrary writes: application consistency depends
+on the configured quiesce commands actually fencing the application.
 
 ## Checkpointed bisect
 
@@ -186,6 +224,14 @@ src/virtax_flow/
   ids.py                    typed id checks
   _common.py                request builders (devices, egress, size, env)
   _events.py                the follower thread for event waits
+  guest_service.py          real virtax.init.Guest service + state/barrier RPCs
+  hooks.py                  guest-hooks verifier and lifecycle deltas
+  fleet.py                  Fleet Cut coordinator (quiesce/capture/resume)
+  fleet_live.py             disposable three-machine live proof
+  schedules.py              Schedule Explorer over legal actor orders
+  horizon.py                Rollback Horizon across boundaries
+  capacity.py               N-1 warm-fleet max-flow capacity gate
+  state.py                  in-guest state observer and fidelity diff
   speculate.py              explore / race (sync + async)
   bisect.py                 checkpointed binary search for the first bad step
   compare.py                branch file-tree diff

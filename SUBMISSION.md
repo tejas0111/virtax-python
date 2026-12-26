@@ -38,8 +38,14 @@ A failed prepare resumes acknowledged guests without capturing; a failed capture
 removes only points issued by the attempt and resumes everyone; a failed resume
 keeps the complete point set and reports `resume-incomplete`. The guest barrier
 is implemented in the real guest service and tested over Unix-socket gRPC; the
-three-tier demo runs on the protocol-faithful fake. Real-cluster validation is
-pending.
+three-tier demo runs on the protocol-faithful fake. A durable journal (`--journal`)
+and `fleet-cut --recover` reconcile a crashed coordinator: they query every
+original guest's Hooks, resume only the matching cut owner, report conflicts,
+and retain or clean recorded points idempotently. The live proof additionally
+runs a real writing guest process, fences it with SIGSTOP/CONT, and requires
+restored point epochs to equal the fence epochs; `scripts/fence_workload_demo.py`
+demonstrates the same shell fence on three real Linux processes, with no VM.
+Real-cluster validation is pending.
 
 ### 2. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
 
@@ -203,7 +209,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **940 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **959 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official

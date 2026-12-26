@@ -50,11 +50,15 @@ def test_prepare_lost_reply_resumes_attempted_only(fleet, monkeypatch):
 
 
 @pytest.mark.parametrize("keep", [True, False])
-def test_strict_failure_only_rolls_back_owned_points(fleet, keep):
+def test_strict_failure_only_rolls_back_owned_points(fleet, keep, tmp_path):
     cluster, client, machines = fleet
     borrowed = client.machine.capture(machines[0], wait=True)
     cluster.fail_next_point("broken")
-    report = fleet_cut(client, machines, keep_on_failure=keep, cut_id="sample")
+    path = tmp_path / "cut.json"
+    report = fleet_cut(client, machines, keep_on_failure=keep, cut_id="sample", journal=path)
+    data = json.loads(path.read_text())
+    assert data["phase"] == "aborted" and data["removed"] == report.removed
+    assert data["errors"] == report.errors and data["points"] == report.points
     assert report.status == "capture-failed" and report.cleanup_ok and report.resumed == machines
     assert len(report.points) == 3 and "broken" in str(report.errors)
     remaining = {p.id for p in client.point.list()}

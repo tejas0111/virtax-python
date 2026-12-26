@@ -19,6 +19,11 @@ def main() -> int:
     parser.add_argument("--image", default="python:3.13-slim")
     parser.add_argument("--service", default="virtax-flow")
     parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument(
+        "--no-workload",
+        action="store_true",
+        help="only verify the sync protocol; skip writers and restore checks",
+    )
     args = parser.parse_args()
     if not (args.api or "").strip():
         parser.error("provide --api or set VIRTAX_API")
@@ -33,6 +38,7 @@ def main() -> int:
                 image=args.image,
                 service=args.service,
                 timeout=args.timeout,
+                workload=not args.no_workload,
             )
         if result["backend"]["simulated"] or not result["backend"]["build"]:
             parser.error("could not verify real backend")

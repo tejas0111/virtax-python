@@ -249,6 +249,16 @@ jobs:
               assert len(fleet["points"]) == 3 and len(fleet["hooks"]) == 3
               assert {h["machine"] for h in fleet["hooks"]} == set(fleet["points"])
               assert all(h["quiesce_ok"] is True and h["resume_ok"] is True for h in fleet["hooks"])
+              workload = fleet.get("workload", {})
+              assert workload.get("enabled") is True
+              records = workload.get("machines", {})
+              assert set(records) == set(fleet["points"])
+              assert set(workload.get("restored_equal", [])) == set(fleet["points"])
+              assert workload.get("resumed_advanced") is True
+              for record in records.values():
+                  assert record["fence_epoch"] >= 2
+                  assert record["restored_epoch"] == record["fence_epoch"]
+                  assert record["live_after_epoch"] > record["fence_epoch"]
           else:
               assert not fleet["points"] and not fleet["hooks"] and fleet["note"]
 

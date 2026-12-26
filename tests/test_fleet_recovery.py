@@ -1,0 +1,216 @@
+import json
+import os
+from unittest.mock import Mock
+
+import pytest
+
+from virtax_flow.__main__ import main
+from virtax_flow.client import Client
+from virtax_flow.fleet import fleet_cut, recover_fleet_cut
+from virtax_flow.guest_service import QUIESCE, RESUME, GuestServiceCore
+from virtax_flow.testing import Control
+
+SERVICE = "virtax-flow"
+HOOKS = "/virtax.flow.State/Hooks"
+
+
+@pytest.fixture
+def fleet(tmp_path):
+    with Control() as cluster, Client(cluster.endpoint, "test") as client:
+        cluster.define_guest_service(SERVICE, hooks=[])
+        cluster.register_guest_service(SERVICE, GuestServiceCore())
+        machines = [
+            client.machine.create(
+                client.image.oci("alpine").id, services=[(SERVICE, {})], wait=True
+            ).id
+            for _ in range(3)
+        ]
+        yield client, machines, tmp_path / "cut.json"
+
+
+def prepare(client, machines, count=3, cut="mine"):
+    payload = json.dumps({"cut": cut, "participants": machines}).encode()
+    for mid in machines[:count]:
+        assert json.loads(client.machine.call(mid, SERVICE, QUIESCE, payload))["ok"]
+
+
+def journal(path, participants, **fields):
+    data = dict(
+        version=1,
+        cut_id="mine",
+        machines=participants,
+        service=SERVICE,
+        phase="preparing",
+        prepared=[],
+        points={},
+        removed=[],
+    )
+    path.write_text(json.dumps({**data, **fields}))
+
+
+def test_durable_cut(fleet, monkeypatch):
+    client, machines, path = fleet
+    call = client.machine.call
+
+    def observe(mid, service, method, *args, **kwargs):
+        data = json.loads(path.read_text())
+        if method == QUIESCE:
+            assert data["phase"] == "preparing"
+            assert data["prepared"] == machines[: machines.index(mid)]
+            with pytest.raises(ValueError, match="locked"):
+                recover_fleet_cut(client, path)
+        elif method == RESUME:
+            assert data["phase"] == "resuming" and len(data["points"]) == 3
+        return call(mid, service, method, *args, **kwargs)
+
+    monkeypatch.setattr(client.machine, "call", observe)
+    for _ in range(2):
+        report = fleet_cut(client, machines, journal=path)
+        data = json.loads(path.read_text())
+        assert data["version"] == 1 and data["phase"] == "done"
+        for key in ("cut_id", "points", "prepared", "removed", "status"):
+            assert data[key] == getattr(report, key)
+        assert list(path.parent.iterdir()) == [path]
+
+
+def test_active_and_invalid(tmp_path):
+    client = Mock(spec=Client)
+    path = tmp_path / "journal"
+    machines = ["mch_a", "mch_b"]
+    journal(path, machines)
+    with pytest.raises(ValueError, match="active journal; recover first"):
+        fleet_cut(client, machines, journal=path)
+    path.write_text("{")
+    with pytest.raises(ValueError):
+        recover_fleet_cut(client, path)
+    invalid: list[dict[str, object]] = [
+        {"version": 2},
+        {"machines": machines * 2},
+        {"phase": []},
+        {"points": {"mch_c": "pnt_a"}},
+        {"points": {"mch_a": "bad"}},
+        {"service": None},
+        {"cut_id": ""},
+    ]
+    for fields in invalid:
+        journal(path, machines, **fields)
+        with pytest.raises(ValueError):
+            recover_fleet_cut(client, path)
+    assert not client.mock_calls
+
+
+def test_partial_prepare(fleet):
+    client, machines, path = fleet
+    prepare(client, machines, 2)
+    journal(path, machines, prepared=machines[:2])
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovered" and report.resumed == machines[:2] and not report.points
+    for mid in machines:
+        assert json.loads(client.machine.call(mid, SERVICE, HOOKS))["cut"] is None
+    again = recover_fleet_cut(client, path)
+    assert again.status == "recovered" and not again.resumed
+
+
+def test_unacknowledged_partial_owner(fleet, monkeypatch):
+    client, machines, path = fleet
+    prepare(client, machines, 1)
+    journal(path, machines)
+    call = client.machine.call
+
+    def partial(mid, service, method, *args, **kwargs):
+        if method == HOOKS and mid == machines[0]:
+            return json.dumps({"machine": mid, "service": service, "cut": "mine", "quiesced": False}).encode()
+        return call(mid, service, method, *args, **kwargs)
+
+    monkeypatch.setattr(client.machine, "call", partial)
+    assert recover_fleet_cut(client, path).resumed == machines[:1]
+    assert json.loads(call(machines[0], SERVICE, HOOKS))["cut"] is None
+
+
+def test_failed_journal_update_still_releases_guest(fleet, monkeypatch):
+    client, machines, path = fleet
+    replace = os.replace
+
+    def fail_after_prepare(src, dst):
+        if dst == path and path.exists() and json.loads(path.read_text())["pending"] == machines[0]:
+            raise OSError("disk full")
+        replace(src, dst)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", fail_after_prepare)
+        with pytest.raises(OSError, match="disk full"):
+            fleet_cut(client, machines, journal=path)
+    assert list(path.parent.iterdir()) == [path]
+    assert json.loads(path.read_text())["phase"] == "preparing"
+    assert json.loads(client.machine.call(machines[0], SERVICE, HOOKS))["cut"] is None
+    assert recover_fleet_cut(client, path).status == "recovered"
+
+
+def test_partial_points(fleet):
+    client, machines, path = fleet
+    borrowed = client.machine.capture(machines[0], wait=True).id
+    prepare(client, machines)
+    points = {mid: client.machine.capture(mid, wait=True).id for mid in machines[:2]}
+    journal(path, machines, phase="ready", prepared=machines, points=points)
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovered" and report.resumed == machines and report.points == points
+    assert {p.id for p in client.point.list()} == {borrowed, *points.values()}
+    for cleanup in (True, True, False):
+        report = recover_fleet_cut(client, path, cleanup_points=cleanup)
+        assert report.status == "recovered" and not report.points
+        assert set(report.removed) == set(points.values())
+        assert [p.id for p in client.point.list()] == [borrowed]
+        assert json.loads(path.read_text())["points"] == points
+
+
+def test_failed_cleanup_retry(fleet, monkeypatch):
+    client, machines, path = fleet
+    point = client.machine.capture(machines[0], wait=True).id
+    journal(path, machines, points={machines[0]: point})
+    with monkeypatch.context() as patch:
+        patch.setattr(client.point, "remove", Mock(side_effect=RuntimeError("pinned")))
+        report = recover_fleet_cut(client, path, cleanup_points=True)
+    assert not report.cleanup_ok and report.status == "recovery-incomplete"
+    assert report.points == {machines[0]: point} and "pinned" in report.cleanup_errors[0]
+    assert recover_fleet_cut(client, path, cleanup_points=True).removed == [point]
+
+
+@pytest.mark.parametrize("failure", ["conflict", HOOKS, RESUME])
+def test_guest_failure(fleet, monkeypatch, failure):
+    client, machines, path = fleet
+    prepare(client, machines, 1, "other" if failure == "conflict" else "mine")
+    prepare(client, machines[1:])
+    journal(path, machines)
+    call = client.machine.call
+
+    def fail(mid, service, method, *args, **kwargs):
+        if mid == machines[0]:
+            if method == RESUME:
+                assert failure == RESUME
+                return b'{"ok":false,"error":"locked"}'
+            if failure == HOOKS:
+                raise TimeoutError("offline")
+        return call(mid, service, method, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(client.machine, "call", fail)
+        report = recover_fleet_cut(client, path)
+    assert report.status == "recovery-incomplete" and report.resumed == machines[1:]
+    assert report.errors and json.loads(path.read_text())["phase"] == report.status
+    if failure == "conflict":
+        assert "conflict" in report.errors[0]
+        assert json.loads(call(machines[0], SERVICE, HOOKS))["cut"] == "other"
+    else:
+        assert recover_fleet_cut(client, path).resumed == machines[:1]
+
+
+def test_cli(tmp_path, monkeypatch):
+    monkeypatch.delenv("VIRTAX_API", raising=False)
+    path = str(tmp_path / "cut.json")
+    recover = ["fleet-cut", "--recover", path]
+    assert main(["fleet-cut", "--simulate", "--journal", path]) == 0
+    assert json.loads((tmp_path / "cut.json").read_text())["phase"] == "done"
+    assert main(recover) == 2
+    assert main([*recover, "--simulate"]) == 2
+    with Control() as cluster:
+        assert main([*recover, "--api", cluster.endpoint]) == 2

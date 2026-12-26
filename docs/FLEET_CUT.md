@@ -69,15 +69,51 @@ by `live.yml` and `prove-live.sh`) boots three disposable machines from
 `python:3.13-slim` when `virtax-flow` is registered, configures the barrier,
 runs `fleet_cut`, verifies each point's label and readiness and each guest's
 quiesce/resume audit, then removes everything it created. If the service is not
-registered it writes `status: "unavailable"` and creates nothing. The proof's
-`sync` commands only verify the RPC/audit path; they do not fence an application.
+registered it writes `status: "unavailable"` and creates nothing.
+
+With the default workload mode, each machine uploads `guest/fleet_writer.py`,
+starts a continuously incrementing writer (`spawn(keep=True)`), and configures
+the guest service with a real shell fence: Quiesce sends `SIGSTOP`, waits for
+`/proc/<pid>/status` to show `State: T` (bounded to 2 s), then snapshots
+`/run/fleet.epoch` to `/run/fleet.fence`; Resume sends `SIGCONT`. After a
+consistent cut the proof restores every point and requires the restored epoch
+to equal that point's fence epoch, and polls each live writer until it advances
+past the fence. `fleet-cut.json` carries `workload.enabled`, per-machine
+`writer_pid`, `fence_epoch`, `live_after_epoch`, `restored_epoch`,
+`restored_equal` and `resumed_advanced`; any mismatch marks the proof failed,
+and `live.yml`/`prove-live.sh` assert the workload results. `--no-workload`
+keeps the protocol-only `sync` path, and fake backends force protocol-only.
+A stopped writer proves a real process was fenced and restored at the same
+epoch; it does not establish application transaction invariants, which depend
+on the configured quiesce commands.
+
+## Real-process fence demo (no VM)
+
+```sh
+python scripts/fence_workload_demo.py
+```
+
+The demo starts three real Linux `guest/fleet_writer.py` processes and runs the
+exact same `/bin/sh` fence commands used by the live guest service: it samples
+epochs sequentially while writers run (torn), fences all three, verifies
+`State: T` and unchanged epochs over 250 ms, resumes them until epochs advance,
+and reaps every process. Example output:
+
+```text
+independent: sequential samples [2, 4, 5]
+fenced: stable for 250 ms [12, 6, 10]; resumed: [13, 7, 11]
+reaped: 1883448 1883449 1883450
+```
+
+This exercises real OS processes and the real shell fence without KVM; it does
+not test VM memory points or a cluster.
 
 ## Run against a cluster
 
 ```sh
 python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
   --machines mch_web,mch_db,mch_cache --service virtax-flow \
-  --timeout 60 --json report.json
+  --timeout 60 --journal orders.cut.json --json report.json
 ```
 
 Replace the example IDs with distinct running machine IDs. The CLI also reads
@@ -90,7 +126,8 @@ import virtax_flow
 from virtax_flow.fleet import fleet_cut
 
 with virtax_flow.connect() as client:
-    report = fleet_cut(client, ["mch_web", "mch_db", "mch_cache"], timeout=60)
+    report = fleet_cut(client, ["mch_web", "mch_db", "mch_cache"], timeout=60,
+                       journal="orders.cut.json")
     print(report.format())
     if report.status == "consistent":
         print(report.points)  # machine ID -> retained memory point ID
@@ -133,7 +170,48 @@ If a capture reply was lost, inspect the cut label and machine ownership before
 deleting anything. Labels alone cannot prove ownership. No prior point is
 removed by discovery.
 
-To retry a failed release after checking ownership, use the original cut ID:
+## Recover after a coordinator crash
+
+Use `--journal PATH` before starting a cut. Choose a fresh path on persistent
+POSIX storage in a trusted, writable directory. Keep it separate from `--json`,
+which writes a final report including the journal path. The version 1 journal
+uses an exclusive sibling `.lock` file, atomic replacement and file and directory
+fsync. It records participants before fencing, acknowledgements, returned point
+IDs and removals as the cut proceeds. A new cut refuses an active journal.
+Terminal journals (`done`, `aborted`, `recovered`, `recovery-incomplete`) can be
+replaced, so keep the file until all failures and point ownership are resolved.
+`--simulate --journal demo.json` exercises recording with disposable resources.
+
+After the coordinator stops, use the **original real cluster** and its credentials.
+The journal identifies resources, not the cluster. Check the target before running:
+
+```sh
+python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
+  --recover orders.cut.json --timeout 60 --json recovery.json
+```
+
+Recovery reads Hooks on **every** original guest, including any whose prepare
+reply was lost. It sends Resume only for the matching cut, even if preparation
+was partial (`quiesced: false`). Idle guests need no call. An unreachable guest,
+different owner or rejected Resume leaves that guest unresolved; recovery still
+checks the others. `guest_states` shows the observed ownership before release
+and the outcome (`ok`, `error`). `resumed` lists successful Resume calls.
+The service defaults to the recorded name; `--service` overrides it.
+
+By default recovery checks and retains recorded points. **Recovered does not
+certify a consistent point set.** To discard the recorded points, rerun with
+`--cleanup-points`; this also applies to complete sets and runs even if a guest
+is unreachable. Already removed IDs are safe to retry. The journal keeps the
+original point map and stores the latest recovery report under `recovery`.
+In Python use `recover_fleet_cut(client, "orders.cut.json", cleanup_points=False)`
+from `virtax_flow.fleet`. Exit 0 means `recovered`, 1 means `recovery-incomplete`,
+2 means invalid input, target or output, and 4 indicates point cleanup errors.
+Resolve conflicts or connectivity problems and repeat with the same journal.
+
+A crash between a server action and its journal update can leave an unknown
+point ID. Inspect the cut label as described above. If a delayed prepare is
+possible, check Hooks again after outstanding calls settle. Without a journal,
+retry a failed release after checking ownership using the original cut ID:
 
 ```python
 import json
@@ -143,11 +221,14 @@ reply = client.machine.call(mid, "virtax-flow", "/virtax.flow.State/Resume",
 print(json.loads(reply))
 ```
 
-The coordinator is not an atomic control-plane transaction. A crash can leave
-guests fenced; query Hooks on the participants and reconcile application state.
-Barrier ownership is in guest memory, not a durable lease. A restored memory
-point can itself contain a fenced application. Restore in isolation and check
-the guest and application before releasing restored writers or admitting traffic.
+### Restoring fenced points
+
+Barrier ownership is in guest memory, not a durable lease. Recovery addresses
+only the original machine IDs. A restored point can still contain a fenced
+application. Restore in isolation, query Hooks on each **restored** machine ID,
+and reconcile application state. If the original cut still owns the fence, use
+the Resume call above with that restored ID and cut ID. Verify application
+admission before routing traffic; never release a different owner's fence.
 
 Ramify's group forks focus on preserving a running cluster and its connections
 for fault exploration. Fleet Cut instead asks each application to establish a

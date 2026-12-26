@@ -29,12 +29,14 @@ the same checks. A successful proof produces ten JSON reports:
   EFI machines cannot take guest services. For remote mode, register the
   [guest service](GUEST_SERVICE.md#install-on-a-cluster) on the cluster first.
 - `fleet-cut.json` creates three disposable `python:3.13-slim` machines when the
-  `virtax-flow` guest service is registered, runs a three-machine Fleet Cut and
-  checks quiesce/resume audit entries, point labels, readiness and cleanup.
-  When the service is absent it records `unavailable` without creating anything.
-  The `sync` fence commands only prove the protocol; application consistency
-  requires real fence commands. For remote mode the service must already be
-  registered on the cluster.
+  `virtax-flow` guest service is registered, starts a continuous writer on each,
+  fences it with SIGSTOP/CONT via the guest service, runs a three-machine Fleet
+  Cut and checks quiesce/resume audit entries, point labels, readiness, restored
+  epoch equality and resumed advancement, plus cleanup. When the service is
+  absent it records `unavailable` without creating anything. `--no-workload`
+  uses the protocol-only `sync` path. The workload proves a real process was
+  fenced; application transaction invariants still require real fence commands.
+  For remote mode the service must already be registered on the cluster.
 
 Actions bundles the reports as `real-cluster-evidence` with `cluster-info.txt`.
 Both modes use the Python SDK to record the build, rules and member count.

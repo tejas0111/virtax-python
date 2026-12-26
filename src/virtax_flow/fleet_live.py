@@ -1,8 +1,10 @@
 """Collect guest and control-plane evidence for a disposable three-machine cut."""
 
 import json
+import shlex
 import time
 from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 from .bisect import _remove_disk_quietly
@@ -11,6 +13,123 @@ from .errors import VirtaxError
 from .fleet import FleetCutReport, fleet_cut, validate_options
 
 _CONFIG = {"quiesce": ["sync"], "resume": ["sync"], "hook_timeout_seconds": 4}
+_WRITER = "/opt/fleet_writer.py"
+_EPOCH = "/run/fleet.epoch"
+_PID = "/run/fleet.pid"
+_FENCE = "/run/fleet.fence"
+
+
+def fence_commands(
+    pid_file: str = _PID, epoch_file: str = _EPOCH, fence_file: str = _FENCE
+) -> tuple[str, str]:
+    """Use the same /bin/sh fence in the guest and the local process demo."""
+    load = f"""pid=$(cat {shlex.quote(pid_file)}) || exit 1
+case "$pid" in ''|*[!0-9]*) exit 1;; esac
+[ "$pid" -gt 1 ] && [ "$pid" -le 4194304 ] || exit 1
+"""
+    stop = (
+        load
+        + f"""epoch={shlex.quote(epoch_file)}
+fence={shlex.quote(fence_file)}
+kill -STOP "$pid" || exit 1
+i=0
+while [ "$i" -lt 100 ]; do
+    while read -r key state rest; do
+        [ "$key" = State: ] || continue
+        if [ "$state" = T ]; then
+            cat "$epoch" > "$fence.tmp" && mv "$fence.tmp" "$fence" || exit 1
+            exit 0
+        fi
+        break
+    done < "/proc/$pid/status" || exit 1
+    i=$((i+1))
+    sleep 0.02
+done
+exit 1"""
+    )
+    return stop, load + 'kill -CONT "$pid"'
+
+
+def _wait_epoch(client: Client, mid: str, minimum: int, timeout: float) -> int:
+    deadline = time.monotonic() + timeout
+    last: int | str = "unreadable"
+    while time.monotonic() < deadline:
+        try:
+            last = int(client.machine.fs.read_text(mid, _EPOCH))
+            if last >= minimum:
+                return last
+        except (VirtaxError, FileNotFoundError) as error:
+            last = str(error)
+        time.sleep(0.05)
+    raise TimeoutError(f"{mid}: expected epoch >= {minimum}, last: {last}")
+
+
+def _start_writer(client: Client, mid: str, timeout: float) -> int:
+    source = Path(__file__).resolve().parents[2] / "guest/fleet_writer.py"
+    client.machine.fs.write(mid, _WRITER, source.read_bytes())
+    client.machine.spawn(mid, ["python3", _WRITER], keep=True).end()
+    _wait_epoch(client, mid, 2, timeout)
+    return int(client.machine.fs.read_text(mid, _PID))
+
+
+def _remove_machine(client: Client, mid: str, timeout: float, cleanup: list[str]) -> None:
+    try:
+        client.machine.stop(mid)
+        client.machine.until(mid, "stopped", timeout=timeout)
+    except Exception as error:
+        cleanup.append(f"stop {mid}: {error}")
+    try:
+        client.machine.remove(mid, disks="all")
+    except Exception as error:
+        cleanup.append(f"remove machine {mid}: {error}")
+
+
+def _restored_epoch(
+    client: Client, point: str, timeout: float, disks: list[str], cleanup: list[str]
+) -> int:
+    # Track the copy before waiting for readiness, even if placement later fails.
+    boot = client.point.get(point).disks["boot"]
+    copy = client.disk.copy(boot).id
+    disks.append(copy)
+    client.disk.ready(copy, strict=True, timeout=timeout)
+    fork = client.machine.create(point=point, point_disk=copy, wait=False).id
+    try:
+        client.machine.until(fork, "running", timeout=timeout)
+        return int(client.machine.fs.read_text(fork, _EPOCH))
+    finally:
+        _remove_machine(client, fork, timeout, cleanup)
+
+
+def _verify_workload(
+    client: Client,
+    cut: FleetCutReport,
+    evidence: dict[str, Any],
+    timeout: float,
+    disks: list[str],
+    cleanup: list[str],
+    errors: list[str],
+) -> None:
+    records = evidence["machines"]
+    for mid in cut.machines:
+        try:
+            fence = int(client.machine.fs.read_text(mid, _FENCE))
+            records[mid]["fence_epoch"] = fence
+            if fence < 2:
+                raise ValueError(f"invalid fence epoch {fence}")
+            records[mid]["live_after_epoch"] = _wait_epoch(client, mid, fence + 1, timeout)
+        except Exception as error:
+            errors.append(f"{mid}: live writer verification failed: {error}")
+    evidence["resumed_advanced"] = all(r["live_after_epoch"] is not None for r in records.values())
+    for mid, point in cut.points.items():
+        try:
+            restored = _restored_epoch(client, point, timeout, disks, cleanup)
+            records[mid]["restored_epoch"] = restored
+            fence = records[mid]["fence_epoch"]
+            if restored != fence:
+                raise ValueError(f"restored epoch {restored} != fence epoch {fence}")
+            evidence["restored_equal"].append(mid)
+        except Exception as error:
+            errors.append(f"{mid}: restore {point} verification failed: {error}")
 
 
 def _hooks(client: Client, mid: str, service: str, timeout: float) -> dict[str, Any]:
@@ -22,7 +141,9 @@ def _hooks(client: Client, mid: str, service: str, timeout: float) -> dict[str, 
     return data
 
 
-def _configured(client: Client, mid: str, service: str, timeout: float) -> None:
+def _configured(
+    client: Client, mid: str, service: str, timeout: float, config: dict[str, Any]
+) -> None:
     deadline = time.monotonic() + timeout
     reason = "missing started Configure"
     while (remaining := deadline - time.monotonic()) > 0:
@@ -33,7 +154,7 @@ def _configured(client: Client, mid: str, service: str, timeout: float) -> None:
         else:
             reason = "missing started Configure"
             if any(c["machine"] == mid and c["why"] == "started" for c in data["configures"]):
-                if all(data["config"].get(k) == v for k, v in _CONFIG.items()):
+                if all(data["config"].get(k) == v for k, v in config.items()):
                     return
                 reason = "quiesce/resume configuration mismatch"
         time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
@@ -83,6 +204,7 @@ def run_fleet_cut_proof(
     service: str = "virtax-flow",
     image: str = "python:3.13-slim",
     timeout: float = 120.0,
+    workload: bool = True,
 ) -> dict[str, Any]:
     """Exercise registered guests, preserving evidence even on verification or cleanup failure."""
     started = time.monotonic()
@@ -99,6 +221,12 @@ def run_fleet_cut_proof(
     errors: list[str] = []
     cleanup: list[str] = []
     cut = None
+    evidence: dict[str, Any] = {
+        "enabled": False,
+        "machines": {},
+        "restored_equal": [],
+        "resumed_advanced": False,
+    }
     result: dict[str, Any] = {
         "status": "failed",
         "backend": backend,
@@ -109,6 +237,7 @@ def run_fleet_cut_proof(
         "report": None,
         "errors": errors,
         "cleanup_errors": cleanup,
+        "workload": evidence,
     }
     try:
         validate_options(service, timeout)
@@ -116,6 +245,15 @@ def run_fleet_cut_proof(
             result.update(status="unavailable", note=f"Guest service {service} is not registered")
             return result
 
+        config = _CONFIG
+        if workload and backend["simulated"]:
+            evidence["note"] = "Protocol only: simulated guest hooks run on the host"
+        elif workload:
+            if not build:
+                raise ValueError("cannot run writer hooks without a verified backend build")
+            evidence["enabled"] = True
+            stop, resume = fence_commands()
+            config = {**_CONFIG, "quiesce": [stop], "resume": [resume]}
         for _ in range(3):
             disk = client.disk.from_image(image)
             disks.append(disk.id)
@@ -125,13 +263,22 @@ def run_fleet_cut_proof(
                 boot,
                 name=name,
                 command=["sleep", "infinity"],
-                services=[(service, _CONFIG)],
+                services=[(service, config)],
                 wait=False,
                 timeout=timeout,
             ).id
             machines.append(mid)
             client.machine.until(mid, "running", timeout=timeout)
-            _configured(client, mid, service, timeout)
+            _configured(client, mid, service, timeout, config)
+            if evidence["enabled"]:
+                record: dict[str, int | None] = {
+                    "writer_pid": None,
+                    "fence_epoch": None,
+                    "live_after_epoch": None,
+                    "restored_epoch": None,
+                }
+                evidence["machines"][mid] = record
+                record["writer_pid"] = _start_writer(client, mid, timeout)
 
         cut = fleet_cut(client, machines, service=service, timeout=timeout)
         result.update(cut_id=cut.cut_id, points=cut.points, report=cut.as_dict())
@@ -139,6 +286,8 @@ def run_fleet_cut_proof(
         cleanup.extend(cut.cleanup_errors)
         if cut.status == "consistent":
             result["hooks"] = _verify(client, cut, service, timeout, errors)
+            if evidence["enabled"]:
+                _verify_workload(client, cut, evidence, timeout, disks, cleanup, errors)
             if not errors:
                 result["status"] = "consistent"
     except Exception as error:
@@ -153,15 +302,7 @@ def run_fleet_cut_proof(
                     except Exception as error:
                         cleanup.append(f"remove point {pid}: {error}")
         for mid in machines:
-            try:
-                client.machine.stop(mid)
-                client.machine.until(mid, "stopped", timeout=timeout)
-            except Exception as error:
-                cleanup.append(f"stop {mid}: {error}")
-            try:
-                client.machine.remove(mid, disks="all")
-            except Exception as error:
-                cleanup.append(f"remove machine {mid}: {error}")
+            _remove_machine(client, mid, timeout, cleanup)
         for did in reversed(disks):
             try:
                 _remove_disk_quietly(client, did)

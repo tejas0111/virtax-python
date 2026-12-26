@@ -1749,3 +1749,11 @@ better pitch; no code defect was reproduced. Fixed the film's unsupported
 "web remembers an order" story to the tested epoch skew (1,2,3), re-rendered
 81.4s/54.2s cuts at 940 tests, and added Capture failure mode to fleet.html.
 All judges still rank outside prizes solely for zero real-cluster runs.
+
+## Iteration 177 (cycle 261: Fleet Cut crash recovery + real writing workload)
+
+Addressed round-107 engineering gaps: durable journal + `--recover` (matching-cut
+resume, conflict preservation, idempotent point retention/cleanup) and a real
+continuous guest writer fenced by SIGSTOP/CONT in the live proof (restored epoch
+must equal fence epoch), plus a local real-Linux-process fence demo. 959 tests
+pass; full gate green. Next: round 108 blind judges on the new commit.

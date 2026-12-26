@@ -38,6 +38,7 @@ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # CLI def
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
 python examples/fleet_cut.py                            # fleet cut: consistent 3,3,3; independent torn 1,2,3
+python scripts/fence_workload_demo.py                   # real Linux writers fenced by SIGSTOP/CONT
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -58,7 +59,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 | Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py`, `tests/test_lineage.py` | Binary search on warm forks: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points vs 36 executions for prefix replay. |
 | [Schedule Explorer](SCHEDULES.md) | `tests/test_schedules.py` | In the lost-update demo, 2 schedules pass and 4 fail. Replay the witness and compare the adjacent swap. |
 | [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
-| [Fleet Cut](FLEET_CUT.md) | `tests/test_fleet_cut.py`, `tests/test_guest_service.py` | Quiesce/Resume guest barrier with idempotent cuts, conflict detection, strict point readiness, resume-on-failure and owned-point rollback; independent captures restore 1,2,3 vs fleet cut 3,3,3. |
+| [Fleet Cut](FLEET_CUT.md) | `tests/test_fleet_cut.py`, `tests/test_fleet_recovery.py`, `tests/test_fleet_workload.py`, `tests/test_guest_service.py` | Quiesce/Resume barrier with idempotent cuts, conflict detection, strict readiness, resume-on-failure and owned-point rollback; independent captures restore 1,2,3 vs 3,3,3. Durable journal/`--recover` reconciles crashes without releasing another cut; the workload proof stops a real writer and checks restored epochs. |
 | [Guest service](GUEST_SERVICE.md) | `tests/test_guest_service.py`, `tests/test_guest_hooks.py` | Local Unix-socket gRPC verifies the protocol; fake lifecycle dispatch checks hook ordering and fork state. |
 | [Memory-only failure](LIVE_STATE.md) | `examples/memory_live_state.py`, `tests/test_memory_live_state.py` | On the fake plane, step 3 kills a worker while the listener and file hashes stay unchanged. |
 | [N-1 warm-fleet capacity gate](CAPACITY.md) | `tests/test_capacity_gate.py`, `tests/test_capacity_flow.py` | Check strict parsing, pin and ARM eligibility, the incomplete-capacity veto and the exhaustive placement oracle. See the [claim-to-test map](../README.md#every-claim-has-a-test). |
@@ -75,7 +76,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 940 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 959 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.

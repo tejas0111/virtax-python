@@ -17,7 +17,7 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 
 | Question | How to answer it |
 | --- | --- |
-| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. |
+| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
 | When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
@@ -46,6 +46,7 @@ when they reproduce the expected failure.
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/fleet_cut.py
+python scripts/fence_workload_demo.py   # real Linux processes, no VM
 python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
 python -m virtax_flow horizon examples/horizon-rollback.json --simulate        # expected exit 1
 python examples/memory_live_state.py
@@ -117,6 +118,7 @@ The same primitive supports:
   guest checks on fresh forks using segmented or full checkpoints;
 - **speculative execution** over points and forks: one running machine, many
   futures, keep the winner;
+- **Fleet Cut**: an application fence across machines through the guest service, with durable crash recovery and a real-process fence demo;
 - **warm-VM tests**: a golden machine once per session and a fork per test;
 - **a fake control plane** that speaks the real protobuf services over a real
   gRPC socket, so all of it runs in CI with no KVM.
@@ -142,7 +144,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 940 against the fake, 2 cluster tests skipped
+pytest -q                        # 959 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -466,7 +468,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-940 passed, 2 skipped
+959 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -475,6 +477,7 @@ $ pytest -q
 | `test_events.py` | Event waits: arrival, timeout, call-off, stream resume, watch, wake after hibernate |
 | `test_streams.py` | Logs, join, call, tunnel, console, environment and services |
 | `test_speculate.py`, `test_promote.py`, `test_bisect.py`, `test_planner.py`, `test_planner_bisect.py` | The engine: explore, race, preference, failures, async, canary promotion, checkpointed bisect, and cost-based strategy planning |
+| `test_guest_service.py`, `test_fleet_cut.py`, `test_fleet_recovery.py`, `test_fleet_live.py`, `test_fleet_workload.py`, `test_fleet_site.py` | Guest service barrier and hooks, Fleet Cut coordination and rollback, journal recovery, live proof orchestration, real-process fence workload, interactive site recording |
 | `test_control_groups.py`, `test_services.py` | Hosts, gateways, zones, certificates, registry, license, usage, secrets |
 | `test_async.py`, `test_async_groups.py` | The async client, group by group |
 | `test_production.py`, `test_async_production.py`, `test_parity.py` | Typed errors, retries, leader fallback, config, and sync/async namespace parity |
@@ -525,6 +528,10 @@ and `mypy` pass in CI.
 | Bisect checkpoints carry step labels | `tests/test_bisect.py::test_bisect_keeps_points_when_asked` |
 | Capture events identify their source via `of` | `tests/test_lineage.py::test_lineage_reads_real_events_and_computes_a_causal_cut` |
 | Guest service answers Unix-socket gRPC calls and handles fake lifecycle hooks | `tests/test_guest_service.py` |
+| Guest Quiesce/Resume barrier is idempotent, rejects cut conflicts and audits commands | `tests/test_guest_service.py` |
+| Fleet Cut fences every guest, captures strictly-ready points, resumes and rolls back owned points | `tests/test_fleet_cut.py`, `tests/test_fleet_site.py` |
+| Fleet Cut recovers an interrupted journal without resuming a different cut | `tests/test_fleet_recovery.py` |
+| Real guest writer stops under the shell fence and restored points keep the fence epoch | `tests/test_fleet_workload.py`, `tests/test_fleet_live.py` |
 | Schedule Explorer finds and replays lost updates | `tests/test_schedules.py` |
 | Rollback Horizon detects a compatibility break and recovery | `tests/test_horizon.py` |
 | The capacity parser rejects malformed manifests before connecting | `tests/test_capacity_gate.py::test_strict_manifest`, `::test_preflight` |

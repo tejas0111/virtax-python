@@ -4,16 +4,105 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import copy
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from . import ids
 from .client import Client
-from .errors import UnavailableError
+from .errors import ConflictError, MissingError, UnavailableError
 from .guest_service import QUIESCE, RESUME, validate_cut, validate_participants
+
+_TERMINAL = {"done", "aborted", "recovered", "recovery-incomplete"}
+_PHASES = _TERMINAL | {"preparing", "capturing", "ready", "resuming", "recovering"}
+# The existing demo owns its client and calls fleet_cut internally.
+_demo_journal: ContextVar[str | None] = ContextVar("demo_journal", default=None)
+
+
+@contextmanager
+def _locked(path: Path | None) -> Iterator[None]:
+    if path is None:
+        yield
+        return
+    try:
+        import fcntl
+    except ImportError as error:
+        raise ValueError("Fleet Cut journals require POSIX flock") from error
+    lock = path.with_name(path.name + ".lock")
+    with lock.open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError(f"journal locked: {path}") from error
+        # A prior holder may have unlinked this inode between open and flock.
+        if not os.path.samestat(os.fstat(handle.fileno()), lock.stat()):
+            raise ValueError(f"journal lock changed: {path}")
+        try:
+            yield
+        finally:
+            lock.unlink(missing_ok=True)  # close releases flock even after an error
+
+
+def _write(path: Path, data: dict[str, Any], phase: str, **changes: Any) -> None:
+    data.update(changes, phase=phase, updated_at=time.time())
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, suffix=".tmp", mode="w", encoding="utf-8", delete=False
+    ) as tmp:
+        try:
+            json.dump(data, tmp, indent=2)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        replacing
+        and isinstance(data, dict)
+        and isinstance(data.get("phase"), str)
+        and data["phase"] not in _TERMINAL
+    ):
+        raise ValueError("active journal; recover first")
+    if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
+        raise ValueError("expected Fleet Cut journal version 1")
+    validate_cut(data.get("cut_id"))
+    machines = validate_participants(data.get("machines"))
+    validate_options(data.get("service", "virtax-flow"), None)
+    if not isinstance(data.get("phase"), str) or data["phase"] not in _PHASES:
+        raise ValueError("invalid journal phase")
+    points = data.get("points")
+    if not isinstance(points, dict) or not points.keys() <= set(machines):
+        raise ValueError("invalid journal points")
+    for pid in points.values():
+        if any(c.isspace() for c in ids.point(pid)):
+            raise ValueError("invalid journal point id")
+    if len(set(points.values())) != len(points):
+        raise ValueError("duplicate journal point")
+    for key, allowed in (("prepared", set(machines)), ("removed", set(points.values()))):
+        values = data.get(key, [])
+        if (
+            not isinstance(values, list)
+            or any(not isinstance(v, str) or v not in allowed for v in values)
+            or len(set(values)) != len(values)
+        ):
+            raise ValueError(f"invalid journal {key}")
+    return data
 
 
 @dataclass
@@ -28,13 +117,17 @@ class FleetCutReport:
     cleanup_errors: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     seconds: float = 0.0
+    journal: str | None = None
 
     @property
     def cleanup_ok(self) -> bool:
         return not self.cleanup_errors
 
     def as_dict(self) -> dict[str, Any]:
-        return {**asdict(self), "cleanup_ok": self.cleanup_ok}
+        data = asdict(self)
+        if self.journal is None:
+            del data["journal"]
+        return {**data, "cleanup_ok": self.cleanup_ok}
 
     def format(self) -> str:
         lines = [f"fleet-cut {self.cut_id}  {self.status}  {self.seconds:.3f}s"]
@@ -45,6 +138,38 @@ class FleetCutReport:
                 f"  {mid} -> {point}{disposition}  prepared={mid in self.prepared}"
                 f" resumed={mid in self.resumed}"
             )
+        lines.extend(f"  error: {error}" for error in self.errors)
+        lines.extend(f"  cleanup: {error}" for error in self.cleanup_errors)
+        return "\n".join(lines)
+
+
+@dataclass
+class FleetRecoveryReport:
+    cut_id: str
+    machines: list[str]
+    status: str = "recovery-incomplete"
+    resumed: list[str] = field(default_factory=list)
+    points: dict[str, str] = field(default_factory=dict)
+    removed: list[str] = field(default_factory=list)
+    guest_states: dict[str, dict[str, Any]] = field(default_factory=dict)
+    errors: list[str] = field(default_factory=list)
+    cleanup_errors: list[str] = field(default_factory=list)
+    seconds: float = 0.0
+
+    @property
+    def cleanup_ok(self) -> bool:
+        return not self.cleanup_errors
+
+    def as_dict(self) -> dict[str, Any]:
+        return {**asdict(self), "cleanup_ok": self.cleanup_ok}
+
+    def format(self) -> str:
+        lines = [f"fleet-cut recovery {self.cut_id}  {self.status}  {self.seconds:.3f}s"]
+        for mid in self.machines:
+            state = self.guest_states[mid]
+            action = "resumed" if mid in self.resumed else "idle" if state["ok"] else "unresolved"
+            lines.append(f"  {mid}  {action}  retained={self.points.get(mid, '-')}")
+        lines.extend(f"  removed: {pid}" for pid in self.removed)
         lines.extend(f"  error: {error}" for error in self.errors)
         lines.extend(f"  cleanup: {error}" for error in self.cleanup_errors)
         return "\n".join(lines)
@@ -66,7 +191,12 @@ def _bounded(client: Client, timeout: float) -> Client:
 
 
 def _barrier(
-    client: Client, mid: str, service: str, method: str, report: FleetCutReport, timeout: float
+    client: Client,
+    mid: str,
+    service: str,
+    method: str,
+    report: FleetCutReport | FleetRecoveryReport,
+    timeout: float,
 ) -> None:
     request: dict[str, Any] = {"cut": report.cut_id}
     if method == QUIESCE:
@@ -102,6 +232,7 @@ def fleet_cut(
     keep_on_failure: bool = False,
     poll: float = 0.05,
     cut_id: str | None = None,
+    journal: str | os.PathLike[str] | None = None,
 ) -> FleetCutReport:
     """Fence all writers before capturing. Each RPC gets its own timeout in seconds.
 
@@ -111,26 +242,66 @@ def fleet_cut(
     participants = validate_participants(list(machines))
     cut = validate_cut(uuid4().hex if cut_id is None else cut_id)
     budget = validate_options(service, timeout, poll)
+    journal = _demo_journal.get() if journal is None else journal
+    path = Path(journal) if journal is not None else None
+    report = FleetCutReport(cut, participants, journal=str(path) if path else None)
+    with _locked(path):
+        if path is not None and path.exists():
+            _read(path, replacing=True)
+        return _run_cut(client, report, service, budget, keep_on_failure, path)
+
+
+def _run_cut(
+    client: Client,
+    report: FleetCutReport,
+    service: str,
+    budget: float,
+    keep_on_failure: bool,
+    path: Path | None,
+) -> FleetCutReport:
     bounded = _bounded(client, budget)
-    report = FleetCutReport(cut, participants)
+    participants, cut = report.machines, report.cut_id
+    data: dict[str, Any] = dict(version=1, service=service, started_at=time.time())
+    write_error: OSError | None = None
+
+    def save(stage: str, pending: str | None = None, *, cleanup: bool = False) -> None:
+        nonlocal write_error
+        if path is None:
+            return
+        try:
+            snapshot = report.as_dict()
+            if stage in {"preparing", "capturing", "ready"}:
+                snapshot["status"] = "in-progress"
+            _write(path, data, stage, pending=pending, **snapshot)
+        except OSError as error:
+            # Stop taking new fences, but a broken disk must never block release.
+            write_error = error
+            if not cleanup:
+                raise
+
     attempted: list[str] = []
     started = time.monotonic()
     phase = "quiesce"
     try:
         for mid in participants:
+            save("preparing", mid)
             attempted.append(mid)  # a missing reply does not mean no side effects
             _barrier(client, mid, service, QUIESCE, report, budget)
             report.prepared.append(mid)
+            save("preparing")
         report.status = "capture-failed"
         phase = "capture"
         for mid in participants:
+            save("capturing", mid)
             point = bounded.machine.capture(
                 mid, wait=False, timeout=budget, labels={"virtax_flow.fleet_cut": cut}
             )
             report.points[mid] = point.id
+            save("capturing")
         phase = "ready"
         for mid in participants:
             client.point.ready(report.points[mid], timeout=budget, strict=True)
+        save("ready")
         report.status = "consistent"
     except Exception as error:
         report.errors.append(f"{phase} {mid}: {error}")
@@ -143,6 +314,7 @@ def fleet_cut(
         rollback = report.status != "consistent"
         # Release the application first: slow point deletion must not prolong downtime.
         for mid in attempted:
+            save("resuming", mid, cleanup=True)
             try:
                 _barrier(client, mid, service, RESUME, report, budget)
                 report.resumed.append(mid)
@@ -153,12 +325,123 @@ def fleet_cut(
                 else:
                     report.errors.append(message)
                     report.status = "resume-incomplete"
+            save("resuming", cleanup=True)
         if rollback and not keep_on_failure:
             for pid in report.points.values():
+                save("resuming", pid, cleanup=True)
                 try:
                     bounded.point.remove(pid)
                     report.removed.append(pid)
                 except Exception as error:
                     report.cleanup_errors.append(f"remove {pid}: {error}")
+                save("resuming", cleanup=True)
         report.seconds = time.monotonic() - started
+    if write_error is not None:
+        raise write_error
+    save("done" if report.status == "consistent" else "aborted")
     return report
+
+
+def _recover_guest(
+    client: Client, mid: str, service: str, budget: float, report: FleetRecoveryReport
+) -> None:
+    state: dict[str, Any] = {"quiesced": None, "cut": None, "ok": False, "error": None}
+    report.guest_states[mid] = state
+    action = "Hooks"
+    try:
+        raw = client.machine.call(mid, service, "/virtax.flow.State/Hooks", timeout=budget)
+        hooks = json.loads(raw)
+        if (
+            not isinstance(hooks, dict)
+            or hooks.get("machine") != mid
+            or hooks.get("service") != service
+            or not isinstance(hooks.get("quiesced"), bool)
+            or "cut" not in hooks
+            or hooks.get("ok", True) is not True
+        ):
+            raise ValueError("invalid Hooks response")
+        owner = hooks["cut"]
+        state.update(cut=owner, quiesced=hooks["quiesced"])
+        if owner is None:
+            if hooks["quiesced"]:
+                raise ValueError("quiesced without an owner")
+        elif owner != report.cut_id:
+            raise ValueError(f"cut conflict: owned by {owner}")
+        else:
+            action = "resume"
+            _barrier(client, mid, service, RESUME, report, budget)
+            report.resumed.append(mid)
+        state["ok"] = True
+    except Exception as error:
+        state["error"] = str(error)
+        report.errors.append(f"{action} {mid}: {error}")
+
+
+def _recover_point(
+    client: Client, mid: str, pid: str, cleanup: bool, report: FleetRecoveryReport
+) -> None:
+    try:
+        point = client.point.get(pid)
+        if point.id != pid or point.of != mid:
+            raise ValueError("point does not match journal machine")
+        report.points[mid] = pid
+        if not cleanup:
+            return
+        try:
+            client.point.remove(pid)
+        except ConflictError:
+            # A concurrent removal is fine only if absence can be confirmed.
+            client.point.get(pid)
+            raise
+    except MissingError:
+        if not cleanup and pid not in report.removed:
+            report.errors.append(f"point {pid}: missing")
+            return
+    except Exception as error:
+        errors = report.cleanup_errors if cleanup else report.errors
+        errors.append(f"point {pid}: {error}")
+        return
+    report.points.pop(mid, None)
+    if pid not in report.removed:
+        report.removed.append(pid)
+
+
+def recover_fleet_cut(
+    client: Client,
+    journal_path: str | os.PathLike[str],
+    *,
+    service: str | None = None,
+    timeout: float | None = None,
+    cleanup_points: bool = False,
+) -> FleetRecoveryReport:
+    """Reconcile the original guests and only the point IDs in a trusted journal."""
+    started = time.monotonic()
+    path = Path(journal_path)
+    with _locked(path):
+        data = _read(path)
+        data.setdefault("cut_phase", data["phase"])
+        data.setdefault("cut_pending", data.get("pending"))
+        if service is None:
+            service = data.get("service", "virtax-flow")
+        budget = validate_options(service, timeout)
+        bounded = _bounded(client, budget)
+        report = FleetRecoveryReport(
+            data["cut_id"], data["machines"], removed=data.get("removed", [])
+        )
+
+        def save(phase: str, pending: str | None = None) -> None:
+            recovery = dict(report.as_dict(), timestamp=time.time(), cleanup_points=cleanup_points)
+            _write(path, data, phase, recovery=recovery, removed=report.removed, pending=pending)
+
+        # A crash can lose an acknowledgement; prepared is not the ownership oracle.
+        for mid in report.machines:
+            save("recovering", mid)
+            _recover_guest(client, mid, service, budget, report)
+        for mid, pid in data["points"].items():
+            save("recovering", pid)
+            _recover_point(bounded, mid, pid, cleanup_points, report)
+        if not report.errors and report.cleanup_ok:
+            report.status = "recovered"
+        report.seconds = time.monotonic() - started
+        save(report.status)
+        return report

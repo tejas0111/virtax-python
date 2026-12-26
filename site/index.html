@@ -150,8 +150,12 @@ independent captures: web=1,db=2,cache=3 (inconsistent)
 fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</code></pre>
       <p>Prepare failures resume acknowledged guests; capture failures remove only points created
         by the attempt and resume everyone; failed resumes keep the ready points for reconciliation.
-        Guest barrier commands are responsible for actually fencing the application. The demo runs
-        on the fake plane; real-cluster validation is pending.</p>
+        A durable journal and <code>--recover</code> reconcile a crashed coordinator without
+        releasing another owner's cut. The live proof starts a continuous writer, fences it with
+        SIGSTOP/CONT, and requires restored points to keep the fence epoch;
+        <code>python scripts/fence_workload_demo.py</code> runs the same shell fence on three real
+        Linux processes without a VM. Guest barrier commands are responsible for actually fencing
+        the application. The demo runs on the fake plane; real-cluster validation is pending.</p>
       <p><a href="fleet.html">Step through the recorded Fleet Cut run <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
@@ -166,7 +170,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane. The guest service also
         runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>940</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>959</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -287,7 +291,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>940 passed, 2 skipped</strong>
+        <strong>959 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
