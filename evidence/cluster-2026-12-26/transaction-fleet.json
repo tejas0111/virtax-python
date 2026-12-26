@@ -6,40 +6,105 @@
     "endpoint": "10.40.14.123:7400"
   },
   "machines": {
-    "web": "mch_ee6bab04f1497228a3f4",
-    "db": "mch_ca258f0398ec4f79543d",
-    "cache": "mch_2e5577cf6fad2464e5ae",
-    "client": "mch_8b0737a3fa26e8707e73"
+    "web": "mch_f3319f657a9a83581f92",
+    "db": "mch_9e97eca44a6a93caab94",
+    "cache": "mch_b2056bafc56683b0d6ab",
+    "client": "mch_61de8fa285531f145eb5"
   },
   "independent": {
+    "mode": "staggered",
     "points": {
-      "web": "pnt_e604bc60f42a34096997",
-      "db": "pnt_99a70f206fc0c004f8f1",
-      "cache": "pnt_eff9374f7e191ba0cd67"
+      "web": "pnt_4a552fb70eee3da97e25",
+      "db": "pnt_a8f50eaf8be6eca930bd",
+      "cache": "pnt_2a56750ccab3f65da9ab"
     },
     "missing_acknowledged": [
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      18,
-      19,
-      20,
-      21,
-      22,
-      23,
-      24,
-      25
+      2315,
+      2316,
+      2317,
+      2318,
+      2319,
+      2320,
+      2321,
+      2322,
+      2323,
+      2324,
+      2325,
+      2326,
+      2327,
+      2328,
+      2329,
+      2330,
+      2331,
+      2332,
+      2333,
+      2334
     ],
     "torn": true,
+    "next": {
+      "order": 2315,
+      "reply": "out-of-sequence 2315",
+      "result": "rejected",
+      "exit_code": 3,
+      "unchanged": true
+    },
+    "boundary_orders": {
+      "web": 2310,
+      "db": 2884,
+      "cache": 3460
+    },
+    "ledger_web": [
+      2314,
+      1,
+      2314
+    ],
+    "ledger_web_sha256": "b9aa4d47952cd6253492a851bc0d5f3a82bf0604f7aaf57bc659b3733687acb4",
+    "ledger_db": [
+      2885,
+      1,
+      2885
+    ],
+    "ledger_db_sha256": "96dbcd10aaf0b7fb605466b2d6eef49f37fc36d7856152f75c7f41d5ecf363a4",
+    "ledger_cache": [
+      3464,
+      1,
+      3464
+    ],
+    "ledger_cache_sha256": "882a797bc68f8ca6dabb1b42d2a8e1f66c026060d157ca6cb35df231747f7a59",
+    "missing_count": 1146,
+    "missing_range": [
+      2315,
+      3460
+    ]
+  },
+  "back_to_back": {
+    "mode": "back_to_back",
+    "points": {
+      "web": "pnt_4429def1bd5536938f97",
+      "db": "pnt_af82f5fe98529b030013",
+      "cache": "pnt_34fa0adc81e65450577f"
+    },
+    "capture_span_ms": 4133.492,
+    "pre_capture_acks": 4,
+    "pre_ack_missing_any": 0,
+    "capture_window_acks": 111,
+    "capture_window_missing_from_earliest": 110,
+    "ledger_divergent": true,
+    "lengths": {
+      "web": 5,
+      "db": 25,
+      "cache": 45
+    },
+    "end_ids": {
+      "web": 5,
+      "db": 25,
+      "cache": 45
+    },
+    "sha256": {
+      "web": "f6b49467f595b1a44e442c198b3df4d221e88efcaabc26254f8e0ad4f79b6242",
+      "db": "475b3dcd5ffd5d32525322e5df5c9c309841d66777387af8357d0b354b729a3b",
+      "cache": "d2c4f634ceed5ebc21a9bbb29d4becf8d5fd6557c382bb20a042219828cc9bf2"
+    },
     "next": {
       "order": 6,
       "reply": "out-of-sequence 6",
@@ -47,60 +112,34 @@
       "exit_code": 3,
       "unchanged": true
     },
-    "boundary_orders": {
-      "web": 4,
-      "db": 644,
-      "cache": 1265
-    },
-    "ledger_web": [
-      5,
-      1,
-      5
-    ],
-    "ledger_web_sha256": "f6b49467f595b1a44e442c198b3df4d221e88efcaabc26254f8e0ad4f79b6242",
-    "ledger_db": [
-      645,
-      1,
-      645
-    ],
-    "ledger_db_sha256": "a019e9380409f251e1d5f7b5cb6b9dddee09e5a0a972e5518bcc1d052e3d7f66",
-    "ledger_cache": [
-      1265,
-      1,
-      1265
-    ],
-    "ledger_cache_sha256": "262999519d8b7e9ad4a204b4942a0e07acb12708adf2d5911d489a16f96a88f6",
-    "missing_count": 1260,
-    "missing_range": [
-      6,
-      1265
-    ]
+    "end_capture_acks": 115,
+    "capture_window_missing_from_any": 110
   },
   "fleet": {
-    "cut_id": "0ba24d6bd9ca461f86663afbf79aa35e",
+    "cut_id": "714325b322cb4e52ad4dfe9051de6b64",
     "points": {
-      "web": "pnt_42bf2700fc40be26af1c",
-      "db": "pnt_b6e6ed61c1750d419662",
-      "cache": "pnt_d5312c3fc2cc96d5af4c"
+      "web": "pnt_97c2599750b8876062ca",
+      "db": "pnt_a158b26be06b289a116e",
+      "cache": "pnt_a4a5017df2ffd3560b1b"
     },
-    "pre_orders": 2549,
-    "post_orders": 4364,
+    "pre_orders": 4649,
+    "post_orders": 6257,
     "restored_covers_pre": true,
     "prefix_of_post": true,
     "next": {
-      "order": 2558,
-      "reply": "ack 2558",
+      "order": 4664,
+      "reply": "ack 4664",
       "result": "accepted",
       "exit_code": 0,
       "lengths": {
-        "web": 2558,
-        "db": 2558,
-        "cache": 2558
+        "web": 4664,
+        "db": 4664,
+        "cache": 4664
       },
       "sha256": {
-        "web": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293",
-        "db": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293",
-        "cache": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293"
+        "web": "15320c2c2aef09754f13a387c4210f09b3c65df72c30fb44d44a4e3a5efa57bf",
+        "db": "15320c2c2aef09754f13a387c4210f09b3c65df72c30fb44d44a4e3a5efa57bf",
+        "cache": "15320c2c2aef09754f13a387c4210f09b3c65df72c30fb44d44a4e3a5efa57bf"
       },
       "equal": true
     },
@@ -109,27 +148,27 @@
     "quiesce_commands_executed": true,
     "restored": {
       "lengths": {
-        "web": 2557,
-        "db": 2557,
-        "cache": 2557
+        "web": 4663,
+        "db": 4663,
+        "cache": 4663
       },
       "sha256": {
-        "web": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3",
-        "db": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3",
-        "cache": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3"
+        "web": "257e734fe4462efaf96bcda3e9aea0d2d649802d81a01bb43a3baebc5d30b1e7",
+        "db": "257e734fe4462efaf96bcda3e9aea0d2d649802d81a01bb43a3baebc5d30b1e7",
+        "cache": "257e734fe4462efaf96bcda3e9aea0d2d649802d81a01bb43a3baebc5d30b1e7"
       },
       "equal": true
     },
-    "busy_replies": 2
+    "busy_replies": 1
   },
   "errors": [],
   "cleanup_errors": [],
   "cleanup_ok": true,
-  "seconds": 155.76396644400666,
-  "network": "net_d36de43324df216bbd63",
+  "seconds": 232.74076044899994,
+  "network": "net_796268f74237573aeee6",
   "addresses": {
-    "web": "10.64.0.2",
-    "db": "10.64.0.3",
-    "cache": "10.64.0.4"
+    "web": "10.64.0.7",
+    "db": "10.64.0.8",
+    "cache": "10.64.0.9"
   }
 }

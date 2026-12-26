@@ -312,6 +312,10 @@ def _run_cut(
         elif prepare_replies:
             # Older guest services do not report command counts; Hooks still
             # shows whether each guest has a non-empty quiesce command list.
+            # Treat None per-guest as "cannot determine"; if every guest that
+            # responded confirmed quiesce commands, set True. If any guest
+            # explicitly reported False, set None (cannot determine). If all
+            # guests failed to respond, also None.
             configured: list[bool | None] = []
             for mid in participants:
                 try:
@@ -323,9 +327,19 @@ def _run_cut(
                     configured.append(isinstance(commands, list) and len(commands) > 0)
                 except Exception:
                     configured.append(None)
-            report.quiesce_commands_executed = (
-                True if configured and all(value is True for value in configured) else None
-            )
+            true_count = sum(1 for v in configured if v is True)
+            false_count = sum(1 for v in configured if v is False)
+            none_count = sum(1 for v in configured if v is None)
+            if none_count == 0 and true_count == len(configured):
+                report.quiesce_commands_executed = True
+            elif false_count > 0:
+                report.quiesce_commands_executed = None
+            elif none_count > 0 and true_count + false_count == 0:
+                # All guests failed to respond.
+                report.quiesce_commands_executed = None
+            else:
+                # Some guests confirmed, some didn't; cannot determine overall.
+                report.quiesce_commands_executed = None
         else:
             report.quiesce_commands_executed = False
         report.status = "capture-failed"
@@ -473,19 +487,17 @@ def recover_fleet_cut(
             data["cut_id"], data["machines"], removed=data.get("removed", [])
         )
 
-        write_error: OSError | None = None
+        write_errors: list[OSError] = []
 
         def save(phase: str, pending: str | None = None) -> None:
-            nonlocal write_error
             recovery = dict(report.as_dict(), timestamp=time.time(), cleanup_points=cleanup_points)
             try:
                 _write(path, data, phase, recovery=recovery, removed=report.removed, pending=pending)
             except OSError as error:
                 # The validated journal is in memory: a full disk must not block
                 # idempotent release of the guests it names.
-                if write_error is None:
-                    write_error = error
-                    report.errors.append(f"journal write failed: {error}")
+                write_errors.append(error)
+                report.errors.append(f"journal write failed: {error}")
 
         # A crash can lose an acknowledgement; prepared is not the ownership oracle.
         for mid in report.machines:
@@ -498,6 +510,6 @@ def recover_fleet_cut(
             report.status = "recovered"
         report.seconds = time.monotonic() - started
         save(report.status)
-        if write_error is not None:
+        if write_errors:
             report.status = "recovery-incomplete"
         return report

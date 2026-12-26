@@ -1,8 +1,12 @@
 # virtax-flow — Will a restore keep every confirmed order?
 
-**Fleet Cut preserved 2,549/2,549 pre-cut acknowledgments. Independent checkpoints left 1,260 confirmed orders missing from at least one restored tier.**
+**Even back-to-back checkpoints ~4.1 s apart lost 110 confirmed orders from the earliest restored tier (web 5 / db 25 / cache 45). Fleet Cut restored all three tiers at 4,663, preserved all 4,649 pre-cut acknowledgments, and durably accepted order 4,664 on every tier.**
+
+In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged orders (IDs 2315–3460). Fleet Cut exists so a restore cannot choose between two acknowledged histories.
 
 **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+
+**[Live terminal run](docs/demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026). [Transcript and provenance](docs/demo/live-run/REPORT.md)
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -16,11 +20,18 @@ on one physical worker. A fourth guest sent one order at a time outside the cut.
 
 | Restore | Last order on web / db / cache | Fresh services from restored ledger bytes |
 | --- | --- | --- |
-| Independent points | 5 / 645 / 1,265 | Rejected order 6; no ledger changed |
-| [Fleet Cut](evidence/cluster-2026-12-26/transaction-fleet.json) | 2,557 / 2,557 / 2,557 | Persisted order 2,558 on all three tiers |
+| Independent points, back-to-back (~4.1 s span) | 5 / 25 / 45 | Rejected order 6; 110 of 111 capture-window acks missing from earliest tier |
+| Independent points, spaced (separate run) | 2,314 / 2,885 / 3,464 | Rejected order 2,315; 1,146 acknowledged orders missing |
+| [Fleet Cut](evidence/cluster-2026-12-26/transaction-fleet.json) | 4,663 / 4,663 / 4,663 | Persisted order 4,664 on all three tiers |
 
-The coordinated restore included **all 2,549 pre-cut acknowledgments** and was
-a strict prefix of 4,364 observed after Resume. The next-order test started all three services on one fresh guest from restored files, without resuming live TCP sessions.
+The coordinated restore included **all 4,649 pre-cut acknowledgments** and was
+a strict prefix of **6,257** orders observed after Resume. The next-order test started all three services on one fresh guest from restored files, without resuming live TCP sessions.
+
+**Restored forks resume too.** Real forks of the three Fleet Cut points kept
+cut ownership, were confirmed stopped before Resume, then resumed through the
+real guest service and durably accepted order **210** on all three tiers with
+identical ledgers (209 → 210), while the original fleet kept advancing
+(`325 → 336`) — [fork-continue-live.json](evidence/cluster-2026-12-26/fork-continue-live.json).
 
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md),
 the new reader passed throughout. The old reader missed acknowledged `order-42`
@@ -37,7 +48,7 @@ Eight real memory points produced eight warm forks, each inheriting its parent�
 python scripts/verify_evidence.py
 ```
 
-`PASS: 22 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
+`PASS: 23 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
 
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev)
 0.1.21 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
@@ -64,7 +75,8 @@ remain untested on real hardware. [Reports and transcript](evidence/cluster-2026
 
 | | |
 | - | - |
-| **Flagship proof (within three minutes)** | **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md) |
+| **Flagship proof (within three minutes)** | **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+| **Restored forks resume the next order** | [fork-continue-live.json](evidence/cluster-2026-12-26/fork-continue-live.json) — real forks of the three Fleet Cut points resume stopped in-memory processes and accept order 210 equally on all tiers. |
 | **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [58 s cut](docs/demo/virtax-python-film-short.mp4) · [89 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Earlier real-cluster replay (typeset captured output, 158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
 | **Interactive replay (fake plane)** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
@@ -182,7 +194,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1091 passed, 2 cluster tests skipped
+pytest -q                        # 1124 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -509,7 +521,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1091 passed, 2 skipped
+1124 passed, 2 skipped
 ```
 
 | File | What it covers |

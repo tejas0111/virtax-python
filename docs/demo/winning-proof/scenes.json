@@ -1,5 +1,5 @@
 {
-  "verify": "PASS: 22 JSON files passed, build 8c7846ee18fee6db",
+  "verify": "PASS: 23 JSON files passed, build 8c7846ee18fee6db",
   "files": [
     "transaction-fleet",
     "horizon-sqlite",
@@ -8,15 +8,15 @@
     "fleet-cut"
   ],
   "lengths": [
-    5,
-    645,
-    1265
+    2314,
+    2885,
+    3464
   ],
-  "missing": 1260,
-  "cut_id": "0ba24d6bd9ca461f86663afbf79aa35e",
-  "pre": 2549,
-  "restored": 2557,
-  "next": 2558,
+  "missing": 1146,
+  "cut_id": "714325b322cb4e52ad4dfe9051de6b64",
+  "pre": 4649,
+  "restored": 4663,
+  "next": 4664,
   "rows": [
     [
       true,
@@ -65,6 +65,16 @@
     10
   ],
   "scope": "Epoch disagreement across restored forks at each fork's first read. Independent consumers may advance before the first read toward inherited input; Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.",
+  "b2b_lengths": {
+    "web": 5,
+    "db": 25,
+    "cache": 45
+  },
+  "b2b_missing": 110,
+  "b2b_acks": 111,
+  "b2b_pre": 4,
+  "b2b_span_ms": 4133.492,
+  "b2b_end_acks": 115,
   "scenes": [
     {
       "name": "hook",
@@ -97,9 +107,9 @@
     {
       "name": "loss",
       "seconds": 4.5,
-      "caption": "The web tier is missing 1,260 confirmed orders.",
-      "clip": "loss-4702f973.mp3",
-      "duration": 4.296
+      "caption": "Back-to-back across 4s, earliest tier lost 110 orders.",
+      "clip": "loss-f19216e9.mp3",
+      "duration": 4.416
     },
     {
       "name": "reject",
@@ -124,10 +134,10 @@
     },
     {
       "name": "accept",
-      "seconds": 4.5,
-      "caption": "This time, the next order sticks on all three tiers.",
-      "clip": "accept-eda0c1e6.mp3",
-      "duration": 3.264
+      "seconds": 5.5,
+      "caption": "This time, the next order sticks on all three tiers at order 4,664.",
+      "clip": "accept-319c9af9.mp3",
+      "duration": 5.928
     },
     {
       "name": "pairs",
@@ -174,13 +184,13 @@
     {
       "name": "verify",
       "seconds": 4.5,
-      "caption": "One offline command verifies all twenty-two reports.",
-      "clip": "verify-30efbd91.mp3",
-      "duration": 3.336
+      "caption": "One offline command verifies all twenty-three reports.",
+      "clip": "verify-c85122ab.mp3",
+      "duration": 3.504
     },
     {
       "name": "close",
-      "seconds": 6.5,
+      "seconds": 5.5,
       "caption": "Know what survives a rollback before your customers find out.",
       "clip": "close-f8ce0577.mp3",
       "duration": 3.36

@@ -37,7 +37,7 @@
 .btn {
   font-family: var(--mono); font-size: 12px; padding: 7px 13px;
   border: 1px solid var(--ink); border-radius: 3px; background: transparent;
-  color: var(--ink); cursor: pointer; min-height: 34px;
+  color: var(--ink); cursor: pointer; min-height: 44px;
 }
 .btn:hover { background: #ece7dc; }
 .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--paper); }

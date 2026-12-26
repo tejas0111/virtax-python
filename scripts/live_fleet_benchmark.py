@@ -101,9 +101,11 @@ def feed(client, machines, done):
                 with lock:
                     closed.set()
                     limit = n
-                for mid in machines:
-                    _wait_epoch(client, mid, limit, TIMEOUT)
-                guest_io(fs.write, machines[0], "/run/drained", "ok")
+                    for mid in machines:
+                        _wait_epoch(client, mid, limit, TIMEOUT)
+                    guest_io(fs.write, machines[0], "/run/drained", "ok")
+                # n is now stable under the lock; the main loop's n += 1
+                # cannot race because the lock was held through the epoch wait.
             elif gate == "open":
                 closed.clear()
             done.wait(0.03)

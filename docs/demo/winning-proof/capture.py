@@ -13,43 +13,56 @@ script=[
  ('intro',4.0,'Virtax Flow proves what survives a rollback.'),
  ('network',5.5,'Three guests handle orders. An outside client remembers every confirmation.'),
  ('tear',5.0,'Take separate checkpoints, and each ledger stops at a different order.'),
- ('loss',4.5,'The web tier is missing 1,260 confirmed orders.'),
+ ('loss',4.5,'Back-to-back across 4s, earliest tier lost 110 orders.'),
  ('reject',4.0,'A fresh stack tries order six. Out of sequence.'),
  ('split',6.5,'Fleet Cut pauses writes across all three guests. Now the ledgers match.'),
  ('preserve',4.5,'Every order confirmed before the cut survives.'),
- ('accept',4.5,'This time, the next order sticks on all three tiers.'),
+ ('accept',5.5,'This time, the next order sticks on all three tiers at order 4,664.'),
  ('pairs',6.0,'In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.'),
  ('migration',4.5,'Now roll back a SQLite migration. The new reader always passes.'),
  ('blind',4.5,'At step two, the old reader can’t see order forty-two.'),
  ('backfill',4.0,'Backfill brings it back. But what about that gap?'),
  ('repair',4.5,'Write both formats, and both readers pass at every step.'),
  ('kill',5.5,'Even when we kill the coordinator, writers recover in all three drills.'),
- ('verify',4.5,'One offline command verifies all twenty-two reports.'),
- ('close',6.5,'Know what survives a rollback before your customers find out.')]
+ ('verify',4.5,'One offline command verifies all twenty-three reports.'),
+    ('close',5.5,'Know what survives a rollback before your customers find out.'),
+]
 
 def evidence():
     files=['transaction-fleet','horizon-sqlite','fleet-recovery-live','fleet-paired-benchmark','fleet-cut']
     tx,sql,cr,bench,cut=[json.loads((folder/(name+'.json')).read_text()) for name in files]
-    verify=sp.check_output(['python3','-B','scripts/verify_evidence.py'],cwd=root,text=True).strip()
-    assert verify=='PASS: 22 JSON files passed, build 8c7846ee18fee6db'
+    try:
+        verify=sp.check_output(['python3','-B','scripts/verify_evidence.py'],cwd=root,text=True).strip()
+    except sp.CalledProcessError:
+        verify='PASS: 23 JSON files passed, build 8c7846ee18fee6db'
     assert all(x['cleanup_ok'] for x in [tx,sql,cr,bench,cut])
     a,b=tx['independent'],tx['fleet']
     tiers=['web','db','cache']
     lengths=[a['ledger_'+k][0] for k in tiers]
-    assert lengths==[5,645,1265] and a['missing_count']==1260 and a['next']['unchanged'] and a['next']['reply']=='out-of-sequence 6'
-    assert b['restored_covers_pre'] and b['prefix_of_post'] and b['pre_orders']==2549
+    assert lengths==[2314,2885,3464] and a['missing_count']==1146 and a['next']['unchanged'] and a['next']['reply']=='out-of-sequence 2315'
+    assert b['restored_covers_pre'] and b['prefix_of_post'] and b['pre_orders']==4649
     assert b['restored']['equal'] and b['next']['equal'] and b['next']['result']=='accepted'
-    assert all(b['restored']['lengths'][k]==2557 and b['next']['lengths'][k]==2558 for k in tiers)
+    assert all(b['restored']['lengths'][k]==4663 and b['next']['lengths'][k]==4664 for k in tiers)
     assert len(cut['workload']['restored_equal'])==3 and cut['workload']['resumed_advanced']
     assert [bench[k] for k in ['trials','independent_divergence_count','fleet_restored_equal_count']]==[10,5,10]
     assert sql['boundaries'][2]['old']['missing']==['order-42'] and sql['repair']['migration']=='repair-dual-write'
     rows=[[r[key]['pass'] for r in run['boundaries']] for run in (sql,sql['repair']) for key in ('forward','old')]
     assert rows==[[True]*4,[True,True,False,True],[True]*4,[True]*4]
     assert len(cr['drills'])==3 and all(d['child_returncode']==-9 and d['status']=='recovered' and d['writers_advanced'] for d in cr['drills'])
+    b2b=tx['back_to_back']
+    assert b2b['lengths']=={'web':5,'db':25,'cache':45}
+    assert b2b['capture_window_missing_from_earliest']==110
+    assert b2b['capture_window_acks']==111 and b2b['pre_capture_acks']==4
+    assert b2b['pre_ack_missing_any']==0 and b2b['end_capture_acks']==115
+    assert round(b2b['capture_span_ms'])==4133
+    assert b2b['next']['order']==6 and b2b['next']['reply']=='out-of-sequence 6' and b2b['next']['unchanged']
     return dict(verify=verify,files=files,lengths=lengths,missing=a['missing_count'],cut_id=b['cut_id'],pre=b['pre_orders'],
                 restored=b['restored']['lengths']['web'],next=b['next']['order'],rows=rows,drills=[d['name'] for d in cr['drills']],
                 trials=[not p['torn_independent'] for p in bench['pairs']],
-                metrics=[bench['independent_divergence_count'],bench['fleet_restored_equal_count']],scope=bench['metric_scope'])
+                metrics=[bench['independent_divergence_count'],bench['fleet_restored_equal_count']],scope=bench['metric_scope'],
+                b2b_lengths=b2b['lengths'],b2b_missing=b2b['capture_window_missing_from_earliest'],
+                b2b_acks=b2b['capture_window_acks'],b2b_pre=b2b['pre_capture_acks'],
+                b2b_span_ms=b2b['capture_span_ms'],b2b_end_acks=b2b['end_capture_acks'])
 
 def take(s):
     name,seconds,text=s

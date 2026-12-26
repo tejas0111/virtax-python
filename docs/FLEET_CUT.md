@@ -9,17 +9,82 @@ starts and becomes ready inside that interval.
 ## Did acknowledged orders survive?
 
 In the [networked proof](TRANSACTION.md), a fourth guest sent orders to web,
-db and cache on three guests sharing one physical worker. Independent points
-restored **5 / 645 / 1,265**. A fresh stack rejected order 6 without writing.
-The client saw two `busy` replies during Fleet Cut. The cut restored identical
-ledgers through **2,557**, including all **2,549** pre-cut acknowledgments.
-Fresh services persisted **2,558** on every tier from those files. This checks
-application recovery, not live TCP session continuity.
+db and cache on three guests sharing one physical worker. Back-to-back
+independent points (~4.1 s apart) restored **5 / 25 / 45** and lost 110 of 111
+capture-window acknowledgments from the earliest tier; a separate spaced run
+restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders. A
+fresh stack rejected the next order without writing. The client saw one `busy`
+reply during Fleet Cut. The cut restored identical ledgers through **4,663**,
+including all **4,649** pre-cut acknowledgments. Fresh services persisted
+**4,664** on every tier from those files; real restored forks also resumed
+their stopped processes and accepted order **210** equally
+(`fork-continue-live.json`). This checks application recovery, not live TCP
+session continuity.
 
 Both the [order proof](../evidence/cluster-2026-12-26/transaction-fleet.json)
 and [writer follow-up](../evidence/cluster-2026-12-26/fleet-cut-fenced.json)
 record `quiesce_commands_executed=true`. The ledger comparison checks what
 those commands achieved for this single admission path.
+
+## Quiesce commands: execution vs. drain
+
+`quiesce_commands_executed` records whether every configured quiesce command ran.
+**It proves command execution, not semantic drain.** A command may run and exit
+while in-flight transactions finish, or new traffic may be admitted if the
+application's admission gate is not integrated with the fence. The application‑
+specific fenced workload is the stronger live check; `quiesce_commands_executed`
+alone cannot certify that the drain completed or that epochs are synchronized.
+
+For a certified drain, the application must route writes through the fence
+(`admit()`/`begin()` / `admission()`), so that `close_admission()` causes every
+subsequent `admit()` to return `allowed=False` with an explicit `busy`/`refused`
+reply. Only then does the fence guarantee that in‑flight work has drained to zero
+before capture.
+
+## Reference transactional fence adapter
+
+Fleet Cut provides a stdlib‑only reference adapter in `src/virtax_flow/fence.py`
+that turns arbitrary shell commands into an explicit, auditable protocol. It can
+run inside a guest service command, as a CLI, or directly in tests.
+
+* **AdmissionFence** – the core object managing the state machine
+  (OPEN → CLOSING → FENCED → RESUMED).
+* **FenceStore** – directory‑backed atomic JSON state with fsync'd durability,
+  usable as the persistent state backend.
+* **CLI** – `python -m virtax_flow.fence` with `quiesce`, `resume` and `status`
+  subcommands, wrapping `AdmissionFence` and `FenceStore` for shell‑based guest
+  services.
+
+See the full protocol and invariants in `docs/FENCE_ADAPTER.md`.
+
+A concise per‑machine guest‑service configuration using the fence CLI and state
+directory:
+
+```json
+{
+  "quiesce": [
+    "python3 /opt/virtax-flow/fence.py quiesce \
+      --state /var/lib/virtax-flow/fence \
+      --cut $VIRTAX_CUT \
+      --participants machine-a,machine-b,machine-c \
+      --drained-seq $(cat /var/lib/orders/committed) \
+      --timeout 4 \
+      --flush /opt/orders/bin/drain-and-flush"
+  ],
+  "resume": [
+    "python3 /opt/virtax-flow/fence.py resume \
+      --state /var/lib/virtax-flow/fence \
+      --cut $VIRTAX_CUT \
+      --participant-tokens 1,1,1 \
+      --participant-seqs $(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed)"
+  ],
+  "hook_timeout_seconds": 4
+}
+```
+
+The application must route writes through the fence (`admit()`/`begin()`) for the
+refusal to be meaningful; the adapter cannot intercept arbitrary code or stop
+external non‑participants.
 
 ## Paired live benchmark
 
@@ -68,13 +133,32 @@ restore. The example runs on the fake plane; the real-cluster live proof separat
 ## Configure the application fence
 
 Register the `virtax-flow` guest service on every participating OCI machine and
-include it in each machine's `services`. Example per-machine configuration
-(replace these commands with your application's own tools):
+include it in each machine's `services`. The reference adapter in
+`src/virtax_flow/fence.py` and `docs/FENCE_ADAPTER.md` provides stdlib‑only
+quiesce/resume commands that turn arbitrary shell commands into an explicit,
+auditable protocol.
+
+Example per-machine configuration using the adapter (replace paths with your
+deployment location):
 
 ```json
 {
-  "quiesce": ["/opt/orders/bin/stop-admission", "/opt/orders/bin/drain-and-flush"],
-  "resume": ["/opt/orders/bin/enable-admission"],
+  "quiesce": [
+    "python3 /opt/virtax-flow/fence.py quiesce \
+      --state /var/lib/virtax-flow/fence \
+      --cut $VIRTAX_CUT \
+      --participants machine-a,machine-b,machine-c \
+      --drained-seq $(cat /var/lib/orders/committed) \
+      --timeout 4 \
+      --flush /opt/orders/bin/drain-and-flush"
+  ],
+  "resume": [
+    "python3 /opt/virtax-flow/fence.py resume \
+      --state /var/lib/virtax-flow/fence \
+      --cut $VIRTAX_CUT \
+      --participant-tokens 1,1,1 \
+      --participant-seqs $(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed)"
+  ],
   "hook_timeout_seconds": 4
 }
 ```

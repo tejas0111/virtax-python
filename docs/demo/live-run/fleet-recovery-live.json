@@ -1,0 +1,222 @@
+{
+  "build": "8c7846ee18fee6db",
+  "simulated": false,
+  "service": "virtax-flow",
+  "writer_pids": {
+    "mch_35e720080959260efc2e": 2,
+    "mch_7788a18e2a35c62f7507": 2
+  },
+  "disks": [
+    "dsk_5e6f90a6e7caca697e29",
+    "dsk_2632ea8f06631c099ef4"
+  ],
+  "unrelated_point": "pnt_9480b0a2ed91f04e9d25",
+  "drills": [
+    {
+      "name": "preparing",
+      "kill_point": "after first Quiesce acknowledgement",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_35e720080959260efc2e": {
+          "fence": 108,
+          "before": 108,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 110
+        },
+        "mch_7788a18e2a35c62f7507": {
+          "fence": null,
+          "before": 22,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 25
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "preparing",
+      "cut_id": "b7b7397fb0ed45928e6b20fb05682f5b",
+      "points": {},
+      "prepared": [
+        "mch_35e720080959260efc2e"
+      ],
+      "resumed_before_kill": [],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_35e720080959260efc2e"
+        ],
+        "released": [
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "removed": [],
+        "seconds": 0.0879
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_35e720080959260efc2e",
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "removed": [],
+        "seconds": 0.01
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 0.5634
+    },
+    {
+      "name": "capturing",
+      "kill_point": "after first point journaled",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_35e720080959260efc2e": {
+          "fence": 115,
+          "before": 115,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 120
+        },
+        "mch_7788a18e2a35c62f7507": {
+          "fence": 33,
+          "before": 33,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 37
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "capturing",
+      "cut_id": "2bbb3cc2676c49fcb08efe4e1c849d1c",
+      "points": {
+        "mch_35e720080959260efc2e": "pnt_390132272c3c028dc6cb"
+      },
+      "prepared": [
+        "mch_35e720080959260efc2e",
+        "mch_7788a18e2a35c62f7507"
+      ],
+      "resumed_before_kill": [],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_35e720080959260efc2e",
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "released": [],
+        "removed": [
+          "pnt_390132272c3c028dc6cb"
+        ],
+        "seconds": 0.2902
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_35e720080959260efc2e",
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "removed": [
+          "pnt_390132272c3c028dc6cb"
+        ],
+        "seconds": 0.0211
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 0.9496
+    },
+    {
+      "name": "resuming",
+      "kill_point": "after first Resume acknowledgement with all points ready",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_35e720080959260efc2e": {
+          "fence": 124,
+          "before": 126,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 131
+        },
+        "mch_7788a18e2a35c62f7507": {
+          "fence": 43,
+          "before": 43,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 46
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "resuming",
+      "cut_id": "682d72bd1b9b48728ed89d438b8ff79e",
+      "points": {
+        "mch_35e720080959260efc2e": "pnt_f77c7b1f180bf79f44a3",
+        "mch_7788a18e2a35c62f7507": "pnt_74f40c0000e3f61a7704"
+      },
+      "prepared": [
+        "mch_35e720080959260efc2e",
+        "mch_7788a18e2a35c62f7507"
+      ],
+      "resumed_before_kill": [
+        "mch_35e720080959260efc2e"
+      ],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "released": [
+          "mch_35e720080959260efc2e"
+        ],
+        "removed": [
+          "pnt_f77c7b1f180bf79f44a3",
+          "pnt_74f40c0000e3f61a7704"
+        ],
+        "seconds": 0.1918
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_35e720080959260efc2e",
+          "mch_7788a18e2a35c62f7507"
+        ],
+        "removed": [
+          "pnt_f77c7b1f180bf79f44a3",
+          "pnt_74f40c0000e3f61a7704"
+        ],
+        "seconds": 0.0173
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 31.0228
+    }
+  ],
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 64.1475,
+  "status": "consistent"
+}

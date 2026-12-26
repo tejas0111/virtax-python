@@ -10,14 +10,15 @@ On one virtax 0.1.21 node with one worker, three TCP guests (web, db, cache) flu
 
 | Capture | Restored ledger ends: web / db / cache | Client history | Next write on a fresh stack |
 | --- | --- | --- | --- |
-| Independent points under traffic | 5 / 645 / 1,265 | IDs 6–1,265: **1,260 acknowledged orders** missing on at least one tier against the last capture sample. Earlier points predate those writes; the source kept serving. | Rejected order 6 as out of sequence. |
-| Fleet Cut closed admission and fenced writers through capture | 2,557 / 2,557 / 2,557 | Identical ledgers include **all 2,549 pre-cut acknowledgments**, plus eight more. They form a prefix of the 4,364 acknowledgments sampled after resume. | Accepted order **2,558**; all three files contained it. |
+| Independent points, back-to-back (~4.1 s span) | 5 / 25 / 45 | 111 orders acknowledged during the capture window; **110 missing from the earliest restored tier**; 0 of 4 pre-capture acknowledgments missing. | Rejected order 6 as out of sequence; ledgers unchanged. |
+| Independent points, spaced (separate arm) | 2,314 / 2,885 / 3,464 | **1,146 acknowledged orders missing** (IDs 2315–3460). | Rejected order 2,315 unchanged. |
+| Fleet Cut closed admission and fenced writers through capture | 4,663 / 4,663 / 4,663 | Identical ledgers include **all 4,649 pre-cut acknowledgments** and form a strict prefix of the **6,257** orders sampled after Resume; 1 busy reply during the fence. | Accepted order **4,664**; all three files contained it. |
 
-The next-write checks ran three fresh loopback services on one guest using ledger bytes read from separate forks. This tests a serial admission path, not live TCP continuity or physical-worker failover. Cleanup succeeded. The journal supports coordinator recovery; the separate crash drill was pending at this cutoff.
+The next-write checks ran three fresh loopback services on one guest using ledger bytes read from separate forks. This tests a serial admission path, not live TCP continuity or physical-worker failover. Cleanup succeeded (232.74 s). A separate real-fork run resumed the three stopped Fleet Cut forks through the guest service and accepted order 210 equally on all three tiers while the original fleet kept advancing (`fork-continue-live.json`). Three coordinator SIGKILL recovery drills recovered in 83, 259 and 204 ms.
 
 **[SQLite rollback](../../../evidence/cluster-2026-12-26/horizon-sqlite.json):** the forward reader passed all four boundaries. The old reader missed acknowledged `order-42` at boundary 2 and saw it again at 3. Dual-writing passed all four. Eight real points and eight forks across both runs preserved the in-memory session; cleanup succeeded.
 
-**Supporting runs** in the [evidence directory](../../../evidence/cluster-2026-12-26/): `fleet-cut.json` and `fleet-cut-fenced.json` cover three real writers fenced, restored and advancing; `state-fidelity-server.json` records LISTEN on 18123 and an identical file hash. `transaction-live.json` is the single-guest predecessor. Schedule replays cover pass and fail. The rules-10 capacity gate reported a deficit (pool 4/6, warm 0/6). From the repo root, `python3 scripts/verify_evidence.py` passed 20 JSON files offline. It checks the records, not a new cluster run.
+**Supporting runs** in the [evidence directory](../../../evidence/cluster-2026-12-26/): `fleet-cut.json` and `fleet-cut-fenced.json` cover three real writers fenced, restored and advancing; `state-fidelity-server.json` records LISTEN on 18123 and an identical file hash. `transaction-live.json` is the single-guest predecessor. Schedule replays cover pass and fail. The rules-10 capacity gate reported a deficit (pool 4/6, warm 0/6). From the repo root, `python3 scripts/verify_evidence.py` passed 23 JSON files offline. It checks the records, not a new cluster run.
 
 ## Public projects reviewed · 26 December
 

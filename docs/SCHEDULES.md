@@ -120,7 +120,7 @@ and [passing neighbor](../evidence/cluster-2026-12-26/schedules-replay-pass.json
 
 These six schedules enumerate a bounded example. The [paired Fleet Cut benchmark](FLEET_CUT.md#paired-live-benchmark) instead sampled ten pairs under traffic: first reads diverged on five independent restores and matched on all ten coordinated restores.
 
-From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (22 JSON files). See [verification scope](../evidence/README.md#verify-offline).
+From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (23 JSON files). See [verification scope](../evidence/README.md#verify-offline).
 
 ## Limits
 

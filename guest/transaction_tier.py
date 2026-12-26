@@ -4,6 +4,7 @@
 Modes:
   tier --tier web|db|cache --db IP --cache IP   run one listening tier
   client --web IP                               run the external order client
+  client-one --web IP --port PORT --order N     query one order and print JSON
 """
 
 from __future__ import annotations
@@ -20,11 +21,14 @@ BASE = Path("/var/lib/virtax-flow-tx")
 FENCE = Path("/run/tx.fence")
 REFUSED = Path("/run/tx.refused")
 PORT = 18201
+DEFAULT_PORT = 18201
 HOST = "0.0.0.0"
 
 
 def parse_ledger(path: Path) -> list[int]:
-    text = path.read_text() if path.exists() else ""
+    if not path.is_file():
+        return []
+    text = path.read_text()
     if text and not text.endswith("\n"):
         raise ValueError(f"incomplete ledger: {path}")
     values = [int(line) for line in text.splitlines()]
@@ -49,6 +53,24 @@ def call(host: str, verb: str, order: int, timeout: float = 2.0) -> str:
     if not reply:
         raise ConnectionError("connection closed before reply")
     return reply.strip()
+
+
+def _read_peers() -> tuple[str, str] | None:
+    """Read /run/tx.peers for db and cache IPs if present.
+
+    Expected format: two lines, db_ip and cache_ip.
+    Returns (db_ip, cache_ip) or None if the file is absent or malformed.
+    """
+    peers_path = Path("/run/tx.peers")
+    if not peers_path.is_file():
+        return None
+    lines = peers_path.read_text().splitlines()
+    if len(lines) >= 2:
+        db_ip = lines[0].strip()
+        cache_ip = lines[1].strip()
+        if db_ip and cache_ip and db_ip[0].isdigit() and cache_ip[0].isdigit():
+            return (db_ip, cache_ip)
+    return None
 
 
 def run_tier(name: str, db: str, cache: str) -> int:
@@ -80,11 +102,15 @@ def run_tier(name: str, db: str, cache: str) -> int:
                         REFUSED.write_text(str(order))
                         reply = f"busy {order}"
                     else:
-                        first = call(db, "apply", order)
+                        # Re-read peers per order so a restored fork can point
+                        # its inherited web process at the restored db/cache.
+                        peering = _read_peers()
+                        target_db, target_cache = peering if peering is not None else (db, cache)
+                        first = call(target_db, "apply", order)
                         if not first.startswith("ok"):
                             reply = first
                         else:
-                            second = call(cache, "apply", order)
+                            second = call(target_cache, "apply", order)
                             if not second.startswith("ok"):
                                 reply = second
                             else:
@@ -158,18 +184,44 @@ def run_client(web: str) -> int:
             time.sleep(0.01)
 
 
+def call_one_order(web: str, port: int, order: int) -> dict[str, object]:
+    """Send one order to a web tier and return a JSON result."""
+    try:
+        with socket.create_connection((web, port), timeout=5) as conn:
+            conn.sendall(f"order {order}\n".encode())
+            with conn.makefile("rb") as stream:
+                reply = stream.readline(64).decode()
+        reply = reply.strip()
+        if reply == f"ack {order}":
+            return {"ok": True, "order": order, "reply": reply, "accepted": True}
+        else:
+            return {"ok": True, "order": order, "reply": reply, "accepted": reply.startswith("ack")}
+    except Exception as error:
+        return {"ok": False, "order": order, "reply": str(error), "accepted": False}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("tier", "client"))
+    parser.add_argument("mode", choices=("tier", "client", "client-one"))
     parser.add_argument("--tier", choices=("web", "db", "cache"))
     parser.add_argument("--db", default="")
     parser.add_argument("--cache", default="")
     parser.add_argument("--web", default="")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--order", type=int, required=False)
     args = parser.parse_args()
     if args.mode == "tier":
         if not args.tier:
             parser.error("--tier is required")
         return run_tier(args.tier, args.db, args.cache)
+    if args.mode == "client-one":
+        if not args.web:
+            parser.error("--web is required")
+        if args.order is None:
+            parser.error("--order is required")
+        result = call_one_order(args.web, args.port, args.order)
+        print(json.dumps(result, indent=2))
+        return 0 if result.get("accepted") else 1
     if not args.web:
         parser.error("--web is required")
     return run_client(args.web)

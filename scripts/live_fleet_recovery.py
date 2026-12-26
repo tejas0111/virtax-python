@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
 
@@ -60,18 +60,28 @@ def passed(drills, errors, cleanup):
     )
 
 
+@contextmanager
+def _patch_write():
+    """Context manager that temporarily patches fleet._write and restores it after."""
+    original = fleet._write
+    try:
+        yield original
+    finally:
+        fleet._write = original
+
+
 def coordinator(client, phase, path, machines, timeout):
     # Only the child instruments the journal, after the real write and directory fsync.
-    write = fleet._write
+    with _patch_write() as write:
 
-    def crash_after_write(path, data, stage, **changes):
-        write(path, data, stage, **changes)
-        if checkpoint(data, phase):
-            os.kill(os.getpid(), signal.SIGKILL)
+        def crash_after_write(path, data, stage, **changes):
+            write(path, data, stage, **changes)
+            if checkpoint(data, phase):
+                os.kill(os.getpid(), signal.SIGKILL)
 
-    fleet._write = crash_after_write
-    report = fleet.fleet_cut(client, machines, journal=path, timeout=timeout)
-    raise RuntimeError(f"checkpoint missed: {report.format()}")
+        fleet._write = crash_after_write
+        report = fleet.fleet_cut(client, machines, journal=path, timeout=timeout)
+        raise RuntimeError(f"checkpoint missed: {report.format()}")
 
 
 def require(condition, message):

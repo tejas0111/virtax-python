@@ -160,7 +160,7 @@ client.close()
 EOF
 ```
 
-## Reproduce all 22 evidence files
+## Reproduce all 23 evidence files
 
 `scripts/prove-live.sh` produces the 12 core reports. The remaining extras
 (including the two capacity artifacts, which need two equal-RAM points and are
@@ -196,7 +196,7 @@ Final verification:
 
 ```bash
 python scripts/verify_evidence.py
-# PASS: 22 JSON files passed, build <build>
+# PASS: 23 JSON files passed, build <build>
 ```
 
 

@@ -34,9 +34,14 @@ SDK. Additional files after the twelve reports are explicitly labelled below.
 | `guest-hooks-commands.json` (additional) | A later `guest-hooks` run using the updated verifier defaults (`true` for all three hook moments): all four audit entries executed a non-empty command with return code 0 (9–31 ms), `status=verified`, cleanup ok |
 | `schedules-replay-fail.json` / `schedules-replay-pass.json` (additional) | Uncached fresh-root replays on the real cluster: witness order `A.read B.read A.commit B.commit` → fail (`/count='1'` expected `'2'`), passing neighbor → pass (`/count='2'`), both `cleanup_ok=true`, exit 1 / 0 |
 | `capacity-gate.json` (additional) | Read-only N−1 gate on two real equal-1 GiB points (manifest `capacity-manifest.json`, demand 6 forks, 512 MiB margin): `decision=deficit`, exit 1, rules **10**, `warm_status=deficit`, `pool_status=deficit`, `issues=[]`. Pool: single worker `worker-0` has **4** exact slots vs 6 demand (deficit **2**, cut 4/6); warm: both points have `whole_on=[]`, so **0/6** warm placements (deficit **6**); losing `worker-0` gives 6 missing. No resources leaked. |
+| `transaction-fleet.json` (additional) | Real web/db/cache guests + outside client on one worker. **Fair back-to-back control** (~4.1 s span): ledgers 5 / 25 / 45; 111 capture-window acks, **110 missing from earliest tier**, 0 of 4 pre-capture acks lost; fresh stack rejected order 6 unchanged. **Separate spaced arm**: ledgers 2,314 / 2,885 / 3,464, **1,146 missing** (IDs 2315–3460), fresh stack rejected 2,315. **Fleet Cut** (`714325b322cb4e52ad4dfe9051de6b64`): restored all three equal at **4,663** (same SHA-256), covered all **4,649** pre-cut acks, strict prefix of **6,257** post-Resume orders, 1 `busy` reply, fresh stack persisted **4,664** on all tiers; cleanup ok, 232.74 s |
+| `fork-continue-live.json` (additional) | Real forks created from all three Fleet Cut points: restored ledgers equal at 209, each fork kept cut ownership and was **stopped before Resume**, guest service Resume succeeded on all three, restored processes ran and the restored web fork durably accepted order **210** on all three tiers (equal ledgers, different SHA-256 from 209). Original fleet kept advancing (325 → 336); cleanup ok, 96.72 s |
+| `horizon-sqlite.json` (additional) | SQLite rollback window on 8 real memory points/forks: old reader misses acknowledged `order-42` at boundary 2 and recovers at 3; dual-write repair passes all four boundaries for both readers; cleanup ok |
+| `fleet-recovery-live.json` (additional) | Three Fleet Cut coordinator SIGKILL drills (first Quiesce ack, first journaled point, first Resume ack): recovery **83 / 259 / 204 ms**, all three recovered with writers advancing; cleanup ok |
+| `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **1,091 tests, 2 skipped** (the two
+Fleet Cut). The local hermetic suite passed **1,124 tests, 2 skipped** (the two
 cluster tests). Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
@@ -73,7 +78,7 @@ preserved, cleanup ok) but is still a small single-process workload.
 The 58 s / 89 s launch films and the 204-event replay are fake-plane overviews;
 the 158 s terminal replay uses real cluster output.
 
-## Reproduce all 22 evidence files
+## Reproduce all 23 evidence files
 
 Core proof:
 
@@ -90,8 +95,8 @@ Additional reports:
 ./scripts/prove-extras.sh
 ```
 
-This writes `transaction-fleet.json`, `horizon-sqlite.json`,
-`fleet-recovery-live.json`, `fleet-paired-benchmark.json`
+This writes `transaction-fleet.json`, `fork-continue-live.json`,
+`horizon-sqlite.json`, `fleet-recovery-live.json`, `fleet-paired-benchmark.json`
 (`PROOF_BENCHMARK_TRIALS`, default 10), `guest-hooks-commands.json`,
 `state-fidelity-server.json`, `fleet-cut-fenced.json`, and
 `schedules-replay-fail.json` / `schedules-replay-pass.json` (expected exit
@@ -112,10 +117,10 @@ Final verification:
 
 ```bash
 python scripts/verify_evidence.py
-# PASS: 22 JSON files passed, build <build>
+# PASS: 23 JSON files passed, build <build>
 ```
 
-Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
+Rough runtimes: transaction-fleet ~233 s, fork-continue-live ~97 s, horizon-sqlite ~113 s,
 fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for 10 trials,
 fleet-cut-fenced ~84 s, and about 10 s for each schedule replay.
 

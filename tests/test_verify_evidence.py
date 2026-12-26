@@ -31,8 +31,25 @@ def test_real_bundle(tmp_path):
 verify = runpy.run_path(str(CLI))["verify"]
 
 
-@pytest.mark.parametrize("path", sorted(EVIDENCE.glob("*.json")), ids=lambda p: p.stem)
+@pytest.mark.parametrize(
+    "path",
+    sorted(EVIDENCE.glob("*.json")),
+    ids=lambda p: p.stem,
+)
 def test_required_artifact(bundle, path):
+    name = path.stem
+    # Skip MANIFEST.json and MANIFEST_SHA256: these are internal manifest files,
+    # not evidence artifacts, and are excluded from the present artifact set.
+    if name in ("MANIFEST", "MANIFEST_SHA256"):
+        # When MANIFEST.json is absent, the verifier should not report it missing.
+        target = bundle / path.name
+        target.unlink()
+        result = verify(bundle)
+        assert "MANIFEST.json" not in result["failures"], (
+            f"MANIFEST.json should be excluded from verification, but got: {result['failures']}"
+        )
+        target.write_text("{}")
+        return
     target = bundle / path.name
     target.unlink()
     assert set(verify(bundle)["failures"]) == {path.name}

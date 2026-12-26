@@ -162,42 +162,52 @@ def network():
         packet(x, 905, 'ACK ' + str(2549 - i), gold if i == 0 else mint)
 
 def compare_independent():
-    title('Three different stopping points.', 'INDEPENDENT CHECKPOINTS  /  RESTORED LEDGERS')
+    title('Three different stopping points.', 'BACK-TO-BACK CHECKPOINTS  /  RESTORED LEDGERS')
+    b2b = facts['b2b_lengths']
     box(110, 365, 820, 530, panel, rule, 32)
-    mono(175, 430, 'INDEPENDENT', 34, coral, 'lm', 300)
-    for j, n in enumerate(facts['lengths']):
+    mono(175, 430, 'BACK-TO-BACK  /  4.1 s', 30, coral, 'lm', 300)
+    for j, tier in enumerate(('web', 'db', 'cache')):
+        n = b2b[tier]
         yy = 525 + j * 118
-        mono(175, yy, ['WEB', 'DB', 'CACHE'][j], 28, white, 'lm', 120)
+        mono(175, yy, tier.upper(), 28, white, 'lm', 120)
         line(330, yy, 790, yy, rule, 16)
         p = ease((t - .12 * j) / 1.35)
-        w = 460 * n / 2557 * p
+        w = 420 * n / 45 * p
         line(330, yy, 330 + w, yy, coral, 16)
         dot(330 + w, yy, 12, coral)
         txt(865, yy, f'{n:,}', 54, white, 'bold', 'rm', 120)
     box(990, 365, 820, 530, ink, rule, 32)
     mono(1055, 430, 'CLIENT CONFIRMATIONS', 30, muted, 'lm', 360)
-    v = round(facts['missing'] * ease(t / 1.15))
+    v = round(facts['b2b_end_acks'] * ease(t / 1.15))
     txt(1400, 590, f'{v:,}', 190, coral, 'bold', 'mm', 600)
-    mono(1400, 760, 'ACKNOWLEDGED ORDERS  6 - 1,265', 28, white, 'mm', 600)
+    mono(1400, 760, 'ACKNOWLEDGED BY END OF CAPTURE', 26, white, 'mm', 600)
 
 def loss_scene():
     title('What did the customer lose?', 'INDEPENDENT CHECKPOINTS  /  MISSING ORDERS')
-    box(260, 330, 1400, 560, panel, rule, 36)
-    mono(960, 410, 'MISSING FROM WEB', 34, coral, 'mm', 600)
-    v = round(facts['missing'] * ease(t / 1.05))
-    txt(960, 575, f'{v:,}', 230, coral, 'bold', 'mm', 700)
-    mono(960, 760, 'ACKNOWLEDGED ORDERS  6 - 1,265', 30, white, 'mm', 700)
-    mono(960, 825, 'WEB STOPPED AT 5  /  DB AT 645  /  CACHE AT 1,265', 24, muted, 'mm', 900)
+    box(110, 345, 980, 560, panel, rule, 36)
+    mono(600, 415, 'BACK-TO-BACK CONTROL  /  ~4.1 s SPAN', 26, mint, 'mm', 600)
+    v = round(facts['b2b_missing'] * ease(t / 0.9))
+    txt(600, 560, f'{v}', 230, coral, 'bold', 'mm', 700)
+    mono(600, 725, 'ORDERS LOST FROM EARLIEST TIER', 30, white, 'mm', 700)
+    mono(600, 800, '111 ACKS IN WINDOW  /  0 OF 4 PRE-CAPTURE ACKS LOST', 22, muted, 'mm', 900)
+    box(1120, 345, 690, 560, ink, rule, 36)
+    mono(1465, 415, 'SEPARATE SPACED CAPTURE', 24, muted, 'mm', 420)
+    txt(1465, 545, f"{facts['missing']:,}", 110, coral, 'bold', 'mm', 420)
+    mono(1465, 645, 'ORDERS MISSING (IDs 2315-3460)', 22, white, 'mm', 420)
+    mono(1465, 760, 'ENDS  WEB 2,314  /  DB 2,885', 20, muted, 'mm', 420)
+    mono(1465, 800, 'CACHE 3,464', 20, muted, 'mm', 420)
 
 def reject_scene():
     title('Can the restored stack write?', 'FRESH STACK  /  RESTORED LEDGER BYTES')
+    b2b = facts['b2b_lengths']
     box(120, 360, 820, 530, panel, rule, 32)
-    mono(185, 430, 'INDEPENDENT', 34, coral, 'lm', 300)
-    for j, n in enumerate(facts['lengths']):
+    mono(185, 430, 'FRESH STACK', 34, coral, 'lm', 300)
+    for j, tier in enumerate(('web', 'db', 'cache')):
+        n = b2b[tier]
         yy = 525 + j * 118
-        mono(185, yy, ['WEB', 'DB', 'CACHE'][j], 28, white, 'lm', 120)
+        mono(185, yy, tier.upper(), 28, white, 'lm', 120)
         line(340, yy, 800, yy, rule, 16)
-        w = 460 * n / 2557
+        w = 440 * n / 45
         line(340, yy, 340 + w, yy, coral, 16)
         dot(340 + w, yy, 12, coral)
         txt(860, yy, f'{n:,}', 52, white, 'bold', 'rm', 120)
@@ -212,51 +222,51 @@ def reject_scene():
 
 def split_scene():
     title('Pause together. Restore together.', 'FLEET CUT  /  COORDINATED RESTORE')
-    box(100, 360, 840, 530, panel, rule, 32)
-    mono(170, 425, 'INDEPENDENT', 32, coral, 'lm', 300)
-    for j, n in enumerate(facts['lengths']):
+    b2b = facts['b2b_lengths']
+    box(90, 360, 820, 530, panel, rule, 32)
+    mono(145, 425, 'BACK-TO-BACK CHECKPOINTS', 26, coral, 'lm', 300)
+    for j, tier in enumerate(('web', 'db', 'cache')):
+        n = b2b[tier]
         yy = 520 + j * 118
-        mono(170, yy, ['WEB', 'DB', 'CACHE'][j], 26, white, 'lm', 120)
-        line(325, yy, 800, yy, rule, 16)
-        w = 460 * n / 2557
-        line(325, yy, 325 + w, yy, coral, 16)
-        dot(325 + w, yy, 11, coral)
-        txt(885, yy, f'{n:,}', 50, white, 'bold', 'rm', 120)
-    txt(960, 560, 'VS', 72, gold, 'serif', 'mm', 120)
-    box(1080, 360, 740, 530, ink, mint, 32)
-    mono(1450, 425, 'FLEET CUT', 32, mint, 'lm', 300)
-    mono(1760, 425, 'WRITES PAUSED', 22, mint, 'rm', 260)
+        mono(145, yy, tier.upper(), 26, white, 'lm', 120)
+        line(290, yy, 800, yy, rule, 16)
+        w = 460 * n / 45
+        line(290, yy, 290 + w, yy, coral, 16)
+        dot(290 + w, yy, 11, coral)
+        txt(860, yy, f'{n:,}', 50, white, 'bold', 'rm', 120)
+    txt(1005, 560, 'VS', 64, gold, 'serif', 'mm', 120)
+    box(1100, 360, 730, 530, ink, mint, 32)
+    mono(1145, 425, 'FLEET CUT', 30, mint, 'lm', 300)
+    mono(1790, 425, 'WRITES PAUSED', 22, mint, 'rm', 260)
     p = ease((t - .35) / 1.35)
     for j in range(3):
         yy = 520 + j * 118
-        mono(1095, yy, ['WEB', 'DB', 'CACHE'][j], 26, white, 'lm', 120)
-        line(1250, yy, 1690, yy, rule, 16)
-        w = 440 * p
-        line(1250, yy, 1250 + w, yy, mint, 16)
-        dot(1250 + w, yy, 11, mint)
-        txt(1760, yy, '2,557' if p > .98 else f'{round(2557 * p):,}', 50, mint, 'bold', 'rm', 120)
-    if t > 1.8:
-        line(1690, 475, 1690, 475 + 310 * ease((t - 1.8) / .6), mint, 4)
+        mono(1145, yy, ['WEB', 'DB', 'CACHE'][j], 26, white, 'lm', 120)
+        line(1290, yy, 1600, yy, rule, 16)
+        w = 310 * p
+        line(1290, yy, 1290 + w, yy, mint, 16)
+        dot(1290 + w, yy, 11, mint)
+        txt(1800, yy, '4,663' if p > .98 else f'{round(4663 * p):,}', 46, mint, 'bold', 'rm', 120)
 
 def preserve_scene():
     title('Every pre-cut order survived.', 'FLEET CUT  /  ' + facts['cut_id'])
     p = ease(t / 1.1)
-    txt(960, 500, f"{round(facts['pre'] * p):,}  /  2,549", 175, mint, 'bold', 'mm', 1200)
+    txt(960, 500, f"{round(facts['pre'] * p):,}  /  4,649", 175, mint, 'bold', 'mm', 1200)
     for j in range(56):
         h = 92 * ease((t - j * .018) / .75)
         box(205 + j * 28, 760 - h, 20, h, mint, None, 5)
     mono(960, 845, 'ACKNOWLEDGED BEFORE THE CUT  /  PRESERVED', 30, white, 'mm', 900)
 
 def accept_scene():
-    title('Order 2,558 is durable.', 'FRESH STACK  /  RESTORED LEDGER BYTES')
+    title('Order 4,664 is durable.', 'FRESH STACK  /  RESTORED LEDGER BYTES')
     p = ease(t / 1.05)
-    packet(960, 420, 'ACK 2558')
+    packet(960, 420, 'ACK 4664')
     for j in range(3):
         x = 430 + 530 * j
         flow(960, 460, x, 600)
         box(x - 220, 600, 440, 230, panel, mint if p > .98 else rule, 24)
         mono(x, 655, ['WEB', 'DB', 'CACHE'][j], 30, muted, 'mm', 300)
-        txt(x, 745, '2,558' if p > .98 else '2,557', 86, mint, 'bold', 'mm', 220)
+        txt(x, 745, '4,664' if p > .98 else '4,663', 86, mint, 'bold', 'mm', 220)
         if p > .98:
             check(x + 170, 650, True, 22)
 
@@ -373,7 +383,7 @@ def verify_scene():
     if t > .5:
         u = ease((t - .5) / .65)
         check(470, 725, True, round(62 * u))
-        txt(1035, 728, 'PASS   /   22 JSON files', 84, mint, 'bold', 'mm', 700)
+        txt(1035, 728, 'PASS   /   23 JSON files', 84, mint, 'bold', 'mm', 700)
         mono(960, 815, 'BUILD 8c7846ee18fee6db  /  RULES 10  /  OFFLINE', 26, muted, 'mm', 900)
 
 def close_scene():

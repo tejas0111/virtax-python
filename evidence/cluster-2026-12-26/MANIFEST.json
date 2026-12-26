@@ -1,0 +1,244 @@
+{
+  "schema": "virtax-flow-evidence-manifest-v1",
+  "directory": "evidence/cluster-2026-12-26",
+  "build": "8c7846ee18fee6db",
+  "rules": 10,
+  "generated_at": "2026-12-26T21:15:54Z",
+  "guest_image": "ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h",
+  "dockerfile": {
+    "path": "guest/virtax-flow-guest.Dockerfile",
+    "sha256": "14868718c9d5106a16583c1b24e5ae12392741874e2d09c23d70a989fb252acb"
+  },
+  "verifier_note": "SHA-256 digests of the evidence reports, raw proof log, and cluster metadata. Verifies integrity and internal consistency only; it is not an external signature or attestation. The operator can regenerate this manifest after a run. Raw proof log proof3.log is included.",
+  "files": {
+    "benchmark.json": "05ebd238144ed6fd944135c421ce4cdaeaadc2a64942ecd83e7873fc5ad719cb",
+    "bisect.json": "d4acad358d747443ce5062e8b494de12c275224c9dbb5ff60f6738aa63c77415",
+    "capacity-gate.json": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1",
+    "capacity-manifest.json": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a",
+    "cluster-info.txt": "05e879f317d38556ca1c8d535d7281033901a6fcd98b86abef7f72403066e9f8",
+    "conformance.json": "1e2eae105aa883009580ea2002c96da0c462bd7ca4203300f3b951df1054d52a",
+    "differential.json": "f8bcb321163fab70316855c31949669417ff4d18b586ae9addfcfafb95a8e558",
+    "fleet-cut-fenced.json": "17a056268fd64be4d9a7a78adfbc96c99dc3f78e331a839603da9f408e287434",
+    "fleet-cut.json": "d2d9fb105a81021ea8d89fc48c96e72e4c234207bd12ad2dd001586ed476c0cc",
+    "fleet-paired-benchmark.json": "a6831fb56ca15aaf2e30147b50ee137e7ab0cc1344a07eb0c98d819f885c678b",
+    "fleet-recovery-live.json": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d",
+    "fork-continue-live.json": "5b8a3f5eac6914a05c41025dacca093d8a28a45f0275ee27c84ddb1aedf93692",
+    "guest-hooks-commands.json": "1c5e49d81bafdd9ed0077b10591da11cab4355e2d23ac163bb03a6e86960bc40",
+    "guest-hooks.json": "943e7e3343fd8558ac18cb918c5c8bbb3b85bcce9f18f77c954408a8584cc68f",
+    "horizon-sqlite.json": "bafec6a89fd34e2962f32fe8581cdf6b2b655a474cfcdf65312cafc95ee73659",
+    "horizon.json": "b5fd7fadae29327b5884c8e5e63134672722df179800c091cce8ee7c2c0e689a",
+    "lineage.json": "9490a1d31033b56b28fa04b13eb85bea9ec445b8207fac3a86129c9e19ac8d1a",
+    "proof3.log": "86ffc64cd430899536f5078240a7b5220d49ca5d5ed08de387c8bf93dd95fb4f",
+    "schedules-replay-fail.json": "f6981fb00c5b7fc6024908ea82dc47c085ec42274e67bf6ce28076fe71b38df4",
+    "schedules-replay-pass.json": "092a979fe6041f3600da5630484a2e9b67d00b982ffaa149b67e767220b4684d",
+    "schedules.json": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5",
+    "state-fidelity-server.json": "330bdb04099842da866611a63774e17d40535c912dac667f7a8cb95dee6b88e4",
+    "state-fidelity.json": "c62515a635b25b8031b31de2972e2535e8e84383b417853124535f26dad6d17a",
+    "transaction-fleet.json": "b122c9845f55f7c394043d37acdb9303dcd5ef33c04070794f666c2fd1e2a260",
+    "transaction-live.json": "59a59305f73853435b65593130e9049d4f13cad6b790dacb873d4c9d5fae825a"
+  },
+  "entries": [
+    {
+      "path": "benchmark.json",
+      "sha256": "05ebd238144ed6fd944135c421ce4cdaeaadc2a64942ecd83e7873fc5ad719cb"
+    },
+    {
+      "path": "bisect.json",
+      "sha256": "d4acad358d747443ce5062e8b494de12c275224c9dbb5ff60f6738aa63c77415"
+    },
+    {
+      "path": "capacity-gate.json",
+      "sha256": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1"
+    },
+    {
+      "path": "capacity-manifest.json",
+      "sha256": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a"
+    },
+    {
+      "path": "cluster-info.txt",
+      "sha256": "05e879f317d38556ca1c8d535d7281033901a6fcd98b86abef7f72403066e9f8"
+    },
+    {
+      "path": "conformance.json",
+      "sha256": "1e2eae105aa883009580ea2002c96da0c462bd7ca4203300f3b951df1054d52a"
+    },
+    {
+      "path": "differential.json",
+      "sha256": "f8bcb321163fab70316855c31949669417ff4d18b586ae9addfcfafb95a8e558"
+    },
+    {
+      "path": "fleet-cut-fenced.json",
+      "sha256": "17a056268fd64be4d9a7a78adfbc96c99dc3f78e331a839603da9f408e287434"
+    },
+    {
+      "path": "fleet-cut.json",
+      "sha256": "d2d9fb105a81021ea8d89fc48c96e72e4c234207bd12ad2dd001586ed476c0cc"
+    },
+    {
+      "path": "fleet-paired-benchmark.json",
+      "sha256": "a6831fb56ca15aaf2e30147b50ee137e7ab0cc1344a07eb0c98d819f885c678b"
+    },
+    {
+      "path": "fleet-recovery-live.json",
+      "sha256": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d"
+    },
+    {
+      "path": "fork-continue-live.json",
+      "sha256": "5b8a3f5eac6914a05c41025dacca093d8a28a45f0275ee27c84ddb1aedf93692"
+    },
+    {
+      "path": "guest-hooks-commands.json",
+      "sha256": "1c5e49d81bafdd9ed0077b10591da11cab4355e2d23ac163bb03a6e86960bc40"
+    },
+    {
+      "path": "guest-hooks.json",
+      "sha256": "943e7e3343fd8558ac18cb918c5c8bbb3b85bcce9f18f77c954408a8584cc68f"
+    },
+    {
+      "path": "horizon-sqlite.json",
+      "sha256": "bafec6a89fd34e2962f32fe8581cdf6b2b655a474cfcdf65312cafc95ee73659"
+    },
+    {
+      "path": "horizon.json",
+      "sha256": "b5fd7fadae29327b5884c8e5e63134672722df179800c091cce8ee7c2c0e689a"
+    },
+    {
+      "path": "lineage.json",
+      "sha256": "9490a1d31033b56b28fa04b13eb85bea9ec445b8207fac3a86129c9e19ac8d1a"
+    },
+    {
+      "path": "proof3.log",
+      "sha256": "86ffc64cd430899536f5078240a7b5220d49ca5d5ed08de387c8bf93dd95fb4f"
+    },
+    {
+      "path": "schedules-replay-fail.json",
+      "sha256": "f6981fb00c5b7fc6024908ea82dc47c085ec42274e67bf6ce28076fe71b38df4"
+    },
+    {
+      "path": "schedules-replay-pass.json",
+      "sha256": "092a979fe6041f3600da5630484a2e9b67d00b982ffaa149b67e767220b4684d"
+    },
+    {
+      "path": "schedules.json",
+      "sha256": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5"
+    },
+    {
+      "path": "state-fidelity-server.json",
+      "sha256": "330bdb04099842da866611a63774e17d40535c912dac667f7a8cb95dee6b88e4"
+    },
+    {
+      "path": "state-fidelity.json",
+      "sha256": "c62515a635b25b8031b31de2972e2535e8e84383b417853124535f26dad6d17a"
+    },
+    {
+      "path": "transaction-fleet.json",
+      "sha256": "b122c9845f55f7c394043d37acdb9303dcd5ef33c04070794f666c2fd1e2a260"
+    },
+    {
+      "path": "transaction-live.json",
+      "sha256": "59a59305f73853435b65593130e9049d4f13cad6b790dacb873d4c9d5fae825a"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "benchmark.json",
+      "sha256": "05ebd238144ed6fd944135c421ce4cdaeaadc2a64942ecd83e7873fc5ad719cb"
+    },
+    {
+      "path": "bisect.json",
+      "sha256": "d4acad358d747443ce5062e8b494de12c275224c9dbb5ff60f6738aa63c77415"
+    },
+    {
+      "path": "capacity-gate.json",
+      "sha256": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1"
+    },
+    {
+      "path": "capacity-manifest.json",
+      "sha256": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a"
+    },
+    {
+      "path": "cluster-info.txt",
+      "sha256": "05e879f317d38556ca1c8d535d7281033901a6fcd98b86abef7f72403066e9f8"
+    },
+    {
+      "path": "conformance.json",
+      "sha256": "1e2eae105aa883009580ea2002c96da0c462bd7ca4203300f3b951df1054d52a"
+    },
+    {
+      "path": "differential.json",
+      "sha256": "f8bcb321163fab70316855c31949669417ff4d18b586ae9addfcfafb95a8e558"
+    },
+    {
+      "path": "fleet-cut-fenced.json",
+      "sha256": "17a056268fd64be4d9a7a78adfbc96c99dc3f78e331a839603da9f408e287434"
+    },
+    {
+      "path": "fleet-cut.json",
+      "sha256": "d2d9fb105a81021ea8d89fc48c96e72e4c234207bd12ad2dd001586ed476c0cc"
+    },
+    {
+      "path": "fleet-paired-benchmark.json",
+      "sha256": "a6831fb56ca15aaf2e30147b50ee137e7ab0cc1344a07eb0c98d819f885c678b"
+    },
+    {
+      "path": "fleet-recovery-live.json",
+      "sha256": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d"
+    },
+    {
+      "path": "fork-continue-live.json",
+      "sha256": "5b8a3f5eac6914a05c41025dacca093d8a28a45f0275ee27c84ddb1aedf93692"
+    },
+    {
+      "path": "guest-hooks-commands.json",
+      "sha256": "1c5e49d81bafdd9ed0077b10591da11cab4355e2d23ac163bb03a6e86960bc40"
+    },
+    {
+      "path": "guest-hooks.json",
+      "sha256": "943e7e3343fd8558ac18cb918c5c8bbb3b85bcce9f18f77c954408a8584cc68f"
+    },
+    {
+      "path": "horizon-sqlite.json",
+      "sha256": "bafec6a89fd34e2962f32fe8581cdf6b2b655a474cfcdf65312cafc95ee73659"
+    },
+    {
+      "path": "horizon.json",
+      "sha256": "b5fd7fadae29327b5884c8e5e63134672722df179800c091cce8ee7c2c0e689a"
+    },
+    {
+      "path": "lineage.json",
+      "sha256": "9490a1d31033b56b28fa04b13eb85bea9ec445b8207fac3a86129c9e19ac8d1a"
+    },
+    {
+      "path": "proof3.log",
+      "sha256": "86ffc64cd430899536f5078240a7b5220d49ca5d5ed08de387c8bf93dd95fb4f"
+    },
+    {
+      "path": "schedules-replay-fail.json",
+      "sha256": "f6981fb00c5b7fc6024908ea82dc47c085ec42274e67bf6ce28076fe71b38df4"
+    },
+    {
+      "path": "schedules-replay-pass.json",
+      "sha256": "092a979fe6041f3600da5630484a2e9b67d00b982ffaa149b67e767220b4684d"
+    },
+    {
+      "path": "schedules.json",
+      "sha256": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5"
+    },
+    {
+      "path": "state-fidelity-server.json",
+      "sha256": "330bdb04099842da866611a63774e17d40535c912dac667f7a8cb95dee6b88e4"
+    },
+    {
+      "path": "state-fidelity.json",
+      "sha256": "c62515a635b25b8031b31de2972e2535e8e84383b417853124535f26dad6d17a"
+    },
+    {
+      "path": "transaction-fleet.json",
+      "sha256": "b122c9845f55f7c394043d37acdb9303dcd5ef33c04070794f666c2fd1e2a260"
+    },
+    {
+      "path": "transaction-live.json",
+      "sha256": "59a59305f73853435b65593130e9049d4f13cad6b790dacb873d4c9d5fae825a"
+    }
+  ]
+}

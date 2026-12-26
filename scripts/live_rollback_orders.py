@@ -12,7 +12,7 @@ import virtax_flow
 from virtax_flow.bisect import _cleanup, _remove_disk_quietly, _resume
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = "/tmp/rollback_orders.py"
+SCRIPT = str(ROOT / "guest/rollback_orders.py")
 TIMEOUT = 30
 
 

@@ -3,22 +3,26 @@
 ## 1. Check two real restores before watching the demos
 
 1. [Fleet Cut](TRANSACTION.md): three networked guests on one worker, with a fourth
-   client outside the cut. Independent points restored **5 / 645 / 1,265** and
-   missed 1,260 acknowledged orders. Fresh services rejected 6 without writing.
-   Fleet Cut restored **2,557** on every tier, covering all 2,549 pre-cut
-   acknowledgments. Restarting from those files persisted 2,558 on all tiers.
+   client outside the cut. Back-to-back independent points (~4.1 s apart)
+   restored **5 / 25 / 45** and lost 110 of 111 capture-window orders from the
+   earliest tier; a separate spaced run missed 1,146 (2,314 / 2,885 / 3,464).
+   Fresh services rejected order 6 without writing. Fleet Cut restored
+   **4,663** on every tier, covering all 4,649 pre-cut acknowledgments, and a
+   fresh stack persisted 4,664 on all tiers. Real restored forks resumed their
+   stopped processes and accepted order 210 equally ([evidence](../evidence/cluster-2026-12-26/fork-continue-live.json)).
 2. [SQLite rollback](HORIZON.md): the old reader missed acknowledged `order-42`
    only at boundary 2. Backfill hid the problem at 3. Dual-write passed every
    boundary. Eight warm forks retained the parent SQLite session marker.
 3. **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
 4. **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 5. From the repo root, run `python scripts/verify_evidence.py` without credentials
-   or dependencies. Expect `PASS: 22 JSON files passed, build 8c7846ee18fee6db`.
+   or dependencies. Expect `PASS: 23 JSON files passed, build 8c7846ee18fee6db`.
    [Coverage](../evidence/README.md) · [Tamper tests](../tests/test_verify_evidence.py).
 
 ## 2. See it and run it (offline)
 
 - **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+- **[Live terminal run](demo/live-run.mp4)** — 139 s actual terminal execution on a real cluster (LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026).
 - [158 s terminal replay](demo/real-cluster-proof.mp4): typeset real output.
 - Fake-plane films: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·
   [89 s full cut](../docs/demo/virtax-python-film.mp4) ·
@@ -76,7 +80,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 1091 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 1124 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.

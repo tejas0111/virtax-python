@@ -29,7 +29,9 @@ HOST = "127.0.0.1"
 
 
 def parse_ledger(path: Path) -> list[int]:
-    text = path.read_text() if path.exists() else ""
+    if not path.is_file():
+        return []
+    text = path.read_text()
     if text and not text.endswith("\n"):
         raise ValueError(f"incomplete ledger: {path}")
     values = [int(line) for line in text.splitlines()]

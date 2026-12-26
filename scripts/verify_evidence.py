@@ -34,6 +34,7 @@ REQUIRED = {
     "horizon-sqlite",
     "fleet-recovery-live",
     "fleet-paired-benchmark",
+    "fork-continue-live",
 }
 TIERS = ("web", "db", "cache")
 
@@ -399,10 +400,101 @@ def paired_benchmark(d):
         expect(d["timings"][key], n=n, median=median(samples), p95=samples[math.ceil(0.95 * n) - 1])
 
 
+def fork_continue(d, build):
+    expect(
+        d,
+        status="consistent",
+        build=build,
+        simulated=False,
+        cleanup_ok=True,
+        cleanup_errors=[],
+        errors=[],
+        hooks_before_resume_ok=True,
+        stopped_before_resume=True,
+        running_after_resume=True,
+        accepted=True,
+        fork_ledgers_equal=True,
+        original_unaffected=True,
+    )
+    tiers = set(TIERS)
+    distinct([d["cut_id"]], 1)
+    require(isinstance(d["cut_id"], str) and len(d["cut_id"]) == 32, "invalid cut id")
+    for field in ("points", "fork_ids", "fork_ips"):
+        require(set(d[field]) == tiers, f"{field}: expected three tiers")
+        distinct(d[field].values(), 3)
+    replies = d["resume_replies"]
+    require(set(replies) == tiers, "resume_replies: expected three tiers")
+    for tier, reply in replies.items():
+        require(
+            isinstance(reply, dict)
+            and reply.get("ok") is True
+            and reply.get("cut") == d["cut_id"],
+            f"resume reply {tier} invalid",
+        )
+    restored, final = d["restored"], d["final"]
+    expect(restored, equal=True)
+    expect(final, equal=True, contains_order=True)
+    lengths = restored["lengths"]
+    require(set(lengths) == tiers, "restored lengths: expected three tiers")
+    n = lengths["web"]
+    require(
+        positive(n) and all(lengths[tier] == n for tier in tiers),
+        "restored lengths must agree",
+    )
+    hashes = restored["sha256"]
+    require(
+        set(hashes) == tiers and len(set(hashes.values())) == 1,
+        "restored hashes must agree",
+    )
+    require(
+        all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes.values()),
+        "restored hash format",
+    )
+    order = d["order"]
+    require(order == n + 1, "order must be one past restored length")
+    reply = d["client_reply"]
+    require(
+        isinstance(reply, dict)
+        and reply.get("accepted") is True
+        and reply.get("reply") == f"ack {order}"
+        and reply.get("order") == order
+        and reply.get("exit_code") == 0,
+        "client reply invalid",
+    )
+    final_lengths = final["lengths"]
+    require(
+        set(final_lengths) == tiers and all(final_lengths[tier] == order for tier in tiers),
+        "final lengths must equal next order",
+    )
+    final_hashes = final["sha256"]
+    require(
+        set(final_hashes) == tiers
+        and len(set(final_hashes.values())) == 1
+        and final_hashes != hashes
+        and all(
+            isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in final_hashes.values()
+        ),
+        "final hash format or equality",
+    )
+    before, after = d["original_before"], d["original_after"]
+    require(
+        positive(before) and positive(after) and after > before and before >= n,
+        "original fleet did not keep advancing",
+    )
+    require(
+        isinstance(d["seconds"], (int, float)) and math.isfinite(d["seconds"]) and d["seconds"] > 0,
+        "invalid duration",
+    )
+
+
 def check(name, d, build):
     require(name in REQUIRED, "unrecognized evidence artifact")
     common(d)
-    if name in {"fleet-recovery-live", "fleet-paired-benchmark"}:
+    if name in {
+        "fleet-recovery-live",
+        "fleet-paired-benchmark",
+        "fork-continue-live",
+    }:
         expect(
             d, simulated=False, build=build, status="consistent", cleanup_ok=True, cleanup_errors=[]
         )
@@ -422,6 +514,8 @@ def check(name, d, build):
         recovery(d)
     elif name == "fleet-paired-benchmark":
         paired_benchmark(d)
+    elif name == "fork-continue-live":
+        fork_continue(d, build)
     elif name == "lineage":
         graph = d["graph"]
         require(graph and positive(d["events"]), "empty lineage")
@@ -555,7 +649,8 @@ def verify(directory):
     except (OSError, ValueError) as exc:
         failures["cluster-info.txt"] = str(exc)
         build = None
-    present = {path.stem for path in directory.glob("*.json")}
+    present = {path.stem for path in directory.glob("*.json")
+               if path.stem not in ("MANIFEST", "MANIFEST_SHA256")}
     for name in sorted(REQUIRED | present):
         path = directory / f"{name}.json"
         try:

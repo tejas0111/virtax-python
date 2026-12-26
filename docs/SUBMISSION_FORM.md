@@ -11,8 +11,11 @@
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Real-cluster evidence (22 JSON files + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
+- **Real-cluster evidence (23 JSON files + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
 - **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+
+- **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
+
 - **Earlier real-cluster terminal film (158 s, typeset replay of captured output, labelled):** `docs/demo/real-cluster-proof.mp4`
 - **Fake-plane overview (58 s short cut):** `docs/demo/virtax-python-film-short.mp4`
 - **Fake-plane overview (89 s full cut):** `docs/demo/virtax-python-film.mp4`
@@ -30,12 +33,18 @@ forks expose a rollback that hides a SQLite order and verify its repair.
 ## Longer description (ready to paste)
 
 Fleet Cut preserved every pre-cut acknowledgment across three networked guests on one physical worker.
-In a real web/db/cache workload, a fourth guest submitted orders outside
-the cut. Independent points restored 5/645/1,265, missing 1,260 acknowledged
-orders. A fresh stack rejected order 6 without writing. **Fleet Cut** closed
-admission, drained writes and held all three guests through capture and point
-readiness. All three ledgers ended at 2,557, preserving all 2,549 pre-cut
-acknowledgments. A fresh stack persisted order 2,558 on every tier. The fresh services ran together on one guest using restored ledger bytes.
+In a real web/db/cache workload, a fourth guest submitted orders outside the
+cut. Fair back-to-back independent points (~4.1 s apart) restored web/db/cache
+at 5/25/45 and lost 110 of 111 capture-window acknowledgments from the earliest
+tier; a separate spaced-capture run missed 1,146 acknowledged orders (2,314 /
+2,885 / 3,464). A fresh stack rejected order 6 without writing. **Fleet Cut**
+closed admission, drained writes and held all three guests through capture and
+point readiness. All three ledgers ended at 4,663, preserving all 4,649 pre-cut
+acknowledgments, and a fresh stack persisted order 4,664 on every tier. The
+fresh services ran together on one guest using restored ledger bytes.
+Separately, real forks of all three cut points resumed their stopped
+processes through the guest service and durably accepted order 210 equally on
+all three tiers (fork-continue-live.json).
 
 Eight real memory points yielded eight warm forks with inherited SQLite TEMP session markers.
 The new reader always passed. The old reader missed acknowledged `order-42`
@@ -45,7 +54,7 @@ at boundary 2 and recovered at 3. Dual-write made both readers pass throughout.
 
 **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Verify offline: `python scripts/verify_evidence.py` → `PASS: 22 JSON files passed, build 8c7846ee18fee6db`.
+Verify offline: `python scripts/verify_evidence.py` → `PASS: 23 JSON files passed, build 8c7846ee18fee6db`.
 See `tests/test_verify_evidence.py` for tamper tests.
 
 The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow capacity
@@ -53,7 +62,7 @@ gate, cost-bounded checkpointed bisect, speculative execution/canary, warm-VM
 pytest fixtures, a typed sync+async client, vendored official protos (30/30
 descriptor parity with 0.1.21) and a 204-event verified replay.
 
-**Real-cluster evidence (26 Dec 2026):** the twelve-report proof passed on a real
+**Real-cluster evidence (26 Dec 2026):** the 23-report evidence bundle passed on a real
 single-node virtax 0.1.21 cluster (KVM-hosted Linux 6.18, build
 `8c7846ee18fee6db`, rules 10, 2 members) and is committed under
 `evidence/cluster-2026-12-26/`: conformance 13/13; benchmark medians cold boot
@@ -89,7 +98,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1091 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1124 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -122,7 +131,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1091 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1124 passed, 2 skipped` without cluster credentials.
 - [ ] Run `./scripts/check.sh` on the final revision.
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 82 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

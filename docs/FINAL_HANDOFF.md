@@ -1,12 +1,16 @@
 # Final hand-in: live proof and submission
 
 **Verify the published bundle offline:** `python scripts/verify_evidence.py` →
-`PASS: 22 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
+`PASS: 23 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
 
 - [Fleet Cut](TRANSACTION.md): three networked tiers plus an external client on
-  one worker. Independent restores missed 1,260 acknowledged orders. The cut
-  preserved all 2,549 pre-cut acknowledgments; fresh services persisted order
-  2,558 on every tier from restored ledger bytes, without resuming TCP sessions.
+  one worker. Back-to-back independent points (~4.1 s apart) restored 5 / 25 / 45
+  and lost 110 of 111 capture-window acknowledgments from the earliest tier; a
+  separate spaced run missed 1,146 (2,314 / 2,885 / 3,464). The cut preserved
+  all 4,649 pre-cut acknowledgments; fresh services persisted order 4,664 on
+  every tier from restored ledger bytes, without resuming TCP sessions. Real
+  restored forks resumed their stopped processes and accepted order 210 equally
+  (`fork-continue-live.json`).
 - [SQLite rollback](HORIZON.md): the old reader missed `order-42` at boundary 2
   and recovered at 3. Eight forks inherited SQLite session markers from eight real points. Dual-write repaired all four boundaries. Run separately:
   `python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json`.
@@ -14,7 +18,7 @@
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1091 passed, 2 skipped.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1124 passed, 2 skipped.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
@@ -26,7 +30,7 @@ and the full `proof3.log` transcript are in
 2 tests on the same cluster. The steps below reproduce the proof on another
 cluster or through GitHub Actions; they remain the operator guide for a re-run.
 
-## Reproduce all 22 evidence files
+## Reproduce all 23 evidence files
 
 Run the core proof and the extras, then the manual capacity check, then verify:
 
@@ -61,7 +65,7 @@ Final check:
 
 ```bash
 python scripts/verify_evidence.py
-# PASS: 22 JSON files passed, build <build>
+# PASS: 23 JSON files passed, build <build>
 ```
 
 Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
@@ -185,6 +189,8 @@ Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
 ## 3. Real-cluster video
 
 **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+
+**[Live terminal run](demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026). Actual live terminal capture (x11grab), not motion reconstruction. Persistent label: LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026.
 
 Use the flagship export for the three-minute slot.
 

@@ -1,7 +1,7 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Real-cluster evidence (twelve core JSON reports + additional runs + transcript, 26 Dec 2026) is in
+> Real-cluster evidence (23 JSON reports + transcript, 26 Dec 2026) is in
 > [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
 ## Title
@@ -12,18 +12,11 @@
 
 ## Hook
 
-**Fleet Cut preserved every pre-cut acknowledgment where independent points
-missed 1,260 orders.** Three networked web/db/cache guests ran on one worker.
-In the [three-guest run](evidence/cluster-2026-12-26/transaction-fleet.json),
-a fourth guest submitted orders outside the cut. Independent points restored
-web/db/cache through **5/645/1,265**. Orders **6–1,265** were acknowledged
-before the final capture but absent from at least one tier. The fresh stack
-rejected order 6 without changing any ledger. Fleet Cut restored identical
-ledgers through **2,557**, covering all **2,549** pre-cut acknowledgments and
-forming a strict prefix of **4,364** observed after Resume. A fresh stack
-persisted **2,558** on all tiers. Cleanup succeeded (155.76 s total).
+**A fair back-to-back rollback still lost 110 confirmed orders. Fleet Cut lost none of 4,649.** Three networked web/db/cache guests ran on one worker; a fourth guest submitted one order at a time outside the cut. In the [three-guest run](evidence/cluster-2026-12-26/transaction-fleet.json), separate checkpoints taken back-to-back across a ~4.1 s window restored web/db/cache at **5 / 25 / 45**. Of 111 orders acknowledged during that capture window, **110 were missing from the earliest restored tier** (all 4 pre-capture acknowledgments survived). A fresh stack rejected order 6 without changing any ledger. In a separate spaced-capture run, independent points restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders (IDs 2315–3460); its fresh stack rejected 2,315.
 
-The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes, not live TCP sessions.
+Fleet Cut restored identical ledgers at **4,663** on all three tiers (same SHA-256), covering all **4,649** pre-cut acknowledgments and forming a strict prefix of **6,257** orders observed after Resume. A fresh stack persisted **4,664** on all three tiers. Cleanup succeeded (232.74 s total).
+
+The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes, not live TCP sessions. Separately, real forks of the three Fleet Cut points kept cut ownership, stayed stopped until Resume, resumed through the real guest service, and durably accepted order **210** on all three tiers with identical ledgers (209 → 210) while the original fleet kept advancing; cleanup succeeded ([fork-continue-live.json](evidence/cluster-2026-12-26/fork-continue-live.json), 96.72 s).
 
 **Rollback can fail and then recover.** On [eight real SQLite forks](docs/HORIZON.md),
 the forward reader always passed. The old reader missed acknowledged `order-42`
@@ -41,7 +34,7 @@ readers pass at all four boundaries. Each fork inherited the SQLite TEMP session
 | Sum of timed phases per trial | 3.200 / 3.473 | 4.784 / 8.260 |
 
 **Verify offline:** `python scripts/verify_evidence.py` →
-`PASS: 22 JSON files passed, build 8c7846ee18fee6db`.
+`PASS: 23 JSON files passed, build 8c7846ee18fee6db`.
 [Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
 
 ## What is new
@@ -260,7 +253,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1091 passed, 2 skipped**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1124 passed, 2 skipped**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
@@ -311,6 +304,8 @@ The hermetic suite recorded **1091 passed, 2 skipped**. The local examples use f
 
 - Repository: https://github.com/tejas0111/virtax-python
 - **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+
+- **[Live terminal run](site/assets/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
 - Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
   Rollback Horizon, capacity gate, evidence and limits

@@ -7,40 +7,48 @@ the cut, continuously submitted one order at a time. Web acknowledged each ID
 only after db, cache and web had each flushed and `fsync`ed it. The client
 retried the same ID on `busy` or a lost reply.
 
-| [Recorded result](../evidence/cluster-2026-12-26/transaction-fleet.json) | Independent points | Fleet Cut |
+| [Recorded result](../evidence/cluster-2026-12-26/transaction-fleet.json) | Independent points, back-to-back (~4.1 s) | Fleet Cut |
 | --- | --- | --- |
-| Restored ledger ends (web / db / cache) | 5 / 645 / 1,265 | 2,557 / 2,557 / 2,557 |
-| Acknowledged orders missing on at least one tier | 1,260 (IDs 6–1,265) | 0 of 2,549 pre-cut acknowledgments |
-| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 2558`; all three files read back as 1–2,558 |
+| Restored ledger ends (web / db / cache) | 5 / 25 / 45 | 4,663 / 4,663 / 4,663 |
+| Capture window | 111 acks during window; 110 missing from earliest tier; 0 of 4 pre-capture acks missing | 0 of 4,649 pre-cut acknowledgments missing |
+| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 4664`; all three files read back as 1–4,664 |
 
-The client had recorded **4, 644 and 1,265** acknowledgments immediately
-before the web, db and cache captures respectively. We compare the combined
-restore with the last of those samples, excluding traffic during the final
-restore. These are staggered snapshots: the earlier web point predates the
-missing orders. The original running stack continued serving them.
+The `back_to_back` arm takes the three real points immediately one after the
+other (4133.492 ms end-to-end). Its restored ledgers diverge (5 / 25 / 45) and
+**110 acknowledged orders** present in the earliest tier's later history are
+missing from it. A separate **spaced-capture** (`independent`, `mode:
+staggered`) run restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged
+orders (IDs 2315–3460); its fresh stack rejected `out-of-sequence 2315`.
+Missing-order counts are reported separately for the two arms.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
 stopped its serial request loop. The hooks verified each tier was stopped
-before capture. The client observed two `busy` replies. Eight more orders
-than the pre-call sample made it into the cut; all three restored files had
-the same SHA-256 and formed a strict prefix of the **4,364** acknowledgments
-observed by the time we sampled after Resume.
+before capture. The client observed one `busy` reply. All three restored files
+had the same SHA-256 (4,663 orders) and formed a strict prefix of the **6,257**
+orders observed by the time we sampled after Resume. A fresh guest running
+three loopback TCP services from those files accepted and persisted order
+**4,664** on all three tiers (`ack 4664`, exit 0). This tests recovery from
+ledger bytes with one admission path, not restoration of live TCP sessions,
+concurrent writers or failover between physical workers.
 
-Each ledger came from a separate fork of its point. For each strategy, a
-fresh guest ran three loopback TCP services from those files. We checked the
-reply and reread the files after the processes exited. This tests recovery
-from ledger bytes with one admission path, not restoration of live TCP
-sessions, concurrent writers or failover between physical workers.
+A separate real-fork test (`fork-continue-live.json`) restored each of the
+three Fleet Cut points into a real fork. Each fork kept the cut ownership and
+was confirmed stopped before Resume; the guest service Resume call then woke
+the restored processes, and the restored web fork durably accepted order
+**210** on all three tiers (equal ledgers 209 → 210) while the original fleet
+kept advancing (325 → 336). Cleanup succeeded in 96.72 s.
 
 ```sh
 python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
+python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json
 ```
 
 With the `virtax-flow` guest service registered on build `8c7846ee18fee6db`
-(one worker), the run took **155.76 s**, including cleanup. The report records
-`status=consistent`, `quiesce_commands_executed=true` and successful cleanup
-for cut `0ba24d6bd9ca461f86663afbf79aa35e`. Check the recorded ledger hashes
-and counts offline with `python scripts/verify_evidence.py`.
+(one worker), the transaction run took **232.74 s**, including cleanup. The
+report records `status=consistent`, `quiesce_commands_executed=true`,
+`busy_replies=1` and successful cleanup for cut
+`714325b322cb4e52ad4dfe9051de6b64`. Check the recorded ledger hashes and
+counts offline with `python scripts/verify_evidence.py`.
 Counts vary with traffic. Both live proof runners require `consistent` when
 `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an unregistered service otherwise
 produces `unavailable` before provisioning machines.
@@ -151,6 +159,15 @@ the fake control plane. It does not restore VM memory or socket state or
 establish crash atomicity for multiple independent writers; the drain relies on
 a single sequential client and web as the sole admission path. The real
 single-guest run below adds real memory/disk points and the real guest barrier.
+
+The coordinator and guest service may also use the reference transactional fence
+adapter from `src/virtax_flow/fence.py` (see `docs/FENCE_ADAPTER.md`) which
+provides an explicit protocol (close admission, drain in-flight, publish token
++ sequence, resume on agreement) usable from a guest service command, CLI or
+test. The adapter's invariants – busy refusals during drain, zero-drain
+guarantee, durable flush, monotonic token + committed sequence, quorum‑agreed
+resume, idempotent re‑runs, timeout honesty and crash‑safe store – give a
+stdbasis for integrating application fencing without shell‑command guesswork.
 
 ## Single-guest real-cluster execution (26 Dec 2026)
 
