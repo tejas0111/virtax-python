@@ -45,7 +45,12 @@ and retain or clean recorded points idempotently. The live proof additionally
 runs a real writing guest process, fences it with SIGSTOP/CONT, and requires
 restored point epochs to equal the fence epochs; `scripts/fence_workload_demo.py`
 demonstrates the same shell fence on three real Linux processes, with no VM.
-Real-cluster validation is pending.
+`python examples/transaction_fleet.py` runs three real TCP services (web, db,
+cache) with acknowledged orders: independent restores lose orders 4–7 in at
+least one tier, while Fleet Cut restores exactly the acknowledged set `[1..7]`
+in all three and resumes to order 8. Point bookkeeping is the fake control
+plane; process memory and sockets are not restored. Real-cluster validation is
+pending.
 
 ### 2. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
 
@@ -209,7 +214,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **959 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **962 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official

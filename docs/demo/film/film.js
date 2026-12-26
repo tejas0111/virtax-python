@@ -118,7 +118,7 @@ function frame(t, timings) {
     code(1814,799,lost?'DEFICIT  2':'FIT',50,lost?amber:mint,'right');
   } else if(id==='proof') {
     headline('What we verified locally');
-    const rows=[['959 passed','2 cluster tests skipped'],['30/30','Shared proto descriptors match virtax 0.1.21'],['27/27','Dual-SDK differential checks on the fake'],['204 events','Recorded control-plane replay'],['Guest service','Real gRPC over a local Unix socket']];
+    const rows=[['962 passed','2 cluster tests skipped'],['30/30','Shared proto descriptors match virtax 0.1.21'],['27/27','Dual-SDK differential checks on the fake'],['204 events','Recorded control-plane replay'],['Guest service','Real gRPC over a local Unix socket']];
     rows.forEach(([value,label],i)=>{
       const y=352+i*86;
       box(106,y+24,1708*ramp(i*.05,.14),2,rule);

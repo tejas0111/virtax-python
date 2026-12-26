@@ -1767,3 +1767,11 @@ for bad point ids, persistent lock file, recovery-incomplete/aborted journals
 no longer replaceable, and configured live runs now require consistent Fleet
 Cut. 959 tests, gate green. Next: communicating-service acknowledged-order
 transaction demo.
+
+## Iteration 179 (cycle 263: real communicating-service acknowledged-order demo)
+
+Addressed Astra round-108 critique #2: real TCP web/db/cache services with
+acknowledged orders; independent restores lose orders 4-7, Fleet Cut restores
+exactly [1..7] and resumes to 8 through the real guest-service SIGSTOP/CONT
+barrier. Fake point bookkeeping explicitly labelled. 962 passed, 2 skipped;
+gate green. Next: round 109 blind judges.

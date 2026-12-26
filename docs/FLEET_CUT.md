@@ -15,7 +15,8 @@ python -m virtax_flow fleet-cut --simulate --json /tmp/fc.json
 
 An interactive step-through of the torn, consistent, prepare-failure and
 capture-failure runs is on the site at `site/fleet.html` (published under
-`/fleet.html`).
+`/fleet.html`). For a real-process three-tier TCP demo with acknowledged orders,
+see [TRANSACTION.md](TRANSACTION.md) and `python examples/transaction_fleet.py`.
 
 The example prints the machine-to-point map, then:
 

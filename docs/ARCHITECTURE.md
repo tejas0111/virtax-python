@@ -240,6 +240,8 @@ src/virtax_flow/
   conformance.py            13 semantic checks (--json)
   benchmark.py              real-cluster medians (refuses fake timings)
   testing/fake.py           the in-memory control plane (21 servicers)
+  testing/fleet_demo.py     deterministic epoch-writer Fleet Cut demo
+  testing/transaction_demo.py  real TCP web/db/cache acknowledged-order demo
   testing/scenarios.py      stateful guest models for the fake
   testing/pytest_plugin.py  warm-VM fixtures + --virtax-keep-failed
 scripts/generate.sh         regenerate stubs from proto/
