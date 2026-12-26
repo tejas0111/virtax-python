@@ -3444,3 +3444,9 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Application recovery in transaction demo (Astra critique)**: fresh web/db/cache server processes restarted from restored ledger bytes. Torn stack rejects next order (`out-of-sequence`, ledgers unchanged); Fleet Cut stack accepts and fsyncs next order across all three tiers (verified after reaping servers). Servers now initialize from existing sequential ledgers; cleanup covers all 9 child PIDs and injected failures; 5 repeated runs clean (~2.4s).
 - **Docs/site/film**: README/SUBMISSION/REVIEW/site updated; film proof scene at 967 passed (81.4s/54.2s re-rendered).
 - **Verified**: `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> ALL CHECKS PASSED (967 passed, 2 skipped; ruff/mypy; 30/30 parity; 27/27 differential; 204 events; packaging; film; 0 broken links; secret scan).
+
+### 2026-12-26 - cycle 266 (round 111: packaging fallback for live writer)
+
+- **Round 111 judges** on c5d53ff: Astra 8/8/9 (25/30), Iceman 8/8/7 (23/30; ranked 1st provisionally among listed entries, would be 2nd/3rd strictly on live evidence), Beam 7/7/8 (22/30). No reproduced code defect; `./scripts/check.sh` passes; remaining criticisms are the absence of real-cluster evidence and documented operational limits.
+- **Packaging fix**: live proof writer is now packaged at `src/virtax_flow/_agent/fleet_writer.py` (included in wheel/sdist via pyproject package-data); `fleet_live._writer_source()` prefers repo `guest/fleet_writer.py` and falls back to the installed package resource, so non-editable installs can run `live_fleet_cut.py`. Packaging test asserts wheel contains the writer and fallback bytes match.
+- **Verified**: `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> ALL CHECKS PASSED (967 passed, 2 skipped; packaging wheel/sdist test included).

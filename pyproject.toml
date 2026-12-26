@@ -45,7 +45,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-virtax_flow = ["py.typed", "_agent/state_agent.py"]
+virtax_flow = ["py.typed", "_agent/state_agent.py", "_agent/fleet_writer.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

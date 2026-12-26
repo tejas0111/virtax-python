@@ -73,7 +73,7 @@ runs `fleet_cut`, verifies each point's label and readiness and each guest's
 quiesce/resume audit, then removes everything it created. If the service is not
 registered it writes `status: "unavailable"` and creates nothing.
 
-With the default workload mode, each machine uploads `guest/fleet_writer.py`,
+With the default workload mode, each machine uploads the packaged `fleet_writer.py` (also at `guest/fleet_writer.py`),
 starts a continuously incrementing writer (`spawn(keep=True)`), and configures
 the guest service with a real shell fence: Quiesce sends `SIGSTOP`, waits for
 `/proc/<pid>/status` to show `State: T` (bounded to 2 s), then snapshots

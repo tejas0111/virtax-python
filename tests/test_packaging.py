@@ -66,7 +66,11 @@ def test_release_artifacts(tmp_path: Path) -> None:
     site = tmp_path / "site"
     with ZipFile(wheel) as package:
         names = set(package.namelist())
-        assert {"virtax_flow/py.typed", "virtax_flow/_agent/state_agent.py"} <= names
+        assert {
+            "virtax_flow/py.typed",
+            "virtax_flow/_agent/state_agent.py",
+            "virtax_flow/_agent/fleet_writer.py",
+        } <= names
         stubs = (source / "src/virtax_flow/_pb").rglob("*_pb2*.py")
         assert {stub.relative_to(source / "src").as_posix() for stub in stubs} <= names
         assert not any(".venv" in Path(name).parts or name.endswith(".mp4") for name in names)
@@ -89,6 +93,10 @@ from virtax_flow._pb.virtax.machine import machine_pb2, machine_pb2_grpc
 assert Path(virtax_flow.__file__).parent == Path.cwd() / 'site/virtax_flow'
 agent = files('virtax_flow').joinpath('_agent/state_agent.py')
 assert agent.read_bytes() == Path('source/src/virtax_flow/_agent/state_agent.py').read_bytes()
+from virtax_flow.fleet_live import _writer_source
+writer = files('virtax_flow').joinpath('_agent/fleet_writer.py')
+assert writer.read_bytes() == Path('source/guest/fleet_writer.py').read_bytes()
+assert _writer_source(Path('/nonexistent-repo')) == writer.read_bytes()
 """
     subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, env=env, check=True)
     cli_version = subprocess.check_output(

@@ -64,9 +64,18 @@ def _wait_epoch(client: Client, mid: str, minimum: int, timeout: float) -> int:
     raise TimeoutError(f"{mid}: expected epoch >= {minimum}, last: {last}")
 
 
+def _writer_source(repo: Path | None = None) -> bytes:
+    root = Path(__file__).resolve().parents[2] if repo is None else repo
+    candidate = root / "guest/fleet_writer.py"
+    if candidate.is_file():
+        return candidate.read_bytes()
+    from importlib.resources import files
+
+    return files("virtax_flow").joinpath("_agent/fleet_writer.py").read_bytes()
+
+
 def _start_writer(client: Client, mid: str, timeout: float) -> int:
-    source = Path(__file__).resolve().parents[2] / "guest/fleet_writer.py"
-    client.machine.fs.write(mid, _WRITER, source.read_bytes())
+    client.machine.fs.write(mid, _WRITER, _writer_source())
     client.machine.spawn(mid, ["python3", _WRITER], keep=True).end()
     _wait_epoch(client, mid, 2, timeout)
     return int(client.machine.fs.read_text(mid, _PID))
