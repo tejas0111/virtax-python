@@ -3548,3 +3548,10 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Film** updated to 24 reports, fork scene already included; size 4,826,327 bytes; poster regenerated; film checks pass.
 - **Verified**: full `check.sh` ALL CHECKS PASSED (1,130 passed, 2 skipped, 1 xfailed); verifier PASS 24; live link check 0 bad; live assets hash match.
 - **Next:** fresh blind judge round on 1e7900f, fix any top finding, final handoff for manual submission.
+
+### 2026-12-26 - cycle 277 (fresh blind round on 1e7900f; fence adapter promoted; release 53748bc)
+
+- **Fresh blind judges on `1e7900f`:** Sponsor engineer (7-criterion rubric) rated Fleet Cut coordination 9/10, hooks 8/10, horizon 8/10, cross-SDK compatibility 9/10, and called the entry "in a class of its own"; highest-leverage suggestion: actionable N−1 capacity recommendations. Skeptical engineer gave 7/8/7 = 22/30, praising 24/24 verifier, 1,130 tests, real cluster proofs and films; top remaining flaws: single-worker validation, no general TCP session restoration beyond the demonstrated case, and Fleet Cut depending on guest-service cooperation.
+- **Fence adapter promoted** in README/SUBMISSION/site: `virtax_flow.fence.AdmissionFence` + `FenceStore` + `examples/transaction_fence.py` + `docs/FENCE_ADAPTER.md` give guest hooks an explicit busy/refused drain protocol instead of command-exit-only evidence.
+- **Final consistency:** README/site/docs all show fair back-to-back headline (110/111, 5/25/45), spaced arm (1,146), Fleet Cut (4,663 / 4,649 / 6,257 / 4,662→4,664 flow), restored-fork order 210 and established-TCP session 183→203 (port 53518, original 183→383); 24 JSON evidence; 87 s film + 139.87 s live terminal run; 1,130 tests, 2 skipped, 1 xfailed; 0 broken site links; secret scan clean.
+- **Published:** main `53748bc`, gh-pages `8ca34df`. CI/pages builds queued at cutoff; verified live site after earlier `912096d` rollout; final submission remains manual (never auto-submit).
