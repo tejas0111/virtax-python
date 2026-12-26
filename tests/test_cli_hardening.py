@@ -1,3 +1,4 @@
+import importlib
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -99,7 +100,8 @@ def test_replay_reports_base_cleanup_failure(tmp_path, cluster, monkeypatch):
 def test_disk_cleanup_failure_overrides_create_error(command, cluster, monkeypatch):
     monkeypatch.setenv("VIRTAX_API_KEY", "test")
     cluster.fail_next("Machine.Create", grpc.StatusCode.INVALID_ARGUMENT)
-    with patch("virtax_flow.bisect._remove_disk_quietly", side_effect=OSError("busy")):
+    module = importlib.import_module("virtax_flow.bisect")
+    with patch.object(module, "_remove_disk_quietly", side_effect=OSError("busy")):
         assert main([command, SCENARIOS[command], "--api", cluster.endpoint, "--simulate"]) == 4
     assert cluster._disks and not cluster._machines
 
