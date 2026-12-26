@@ -2,7 +2,7 @@
 
 > The submitter files the official form and clicks submit. This file keeps the
 > copy, links, assets and disclosures in one place so every surface describes
-> the same tested version (`main` at `aa27ce4`; verify the commit before filing).
+> the same tested version (`main` at `259d71b`; verify the commit before filing).
 
 ## Core fields
 
@@ -116,12 +116,12 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
 - [x] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
-      (`970 passed, 2 skipped` at commit `aa27ce4`).
+      (`970 passed, 2 skipped` at commit `259d71b`).
 - [x] 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
 - [x] All links in the form open; site updated at gh-pages `d92f7a7` for
-      `main` `aa27ce4`.
+      `main` `259d71b`.
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 
