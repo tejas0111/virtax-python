@@ -118,7 +118,7 @@ The ten real JSON reports and `cluster-info.txt` are committed under
 [`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), and
 `SUBMISSION.md` plus the README quote only numbers present in those files.
 Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
-12:41 UTC. The fake-plane films and replay stay labelled as fake-plane.
+12:41 UTC (commit `9f60e37`). The fake-plane films and replay stay labelled as fake-plane.
 
 ## 3. Real-cluster video
 

@@ -2,8 +2,7 @@
 
 > The submitter files the official form and clicks submit. This file keeps the
 > copy, links, assets and disclosures in one place so every surface describes
-> the same tested version (`main` at `894da42` or later; verify the commit
-> before filing).
+> the same tested version (`main` at `9f60e37`; verify the commit before filing).
 
 ## Core fields
 
@@ -12,6 +11,8 @@
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
+- **Real-cluster evidence (ten JSON reports + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
+- **Real-cluster terminal film (158 s, typeset replay of captured output, labelled):** `docs/demo/real-cluster-proof.mp4`
 - **Film (58 s short cut):** `docs/demo/virtax-python-film-short.mp4`
 - **Film (89 s full cut):** `docs/demo/virtax-python-film.mp4`
 - **Captions:** `docs/demo/virtax-python-film.srt`, `.vtt`, `docs/demo/virtax-python-film.chapters.txt`
@@ -46,12 +47,27 @@ pytest fixtures, a typed sync+async client, vendored official protos (30/30
 descriptor parity with 0.1.21), a 204-event verified replay, and ten
 real-cluster proof artifacts scripted in `live.yml` / `prove-live.sh`.
 
-**Honest scope:** all evidence in this build sandbox is against the
-protocol-faithful fake control plane, real local Unix-socket gRPC, and real
-host processes. No real virtax cluster was available (no `/dev/kvm`), so no
-real-cluster numbers or restore semantics are claimed. Run
-`docs/FINAL_HANDOFF.md` on a KVM host or a cluster you own to produce the ten
-JSON artifacts before final hand-in.
+**Real-cluster evidence (26 Dec 2026):** the ten-report proof passed on a real
+single-node virtax 0.1.21 cluster (KVM-hosted Linux 6.18, build
+`8c7846ee18fee6db`, rules 10, 2 members) and is committed under
+`evidence/cluster-2026-12-26/`: conformance 13/13; benchmark medians cold boot
+1.815 s, capture 0.168 s, disk copy 0.005 s, start from point 0.044 s; live
+dual-SDK differential identical on all 14 compared fields; bisect culprit step
+6; state-fidelity identical; schedules 2 pass / 4 fail; horizon break at 2,
+recovery at 3; guest hooks verified; Fleet Cut consistent with three real
+writers restored at fence epochs 168/88/9 whose restored forks kept cut
+ownership and advanced to 169/89/10 after Resume (original writers advanced to
+176/93/11), cleanup ok; real rules-10 capacity gate returned `deficit` (exit 1,
+4 slots vs demand 6, min-cut explanation); `pytest -m cluster` 2/2.
+
+**Honest scope:** the single-node cluster had one worker, so multi-worker
+failure injection was not possible (the capacity deficit is dominated by the
+baseline shortage); the TCP three-tier acknowledged-order demo and the 204-event
+replay use the protocol-faithful fake plane (transactions restore ledger bytes,
+not process memory); `state-fidelity.json` uses an idle `sleep` guest. The
+58 s / 89 s films are fake-plane overviews; real-cluster numbers live only in
+`evidence/` and the 158 s terminal replay (captured outputs, waits omitted and
+labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
 
 ## What was built with virtax (criteria notes)
 
@@ -75,34 +91,37 @@ JSON artifacts before final hand-in.
    and barrier RPCs, Fleet Cut coordination/recovery, schedule and rollback
    exploration, capacity planning, checkpointed bisect — and can run on the
    official client through `adapt()`.
-2. **"Does this actually work on virtax?"** Not yet demonstrated on a real
-   cluster in this sandbox (no `/dev/kvm`, no credentials). What is verified
-   locally is extensive; what is prepared for the cluster is the ten-artifact
-   live proof with strict invariants, including a real writer fenced by
-   SIGSTOP/CONT and restored-epoch equality. Do not claim cluster results
-   until `fleet-cut.json`/the other artifacts are produced; see
-   `docs/FINAL_HANDOFF.md`.
+2. **"Does this actually work on virtax?"** Yes — a full `prove-live.sh` run
+   on a real virtax 0.1.21 cluster (build `8c7846ee18fee6db`, rules 10) passed
+   and produced all ten reports plus `cluster-info.txt` and `proof3.log` in
+   `evidence/cluster-2026-12-26/`: conformance 13/13, live dual-SDK differential
+   14/14, hooks verified, three-machine Fleet Cut consistent with real writers
+   restored and advanced after Resume (168/88/9 → 169/89/10), cleanup ok, and
+   `pytest -m cluster` 2/2. Remaining scope limits are listed above.
 3. **"Isn't Fleet Cut just application fencing, like stack-point?"** Both need
    application cooperation. Fleet Cut is generic over any cluster with the
    `virtax-flow` guest service: idempotent cut ownership, conflict detection,
    deadline-bounded commands, owned-point rollback, durable journal and
    idempotent recovery, exposed as SDK + CLI. stack-point is app-specific
-   fencing with live timing evidence; its numbers are stronger live proof,
-   while our recovery/protocol/failure handling and local contention demo are
-   deeper. The fair test on a real cluster is the same three-tier workload:
-   torn captures, held-window time, partial-failure recovery, concurrent-cut
-   refusal.
+   fencing with live timing evidence. Our real-cluster Fleet Cut proof now
+   verifies restored writers advance after Resume, alongside recovery/protocol/
+   failure handling and a local contention demo. The fair next test is the
+   same three-tier acknowledged-order workload on real points: torn captures,
+   held-window time, partial-failure recovery, concurrent-cut refusal.
 
 ## Before filing: verify and disclose
 
-- [ ] Real-cluster run completed (if available) and ten JSON artifacts +
-      `cluster-info.txt` attached or linked; state which numbers are real.
-- [ ] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
-      (`970 passed, 2 skipped` expected at this commit).
-- [ ] Record and verify the ≤3-minute real-cluster terminal video
-      per `docs/REAL_CLUSTER_RECORDING.md` if a cluster was available; the
-      58 s / 89 s films remain fake-plane overviews.
-- [ ] All links in the form open; site matches the repo commit.
+- [x] Real-cluster run completed (26 Dec 2026) and ten JSON reports +
+      `cluster-info.txt` + `proof3.log` committed in
+      `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
+      numbers are real and which are fake-plane.
+- [x] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
+      (`970 passed, 2 skipped` at commit `9f60e37`).
+- [x] 158 s real-cluster terminal replay (typeset replay of captured output,
+      labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
+      with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
+- [x] All links in the form open; site updated at gh-pages `4b373e0` for
+      `main` `9f60e37`.
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 
