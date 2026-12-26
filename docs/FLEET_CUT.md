@@ -49,6 +49,16 @@ subsequent `admit()` to return `allowed=False` with an explicit `busy`/`refused`
 reply. Only then does the fence guarantee that in‑flight work has drained to zero
 before capture.
 
+**The real networked transaction run applies this drain.** The web tier checks
+`/run/tx.fence` on every order, writes `/run/tx.refused` and replies `busy` once
+the fence closes; the quiesce hook waits for that refusal *before* stopping the
+request loop. `transaction-fleet.json` records `quiesce_commands_executed=true`
+and `busy_replies=1`, and its restored ledgers contain all 4,649 pre-cut
+acknowledgments. The restored-fork run then resumes the stopped tier processes;
+the established-session run keeps one client TCP connection across the fork.
+SIGSTOP/CONT is the last step after the application refused new work, not a
+substitute for admission control.
+
 ## Reference transactional fence adapter
 
 Fleet Cut provides a stdlib‑only reference adapter in `src/virtax_flow/fence.py`

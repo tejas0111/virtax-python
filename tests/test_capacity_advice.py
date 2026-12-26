@@ -106,3 +106,18 @@ def test_advice_is_deterministic_for_reordered_inputs() -> None:
     s.members.reverse()
     second = canonical_json(s.run(points=[{"point": "pnt_a", "forks": 2}]))
     assert first == second
+
+
+def test_three_worker_fit_survives_each_loss_and_lists_all_drain_safe() -> None:
+    s = Stub()
+    s.members.append(worker("z"))
+    s.points["pnt_a"].pinned.on[:] = ["x", "y", "z"]
+    s.points["pnt_a"].pinned.workers = 3
+    result = s.run(points=[{"point": "pnt_a", "forks": 5}])
+    advice = result["advice"]
+    # Three 4-slot workers, five forks: losing any one worker still leaves 8 slots.
+    assert result["decision"] == "fit"
+    assert result["warm_status"] == "fit" and result["pool_status"] == "fit"
+    assert advice["slots_needed_min"] == {"warm": 0, "pool": 0}
+    assert advice["additional_workers"] == 0
+    assert advice["drain_safe_workers"] == ["x", "y", "z"]

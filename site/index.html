@@ -56,7 +56,7 @@
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the proof film</a>
         <a href="#result" class="ghost">Verify the results</a>
       </p>
-      <p class="facts"><span>24</span> JSON verifier pass &middot; <span>1,152</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
+      <p class="facts"><span>24</span> JSON verifier pass &middot; <span>1,153</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Fleet Cut &middot; proof film</p>
@@ -66,7 +66,7 @@
           <a href="assets/winning-proof-82s.mp4">Download the proof film</a>
         </video>
       </div>
-      <p class="film-links">Real cluster evidence &middot; motion reconstruction of saved evidence.<br>
+      <p class="film-links"><strong>MOTION RECONSTRUCTION</strong> of saved real-cluster evidence &middot; not a screen recording.<br>
         <a href="assets/winning-proof-82s.mp4">Open MP4</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4">GitHub</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/transcript.txt">Transcript</a> &middot;
@@ -76,8 +76,8 @@
       </p>
       <!-- Actual live terminal run section -->
       <div class="live-terminal-run-card" style="margin-top: 24px; padding: 16px; background: var(--panel); border-radius: 8px; border: 1px solid var(--rule);">
-        <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px;">Actual live terminal run</p>
-        <p style="font-size: 14px; margin: 4px 0 8px;">Real cluster terminal execution, not motion reconstruction</p>
+        <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--mint); margin-bottom: 8px;">ACTUAL LIVE TERMINAL CAPTURE &middot; REAL CLUSTER</p>
+        <p style="font-size: 14px; margin: 4px 0 8px;">Raw terminal execution captured from the cluster; not a motion reconstruction.</p>
         <video controls style="width: 100%; max-width: 640px; margin: 8px 0;" playsinline>
           <source src="assets/live-run.mp4" type="video/mp4">
           Your browser does not support the video tag.
@@ -99,7 +99,7 @@
       <div class="metric"><span class="bar"></span><div class="value">4,663</div><div class="label">restored on web, db and cache; fresh stack persisted order 4,664 on every tier</div></div>
       <div class="metric"><span class="bar"></span><div class="value">209 &rarr; 210</div><div class="label">real restored forks resumed stopped live processes via the guest service and accepted the next order over TCP equally on all three tiers; original fleet kept advancing 325 &rarr; 336</div></div>
       <div class="metric"><span class="bar"></span><div class="value">183 &rarr; 203</div><div class="label">one established TCP connection survived a real fork restore on the same local port 53518, contiguous acks, no errors; all three ledgers stayed equal; original kept serving 183 &rarr; 383</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">24 / 1,152</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">24 / 1,153</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
     </div>
 
     <div class="restore-diagram" aria-label="Restore comparison">
@@ -114,6 +114,17 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
     <p class="cta"><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Evidence guide</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/real-cluster-proof.mp4">158 s terminal replay of real output</a></p>
+  </section>
+
+  <section class="scope-panel" aria-label="What is real and what is simulated">
+    <div class="scope-real">
+      <p class="kicker">Real-cluster evidence &middot; artifact-backed</p>
+      <p>Everything in <a href="#result">Verified result</a> and the proof section is backed by 24 saved real-cluster JSON reports on a single-node KVM cluster (build 8c7846ee18fee6db, rules 10, <strong>one worker</strong>): fair back-to-back checkpoints, Fleet Cut, restored forks, established-TCP session continuity, SQLite rollback, coordinator SIGKILL recovery, paired benchmark. The 87 s proof film is a <strong>motion reconstruction</strong> of those saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. Multi-worker placement/failover is untested on real hardware.</p>
+    </div>
+    <div class="scope-sim">
+      <p class="kicker">Simulations &middot; fake control plane</p>
+      <p>The 58 s / 89 s overview films, the 204-event interactive replay, the Fleet Cut step-through and local <code>examples/</code> run on the in-process fake control plane with simulated point bookkeeping. They are labeled as simulations and are not real-cluster measurements; use the 24 JSON reports and the live terminal run for cluster-proven behavior.</p>
+    </div>
   </section>
 
   <section id="proof" class="split">
@@ -152,12 +163,13 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
   <section id="overview" class="film-section">
     <div class="film-head">
       <div>
-        <p class="kicker">Fake-plane overview in 58 seconds</p>
+        <p class="kicker">SIMULATION &middot; fake-plane overview in 58 seconds</p>
         <h2>How do you checkpoint a fleet together?</h2>
       </div>
-      <p class="prose">Watch Fleet Cut restore three tiers to the same epoch. Then see a lost update,
-        a rollback failure, and a worker-loss placement check. Both cuts use fake-plane demos
-        and local tests, with narration and burned-in captions.</p>
+      <p class="prose"><strong>Simulation, not real-cluster evidence.</strong> Watch Fleet Cut restore
+        three tiers to the same epoch on the in-process fake control plane. Then see a lost update,
+        a rollback failure, and a worker-loss placement check. These clips and the 204-event replay
+        are labeled fake-plane demonstrations; real-cluster numbers are in the verified results above.</p>
     </div>
     <div class="player">
       <video controls preload="metadata" poster="assets/cover-v2.jpg" playsinline>
@@ -267,7 +279,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         fresh stack persisted order 4,664 on all tiers), a real capacity deficit
         (pool 4/6, warm 0/6, exit 1), and cleanup.
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the twelve core reports, additional runs and transcript</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,152</span> passed, 2 skipped &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,153</span> passed, 2 skipped &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -388,7 +400,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,152 passed, 2 skipped</strong>
+        <strong>1,153 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>

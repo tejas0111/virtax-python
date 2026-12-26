@@ -26,7 +26,10 @@ on one physical worker. A fourth guest sent one order at a time outside the cut.
 | **Restored fork, established TCP session** | **183 → 203 on all tiers** | **Same connection (port 53518), no errors; original kept serving 183 → 383** |
 
 The coordinated restore included **all 4,649 pre-cut acknowledgments** and was
-a strict prefix of **6,257** orders observed after Resume. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests below resume live processes and sockets.
+a strict prefix of **6,257** orders observed after Resume. Admission control is
+real in that run: web checks the fence on every order, refuses new work with
+`busy` (one busy reply recorded), and the hook waits for that refusal before
+stopping the request loop. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests below resume live processes and sockets.
 
 **Restored forks resume too.** Real forks of the three Fleet Cut points kept
 cut ownership, were confirmed stopped before Resume, then resumed through the
@@ -203,7 +206,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1152 passed, 2 cluster tests skipped
+pytest -q                        # 1153 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -530,7 +533,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1152 passed, 2 skipped
+1153 passed, 2 skipped
 ```
 
 | File | What it covers |

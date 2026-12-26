@@ -3584,3 +3584,16 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Docs: CAPACITY.md one-command quickstart, allowlist notes the extra read-only `Point.List`, README question row and site proof updated; SUBMISSION_FORM updated.
 - **Tests:** new `tests/test_capacity_auto.py` (13 tests) covers majority-group selection, tie-break, exclusions, explicit points, bad inputs, stubbed end-to-end collection/evaluation + written manifest, endpoint validation. Full `check.sh` => ALL CHECKS PASSED, **1,152 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
 - **Next:** reviewer sign-off, commit/push, redeploy gh-pages, live verify; then another fresh judge round.
+
+### 2026-12-26 - cycle 281 (judge round 4: 24/26/22; real-vs-simulated demarcation; fence clarity)
+
+- **Blind judges on `b6db0ca` (one-command capacity discovery):**
+  - Sponsor engineer: **8/8/8 = 24/30**.
+  - Veteran engineer: **9/8/9 = 26/30** (Correctness 9, Failure/recovery 8, Verifiable evidence 9; "first-tier hackathon entry").
+  - Skeptical engineer: **7/8/7 = 22/30**; highest-leverage: clearer real-cluster vs simulated/fake-plane demarcation on site/mobile, and making the application-fence requirement explicit.
+  - All judges still name multi-worker real-hardware validation as the major unfixable scope limit (remote cluster has a single `virtax-worker`, root-only config); no code defects reported in the new discovery/advice work.
+- **Fixed highest-leverage presentation flaws:**
+  - Site now has a clear two-column **Real-cluster evidence vs Simulations (fake control plane)** scope panel on index (responsive single column on mobile), explicit labels on the proof film (MOTION RECONSTRUCTION) and live run (ACTUAL LIVE TERMINAL CAPTURE), a stronger `SIMULATION · fake-plane` kicker/text on the 58 s overview, and a real-vs-simulated note in docs.html.
+  - FLEET_CUT.md and README now state that the real networked transaction run applies the admission fence (web checks `/run/tx.fence` per order, writes `/run/tx.refused`, replies `busy`; hook waits for refusal before stopping; artifact records `busy_replies=1` and `quiesce_commands_executed=true`), with SIGSTOP/CONT only after admission closes.
+  - Added 3-worker N−1 fit test (`tests/test_capacity_advice.py`) proving the gate/advice handles positive multi-worker placement with all workers drain-safe.
+- **Verification:** full `check.sh` ALL CHECKS PASSED, **1,153 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; docs/site links 0 broken; secret scan clean; reviewer subagent found no blocking findings on the discovery diff.
