@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import asdict, dataclass
@@ -885,6 +886,10 @@ def main(argv: list[str] | None = None) -> int:
     state_cmd.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     state_cmd.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     state_cmd.add_argument("--paths", nargs="*", default=[], help="files to hash inside the guest")
+    state_cmd.add_argument(
+        "--workload", choices=("sleep", "server"), default="sleep",
+        help="sleep guest (default) or a listening Python server plus a seeded state file",
+    )
     hooks = commands.add_parser("guest-hooks", help="verify guest lifecycle hooks and fork state")
     hooks.add_argument("--api", help="the API address (or VIRTAX_API)")
     hooks.add_argument("--json", dest="json_path", help="save the report as JSON")
@@ -974,7 +979,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "state-fidelity":
         try:
             return state_fidelity_cmd(
-                endpoint=args.api, json_path=args.json_path, paths=args.paths
+                endpoint=args.api, json_path=args.json_path, paths=args.paths,
+                workload=args.workload,
             )
         except (BadEndpoint, OSError, VirtaxError) as error:
             print(f"state-fidelity  FAIL  {error}")
@@ -1031,11 +1037,54 @@ def guest_service_cmd(
     return serve_forever(target, core)
 
 
+_FIDELITY_SERVER = "/tmp/virtax_fidelity_server.py"
+_FIDELITY_STATE = "/var/lib/virtax-flow-fidelity/state"
+_FIDELITY_PORT = 18123
+_FIDELITY_READY = "/run/virtax-fidelity.ready"
+_FIDELITY_SOURCE = f"""import os, socket, time
+from pathlib import Path
+state = Path({_FIDELITY_STATE!r})
+state.parent.mkdir(parents=True, exist_ok=True)
+if not state.exists():
+    state.write_text("virtax-flow state fidelity\\n", encoding="utf-8")
+sock = socket.socket()
+sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+sock.bind(("0.0.0.0", {_FIDELITY_PORT}))
+sock.listen()
+Path({_FIDELITY_READY!r}).write_text(str(os.getpid()), encoding="utf-8")
+while True:
+    time.sleep(60)
+"""
+
+
+def _start_fidelity_server(client: Client, machine_id: str, timeout: float):
+    """Start a stable listening server and state file; keep the stream alive."""
+    from .errors import VirtaxError
+
+    client.machine.fs.write(machine_id, _FIDELITY_SERVER, _FIDELITY_SOURCE)
+    process = client.machine.spawn(
+        machine_id, ["python3", _FIDELITY_SERVER], keep=True
+    )
+    deadline = time.monotonic() + min(timeout, 60.0)
+    while time.monotonic() < deadline:
+        try:
+            client.machine.fs.read_text(machine_id, _FIDELITY_READY)
+            return process
+        except (VirtaxError, FileNotFoundError):
+            time.sleep(0.05)
+    with suppress(Exception):
+        process.cancel()
+    raise VirtaxError(
+        Failure("timed-out", "fidelity-workload", "fidelity server did not create its ready file")
+    )
+
+
 def state_fidelity_cmd(
     endpoint: str | None = None,
     *,
     paths: Sequence[str] = (),
     json_path: str | None = None,
+    workload: str = "sleep",
 ) -> int:
     """Measure real /proc processes, sockets, memory and file hashes across a fork."""
     from .state import state_fidelity as measure
@@ -1045,20 +1094,35 @@ def state_fidelity_cmd(
         print("state-fidelity  FAIL  give --api or set VIRTAX_API")
         return 1
     api_key = os.environ.get("VIRTAX_API_KEY", "")
+    if workload not in ("sleep", "server"):
+        print(f"state-fidelity  FAIL  unknown workload {workload!r}")
+        return 2
+    if workload == "server":
+        measure_paths = list(paths)
+        if _FIDELITY_STATE not in measure_paths:
+            measure_paths.insert(0, _FIDELITY_STATE)
+    else:
+        measure_paths = list(paths)
     owned = _Owned()
+    process = None
     with Client(api, api_key, timeout=600) as client:
         build = client.cluster.version().build
         report = None
         try:
             boot = _create_boot_disk(client, "python:3.13-slim", 600, owned=owned)
             machine = _create_running(client, boot.id, None, owned=owned, args=["sleep", "3600"])
-            report = measure(client, machine.id, paths, timeout=600)
+            if workload == "server":
+                process = _start_fidelity_server(client, machine.id, 600)
+            report = measure(client, machine.id, measure_paths, timeout=600)
         except VirtaxError as exc:
             if exc.code != "cleanup-failed" or not exc.failure.fields.get("report"):
                 raise
             report = exc.failure.fields["report"]
             report["cleanup_errors"] = [exc.failure.message]
         finally:
+            if process is not None:
+                with suppress(Exception):
+                    process.cancel()
             error = _cleanup_owned(client, owned.machine_id, owned.boot_id)
             if error and report is None:
                 raise VirtaxError(Failure("conflict", "cleanup-failed", error))

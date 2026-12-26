@@ -28,6 +28,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | `horizon.json` | `status=rollback-window`: old reader breaks at boundary **2** and recovers at boundary **3** |
 | `guest-hooks.json` | `status=verified`: `before-capture`, `after-start-from-point`, `before-capture`, `after-wake` (lifecycle dispatch, audit, cleanup) |
 | `fleet-cut.json` | `status=consistent`: 3 machines, 3 points, quiesce+resume audit on all three. Restored fork keeps the cut in Hooks; fence/restored epochs **168 / 88 / 9** equal, restored writers advance after Resume to **169 / 89 / 10**, original live writers advance to **176 / 93 / 11**, `cleanup_ok=true`, 83.4 s |
+| `state-fidelity-server.json` (additional) | Follow-up real run with the new `--workload server`: the guest runs a real listening Python server on TCP **18123** and seeds `/var/lib/virtax-flow-fidelity/state`. Fork diff: **identical**, 2 user processes (`sleep` pid 1, `python3` pid 2) with no pid changes, one LISTEN socket, unchanged file sha256, 0 KiB RSS delta, `cleanup_ok=true` |
 | `guest-hooks-commands.json` (additional) | A later `guest-hooks` run using the updated verifier defaults (`true` for all three hook moments): all four audit entries executed a non-empty command with return code 0 (9–31 ms), `status=verified`, cleanup ok |
 | `schedules-replay-fail.json` / `schedules-replay-pass.json` (additional) | Uncached fresh-root replays on the real cluster: witness order `A.read B.read A.commit B.commit` → fail (`/count='1'` expected `'2'`), passing neighbor → pass (`/count='2'`), both `cleanup_ok=true`, exit 1 / 0 |
 | `capacity-gate.json` (additional) | Read-only N−1 gate on two real equal-1 GiB points (manifest `capacity-manifest.json`, demand 6 forks, 512 MiB margin): `decision=deficit`, exit 1, rules **10**, `warm_status=deficit`, `pool_status=deficit`, `issues=[]`. The single candidate worker `worker-0` reports **4** exact/known/possible slots; both points have `whole_on=[]`; the 2-cut shows 2 missing placed forks (4/6), and losing `worker-0` gives 6 missing. No resources leaked. |
@@ -58,8 +59,10 @@ application transaction invariant (the TCP transaction demo still uses fake
 point bookkeeping and real local processes/ledgers). Only one worker was
 available for capacity, so the N−1 result is dominated by the baseline
 shortage; multi-worker failure injection was not possible on this single-node
-cluster. `state-fidelity.json` uses an idle `sleep` guest, so it demonstrates
-the comparator on real `/proc` but not a rich stateful application.
+cluster. `state-fidelity.json` in the proof3 bundle uses an idle `sleep` guest; the
+follow-up `state-fidelity-server.json` adds a real listening Python server and
+seeded file hash (identical, socket preserved, cleanup ok) but is still a
+small single-process workload, not a complex database.
 
 The 54 s / 81 s launch films and the 204-event replay are fake-plane overviews;
 the 158 s terminal replay uses real cluster output.

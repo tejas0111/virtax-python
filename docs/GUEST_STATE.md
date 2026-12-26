@@ -51,6 +51,7 @@ restored exactly while `kworker/*` names churned on resume.
 # On a real cluster (VIRTAX_API / VIRTAX_API_KEY from `vx`):
 python -m virtax_flow state-fidelity --json state-fidelity.json
 python -m virtax_flow state-fidelity --paths /etc/app.conf --json state-fidelity.json
+python -m virtax_flow state-fidelity --workload server --json state-fidelity.json
 ```
 
 The command boots a `python:3.13-slim` machine, runs `state_fidelity`, removes
@@ -59,7 +60,15 @@ the fork, point and base machine, and prints a one-line diff summary.
 exits 4. The CLI writes `before`, `after`, `diff`, `backend` (`build` and
 `simulated`), `cleanup_ok` and `cleanup_errors` to `state-fidelity.json`.
 The live proof requires an identical result, a non-simulated build other than
-`virtax-fake`, and successful cleanup. **Verified on a real virtax 0.1.21 cluster** (`evidence/cluster-2026-12-26/state-fidelity.json`: `identical=true`, cleanup ok).
+`virtax-fake`, and successful cleanup. **Verified on a real virtax 0.1.21 cluster**
+(`evidence/cluster-2026-12-26/state-fidelity.json`: `identical=true`, cleanup ok).
+`--workload server` uploads and starts a small Python TCP listener on port
+18123 plus a seeded `/var/lib/virtax-flow-fidelity/state` file before capture;
+the live proof uses it and requires the LISTEN socket and state file in the
+fork snapshot. Follow-up real result in `state-fidelity-server.json`:
+`identical=true`, 2 user processes with unchanged PIDs, 1 LISTEN socket,
+unchanged file hash, 0 KiB RSS delta, cleanup ok. A later proof run will carry
+the server workload in the canonical `state-fidelity.json`.
 `.github/workflows/live.yml` runs it and uploads `state-fidelity.json` alongside
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json` and
 `lineage.json`.

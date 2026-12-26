@@ -241,7 +241,9 @@ above use the fake control plane.
   `evidence/cluster-2026-12-26/` — conformance 13/13; benchmark medians
   cold_boot 1.815 s, capture 0.168 s, disk_copy 0.005 s, start_from_point
   0.044 s; live dual-SDK differential identical on all 14 compared fields;
-  bisect culprit step 6; state-fidelity identical; schedules 2 pass / 4 fail;
+  bisect culprit step 6; state-fidelity identical (canonical idle guest plus a
+  follow-up `--workload server` run preserving PID/process, a TCP 18123 LISTEN
+  socket and a seeded file hash); schedules 2 pass / 4 fail;
   horizon break at 2, recovery at 3; guest-hooks verified (and a follow-up run
   executed real `true` hook commands); Fleet Cut consistent with real writers
   restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10

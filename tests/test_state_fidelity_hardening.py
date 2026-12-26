@@ -71,3 +71,11 @@ def test_cli_diff_and_cleanup_exit_priority(cluster, tmp_path, monkeypatch, clea
     assert report["diff"]["identical"] is False
     assert report["cleanup_ok"] is (not cleanup_error)
     assert report["cleanup_errors"] == ([cleanup_error] if cleanup_error else [])
+
+
+def test_fidelity_server_workload_source_is_valid_and_unknown_rejected():
+    from virtax_flow import __main__ as cli
+    compile(cli._FIDELITY_SOURCE, "fidelity_server.py", "exec")
+    assert str(cli._FIDELITY_PORT) in cli._FIDELITY_SOURCE
+    assert cli._FIDELITY_STATE in cli._FIDELITY_SOURCE
+    assert cli.state_fidelity_cmd("127.0.0.1:1", workload="bogus") == 2

@@ -354,7 +354,8 @@ with control() as cluster:
       <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26"><code>evidence/cluster-2026-12-26</code></a>
       &mdash; conformance 13/13, benchmark medians cold boot 1.815 s / capture 0.168 s /
       disk copy 0.005 s / start from point 0.044 s, live dual-SDK differential identical,
-      bisect culprit 6, state-fidelity identical, schedules 2 pass / 4 fail, horizon break
+      bisect culprit 6, state-fidelity identical (including a follow-up server
+      workload with a real TCP listener and file hash), schedules 2 pass / 4 fail, horizon break
       at 2 / recovery at 3, guest-hooks verified (plus a follow-up run with real
       <code>true</code> hook commands), Fleet Cut consistent (3 points, real writers
       restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10 after

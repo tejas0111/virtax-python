@@ -29,8 +29,9 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 `conformance` 13/13, real guest hooks `verified`, a three-machine Fleet Cut
 `consistent` with real writers fenced at epochs 168/88/9, restored forks that
 kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
-2/2, a real capacity deficit (4 slots vs 6 forks, exit 1 on rules 10), plus the
-ten JSON reports and full transcript in
+2/2, a real listening Python server + seeded file state-fidelity run
+(identical, socket/file preserved), a real capacity deficit (4 slots vs 6 forks,
+exit 1 on rules 10), plus the ten JSON reports and full transcript in
 [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Local
 Unix-socket gRPC and the protocol-faithful fake remain the hermetic test
 substrate; the capacity gate and TCP transaction demo have not run on a

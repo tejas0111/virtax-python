@@ -32,7 +32,7 @@ assert bisect.get("expectation_met", True) is True, "bisect: unmet scenario expe
 assert bisect["backend"]["simulated"] is False, "bisect: expected a real backend"
 PY
 : > state-fidelity.json
-python -m virtax_flow state-fidelity --json state-fidelity.json
+python -m virtax_flow state-fidelity --workload server --json state-fidelity.json
 python -E - <<'PY'
 import json
 from pathlib import Path
@@ -42,6 +42,8 @@ assert state["diff"]["identical"] is True, state["diff"]
 assert state["backend"]["simulated"] is False
 assert state["backend"]["build"] and state["backend"]["build"] != "virtax-fake"
 assert state["cleanup_ok"] is True and state["cleanup_errors"] == [], state["cleanup_errors"]
+assert any(int(sock.get("port", 0)) == 18123 for sock in state["after"]["sockets"])
+assert "/var/lib/virtax-flow-fidelity/state" in state["after"]["files"]
 PY
 python -m virtax_flow lineage --api "$VIRTAX_API" --json lineage.json
 hooks_rc=0
