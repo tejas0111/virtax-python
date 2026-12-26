@@ -385,3 +385,19 @@ footer p { margin: 0; }
   .top nav { width: 100%; gap: 0 16px; justify-content: flex-start; }
   .top nav a { padding: 0 2px; min-height: 48px; }
 }
+
+/* real vs simulated scope panel ---------------------------------------- */
+.scope-panel {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0;
+  border: 1px solid var(--rule); border-radius: var(--radius); margin: 0 0 56px;
+  background: color-mix(in srgb, var(--panel) 4%, var(--paper));
+}
+.scope-panel > div { padding: 22px 24px; min-width: 0; }
+.scope-panel > div + div { border-left: 1px solid var(--rule); }
+.scope-panel p:last-child { margin: 0; font-size: 15px; line-height: 1.55; color: #35312c; }
+.scope-real { border-top: 3px solid var(--sage); }
+.scope-sim { border-top: 3px solid var(--signal); }
+@media (max-width: 760px) {
+  .scope-panel { grid-template-columns: 1fr; }
+  .scope-panel > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+}
