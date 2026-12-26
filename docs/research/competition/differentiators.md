@@ -26,8 +26,10 @@ do not establish that any of them is unique.
 ## Added after the 2026-12-23 audit
 
 These results come from the fake control plane, local protocol tests and
-placement checks. The ten-report proof has passed on a real virtax 0.1.21 cluster (`evidence/cluster-2026-12-26/`); the capacity gate has not run there yet. The [live proof](../../RUNNING_ON_A_CLUSTER.md)
-defines the expected reports; it is not a record of a completed run.
+placement checks. The ten-report proof has passed on a real virtax 0.1.21 cluster
+(`evidence/cluster-2026-12-26/`); the capacity gate ran there on two equal-1 GiB
+points and returned `deficit` (pool 4/6, warm 0/6). The [live proof](../../RUNNING_ON_A_CLUSTER.md)
+defines the expected reports and reproduces them on another cluster.
 
 1. **Storage-bounded checkpoint planning (`--max-points B`)** — `planner.plan`
    enforces an explicit cap on live frozen memory points and their copied

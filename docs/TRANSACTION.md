@@ -99,10 +99,11 @@ three listeners, then sends web's next order over TCP.
 The demo joins the client thread, removes machines and points, and reaps the
 original and restarted processes even on failure.
 
-This local run exercises the coordinator and guest-service shell commands.
-It does not restore VM memory or socket state, run on a real cluster, or
-establish crash atomicity for multiple independent writers. The drain relies
-on a single sequential client and web as the sole admission path.
+This local demo exercises the coordinator and guest-service shell commands on
+the fake control plane. It does not restore VM memory or socket state or
+establish crash atomicity for multiple independent writers; the drain relies on
+a single sequential client and web as the sole admission path. The real
+single-guest run below adds real memory/disk points and the real guest barrier.
 
 ## Real-cluster execution (26 Dec 2026)
 

@@ -37,8 +37,9 @@ a real capacity deficit (pool 4 slots vs 6 forks; warm 0/6; exit 1 on rules 10),
 plus the ten core JSON reports and full transcript in
 [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Local
 Unix-socket gRPC and the protocol-faithful fake remain the hermetic test
-substrate; the capacity gate and TCP transaction demo have not run on a
-cluster (see [evidence notes](evidence/README.md)).
+substrate. Still unexercised on real hardware: multi-worker capacity failover,
+three separate network hosts for the TCP tiers, and complex stateful
+applications (see [evidence notes](evidence/README.md)).
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
