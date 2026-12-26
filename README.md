@@ -23,10 +23,10 @@ on one physical worker. A fourth guest sent one order at a time outside the cut.
 | Independent points, back-to-back (~4.1 s span) | 5 / 25 / 45 | Rejected order 6; 110 of 111 capture-window acks missing from earliest tier |
 | Independent points, spaced (separate run) | 2,314 / 2,885 / 3,464 | Rejected order 2,315; 1,146 acknowledged orders missing |
 | [Fleet Cut](evidence/cluster-2026-12-26/transaction-fleet.json) | 4,663 / 4,663 / 4,663 | Persisted order 4,664 on all three tiers |
-| **Session continuity** | **same TCP connection** | **acks 183→203, no errors, original kept serving 183→383** |
+| **Restored fork, established TCP session** | **183 → 203 on all tiers** | **Same connection (port 53518), no errors; original kept serving 183 → 383** |
 
 The coordinated restore included **all 4,649 pre-cut acknowledgments** and was
-a strict prefix of **6,257** orders observed after Resume. The next-order test started all three services on one fresh guest from restored files, without resuming live TCP sessions.
+a strict prefix of **6,257** orders observed after Resume. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests below resume live processes and sockets.
 
 **Restored forks resume too.** Real forks of the three Fleet Cut points kept
 cut ownership, were confirmed stopped before Resume, then resumed through the

@@ -3540,3 +3540,11 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Film:** 87.0 s 1080p H.264+AAC film (fork scene added: restored forks resume stopped processes and accept order 210 over TCP; verify scene shows 24 JSON files); site poster regenerated; live-run film repackaged (crop/scale readable 2× terminal on dark frame, proper `·` label, silent AAC track) and notes updated.
 - **Docs/site:** session-continuity proof elevated across README, SUBMISSION, TRANSACTION, FLEET_CUT, REVIEW, SUBMISSION_FORM, FINAL_HANDOFF, evidence README and site; mobile nav layout fixed; site counts synced.
 - **Next:** full `check.sh`, commit/push, deploy gh-pages, live verify, final consistency pass and final judge check.
+
+### 2026-12-26 - cycle 276 (release 1e7900f: session proof + judge-round fixes live)
+
+- **Published** main `1e7900f` and gh-pages `912096d`; live site verified with 24 JSON counts, session-continuity metric (183 → 203), 87 s film and repackaged 139.87 s live terminal run (hashes match local).
+- **Session proof integrated** into README, SUBMISSION, TRANSACTION, FLEET_CUT, REVIEW, SUBMISSION_FORM, FINAL_HANDOFF, evidence README, site index/docs; docs/site counts 23→24; test count synced to 1,130 passed, 2 skipped, 1 xfailed.
+- **Film** updated to 24 reports, fork scene already included; size 4,826,327 bytes; poster regenerated; film checks pass.
+- **Verified**: full `check.sh` ALL CHECKS PASSED (1,130 passed, 2 skipped, 1 xfailed); verifier PASS 24; live link check 0 bad; live assets hash match.
+- **Next:** fresh blind judge round on 1e7900f, fix any top finding, final handoff for manual submission.
