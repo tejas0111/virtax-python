@@ -8,8 +8,8 @@
   and lost 110 of 111 capture-window acknowledgments from the earliest tier; a
   separate spaced run missed 1,146 (2,314 / 2,885 / 3,464). The cut preserved
   all 4,649 pre-cut acknowledgments; fresh services persisted order 4,664 on
-  every tier from restored ledger bytes, without resuming TCP sessions. Real
-  restored forks resumed their stopped processes and accepted order 210 equally
+  every tier from restored ledger bytes. Real restored forks resumed their
+  stopped processes and accepted order 210 over TCP equally
   (`fork-continue-live.json`).
 
 **Session continuity: the established TCP connection persisted.** A real restored
@@ -35,7 +35,7 @@ and the full `proof3.log` transcript are in
 2 tests on the same cluster. The steps below reproduce the proof on another
 cluster or through GitHub Actions; they remain the operator guide for a re-run.
 
-## Reproduce all 23 evidence files
+## Reproduce all 24 evidence files
 
 Run the core proof and the extras, then the manual capacity check, then verify:
 

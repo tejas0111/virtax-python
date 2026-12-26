@@ -39,6 +39,8 @@ fork resumed the same established TCP connection (local port 53518, contiguous
 acks 183 → 203, no errors) with all three ledgers equal, while the original
 machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
+**Bring your own app fence.** [`virtax_flow.fence`](docs/FENCE_ADAPTER.md) is a stdlib-only reference adapter — `AdmissionFence.admit()`, `close_admission()`, `drain()`, durable `FenceStore`, quiesce timeout tokens and participant resume agreement — runnable in guest hooks or tests (`examples/transaction_fence.py`). It turns "quiesce commands ran" into an explicit busy/refused drain protocol.
+
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md),
 the new reader passed throughout. The old reader missed acknowledged `order-42`
 at boundary 2 and recovered at 3. With a dual-write trigger, both readers passed all four boundaries.

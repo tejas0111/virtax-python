@@ -79,7 +79,7 @@ preserved, cleanup ok) but is still a small single-process workload.
 The 58 s / 89 s launch films and the 204-event replay are fake-plane overviews;
 the 158 s terminal replay uses real cluster output.
 
-## Reproduce all 23 evidence files
+## Reproduce all 24 evidence files
 
 Core proof:
 

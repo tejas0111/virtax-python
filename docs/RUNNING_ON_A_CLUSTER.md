@@ -160,7 +160,7 @@ client.close()
 EOF
 ```
 
-## Reproduce all 23 evidence files
+## Reproduce all 24 evidence files
 
 `scripts/prove-live.sh` produces the 12 core reports. The remaining extras
 (including the two capacity artifacts, which need two equal-RAM points and are

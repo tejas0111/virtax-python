@@ -39,6 +39,8 @@ readers pass at all four boundaries. Each fork inherited the SQLite TEMP session
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 [Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
 
+**Reference transactional fence adapter:** `virtax_flow.fence.AdmissionFence` (stdlib-only) provides `admit()` / `close_admission()` / `drain()` / `resume()`, a durable `FenceStore`, timeout tokens and participant agreement; `examples/transaction_fence.py` is a runnable example and `docs/FENCE_ADAPTER.md` documents the protocol. It gives guest hooks an explicit busy/refused drain instead of relying on command exit alone.
+
 ## What is new
 
 The [competition survey](docs/research/competition/differentiators.md) found

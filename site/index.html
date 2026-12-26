@@ -131,6 +131,9 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
         (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fork-continue-live.json">fork-continue-live.json</a>).
         A separate real fork restored the <strong>same established TCP connection</strong> (local port 53518, contiguous acks 183 &rarr; 203, no errors) with all three ledgers equal, while the original machine kept serving 183 &rarr; 383
         (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/session-continue-live.json">session-continue-live.json</a>).</p>
+      <p><strong>Bring your own app fence:</strong> the stdlib-only
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FENCE_ADAPTER.md">transactional fence adapter</a>
+        (<code>AdmissionFence</code>, durable <code>FenceStore</code>, drain/timeout tokens) plugs into guest hooks and is runnable via <code>examples/transaction_fence.py</code>.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">SQLite rollback</a> exposed a different failure. The forward reader always passed.
         The old reader missed acknowledged <code>order-42</code> at boundary 2, then passed at 3. A dual-write trigger
         closed the gap. Eight real points produced eight warm forks with inherited SQLite TEMP session markers.</p>
