@@ -1833,4 +1833,4 @@ Resume and requires the restored writer to advance (real: 168/88/9 →
 169/89/10); capacity gate reviews rules 10 and returns a real `deficit` (exit
 1, 4 slots vs 6 forks); guest-hooks defaults execute real `true` commands;
 evidence/site/docs/working tree updated; public site pending deploy. Full
-local gate re-run after commit. Next: final blind re-score and user submit.
+local gate re-run after commit. Final blind re-score: Astra sponsor engineer **9/9/8 = 26/30** (engineering best yet); flagged the embedded gh-pages film still showing the stale "No real-cluster run claimed" cut. Fixed by embedding the new 58 s film and cover at cache-busted asset paths on gh-pages. Next: user submit.
