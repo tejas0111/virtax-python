@@ -5,20 +5,20 @@
     "simulated": false,
     "endpoint": "10.40.14.123:7400"
   },
-  "cut_id": "52911ffe7ebb4a56a748b49900324b8f",
+  "cut_id": "a60742ad1d83498297582455317e54dd",
   "machines": [
-    "mch_db4f621f70a511f56d57",
-    "mch_662f4f2d04fbdb74e296",
-    "mch_0b2b87d9f73102e5b342"
+    "mch_cc6c7665aee85a5df98c",
+    "mch_1ab8b73f3d5bf3847a36",
+    "mch_8480c0074b95256fe401"
   ],
   "points": {
-    "mch_db4f621f70a511f56d57": "pnt_e584caba12d5aff88650",
-    "mch_662f4f2d04fbdb74e296": "pnt_8f11683b7f5e27c6b79f",
-    "mch_0b2b87d9f73102e5b342": "pnt_d373d1d936bd2594ad5b"
+    "mch_cc6c7665aee85a5df98c": "pnt_aaeb57cc3c314f74046e",
+    "mch_1ab8b73f3d5bf3847a36": "pnt_76eba324779c6848fa2f",
+    "mch_8480c0074b95256fe401": "pnt_d0fbb9fd9b0f6266012f"
   },
   "hooks": [
     {
-      "machine": "mch_db4f621f70a511f56d57",
+      "machine": "mch_cc6c7665aee85a5df98c",
       "quiesce_ok": true,
       "resume_ok": true,
       "audit_moments": [
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "machine": "mch_662f4f2d04fbdb74e296",
+      "machine": "mch_1ab8b73f3d5bf3847a36",
       "quiesce_ok": true,
       "resume_ok": true,
       "audit_moments": [
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "machine": "mch_0b2b87d9f73102e5b342",
+      "machine": "mch_8480c0074b95256fe401",
       "quiesce_ok": true,
       "resume_ok": true,
       "audit_moments": [
@@ -46,33 +46,33 @@
     }
   ],
   "report": {
-    "cut_id": "52911ffe7ebb4a56a748b49900324b8f",
+    "cut_id": "a60742ad1d83498297582455317e54dd",
     "machines": [
-      "mch_db4f621f70a511f56d57",
-      "mch_662f4f2d04fbdb74e296",
-      "mch_0b2b87d9f73102e5b342"
+      "mch_cc6c7665aee85a5df98c",
+      "mch_1ab8b73f3d5bf3847a36",
+      "mch_8480c0074b95256fe401"
     ],
     "status": "consistent",
     "points": {
-      "mch_db4f621f70a511f56d57": "pnt_e584caba12d5aff88650",
-      "mch_662f4f2d04fbdb74e296": "pnt_8f11683b7f5e27c6b79f",
-      "mch_0b2b87d9f73102e5b342": "pnt_d373d1d936bd2594ad5b"
+      "mch_cc6c7665aee85a5df98c": "pnt_aaeb57cc3c314f74046e",
+      "mch_1ab8b73f3d5bf3847a36": "pnt_76eba324779c6848fa2f",
+      "mch_8480c0074b95256fe401": "pnt_d0fbb9fd9b0f6266012f"
     },
     "prepared": [
-      "mch_db4f621f70a511f56d57",
-      "mch_662f4f2d04fbdb74e296",
-      "mch_0b2b87d9f73102e5b342"
+      "mch_cc6c7665aee85a5df98c",
+      "mch_1ab8b73f3d5bf3847a36",
+      "mch_8480c0074b95256fe401"
     ],
     "resumed": [
-      "mch_db4f621f70a511f56d57",
-      "mch_662f4f2d04fbdb74e296",
-      "mch_0b2b87d9f73102e5b342"
+      "mch_cc6c7665aee85a5df98c",
+      "mch_1ab8b73f3d5bf3847a36",
+      "mch_8480c0074b95256fe401"
     ],
     "errors": [],
     "cleanup_errors": [],
     "removed": [],
-    "application_fenced": true,
-    "seconds": 4.527213463006774,
+    "quiesce_commands_executed": true,
+    "seconds": 3.1856707840051968,
     "cleanup_ok": true
   },
   "errors": [],
@@ -80,35 +80,35 @@
   "workload": {
     "enabled": true,
     "machines": {
-      "mch_db4f621f70a511f56d57": {
+      "mch_cc6c7665aee85a5df98c": {
         "writer_pid": 2,
-        "fence_epoch": 253,
-        "live_after_epoch": 267,
-        "restored_epoch": 253,
-        "restored_live_after_epoch": 254
+        "fence_epoch": 163,
+        "live_after_epoch": 172,
+        "restored_epoch": 163,
+        "restored_live_after_epoch": 164
       },
-      "mch_662f4f2d04fbdb74e296": {
+      "mch_1ab8b73f3d5bf3847a36": {
         "writer_pid": 2,
-        "fence_epoch": 131,
-        "live_after_epoch": 139,
-        "restored_epoch": 131,
-        "restored_live_after_epoch": 132
+        "fence_epoch": 87,
+        "live_after_epoch": 93,
+        "restored_epoch": 87,
+        "restored_live_after_epoch": 88
       },
-      "mch_0b2b87d9f73102e5b342": {
+      "mch_8480c0074b95256fe401": {
         "writer_pid": 2,
-        "fence_epoch": 13,
-        "live_after_epoch": 15,
-        "restored_epoch": 13,
-        "restored_live_after_epoch": 14
+        "fence_epoch": 9,
+        "live_after_epoch": 11,
+        "restored_epoch": 9,
+        "restored_live_after_epoch": 10
       }
     },
     "restored_equal": [
-      "mch_db4f621f70a511f56d57",
-      "mch_662f4f2d04fbdb74e296",
-      "mch_0b2b87d9f73102e5b342"
+      "mch_cc6c7665aee85a5df98c",
+      "mch_1ab8b73f3d5bf3847a36",
+      "mch_8480c0074b95256fe401"
     ],
     "resumed_advanced": true
   },
   "cleanup_ok": true,
-  "seconds": 96.16816146401106
+  "seconds": 83.62248464397271
 }

@@ -231,7 +231,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **973 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **974 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official

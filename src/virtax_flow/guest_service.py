@@ -152,6 +152,7 @@ class GuestServiceCore:
         self._operation = threading.Lock()
         self.cut: str | None = None
         self.quiesced_at: float | None = None
+        self._quiesce_count = 0
         self._released: deque[str] = deque(maxlen=MAX_AUDIT_ENTRIES)
         self._resume_commands: list[str] = []
         self._flush_worker: threading.Thread | None = None
@@ -397,7 +398,7 @@ class GuestServiceCore:
             if prepare and self.cut == cut:
                 if self.quiesced_at is None:
                     return {"ok": False, "cut": cut, "error": "resume required"}
-                return success
+                return {**success, "commands": self._quiesce_count}
             if not prepare and self.cut is None:
                 # A timed-out Quiesce may arrive after its compensating Resume.
                 if cut not in self._released:
@@ -417,6 +418,7 @@ class GuestServiceCore:
                 self.audit.append(entry)
                 if prepare:
                     self.cut = cut
+                    self._quiesce_count = len(results)
                     self.quiesced_at = entry["timestamp"] if entry["ok"] else None
                 elif entry["ok"]:
                     self.cut = self.quiesced_at = None

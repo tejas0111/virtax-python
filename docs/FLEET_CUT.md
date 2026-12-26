@@ -56,9 +56,12 @@ itself runnable. Resume must be safe after partial preparation and safe to retry
 Both command lists are optional and default to empty: the service alone cannot
 intercept exec, stop external writers or establish transaction boundaries.
 Without application enforcement `consistent` certifies only the RPC protocol.
-`FleetCutReport.application_fenced` (and the JSON field) is `true` only when
-every Quiesce acknowledgement reports at least one configured command ran; `false`
-marks a protocol-only barrier, so a false green is visible machine-readably.
+`FleetCutReport.quiesce_commands_executed` (and the JSON field) is `true` only
+when every Quiesce acknowledgement reports at least one configured command ran;
+`false` marks an empty-command protocol-only barrier; `null` means the older
+guest service did not report counts or Hooks was unreadable. It is evidence
+that a command executed, **not** proof that the command drained transactions;
+the application-specific fenced workload is the stronger live check.
 
 Choose an order that lets upstream tiers drain while downstream tiers can still
 serve them. Both preparation and release follow input order. If necessary, hold
@@ -131,7 +134,7 @@ python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
 Replace the example IDs with distinct running machine IDs. The CLI also reads
 `VIRTAX_API` and `VIRTAX_API_KEY`. Simulation creates its own target and machines.
 The JSON includes `backend`, `cut_id`, `machines`, `prepared`, `points`, `removed`,
-`resumed`, `application_fenced`, `status`, `errors`, `cleanup_ok`,
+`resumed`, `quiesce_commands_executed`, `status`, `errors`, `cleanup_ok`,
 `cleanup_errors` and `seconds`, plus `journal` when `--journal` is used. Recovery JSON adds `guest_states`,
 `retained`/`points` and `removed`; `guest_states` records the observed ownership
 before release and the outcome for each original machine.

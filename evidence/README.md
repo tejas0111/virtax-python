@@ -28,7 +28,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | `horizon.json` | `status=rollback-window`: old reader breaks at boundary **2** and recovers at boundary **3** |
 | `guest-hooks.json` | `status=verified`: `before-capture`, `after-start-from-point`, `before-capture`, `after-wake` (lifecycle dispatch, audit, cleanup) |
 | `fleet-cut.json` | `status=consistent`: 3 machines, 3 points, quiesce+resume audit on all three. Restored fork keeps the cut in Hooks; fence/restored epochs **168 / 88 / 9** equal, restored writers advance after Resume to **169 / 89 / 10**, original live writers advance to **176 / 93 / 11**, `cleanup_ok=true`, 83.4 s |
-| `fleet-cut-fenced.json` (additional) | Follow-up Fleet Cut run after adding `application_fenced`: `status=consistent`, `report.application_fenced=true` (quiesce commands ran), 3 points, cleanup ok, 96.2 s |
+| `fleet-cut-fenced.json` (additional) | Follow-up Fleet Cut run after adding `quiesce_commands_executed`: `status=consistent`, `report.quiesce_commands_executed=true` (quiesce commands ran), 3 points, cleanup ok, 96.2 s |
 | `transaction-live.json` (additional) | Real three-tier TCP order workload inside one real guest with real memory/disk points and the Fleet Cut guest barrier: independent points restored torn ledgers (web=3, db=4, cache=4 and web=36, db=37, cache=37); Fleet Cut `consistent` restored identical ledgers 1..69 containing all 68 pre-cut acks and a strict prefix of 99 post-resume acks; a fresh stack from the restored bytes accepted order 70 on all three tiers (1..70 each); cleanup ok, 61.9 s |
 | `state-fidelity-server.json` (additional) | Follow-up real run with the new `--workload server`: the guest runs a real listening Python server on TCP **18123** and seeds `/var/lib/virtax-flow-fidelity/state`. Fork diff: **identical**, 2 user processes (`sleep` pid 1, `python3` pid 2) with no pid changes, one LISTEN socket, unchanged file sha256, 0 KiB RSS delta, `cleanup_ok=true` |
 | `guest-hooks-commands.json` (additional) | A later `guest-hooks` run using the updated verifier defaults (`true` for all three hook moments): all four audit entries executed a non-empty command with return code 0 (9–31 ms), `status=verified`, cleanup ok |
@@ -75,6 +75,18 @@ the 158 s terminal replay uses real cluster output.
 
 ## Reproduce
 
+The guest image used here was built from
+[`guest/virtax-flow-guest.Dockerfile`](../guest/virtax-flow-guest.Dockerfile);
+the `ttl.sh` tag above is temporary (2 h). Build and push a stable image with:
+
+```bash
+docker build -f guest/virtax-flow-guest.Dockerfile -t registry.example.com/virtax-flow-guest:0.1.0 .
+docker push registry.example.com/virtax-flow-guest:0.1.0
+```
+
+Register `virtax-flow` with that image and command
+`["/usr/local/bin/python3", "/virtax/services/virtax-flow/opt/virtax-flow/guest_launcher.py"]`
+(`docs/GUEST_SERVICE.md`), then point `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` at it.
 On a cluster with `virtax-flow` registered (see
 [`docs/GUEST_SERVICE.md`](../docs/GUEST_SERVICE.md)):
 

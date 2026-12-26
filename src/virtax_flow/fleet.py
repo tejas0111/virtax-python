@@ -121,7 +121,7 @@ class FleetCutReport:
     errors: list[str] = field(default_factory=list)
     cleanup_errors: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
-    application_fenced: bool | None = None
+    quiesce_commands_executed: bool | None = None
     seconds: float = 0.0
     journal: str | None = None
 
@@ -308,7 +308,7 @@ def _run_cut(
             save("preparing")
         counts = [reply.get("commands") for reply in prepare_replies.values()]
         if counts and all(isinstance(count, int) and not isinstance(count, bool) for count in counts):
-            report.application_fenced = all(isinstance(count, int) and count > 0 for count in counts)
+            report.quiesce_commands_executed = all(isinstance(count, int) and count > 0 for count in counts)
         elif prepare_replies:
             # Older guest services do not report command counts; Hooks still
             # shows whether each guest has a non-empty quiesce command list.
@@ -318,16 +318,16 @@ def _run_cut(
                     raw = client.machine.call(
                         mid, service, "/virtax.flow.State/Hooks", timeout=budget
                     )
-                    data = json.loads(raw)
-                    commands = (data.get("config") or {}).get("quiesce")
+                    hooks_data = json.loads(raw)
+                    commands = (hooks_data.get("config") or {}).get("quiesce")
                     configured.append(isinstance(commands, list) and len(commands) > 0)
                 except Exception:
                     configured.append(None)
-            report.application_fenced = (
+            report.quiesce_commands_executed = (
                 True if configured and all(value is True for value in configured) else None
             )
         else:
-            report.application_fenced = False
+            report.quiesce_commands_executed = False
         report.status = "capture-failed"
         phase = "capture"
         for mid in participants:

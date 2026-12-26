@@ -82,7 +82,7 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 973 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 974 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -119,7 +119,7 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
 - [x] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
-      (`973 passed, 2 skipped` at commit `2a2c62c` or later).
+      (`974 passed, 2 skipped` at commit `2a2c62c` or later).
 - [x] 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.

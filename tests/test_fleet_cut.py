@@ -140,11 +140,36 @@ def test_cli_target_and_json(tmp_path):
     assert data["backend"]["simulated"] and len(data["points"]) == 3
 
 
-def test_application_fenced_distinguishes_empty_commands(fleet):
+def test_quiesce_commands_executed_distinguishes_empty_commands(fleet):
     _, client, machines = fleet
     report = fleet_cut(client, machines)
-    assert report.status == "consistent" and report.application_fenced is False
+    assert report.status == "consistent" and report.quiesce_commands_executed is False
     for mid in machines:
         client.machine.services(mid, [("virtax-flow", {"quiesce": ["true"], "resume": ["true"]})])
     fenced = fleet_cut(client, machines)
-    assert fenced.status == "consistent" and fenced.application_fenced is True
+    assert fenced.status == "consistent" and fenced.quiesce_commands_executed is True
+
+
+def test_legacy_reply_without_commands_keeps_journal_valid(fleet, tmp_path, monkeypatch):
+    from virtax_flow.fleet import recover_fleet_cut
+    _, client, machines = fleet
+    for mid in machines:
+        client.machine.services(mid, [("virtax-flow", {"quiesce": ["true"], "resume": ["true"]})])
+    call = client.machine.call
+
+    def legacy(mid, service, method, *args, **kwargs):
+        raw = call(mid, service, method, *args, **kwargs)
+        if method.endswith("Quiesce"):
+            data = json.loads(raw)
+            data.pop("commands", None)
+            return json.dumps(data).encode()
+        return raw
+
+    monkeypatch.setattr(client.machine, "call", legacy)
+    path = tmp_path / "cut.json"
+    report = fleet_cut(client, machines, journal=path)
+    assert report.status == "consistent" and report.quiesce_commands_executed is True
+    journal = json.loads(path.read_text())
+    assert journal["version"] == 1 and journal["phase"] == "done"
+    recovered = recover_fleet_cut(client, path)
+    assert recovered.status == "recovered" and not recovered.errors
