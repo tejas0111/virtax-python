@@ -1130,7 +1130,7 @@ a live-cluster run. Concrete doc drift fixed:
   official `virtax` 0.1.19 shipped typed errors/streams/waits/fake.
 - `hackathon-entries.md` test count 364 -> 406; README coverage line undated
   with current 8,079 statements.
-- `docs/checkpoint-5.md` written at cycle 187.
+- `docs/archive/checkpoint-5.md` written at cycle 187.
 
 ## Iteration 115 (the forty-eighth blind round)
 

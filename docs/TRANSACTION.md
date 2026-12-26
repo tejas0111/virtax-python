@@ -103,3 +103,36 @@ This local run exercises the coordinator and guest-service shell commands.
 It does not restore VM memory or socket state, run on a real cluster, or
 establish crash atomicity for multiple independent writers. The drain relies
 on a single sequential client and web as the sole admission path.
+
+## Real-cluster execution (26 Dec 2026)
+
+`python scripts/live_transaction.py --api "$VIRTAX_API" --json transaction-live.json`
+runs the same three-tier TCP protocol inside one real `python:3.13-slim` guest
+on the virtax 0.1.21 cluster (build `8c7846ee18fee6db`). The guest service
+Quiesce command creates `/run/tx.fence`, waits for the client to record a busy
+refusal, resolves the guest workload process by command line and verifies it
+reaches `State: T`; Resume removes the fence and sends `SIGCONT`. Web holds an
+in-flight order for 400 ms between cache and web ledger writes so independent
+captures reliably catch a torn stack. Each restored point is a real memory +
+disk fork; the in-fork workload is stopped before its ledger files are read,
+and `next` starts fresh servers on new ports from the restored bytes.
+
+Recorded run (`evidence/cluster-2026-12-26/transaction-live.json`, 61.9 s,
+cleanup ok):
+
+- Two independent real points restored torn ledgers: **web=3, db=4, cache=4**
+  and **web=36, db=37, cache=37**. A fresh stack from the torn point accepted
+  order 37 (db/cache already had the unacknowledged in-flight order; web caught
+  up), so this run tore unacknowledged state rather than losing an acknowledged
+  order.
+- Fleet Cut returned `consistent` (`cut_id 10529f7511104f9ab12fc10e42b0e047`):
+  the restored point's three ledgers were identical **1..69**, contained every
+  pre-cut acknowledged order (**68** of them), and formed a strict prefix of
+  the **99** orders acknowledged after Resume. A fresh stack started from the
+  restored bytes accepted order **70** (`ack 70`) and durably wrote it on all
+  three tiers (each 1..70). Original traffic continued independently.
+
+This is one guest holding all three tiers with real memory/disk points and the
+real guest-service barrier, not three separate network hosts; fresh processes
+still read restored ledger bytes rather than resuming live TCP connections.
+The local demo above remains the fake-plane multi-machine choreography.

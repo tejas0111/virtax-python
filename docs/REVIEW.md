@@ -77,23 +77,25 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 970 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 973 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
 
 ## 5. What is not claimed
 
-- No run on a real virtax cluster is claimed: this build environment has no
-  `/dev/kvm` (nor does Google Colab; see `docs/COLAB_KVM.md`).
-  `.github/workflows/live.yml` defaults to `mode=remote` against a cluster you
-  own with `VIRTAX_API` / `VIRTAX_API_KEY` secrets (no KVM needed), or
-  `mode=install` provisions a real virtax 0.1.21 cluster on demand on a
-  KVM-capable runner (set the `runner` input; standard `ubuntu-24.04` usually
-  lacks writable `/dev/kvm`). The [full proof](RUNNING_ON_A_CLUSTER.md)
-  targets ten JSON reports: conformance, benchmark, differential, bisect,
-  state fidelity, lineage, schedules, horizon, guest hooks and Fleet Cut. Both Actions modes add
-  SDK-generated `cluster-info.txt`.
+- **A real-cluster proof completed on 26 Dec 2026** on a single-node virtax
+  0.1.21 cluster (build `8c7846ee18fee6db`, rules 10, 2 members, 1 worker):
+  ten core JSON reports plus `transaction-live.json`, `state-fidelity-server.json`,
+  `guest-hooks-commands.json`, capacity and schedule-replay extras are in
+  `evidence/cluster-2026-12-26/`, summarized in `evidence/README.md`.
+  `.github/workflows/live.yml` and `scripts/prove-live.sh` reproduce the proof
+  on another cluster (`mode=remote` with `VIRTAX_API` / `VIRTAX_API_KEY`, or
+  `mode=install` on a KVM-capable runner with kernel 6.17+). Multi-worker
+  capacity failover and multi-host TCP tiers were not exercised; the 58 s /
+  89 s films, 204-event replay and local TCP transaction demo are fake-plane
+  overviews, and the 158 s terminal replay is a labelled typeset replay of
+  captured real output.
 - `live.yml` and `scripts/prove-live.sh` require exit 1 for both deliberate
   failures and validate the [schedule witness](SCHEDULES.md#live-proof) and
   [rollback window](HORIZON.md#live-proof), cleanup and non-simulated backend.
@@ -103,8 +105,10 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   registered and records the Fleet Cut quiesce/resume audit, point labels and
   cleanup; when the service is absent it records `unavailable` without creating
   resources. It does not prove application-level fencing on its own.
-- The [N−1 capacity gate](CAPACITY.md) and [memory-only demo](LIVE_STATE.md)
-  are separate from the ten-report proof. The ten-report proof has passed on a real virtax 0.1.21 cluster; see `evidence/cluster-2026-12-26/`.
+- The [N−1 capacity gate](CAPACITY.md) ran on the real cluster against two
+  equal-1 GiB points and returned `deficit` on rules 10 (pool 4/6, warm 0/6);
+  the [memory-only demo](LIVE_STATE.md) remains local. See
+  `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance. No KVM

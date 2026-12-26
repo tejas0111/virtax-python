@@ -57,8 +57,12 @@ acknowledges more orders after resume. Fresh server processes restarted from
 the restored ledger bytes reject the next order on the torn stack and accept
 and durably apply it on all three tiers of the Fleet Cut stack. Point bookkeeping is the fake control
 plane and restoration reads ledger bytes only; process memory and sockets are
-not restored. On the real cluster, the live proof fenced real writers in three
-guests, restored all three points at the same epoch as the fence (168/88/9),
+not restored. A separate real single-guest run with real memory points and the
+Fleet Cut barrier restored identical 1..69 ledgers on all three TCP tiers,
+preserved all 68 pre-cut acknowledged orders and durably accepted order 70 on
+all tiers (`transaction-live.json`). On the real cluster, the live proof fenced
+real writers in three guests, restored all three points at the same epoch as
+the fence (168/88/9),
 verified the restored fork still owned the cut in Hooks, released it through
 Resume and saw the restored writers advance (169/89/10), verified original
 writers advanced (176/93/11), and cleaned up (`fleet-cut.json`).
@@ -227,7 +231,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **970 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **973 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official
@@ -248,7 +252,8 @@ above use the fake control plane.
   executed real `true` hook commands); Fleet Cut consistent with real writers
   restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10
   after Resume; cleanup ok. The real rules-10 capacity gate returned `deficit`
-  (exit 1: one worker with 4 slots vs demand 6) with a min-cut explanation.
+  (exit 1: pool 4 slots vs demand 6, warm 0/6 because `whole_on=[]`) with a
+  min-cut explanation.
   `pytest -q -m cluster` passed 2 tests on the same cluster. A 158 s 1080p
   terminal film, [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4),
   replays the captured commands and output (typeset replay, labelled in the
@@ -261,11 +266,13 @@ above use the fake control plane.
   and a consistent Fleet Cut).
 - The read-only capacity gate was reviewed for rules 10 (which adds capture
   layer reporting, not placement inputs) and run on the real cluster against
-  two real equal-1 GiB points: `decision=deficit`, exit 1, `issues=[]`, one
-  candidate worker with 4 slots vs demand 6; the cut explains the 2-fork
-  shortage under the 512 MiB margin (`evidence/cluster-2026-12-26/capacity-gate.json`).
-  The TCP three-tier transaction demo still uses fake point bookkeeping. The 58 s /
-  89 s launch films and the 204-event replay are fake-plane overviews; the real
+  two real equal-1 GiB points: `decision=deficit`, exit 1, `issues=[]`; pool
+  has one worker with 4 slots vs demand 6 (deficit 2), warm has `whole_on=[]`
+  for both points (0/6). The local TCP three-tier demo uses fake point
+  bookkeeping; `transaction-live.json` adds a real single-guest run (three
+  loopback tiers, real point and barrier, fresh stack from restored ledger
+  bytes), not three network hosts or resumed live sockets. The 58 s / 89 s
+  launch films and the 204-event replay are fake-plane overviews; the real
   cluster results are kept separate in `evidence/`.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
   captions and matching SRT/VTT files; both the 58 s and 89 s cuts are narrated.

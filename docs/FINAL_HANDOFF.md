@@ -2,7 +2,8 @@
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
-guest service `virtax-flow` registered). All ten JSON reports, `cluster-info.txt`
+guest service `virtax-flow` registered). All ten core JSON reports plus the
+transaction, state-server, capacity and replay extras, `cluster-info.txt`
 and the full `proof3.log` transcript are in
 [`../evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), summarized in
 [`../evidence/README.md`](../evidence/README.md). `pytest -q -m cluster` passed
@@ -51,10 +52,11 @@ export VIRTAX_API_KEY="$(cat ~/.virtax-state/api-key)"  # adjust the path
 ```
 The script refuses to run without both variables and writes only real output.
 
-All three paths produce ten JSON reports on success: `conformance.json`,
+All three paths produce ten core JSON reports on success: `conformance.json`,
 `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
 `lineage.json`, `schedules.json`, `horizon.json`, `guest-hooks.json` and
-`fleet-cut.json`.
+`fleet-cut.json`, plus `transaction-live.json` (real single-guest three-tier
+order proof; `unavailable` when the guest service is not registered).
 In both remote and install
 modes, Actions also writes `cluster-info.txt` using the Python SDK to record
 the cluster build, rules and member count. Remote mode does not need `vx`.
@@ -99,8 +101,8 @@ two deliberate failure scenarios. They also validate the fresh reports:
 ### Separate operator check: read-only capacity gate
 
 Neither `live.yml` nor `scripts/prove-live.sh` runs this check. It was run on
-the real cluster with two equal-1 GiB points and returned `deficit` (exit 1,
-4 slots vs 6 forks; `evidence/cluster-2026-12-26/capacity-gate.json`). Replace both
+the real cluster with two equal-1 GiB points and returned `deficit` (exit 1;
+pool 4/6, warm 0/6; `evidence/cluster-2026-12-26/capacity-gate.json`). Replace both
 placeholder point IDs in `examples/capacity-fleet.json` with distinct points
 on the target cluster that have the same positive `shape.memory`, then run:
 

@@ -11,7 +11,7 @@
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Real-cluster evidence (ten JSON reports + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
+- **Real-cluster evidence (ten core JSON reports, transaction/state/capacity/replay extras + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
 - **Real-cluster terminal film (158 s, typeset replay of captured output, labelled):** `docs/demo/real-cluster-proof.mp4`
 - **Film (58 s short cut):** `docs/demo/virtax-python-film-short.mp4`
 - **Film (89 s full cut):** `docs/demo/virtax-python-film.mp4`
@@ -58,7 +58,9 @@ recovery at 3; guest hooks verified; Fleet Cut consistent with three real
 writers restored at fence epochs 168/88/9 whose restored forks kept cut
 ownership and advanced to 169/89/10 after Resume (original writers advanced to
 176/93/11), cleanup ok; real rules-10 capacity gate returned `deficit` (exit 1,
-4 slots vs demand 6, min-cut explanation); `pytest -m cluster` 2/2.
+pool 4/6 and warm 0/6, min-cut explanation); a real single-guest three-tier
+order run restored identical 1..69 ledgers preserving all 68 pre-cut acks and a
+fresh stack durably accepted order 70; `pytest -m cluster` 2/2.
 
 **Honest scope:** the single-node cluster had one worker, so multi-worker
 failure injection was not possible (the capacity deficit is dominated by the
@@ -80,7 +82,7 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 970 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 973 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -93,7 +95,8 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
    official client through `adapt()`.
 2. **"Does this actually work on virtax?"** Yes — a full `prove-live.sh` run
    on a real virtax 0.1.21 cluster (build `8c7846ee18fee6db`, rules 10) passed
-   and produced all ten reports plus `cluster-info.txt` and `proof3.log` in
+   and produced all ten core reports plus `cluster-info.txt`, `proof3.log` and
+   the real transaction/capacity/state extras in
    `evidence/cluster-2026-12-26/`: conformance 13/13, live dual-SDK differential
    14/14, hooks verified, three-machine Fleet Cut consistent with real writers
    restored and advanced after Resume (168/88/9 → 169/89/10), cleanup ok, and
@@ -111,12 +114,12 @@ labelled). See `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
 
 ## Before filing: verify and disclose
 
-- [x] Real-cluster run completed (26 Dec 2026) and ten JSON reports +
+- [x] Real-cluster run completed (26 Dec 2026) and ten core JSON reports + extras +
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
 - [x] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
-      (`970 passed, 2 skipped` at commit `259d71b`).
+      (`973 passed, 2 skipped` at commit `259d71b`).
 - [x] 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.

@@ -19,19 +19,22 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 
 | Question | How to answer it |
 | --- | --- |
-| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. In the fake-plane demo, independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic: independent captures miss acknowledged orders, while Fleet Cut refuses admissions, drains in-flight work and restores one consistent acknowledged prefix; fresh processes restarted from the restored ledgers accept the next order only for the coordinated cut (fake point bookkeeping, ledger bytes only). |
+| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. In the fake-plane demo, independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic (fake-plane local demo, plus a real single-guest run with real memory points: independent points tore unacknowledged state; Fleet Cut restored identical ledgers 1..69 containing every pre-cut ack and a fresh stack durably accepted order 70 on all tiers). |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
 | When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
-**Verified on a real virtax 0.1.21 cluster** (build `8c7846ee18fee6db`):
+**Verified on a real single-node virtax 0.1.21 cluster** (build `8c7846ee18fee6db`, 2 members, 1 worker):
 `conformance` 13/13, real guest hooks `verified`, a three-machine Fleet Cut
 `consistent` with real writers fenced at epochs 168/88/9, restored forks that
 kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
 2/2, a real listening Python server + seeded file state-fidelity run
-(identical, socket/file preserved), a real capacity deficit (4 slots vs 6 forks,
-exit 1 on rules 10), plus the ten JSON reports and full transcript in
+(identical, socket/file preserved), a real three-tier acknowledged-order run
+with real memory points and the Fleet Cut barrier (restored ledgers 1..69 equal
+on all tiers, every pre-cut ack preserved, fresh stack durably accepted order 70),
+a real capacity deficit (pool 4 slots vs 6 forks; warm 0/6; exit 1 on rules 10),
+plus the ten core JSON reports and full transcript in
 [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Local
 Unix-socket gRPC and the protocol-faithful fake remain the hermetic test
 substrate; the capacity gate and TCP transaction demo have not run on a
@@ -485,7 +488,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-970 passed, 2 skipped
+973 passed, 2 skipped
 ```
 
 | File | What it covers |

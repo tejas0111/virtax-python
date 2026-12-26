@@ -50,6 +50,7 @@ hooks_rc=0
 python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks.json || hooks_rc=$?
 python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json
 test "$hooks_rc" -eq 0
+python scripts/live_transaction.py --api "$VIRTAX_API" --json transaction-live.json
 # Both examples deliberately find a failure. Require fresh evidence.
 : > schedules.json
 rc=0
@@ -89,6 +90,20 @@ else:
 if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
     assert fleet["status"] == "consistent", "configured guest service did not produce a consistent Fleet Cut"
 
+tx = json.loads(Path("transaction-live.json").read_text())
+assert tx["backend"]["simulated"] is False
+assert tx["status"] in ("consistent", "unavailable")
+assert tx["cleanup_ok"] is True and tx["cleanup_errors"] == []
+if tx["status"] == "consistent":
+    assert tx["independent"]["torn"] is True
+    assert tx["fleet"]["consistent"] is True
+    assert tx["fleet"]["next"]["result"] == "accepted"
+    assert tx["fleet"]["ledgers"] and tx["fleet"]["next"]
+else:
+    assert not tx["machine"] and tx["note"]
+if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
+    assert tx["status"] == "consistent", "configured guest service did not produce a consistent transaction proof"
+
 hooks = json.loads(Path("guest-hooks.json").read_text())
 if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
     assert hooks["status"] == "verified", "configured guest service was not verified"
@@ -118,4 +133,4 @@ for report in (schedules, horizon):
 PY
 pytest -q -m cluster
 
-echo "Wrote conformance.json benchmark.json differential.json bisect.json state-fidelity.json lineage.json schedules.json horizon.json guest-hooks.json fleet-cut.json"
+echo "Wrote conformance.json benchmark.json differential.json bisect.json state-fidelity.json lineage.json schedules.json horizon.json guest-hooks.json fleet-cut.json transaction-live.json"

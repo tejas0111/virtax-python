@@ -138,3 +138,13 @@ def test_cli_target_and_json(tmp_path):
     assert main(["fleet-cut", "--simulate", "--json", str(path)]) == 0
     data = json.loads(path.read_text())
     assert data["backend"]["simulated"] and len(data["points"]) == 3
+
+
+def test_application_fenced_distinguishes_empty_commands(fleet):
+    _, client, machines = fleet
+    report = fleet_cut(client, machines)
+    assert report.status == "consistent" and report.application_fenced is False
+    for mid in machines:
+        client.machine.services(mid, [("virtax-flow", {"quiesce": ["true"], "resume": ["true"]})])
+    fenced = fleet_cut(client, machines)
+    assert fenced.status == "consistent" and fenced.application_fenced is True

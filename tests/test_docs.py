@@ -55,6 +55,7 @@ def test_live_proof_script_covers_every_workflow_artifact():
         "conformance.json", "benchmark.json", "differential.json",
         "bisect.json", "state-fidelity.json", "lineage.json",
         "schedules.json", "horizon.json", "guest-hooks.json", "fleet-cut.json",
+        "transaction-live.json",
     ]
     upload = workflow.split("name: real-cluster-evidence", 1)[1]
     assert re.findall(r"^ +([\w.-]+\.(?:json|txt))$", upload, re.M) == [*artifacts, "cluster-info.txt"]

@@ -4,6 +4,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -353,3 +354,24 @@ def test_real_coordinator_sigkill_releases_lock_and_recovers(tmp_path):
         hooks = json.loads(client.machine.call(machines[0], SERVICE, HOOKS))
         assert hooks["cut"] is None and hooks["quiesced"] is False
         assert json.loads(journal.read_text())["phase"] == "recovered"
+
+
+def test_recovery_releases_guests_when_journal_write_fails(fleet, monkeypatch):
+    client, machines, path = fleet
+    prepare(client, machines)
+    journal(path, machines)
+    replace = os.replace
+
+    def fail(src, dst):
+        if Path(dst) == path:
+            raise OSError("disk full")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", fail)
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovery-incomplete"
+    assert report.resumed == machines and report.cleanup_ok
+    assert any("journal write failed" in error for error in report.errors)
+    for mid in machines:
+        hooks = json.loads(client.machine.call(mid, SERVICE, HOOKS))
+        assert hooks["cut"] is None and hooks["quiesced"] is False

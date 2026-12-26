@@ -56,6 +56,9 @@ itself runnable. Resume must be safe after partial preparation and safe to retry
 Both command lists are optional and default to empty: the service alone cannot
 intercept exec, stop external writers or establish transaction boundaries.
 Without application enforcement `consistent` certifies only the RPC protocol.
+`FleetCutReport.application_fenced` (and the JSON field) is `true` only when
+every Quiesce acknowledgement reports at least one configured command ran; `false`
+marks a protocol-only barrier, so a false green is visible machine-readably.
 
 Choose an order that lets upstream tiers drain while downstream tiers can still
 serve them. Both preparation and release follow input order. If necessary, hold
@@ -128,8 +131,8 @@ python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
 Replace the example IDs with distinct running machine IDs. The CLI also reads
 `VIRTAX_API` and `VIRTAX_API_KEY`. Simulation creates its own target and machines.
 The JSON includes `backend`, `cut_id`, `machines`, `prepared`, `points`, `removed`,
-`resumed`, `status`, `errors`, `cleanup_ok`, `cleanup_errors` and `seconds`, plus
-`journal` when `--journal` is used. Recovery JSON adds `guest_states`,
+`resumed`, `application_fenced`, `status`, `errors`, `cleanup_ok`,
+`cleanup_errors` and `seconds`, plus `journal` when `--journal` is used. Recovery JSON adds `guest_states`,
 `retained`/`points` and `removed`; `guest_states` records the observed ownership
 before release and the outcome for each original machine.
 
@@ -216,7 +219,11 @@ owner or rejected Resume leaves that guest unresolved; recovery still checks
 the others. `guest_states` shows the observed ownership before release and the
 outcome (`ok`, `error`). `resumed` lists guests that owned the cut and were
 released; `released` lists idle guests compensated against a delayed prepare.
-The service defaults to the recorded name; `--service` overrides it.
+The service defaults to the recorded name; `--service` overrides it. Once the
+journal has been read and validated, later journal persistence failures do not
+stop guest recovery: it continues releasing every participant, records the
+first `journal write failed` error and reports `recovery-incomplete` (nonzero
+exit) because durability of the new state could not be recorded.
 
 By default recovery checks and retains recorded points. **Recovered does not
 certify a consistent point set.** To discard the recorded points, rerun with

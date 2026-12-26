@@ -121,6 +121,7 @@ class FleetCutReport:
     errors: list[str] = field(default_factory=list)
     cleanup_errors: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
+    application_fenced: bool | None = None
     seconds: float = 0.0
     journal: str | None = None
 
@@ -211,7 +212,7 @@ def _barrier(
     method: str,
     report: FleetCutReport | FleetRecoveryReport,
     timeout: float,
-) -> None:
+) -> dict[str, Any]:
     request: dict[str, Any] = {"cut": report.cut_id}
     if method == QUIESCE:
         request["participants"] = report.machines
@@ -225,6 +226,7 @@ def _barrier(
         )
     if reply.get("cut", report.cut_id) != report.cut_id or reply.get("machine", mid) != mid:
         raise ValueError("barrier response for another machine or cut")
+    return reply
 
 
 def validate_options(service: str, timeout: float | None, poll: float = 0.05) -> float:
@@ -294,15 +296,38 @@ def _run_cut(
                 raise
 
     attempted: list[str] = []
+    prepare_replies: dict[str, dict[str, Any]] = {}
     started = time.monotonic()
     phase = "quiesce"
     try:
         for mid in participants:
             save("preparing", mid)
             attempted.append(mid)  # a missing reply does not mean no side effects
-            _barrier(client, mid, service, QUIESCE, report, budget)
+            prepare_replies[mid] = _barrier(client, mid, service, QUIESCE, report, budget)
             report.prepared.append(mid)
             save("preparing")
+        counts = [reply.get("commands") for reply in prepare_replies.values()]
+        if counts and all(isinstance(count, int) and not isinstance(count, bool) for count in counts):
+            report.application_fenced = all(isinstance(count, int) and count > 0 for count in counts)
+        elif prepare_replies:
+            # Older guest services do not report command counts; Hooks still
+            # shows whether each guest has a non-empty quiesce command list.
+            configured: list[bool | None] = []
+            for mid in participants:
+                try:
+                    raw = client.machine.call(
+                        mid, service, "/virtax.flow.State/Hooks", timeout=budget
+                    )
+                    data = json.loads(raw)
+                    commands = (data.get("config") or {}).get("quiesce")
+                    configured.append(isinstance(commands, list) and len(commands) > 0)
+                except Exception:
+                    configured.append(None)
+            report.application_fenced = (
+                True if configured and all(value is True for value in configured) else None
+            )
+        else:
+            report.application_fenced = False
         report.status = "capture-failed"
         phase = "capture"
         for mid in participants:
@@ -448,9 +473,18 @@ def recover_fleet_cut(
             data["cut_id"], data["machines"], removed=data.get("removed", [])
         )
 
+        write_error: OSError | None = None
+
         def save(phase: str, pending: str | None = None) -> None:
+            nonlocal write_error
             recovery = dict(report.as_dict(), timestamp=time.time(), cleanup_points=cleanup_points)
-            _write(path, data, phase, recovery=recovery, removed=report.removed, pending=pending)
+            try:
+                _write(path, data, phase, recovery=recovery, removed=report.removed, pending=pending)
+            except OSError as error:
+                # The validated journal is in memory: a full disk must not block
+                # idempotent release of the guests it names.
+                if write_error is None:
+                    write_error = error
 
         # A crash can lose an acknowledgement; prepared is not the ownership oracle.
         for mid in report.machines:
@@ -459,7 +493,10 @@ def recover_fleet_cut(
         for mid, pid in data["points"].items():
             save("recovering", pid)
             _recover_point(bounded, mid, pid, cleanup_points, report)
-        if not report.errors and report.cleanup_ok:
+        if write_error is not None:
+            report.errors.append(f"journal write failed: {write_error}")
+            report.status = "recovery-incomplete"
+        elif not report.errors and report.cleanup_ok:
             report.status = "recovered"
         report.seconds = time.monotonic() - started
         save(report.status)

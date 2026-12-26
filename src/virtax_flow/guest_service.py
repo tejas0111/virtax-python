@@ -428,8 +428,11 @@ class GuestServiceCore:
                     self.quiesced_at = None
             if not entry["ok"]:
                 reason = "timeout" if entry["budget_exhausted"] else f"exit {entry['returncode']}"
-                return {"ok": False, "cut": cut, "error": f"{name} failed: {reason}"}
-            return success
+                return {
+                    "ok": False, "cut": cut, "error": f"{name} failed: {reason}",
+                    "commands": len(results),
+                }
+            return {**success, "commands": len(results)} if prepare else success
 
     def call(self, method: str, payload: bytes) -> bytes:
         """Handle a byte method invoked via the control API's Inside/Call."""
