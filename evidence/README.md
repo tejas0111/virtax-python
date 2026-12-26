@@ -13,7 +13,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | Members | 2 (leader `ctl-0`) |
 | Guest service | `virtax-flow` mounted from `ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h` |
 | Run finished | 2026-12-26 12:41 UTC |
-| Repo state | committed on `main` with the proof in commit `9f60e37` |
+| Repo state | ten-report proof in commit `9f60e37`; later extras and fixes on `main` at `2a2c62c` |
 | Invocation | `VIRTAX_FLOW_GUEST_SERVICE_IMAGE=<image> ./scripts/prove-live.sh`; full log in `proof3.log` |
 
 | Artifact | Real-cluster result |
