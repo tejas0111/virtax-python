@@ -81,7 +81,9 @@ to equal that point's fence epoch, and polls each live writer until it advances
 past the fence. `fleet-cut.json` carries `workload.enabled`, per-machine
 `writer_pid`, `fence_epoch`, `live_after_epoch`, `restored_epoch`,
 `restored_equal` and `resumed_advanced`; any mismatch marks the proof failed,
-and `live.yml`/`prove-live.sh` assert the workload results. `--no-workload`
+and `live.yml`/`prove-live.sh` assert the workload results. When
+`VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is configured, both paths require
+`fleet-cut.json` status `consistent` rather than `unavailable`. `--no-workload`
 keeps the protocol-only `sync` path, and fake backends force protocol-only.
 A stopped writer proves a real process was fenced and restored at the same
 epoch; it does not establish application transaction invariants, which depend
@@ -119,7 +121,10 @@ python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
 Replace the example IDs with distinct running machine IDs. The CLI also reads
 `VIRTAX_API` and `VIRTAX_API_KEY`. Simulation creates its own target and machines.
 The JSON includes `backend`, `cut_id`, `machines`, `prepared`, `points`, `removed`,
-`resumed`, `status`, `errors`, `cleanup_ok`, `cleanup_errors` and `seconds`.
+`resumed`, `status`, `errors`, `cleanup_ok`, `cleanup_errors` and `seconds`, plus
+`journal` when `--journal` is used. Recovery JSON adds `guest_states`,
+`retained`/`points` and `removed`; `guest_states` records the observed ownership
+before release and the outcome for each original machine.
 
 ```python
 import virtax_flow
@@ -175,11 +180,14 @@ removed by discovery.
 Use `--journal PATH` before starting a cut. Choose a fresh path on persistent
 POSIX storage in a trusted, writable directory. Keep it separate from `--json`,
 which writes a final report including the journal path. The version 1 journal
-uses an exclusive sibling `.lock` file, atomic replacement and file and directory
-fsync. It records participants before fencing, acknowledgements, returned point
+uses an exclusive sibling `.lock` file (kept on disk to avoid an inode race; it
+holds no data), atomic replacement and file and directory fsync. It records participants before fencing, acknowledgements, returned point
 IDs and removals as the cut proceeds. A new cut refuses an active journal.
-Terminal journals (`done`, `aborted`, `recovered`, `recovery-incomplete`) can be
-replaced, so keep the file until all failures and point ownership are resolved.
+Only a cleanly completed journal (`phase: done`, `status: consistent`,
+`cleanup_ok: true`) can be replaced by a new cut on the same path. Active,
+aborted, recovered and `recovery-incomplete` journals are kept: use a fresh path
+for the next attempt, or resolve/recover the old one first. Keep the file until
+all failures and point ownership are resolved.
 `--simulate --journal demo.json` exercises recording with disposable resources.
 
 After the coordinator stops, use the **original real cluster** and its credentials.

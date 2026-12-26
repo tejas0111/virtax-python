@@ -22,7 +22,9 @@ from .errors import ConflictError, MissingError, UnavailableError
 from .guest_service import QUIESCE, RESUME, validate_cut, validate_participants
 
 _TERMINAL = {"done", "aborted", "recovered", "recovery-incomplete"}
-_PHASES = _TERMINAL | {"preparing", "capturing", "ready", "resuming", "recovering"}
+_ACTIVE = {"preparing", "capturing", "ready", "resuming", "recovering"}
+_PHASES = _TERMINAL | _ACTIVE
+_REPLACEABLE = {"done"}
 # The existing demo owns its client and calls fleet_cut internally.
 _demo_journal: ContextVar[str | None] = ContextVar("demo_journal", default=None)
 
@@ -45,10 +47,8 @@ def _locked(path: Path | None) -> Iterator[None]:
         # A prior holder may have unlinked this inode between open and flock.
         if not os.path.samestat(os.fstat(handle.fileno()), lock.stat()):
             raise ValueError(f"journal lock changed: {path}")
-        try:
-            yield
-        finally:
-            lock.unlink(missing_ok=True)  # close releases flock even after an error
+        # Closing the handle releases flock; the lock file stays to avoid an inode race.
+        yield
 
 
 def _write(path: Path, data: dict[str, Any], phase: str, **changes: Any) -> None:
@@ -72,13 +72,14 @@ def _write(path: Path, data: dict[str, Any], phase: str, **changes: Any) -> None
 
 def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if (
-        replacing
-        and isinstance(data, dict)
-        and isinstance(data.get("phase"), str)
-        and data["phase"] not in _TERMINAL
-    ):
-        raise ValueError("active journal; recover first")
+    if replacing and isinstance(data, dict) and isinstance(data.get("phase"), str):
+        phase = data["phase"]
+        if phase in _ACTIVE or phase not in _PHASES:
+            raise ValueError("active journal; recover first")
+        if phase not in _REPLACEABLE or data.get("status") != "consistent" or data.get("cleanup_ok") is not True:
+            raise ValueError(
+                f"unresolved journal ({phase}); recover first or use a fresh path"
+            )
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("expected Fleet Cut journal version 1")
     validate_cut(data.get("cut_id"))
@@ -90,7 +91,11 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
     if not isinstance(points, dict) or not points.keys() <= set(machines):
         raise ValueError("invalid journal points")
     for pid in points.values():
-        if any(c.isspace() for c in ids.point(pid)):
+        try:
+            checked = ids.point(pid)
+        except ValueError as error:
+            raise ValueError("invalid journal point id") from error
+        if any(c.isspace() for c in checked):
             raise ValueError("invalid journal point id")
     if len(set(points.values())) != len(points):
         raise ValueError("duplicate journal point")

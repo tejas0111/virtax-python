@@ -70,7 +70,7 @@ def test_durable_cut(fleet, monkeypatch):
         assert data["version"] == 1 and data["phase"] == "done"
         for key in ("cut_id", "points", "prepared", "removed", "status"):
             assert data[key] == getattr(report, key)
-        assert list(path.parent.iterdir()) == [path]
+        assert set(path.parent.iterdir()) == {path, path.with_name(path.name + '.lock')}
 
 
 def test_active_and_invalid(tmp_path):
@@ -83,6 +83,17 @@ def test_active_and_invalid(tmp_path):
     path.write_text("{")
     with pytest.raises(ValueError):
         recover_fleet_cut(client, path)
+    for unresolved in ("aborted", "recovered", "recovery-incomplete"):
+        journal(path, machines, phase=unresolved, status="capture-failed", cleanup_ok=True)
+        with pytest.raises(ValueError, match="unresolved journal"):
+            fleet_cut(client, machines, journal=path)
+    journal(path, machines, phase="done", status="resume-incomplete", cleanup_ok=True)
+    with pytest.raises(ValueError, match="unresolved journal"):
+        fleet_cut(client, machines, journal=path)
+    journal(path, machines, phase="done", status="consistent", cleanup_ok=False)
+    with pytest.raises(ValueError, match="unresolved journal"):
+        fleet_cut(client, machines, journal=path)
+    journal(path, machines)
     invalid: list[dict[str, object]] = [
         {"version": 2},
         {"machines": machines * 2},
@@ -96,6 +107,10 @@ def test_active_and_invalid(tmp_path):
         journal(path, machines, **fields)
         with pytest.raises(ValueError):
             recover_fleet_cut(client, path)
+    journal(path, machines, phase="done", status="consistent", cleanup_ok=True,
+            points={"mch_a": "not-a-point"})
+    with pytest.raises(ValueError, match="invalid journal point id"):
+        recover_fleet_cut(client, path)
     assert not client.mock_calls
 
 
@@ -140,7 +155,7 @@ def test_failed_journal_update_still_releases_guest(fleet, monkeypatch):
         patch.setattr(os, "replace", fail_after_prepare)
         with pytest.raises(OSError, match="disk full"):
             fleet_cut(client, machines, journal=path)
-    assert list(path.parent.iterdir()) == [path]
+    assert set(path.parent.iterdir()) == {path, path.with_name(path.name + '.lock')}
     assert json.loads(path.read_text())["phase"] == "preparing"
     assert json.loads(client.machine.call(machines[0], SERVICE, HOOKS))["cut"] is None
     assert recover_fleet_cut(client, path).status == "recovered"

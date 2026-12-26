@@ -83,6 +83,8 @@ if fleet["status"] == "consistent":
         assert record["live_after_epoch"] > record["fence_epoch"]
 else:
     assert not fleet["points"] and not fleet["hooks"] and fleet["note"]
+if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
+    assert fleet["status"] == "consistent", "configured guest service did not produce a consistent Fleet Cut"
 
 hooks = json.loads(Path("guest-hooks.json").read_text())
 if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):

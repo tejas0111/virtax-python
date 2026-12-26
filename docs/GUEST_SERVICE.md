@@ -11,13 +11,25 @@ and calls the official `virtax.init.Guest` service from
 - `Hook(moment)` for every hook listed in `cluster.toml`:
   `before-capture`, `after-start-from-point`, `after-wake`.
 
-It also serves two byte methods through the control API's `Inside/Call`
+It also serves byte methods through the control API's `Inside/Call`
 (`client.machine.call`):
 
 | Method | Request | Response |
 | --- | --- | --- |
 | `/virtax.flow.State/Inspect` | `{"paths": [...]}` or empty (use config paths) | live `/proc` state snapshot JSON (schema 1) |
-| `/virtax.flow.State/Hooks` | empty | configures + hook audit log |
+| `/virtax.flow.State/Hooks` | empty | configures, hook audit log, active `cut`, `quiesced`, `quiesced_at` |
+| `/virtax.flow.State/Quiesce` | `{"cut": "...", "participants": ["mch_...", ...]}` | `{"ok": true, "cut": ..., "machine": ...}` or `{"ok": false, "error": ...}` |
+| `/virtax.flow.State/Resume` | `{"cut": "..."}` | `{"ok": true, ...}` or `{"ok": false, "error": ...}` |
+
+`Quiesce` runs the configured `quiesce` command list (same bounded shell
+runner as hooks) and owns the cut; a repeated active cut is idempotent, a
+different cut returns `ok:false, error:"already quiesced", cut:<owner>`, and a
+released cut id is refused if re-prepared. `Resume` runs the resume commands
+pinned when the cut was prepared, clears ownership and remembers up to 1,000
+released cuts; idle or retried resumes succeed, a different owner is never
+released. Both actions are audited as `quiesce`/`resume` entries with the cut id.
+`Fleet Cut` (`virtax_flow.fleet.fleet_cut`) coordinates these RPCs across
+machines; see [FLEET_CUT.md](FLEET_CUT.md).
 
 `virtax_flow.state.inspect_state` uses this guest-service transport
 automatically when the cluster registers `virtax-flow` **and the machine has it attached**
@@ -41,6 +53,8 @@ Configure per machine (JSON passed as the service config):
   "before_capture": ["sync", "sh -c 'echo quiesce > /tmp/hook-ran'"],
   "after_start_from_point": ["sh -c 'echo resumed > /tmp/resumed'"],
   "after_wake": ["sh -c 'echo woken >> /tmp/resumed'"],
+  "quiesce": ["/opt/orders/bin/stop-admission", "/opt/orders/bin/drain-and-flush"],
+  "resume": ["/opt/orders/bin/enable-admission"],
   "hook_timeout_seconds": 4.0,
   "fsync": true
 }

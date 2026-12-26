@@ -33,10 +33,12 @@ the same checks. A successful proof produces ten JSON reports:
   fences it with SIGSTOP/CONT via the guest service, runs a three-machine Fleet
   Cut and checks quiesce/resume audit entries, point labels, readiness, restored
   epoch equality and resumed advancement, plus cleanup. When the service is
-  absent it records `unavailable` without creating anything. `--no-workload`
-  uses the protocol-only `sync` path. The workload proves a real process was
-  fenced; application transaction invariants still require real fence commands.
-  For remote mode the service must already be registered on the cluster.
+  absent it records `unavailable` without creating anything; with
+  `guest_service_image` configured the proof requires `consistent`.
+  `--no-workload` uses the protocol-only `sync` path. The workload proves a
+  real process was fenced; application transaction invariants still require
+  real fence commands. For remote mode the service must already be registered
+  on the cluster.
 
 Actions bundles the reports as `real-cluster-evidence` with `cluster-info.txt`.
 Both modes use the Python SDK to record the build, rules and member count.

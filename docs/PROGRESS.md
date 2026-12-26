@@ -3414,3 +3414,11 @@ reopen happened (without it the wait only spins on Get). The gate is green.
 - **Local real-process fence demo**: `scripts/fence_workload_demo.py` starts three real Linux writers and executes the exact `/bin/sh` fence: torn sequential samples, stable 250 ms while `State: T`, advance after resume, all reaped. No VM/KVM needed; clearly labelled as host processes, not cluster memory points.
 - **Docs/site/film**: FLEET_CUT documents journal/recovery and workload proof; ARCHITECTURE has the Fleet Cut sequence diagram; README/SUBMISSION/REVIEW/site updated; film proof scene re-rendered at 959 passed (81.4s / 54.2s).
 - **Verified**: `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> ALL CHECKS PASSED (959 passed, 2 skipped; ruff; mypy; 30/30 proto parity with 0.1.21; 27/27 differential; 204-event trace; packaging; 81.4s/54.2s h264+aac; 0 broken links; secret scan).
+
+### 2026-12-26 - cycle 262 (round 108: journal hardening, live consistency gate)
+
+- **Round 108 judges** on ac7f722: Astra 9/9/7 (25/30), Iceman 8/8/7 (23/30), Beam 7/6/7 (20/30). Fleet Cut + journal depth called podium-caliber by Astra; Beam reproduced a journal validation polish and flagged the lock-file unlink race.
+- **Fixed**: `_read` now wraps point-id validation as a clean `ValueError("invalid journal point id")` instead of leaking `InvalidId` message. `_locked` no longer unlinks the sibling `.lock` file while holding it (avoids inode race; persistent empty lock file reused; tests updated).
+- **Tightened recovery safety**: only a cleanly completed journal (`phase: done`, `status: consistent`, `cleanup_ok: true`) may be replaced by a new cut on the same path; active, aborted, recovered and `recovery-incomplete` journals block replacement until recovered or archived (prevents losing unresolved ownership evidence).
+- **Live proof requirement**: when `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is configured, both `live.yml` and `prove-live.sh` now require `fleet-cut.json` status `consistent` (not `unavailable`), so a green configured run must exercise the flagship workload. Docs updated (FLEET_CUT, FINAL_HANDOFF, RUNNING_ON_A_CLUSTER, GUEST_SERVICE).
+- **Verified**: `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> ALL CHECKS PASSED (959 passed, 2 skipped).

@@ -74,8 +74,9 @@ SIGSTOP/CONT through the guest service, runs a real three-machine `fleet_cut`,
 verifies each guest's quiesce/resume audit, restores every point and checks its
 epoch equals the fence epoch, verifies live writers advance after resume, and
 removes every resource it created. Without the service it records
-`status="unavailable"` and creates nothing. `--no-workload` retains the
-protocol-only `sync` path. The workload proves a real process was fenced and
+`status="unavailable"` and creates nothing; when `guest_service_image` is
+configured, the proof requires `status="consistent"`, so a green run exercises
+the flagship flow. `--no-workload` retains the protocol-only `sync` path. The workload proves a real process was fenced and
 restored at the same epoch; application transaction invariants still depend on
 the configured quiesce commands.
 

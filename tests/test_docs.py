@@ -64,6 +64,8 @@ def test_live_proof_script_covers_every_workflow_artifact():
         assert 'python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json' in proof
         assert 'assert fleet["backend"]["simulated"] is False' in proof
         assert 'assert fleet["status"] in ("consistent", "unavailable")' in proof
+        assert 'if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):' in proof
+        assert 'assert fleet["status"] == "consistent"' in proof
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTAX_API", "VIRTAX_API_KEY")}
     result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True)
     assert result.returncode != 0

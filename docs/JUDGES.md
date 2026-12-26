@@ -1757,3 +1757,13 @@ resume, conflict preservation, idempotent point retention/cleanup) and a real
 continuous guest writer fenced by SIGSTOP/CONT in the live proof (restored epoch
 must equal fence epoch), plus a local real-Linux-process fence demo. 959 tests
 pass; full gate green. Next: round 108 blind judges on the new commit.
+
+## Iteration 178 (round 108: Astra 9/9/7, Iceman 8/8/7, Beam 7/6/7)
+
+Round 108 evaluated crash recovery + real workload proof at ac7f722. Astra
+25/30 (podium-caliber ambition; still no real-cluster evidence); Beam reported
+journal validation polish and the lock-file unlink race. Fixed clean ValueError
+for bad point ids, persistent lock file, recovery-incomplete/aborted journals
+no longer replaceable, and configured live runs now require consistent Fleet
+Cut. 959 tests, gate green. Next: communicating-service acknowledged-order
+transaction demo.
