@@ -1775,3 +1775,11 @@ acknowledged orders; independent restores lose orders 4-7, Fleet Cut restores
 exactly [1..7] and resumes to 8 through the real guest-service SIGSTOP/CONT
 barrier. Fake point bookkeeping explicitly labelled. 962 passed, 2 skipped;
 gate green. Next: round 109 blind judges.
+
+## Iteration 180 (round 109: Astra 8/8/8, Iceman 7/7/7, Beam 7/7/8)
+
+Iceman ranked the entry 1st among Python-SDK/tooling entries/top tier pending
+live proof; Astra's contention critique of the transaction demo was fixed with
+continuous background traffic + a real admission fence (busy refusals, drain,
+consistent restored prefix) while unfenced captures tear. Added a real SIGKILL
+coordinator-crash recovery test. 964 tests, gate green.

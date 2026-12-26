@@ -17,7 +17,7 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 
 | Question | How to answer it |
 | --- | --- |
-| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) shows acknowledged orders lost after independent restores and preserved by a coordinated cut. |
+| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic: independent captures miss acknowledged orders, while Fleet Cut refuses admissions, drains in-flight work and restores one consistent acknowledged prefix (fake point bookkeeping, ledger bytes only). |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
 | When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
@@ -145,7 +145,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 962 against the fake, 2 cluster tests skipped
+pytest -q                        # 964 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -469,7 +469,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-962 passed, 2 skipped
+964 passed, 2 skipped
 ```
 
 | File | What it covers |

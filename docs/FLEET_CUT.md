@@ -15,8 +15,9 @@ python -m virtax_flow fleet-cut --simulate --json /tmp/fc.json
 
 An interactive step-through of the torn, consistent, prepare-failure and
 capture-failure runs is on the site at `site/fleet.html` (published under
-`/fleet.html`). For a real-process three-tier TCP demo with acknowledged orders,
-see [TRANSACTION.md](TRANSACTION.md) and `python examples/transaction_fleet.py`.
+`/fleet.html`). For a real-process three-tier TCP demo with continuous traffic, acknowledged
+orders and an application admission fence, see [TRANSACTION.md](TRANSACTION.md)
+and `python examples/transaction_fleet.py`.
 
 The example prints the machine-to-point map, then:
 
@@ -216,6 +217,10 @@ In Python use `recover_fleet_cut(client, "orders.cut.json", cleanup_points=False
 from `virtax_flow.fleet`. Exit 0 means `recovered`, 1 means `recovery-incomplete`,
 2 means invalid input, target or output, and 4 indicates point cleanup errors.
 Resolve conflicts or connectivity problems and repeat with the same journal.
+Tests cover lost replies, partial captures, failed cleanup, conflicting owners
+and a real `SIGKILL` of a child coordinator blocked inside its first Quiesce:
+recovery acquires the lock the dead process released, resumes the one fenced
+guest and advances the journal to `recovered`.
 
 A crash between a server action and its journal update can leave an unknown
 point ID. Inspect the cut label as described above. If a delayed prepare is

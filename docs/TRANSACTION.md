@@ -1,61 +1,81 @@
-# Does an acknowledged order survive a Fleet Cut?
+# Acknowledged orders across real TCP services and the Fleet Cut fence (fake point bookkeeping)
 
-Order 7 was acknowledged, but restoring three independently captured points
-puts it in cache only. Restoring the coordinated points puts it in all three
-ledgers, along with every earlier acknowledgement in the original order.
+One background client keeps submitting orders through both capture strategies.
+Independent captures restore different ledger prefixes. During Fleet Cut, the
+client sees real `busy` replies while the application fence drains admitted
+work and refuses new writes. All three coordinated points restore the same
+acknowledged prefix. **Restoration here means reading ledger bytes from fake
+machines**, not restarting the TCP services from VM snapshots.
 
-Run from the repository root on Linux with the project installed, `/proc`
-mounted and `/bin/sh` available:
+Run from the repository root with the project installed on Linux (`/proc`,
+`/bin/sh` and standard shell utilities):
 
 ```sh
 python examples/transaction_fleet.py
 ```
 
-Observed output:
+Observed output (order counts, capture boundaries and refusal counts vary):
 
 ```text
-acknowledged orders (7): [1, 2, 3, 4, 5, 6, 7]
-torn restore: web=[1, 2, 3] db=[1, 2, 3, 4, 5] cache=[1, 2, 3, 4, 5, 6, 7] missing=[4, 5, 6, 7]
-fleet cut: web=[1, 2, 3, 4, 5, 6, 7] db=[1, 2, 3, 4, 5, 6, 7] cache=[1, 2, 3, 4, 5, 6, 7] consistent=True resumed order 8
+acknowledged: 12 orders
+torn restore: web=[1, 2, 3, 4] db=[1, 2, 3, 4, 5, 6] cache=[1, 2, 3, 4, 5, 6, 7, 8] missing=[5, 6, 7, 8]
+fleet cut under load: restored=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] equal=True pre_cut_preserved=True busy_refusals=4 resumed_to order 12
 Real host processes, TCP sockets and guest-service barrier shell commands.
-Fake control plane for point bookkeeping; no virtax memory points or real-cluster run.
+Fake control plane restores ledger bytes only; no VM memory, sockets or real-cluster run.
 ```
 
-`missing` lists acknowledged IDs absent from **at least one** restored tier.
-The example exits unsuccessfully if the expected torn restore, process fence,
-live advance or coordinated restore fails verification.
+## What an acknowledgement means
 
-## What happens
+Web, db and cache are separate Python processes listening on ephemeral
+loopback TCP ports. For `order N`, web sends `apply N` to db, waits for `ok N`,
+then does the same with cache. Each tier appends the ID, flushes and calls
+`fsync` before replying. Web sends `ack N` only after its own write completes.
+The client advances to the next ID only on that exact reply. It retries the
+same ID after `busy`, a timeout or a connection failure. Each sequential
+server remembers the last applied ID so a lost reply doesn't duplicate a write.
 
-1. Three Python processes listen on separate ephemeral loopback TCP ports.
-   The client sends `order 7` to web. Web sends `apply 7` to db, waits for
-   `ok 7`, then does the same with cache. Each tier appends the ID to its own
-   ledger, flushes and calls `fsync` before replying. Only after its own write
-   does web return `ack 7`. The client records each acknowledgement before
-   placing another order.
-2. For the independent restore, the client captures web after order 3, db
-   after 5 and cache after 7. All three points are individually valid, but
-   their ledgers describe different moments. No race is needed to reproduce it.
-3. With the same seven orders acknowledged, `virtax_flow.fleet.fleet_cut`
-   calls the real `GuestServiceCore` Quiesce RPC implementation. Its shell
-   commands check each child's PID file, send `SIGSTOP` to that child and wait
-   for Linux to report it stopped. Each coordinated before-capture hook checks
-   **all three** process states. The coordinator waits for strict point readiness
-   and calls Resume, whose shell commands send `SIGCONT`.
-4. The client places order 8 and checks that every live ledger advanced.
-   It then restores the coordinated points and compares each restored ledger
-   with the exact pre-cut acknowledgement list. Order 8 must be absent.
+## Two captures under continuous traffic
 
-## What restoration means here
+**Independent points.** After at least three acknowledgements the demo captures
+web. It waits for two acknowledgements beyond the last ID in that snapshot
+before capturing db, then repeats that rule for cache. This deliberately
+spaces the captures while the client runs independently. `missing` counts only
+orders already acknowledged immediately before requesting the cache capture
+and absent from at least one restored ledger. In the run above, cache contained
+order 8 but neither web nor db did. Later orders aren't charged to this window.
 
-The local `Control` simulates machines and points. For both scenarios, a
-before-capture hook copies the real ledger bytes into the fake machine's
-`/ledger`. The demo creates a fresh fake machine from each point and reads
-`/ledger` through `client.machine.fs.read_text`. It removes those machines and
-points and reaps the host processes, including on failure.
+**Fleet Cut.** The demo records the acknowledged list just before calling
+`virtax_flow.fleet.fleet_cut`. The coordinator invokes `GuestServiceCore`
+Quiesce in web, db, cache order. Each shell command checks its child's PID
+file, creates a `fence` file, checks twice that `inflight` is zero, sends
+`SIGSTOP` and verifies the stopped state in `/proc`. Commands have a four-second
+budget. Each server marks itself in flight before checking admission.
 
-This checks application data across real communicating processes and exercises
-the coordinator and shell fences. It does not restore process memory, open
-sockets or VM state, and it has not run on a real cluster. The synchronous
-client leaves no requests in flight at capture. Stopping processes alone does
-not drain concurrent requests or make a partially applied order atomic.
+Web is the only entry for orders. A write already admitted can finish across
+both downstream services before they stop. A new request gets `busy N` without
+a ledger write. Web's Quiesce command waits for the client to record its first
+refusal before stopping web. This makes contention observable even with a slow
+client. While web is stopped, requests can queue or time out instead of
+receiving a reply. Each coordinated capture hook checks that **all three**
+processes are stopped.
+
+After strict point readiness, Resume removes each fence and sends `SIGCONT`.
+Web resumes first and still refuses writes while either downstream fence
+exists. The client must acknowledge at least two more orders after `fleet_cut`
+returns. All live ledgers must match the final acknowledgement list. All three
+restored ledgers must match one another, include every pre-call acknowledgement
+and form a strict prefix of that final list. Orders finishing during preparation
+can be part of the cut.
+
+## What the points contain
+
+For both strategies the before-capture hook copies raw ledger bytes into
+`/ledger` on the corresponding fake `Control` machine. The demo creates a fresh
+fake machine from each point and reads `/ledger` via `client.machine.fs.read_text`.
+It joins the client thread, removes machines and points, and reaps the child
+processes even on failure.
+
+This local run exercises the coordinator and guest-service shell commands.
+It does not restore VM memory or socket state, run on a real cluster, or
+establish crash atomicity for multiple independent writers. The drain relies
+on a single sequential client and web as the sole admission path.

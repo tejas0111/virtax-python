@@ -9,11 +9,16 @@ def ledgers(values: dict[str, list[int]]) -> str:
 
 if __name__ == "__main__":
     result = run_transaction_demo()
-    print(f"acknowledged orders ({len(result.acknowledged)}): {result.acknowledged}")
+    print(f"acknowledged: {len(result.acknowledged)} orders")
     print(f"torn restore: {ledgers(result.torn)} missing={result.missing}")
-    consistent = all(ids == result.acknowledged for ids in result.fleet.values())
+    restored = result.fleet["web"]
+    equal = all(ids == restored for ids in result.fleet.values())
+    preserved = result.pre_cut == restored[: len(result.pre_cut)]
     print(
-        f"fleet cut: {ledgers(result.fleet)} consistent={consistent} resumed order {result.resumed}"
+        f"fleet cut under load: restored={restored} equal={equal} pre_cut_preserved={preserved} "
+        f"busy_refusals={result.busy} resumed_to order {result.resumed}"
     )
     print("Real host processes, TCP sockets and guest-service barrier shell commands.")
-    print("Fake control plane for point bookkeeping; no virtax memory points or real-cluster run.")
+    print(
+        "Fake control plane restores ledger bytes only; no VM memory, sockets or real-cluster run."
+    )

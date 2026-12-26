@@ -1,5 +1,8 @@
 import json
 import os
+import subprocess
+import sys
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -229,3 +232,63 @@ def test_cli(tmp_path, monkeypatch):
     assert main([*recover, "--simulate"]) == 2
     with Control() as cluster:
         assert main([*recover, "--api", cluster.endpoint]) == 2
+
+
+def test_real_coordinator_sigkill_releases_lock_and_recovers(tmp_path):
+    marker = tmp_path / "quiesced"
+    release = tmp_path / "release"
+    journal = tmp_path / "cut.json"
+
+    class BlockingCore(GuestServiceCore):
+        def __init__(self):
+            super().__init__(SERVICE)
+
+        def clone(self, *, keep_history=False):
+            candidate = BlockingCore()
+            if keep_history:
+                self._copy_history(candidate)
+            return candidate
+
+        def call(self, method, payload):
+            result = super().call(method, payload)
+            if method == QUIESCE and not marker.exists():
+                marker.write_text("1")
+                deadline = time.monotonic() + 10
+                while not release.exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+            return result
+
+    with Control() as cluster, Client(cluster.endpoint, "test") as client:
+        cluster.define_guest_service(SERVICE, hooks=[])
+        machines = [
+            client.machine.create(
+                client.image.oci("alpine").id, services=[(SERVICE, {})], wait=True
+            ).id
+            for _ in range(3)
+        ]
+        cluster.register_guest_service(SERVICE, BlockingCore(), machine=machines[0])
+        for mid in machines[1:]:
+            cluster.register_guest_service(SERVICE, GuestServiceCore(), machine=mid)
+        script = (
+            "import virtax_flow\n"
+            "from virtax_flow.fleet import fleet_cut\n"
+            f"with virtax_flow.connect({cluster.endpoint!r}, api_key='test', timeout=10) as client:\n"
+            f"    fleet_cut(client, {machines!r}, journal={str(journal)!r}, timeout=5)\n"
+        )
+        child = subprocess.Popen([sys.executable, "-c", script])
+        deadline = time.monotonic() + 10
+        while not marker.exists():
+            assert time.monotonic() < deadline, "child never reached the first Quiesce"
+            assert child.poll() is None, f"child exited before kill: {child.returncode}"
+            time.sleep(0.01)
+        child.kill()
+        child.wait(timeout=5)
+        release.write_text("1")
+        data = json.loads(journal.read_text())
+        assert data["phase"] == "preparing" and data["pending"] == machines[0]
+        assert data["prepared"] == [] and data["points"] == {}
+        report = recover_fleet_cut(client, journal)
+        assert report.status == "recovered" and report.resumed == machines[:1]
+        hooks = json.loads(client.machine.call(machines[0], SERVICE, HOOKS))
+        assert hooks["cut"] is None and hooks["quiesced"] is False
+        assert json.loads(journal.read_text())["phase"] == "recovered"

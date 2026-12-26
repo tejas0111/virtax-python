@@ -13,6 +13,7 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Condition, Event, Thread
 from typing import Any
 
 from ..client import Client
@@ -31,21 +32,80 @@ def parse_ledger(text: str) -> list[int]:
     return [int(line) for line in text.splitlines()]
 
 
-def _request(directory: Path, order: int) -> int:
+def _request(directory: Path, order: int) -> bool:
     web = directory.name == "web"
     port = int((directory / "ready").read_text())
-    with socket.create_connection((HOST, port), timeout=3) as conn:
+    with socket.create_connection((HOST, port), timeout=2) as conn:
         conn.sendall(f"{'order' if web else 'apply'} {order}\n".encode())
         with conn.makefile("rb") as stream:
             reply = stream.readline(64)
+    if not reply:
+        raise ConnectionError("connection closed before reply")
+    if reply == f"busy {order}\n".encode():
+        return False
     expected = f"{'ack' if web else 'ok'} {order}\n".encode()
     if reply != expected:
         raise RuntimeError(f"{directory.name}: expected {expected!r}, got {reply!r}")
-    return order
+    return True
+
+
+class _Traffic:
+    """One outstanding order; only an exact acknowledgement advances the ID."""
+
+    def __init__(self, web: Path) -> None:
+        self.web = web
+        self.changed = Condition()
+        self.stop = Event()
+        self.orders: list[int] = []
+        self.busy = 0
+        self.error: Exception | None = None
+        self.thread = Thread(target=self._run, name="transaction-client")
+
+    def _run(self) -> None:
+        order = 1
+        try:
+            while not self.stop.is_set():
+                try:
+                    accepted = _request(self.web, order)
+                except OSError:
+                    self.stop.wait(0.01)
+                    continue
+                with self.changed:
+                    if accepted:
+                        self.orders.append(order)
+                        order += 1
+                    else:
+                        self.busy += 1
+                        if self.busy == 1:
+                            # Quiesce waits for proof the client saw a refusal.
+                            (self.web / "refused").write_text(str(order))
+                    self.changed.notify_all()
+                self.stop.wait(0.005 if accepted else 0.01)
+        except Exception as error:
+            with self.changed:
+                self.error = error
+                self.changed.notify_all()
+
+    def snapshot(self, minimum: int = 0) -> list[int]:
+        with self.changed:
+            if not self.changed.wait_for(
+                lambda: self.error is not None or len(self.orders) >= minimum, timeout=5
+            ):
+                raise TimeoutError(f"only {len(self.orders)} acknowledgements; wanted {minimum}")
+            if self.error is not None:
+                raise self.error
+            return self.orders.copy()
 
 
 def _serve(directory: Path) -> None:
     web = directory.name == "web"
+    inflight = directory / "inflight"
+    inflight.write_text("0")
+    fences = [directory / "fence"]
+    if web:
+        # Resume visits web first. Keep admission closed until its peers resume.
+        fences.extend(directory.parent / tier / "fence" for tier in ("db", "cache"))
+    last = 0
     (directory / "pid").write_text(str(os.getpid()))
     with socket.socket() as server, (directory / "ledger").open("a") as ledger:
         server.bind((HOST, 0))
@@ -56,18 +116,37 @@ def _serve(directory: Path) -> None:
         while True:
             conn, _ = server.accept()
             with conn, conn.makefile("rb") as stream:
-                conn.settimeout(3)
-                verb, value = stream.readline(64).split()
-                if verb != (b"order" if web else b"apply"):
-                    raise ValueError("unexpected order verb")
-                order = int(value)
-                if web:
-                    for tier in ("db", "cache"):
-                        _request(directory.parent / tier, order)
-                ledger.write(f"{order}\n")
-                ledger.flush()
-                os.fsync(ledger.fileno())
-                conn.sendall(f"{'ack' if web else 'ok'} {order}\n".encode())
+                conn.settimeout(2)
+                try:
+                    line = stream.readline(64)
+                    if not line:
+                        continue
+                    verb, value = line.split()
+                    if verb != (b"order" if web else b"apply"):
+                        raise ValueError("unexpected order verb")
+                    order = int(value)
+                    inflight.write_text("1")
+                    try:
+                        reply = "ack" if web else "ok"
+                        if any(path.exists() for path in fences):
+                            reply = "busy"
+                        elif order == last + 1:
+                            if web:
+                                for tier in ("db", "cache"):
+                                    if not _request(directory.parent / tier, order):
+                                        raise ConnectionError(f"{tier} fenced during apply")
+                            ledger.write(f"{order}\n")
+                            ledger.flush()
+                            os.fsync(ledger.fileno())
+                            last = order
+                        elif order != last:
+                            raise ValueError("out of sequence")
+                        # A retry after a lost reply reuses the durable last ID.
+                    finally:
+                        inflight.write_text("0")
+                    conn.sendall(f"{reply} {order}\n".encode())
+                except (ConnectionError, TimeoutError):
+                    continue  # The caller retries the same ID on a fresh socket.
 
 
 def _reap(process: subprocess.Popen[bytes]) -> None:
@@ -89,16 +168,22 @@ def _start(stack: ExitStack, directory: Path) -> subprocess.Popen[bytes]:
     return process
 
 
-def _config(directory: Path, pid: int) -> dict[str, list[str]]:
+def _config(directory: Path, pid: int) -> dict[str, Any]:
     # Never use a value read from disk as a signal target. The parent retains
     # the unreaped child throughout the cut, so its PID cannot be recycled.
-    check = f'test "$(cat {shlex.quote(str(directory / "pid"))})" = {pid} && '
+    check = f'set -e; cd {shlex.quote(str(directory))}; test "$(cat pid)" = {pid}; '
+    witness = "until test -s refused; do sleep 0.01; done; " if directory.name == "web" else ""
     return {
+        "hook_timeout_seconds": 4,
         "quiesce": [
-            check + f"kill -STOP {pid} && "
+            check
+            + ": > fence; "
+            + witness
+            + 'until test "$(cat inflight)" = 0 && sleep 0.01 && test "$(cat inflight)" = 0; '
+            f"do sleep 0.01; done; kill -STOP {pid}; "
             f"until grep -q '^State:[[:space:]]*T' /proc/{pid}/status; do sleep 0.01; done"
         ],
-        "resume": [check + f"kill -CONT {pid}"],
+        "resume": [check + f"rm -f fence; kill -CONT {pid}"],
     }
 
 
@@ -139,6 +224,9 @@ class TransactionGuestCore(GuestServiceCore):
 @dataclass
 class TransactionResult:
     acknowledged: list[int]
+    window: list[int]
+    pre_cut: list[int]
+    busy: int
     torn: dict[str, list[int]]
     missing: list[int]
     fleet: dict[str, list[int]]
@@ -179,28 +267,65 @@ def _scenario(
         state = TransactionGuestCoreState(directory, files, pids, fenced)
         cluster.register_guest_service(SERVICE, TransactionGuestCore(state), machine=mid)
 
-    acknowledged: list[int] = []
+    traffic = _Traffic(root / "web")
     independent = {}
-    for tier, last in zip(TIERS, (3, 5, 7), strict=True):
-        while len(acknowledged) < last:
-            acknowledged.append(_request(root / "web", len(acknowledged) + 1))
-        independent[tier] = client.machine.capture(machines[tier], wait=True).id
+    traffic.thread.start()
+    try:
+        minimum = 3
+        for tier, mid in machines.items():
+            # The last snapshot of acknowledgements precedes the cache capture:
+            # don't count an apply still waiting for web's acknowledgement.
+            window = traffic.snapshot(minimum)
+            independent[tier] = client.machine.capture(mid, wait=True).id
+            captured = parse_ledger(cluster.files(mid)[b"/ledger"].decode())
+            minimum = captured[-1] + 2
+
+        pre_cut = traffic.snapshot()
+        report = fleet_cut(client, list(machines.values()), service=SERVICE, timeout=5)
+        if report.status != "consistent" or fenced != set(TIERS):
+            raise AssertionError(f"cut failed: {report}, stopped at capture: {fenced}")
+        at_return = traffic.snapshot()
+        traffic.snapshot(len(at_return) + 2)
+    finally:
+        traffic.stop.set()
+        traffic.thread.join()
+
+    acknowledged = traffic.snapshot()
     torn = _restore(client, independent)
-    missing = [order for order in acknowledged if any(order not in ids for ids in torn.values())]
-    if torn != {"web": acknowledged[:3], "db": acknowledged[:5], "cache": acknowledged}:
+    missing = [order for order in window if any(order not in ids for ids in torn.values())]
+    if not (
+        torn["web"][-1] < torn["db"][-1] < torn["cache"][-1]
+        and missing
+        and set(window) <= set(torn["cache"])
+        and all(ids == acknowledged[: len(ids)] for ids in torn.values())
+    ):
         raise AssertionError(f"unexpected independent restore: {torn}")
 
-    report = fleet_cut(client, list(machines.values()), service=SERVICE, timeout=5)
-    if report.status != "consistent" or fenced != set(TIERS):
-        raise AssertionError(f"cut failed: {report}, stopped at capture: {fenced}")
-    resumed = _request(root / "web", acknowledged[-1] + 1)
     for tier in TIERS:
-        if parse_ledger((root / tier / "ledger").read_text()) != [*acknowledged, resumed]:
+        if parse_ledger((root / tier / "ledger").read_text()) != acknowledged:
             raise AssertionError(f"{tier} did not advance after resume")
     fleet = _restore(client, {tier: report.points[mid] for tier, mid in machines.items()})
-    if any(ids != acknowledged for ids in fleet.values()):
+    boundary = fleet["web"]
+    if not (
+        traffic.busy > 0
+        and boundary == fleet["db"] == fleet["cache"]
+        and pre_cut == boundary[: len(pre_cut)]
+        and boundary == acknowledged[: len(boundary)]
+        and len(acknowledged) >= len(boundary) + 2
+    ):
         raise AssertionError(f"restored ledgers disagree with acknowledgements: {fleet}")
-    return TransactionResult(acknowledged, torn, missing, fleet, resumed, fenced, pids)
+    return TransactionResult(
+        acknowledged=acknowledged,
+        window=window,
+        pre_cut=pre_cut,
+        busy=traffic.busy,
+        torn=torn,
+        missing=missing,
+        fleet=fleet,
+        resumed=acknowledged[-1],
+        fenced=fenced,
+        pids=pids,
+    )
 
 
 def run_transaction_demo() -> TransactionResult:

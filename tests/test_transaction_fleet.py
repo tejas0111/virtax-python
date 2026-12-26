@@ -1,5 +1,6 @@
 import os
 import signal
+import threading
 from pathlib import Path
 
 import pytest
@@ -9,15 +10,22 @@ from virtax_flow.testing import transaction_demo as demo
 pytestmark = pytest.mark.timeout(20)
 
 
-def test_acknowledged_orders_survive_only_the_coordinated_restore():
+def test_fleet_cut_preserves_an_acknowledged_prefix_under_load():
     result = demo.run_transaction_demo()
-    orders = [1, 2, 3, 4, 5, 6, 7]
-    assert result.acknowledged == orders
-    assert result.torn == {"web": orders[:3], "db": orders[:5], "cache": orders}
-    assert result.missing == [4, 5, 6, 7]
-    assert result.fleet == {"web": orders, "db": orders, "cache": orders}
-    assert result.resumed == 8
+    orders = result.acknowledged
+    assert orders == list(range(1, len(orders) + 1))
+    web, db, cache = (result.torn[tier] for tier in ("web", "db", "cache"))
+    assert 3 <= max(web) < max(db) < max(cache)
+    assert result.missing and set(result.missing) == set(result.window) - set(web)
+    assert set(result.window) <= set(cache)
+    restored = result.fleet["web"]
+    assert restored == result.fleet["db"] == result.fleet["cache"]
+    assert result.pre_cut == restored[: len(result.pre_cut)]
+    assert restored == orders[: len(restored)]
+    assert result.resumed == orders[-1] >= restored[-1] + 2
+    assert result.busy > 0
     assert result.fenced == {"web", "db", "cache"}
+    assert not any(t.name == "transaction-client" for t in threading.enumerate())
     assert len(set(result.pids)) == 3
     assert all(not Path(f"/proc/{pid}").exists() for pid in result.pids)
 
@@ -28,8 +36,26 @@ def test_parse_ledger_preserves_order_and_duplicates():
         demo.parse_ledger("1\n2")  # incomplete record
 
 
+def test_lost_ack_retries_without_duplicate_writes(monkeypatch):
+    request = demo._request
+    attempts: list[int] = []
+
+    def lose_first_reply(directory, order):
+        attempts.append(order)
+        accepted = request(directory, order)
+        if len(attempts) == 1:
+            assert accepted
+            raise TimeoutError("reply lost after web committed")
+        return accepted
+
+    monkeypatch.setattr(demo, "_request", lose_first_reply)
+    result = demo.run_transaction_demo()
+    assert attempts[:2] == [1, 1]
+    assert all(ids.count(1) == 1 for ids in result.fleet.values())
+
+
 def test_failure_reaps_even_stopped_children(monkeypatch):
-    pids = []
+    pids: list[int] = []
     start = demo._start
 
     def track(*args, **kwargs):
@@ -38,6 +64,7 @@ def test_failure_reaps_even_stopped_children(monkeypatch):
         return process
 
     def fail(*args, **kwargs):
+        assert any(t.name == "transaction-client" for t in threading.enumerate())
         for pid in pids:
             os.kill(pid, signal.SIGSTOP)
         raise RuntimeError("injected cut failure")
@@ -47,4 +74,5 @@ def test_failure_reaps_even_stopped_children(monkeypatch):
     with pytest.raises(RuntimeError, match="injected cut failure"):
         demo.run_transaction_demo()
     assert len(pids) == 3
+    assert not any(t.name == "transaction-client" for t in threading.enumerate())
     assert all(not Path(f"/proc/{pid}").exists() for pid in pids)
