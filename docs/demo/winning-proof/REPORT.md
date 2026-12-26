@@ -2,7 +2,7 @@
 
 [Film](../winning-proof.mp4) · [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
 
-Verified export: 82.000 seconds, 4,467,279 bytes. H.264, 1920×1080, 24 fps, yuv420p, 1,968 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural`.
+Verified export: 87.000 seconds, 4826327 bytes. H.264, 1920×1080, 24 fps, yuv420p, 2,088 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural`.
 
 This is a narrated motion reconstruction of saved real-cluster evidence. The animated order stream, counters, topology and timing illustrate captured results; they are not live telemetry or a screen recording. The persistent on-screen label reads `REAL CLUSTER EVIDENCE · MOTION RECONSTRUCTION`.
 
@@ -17,17 +17,19 @@ This is a narrated motion reconstruction of saved real-cluster evidence. The ani
 7. Split screen: back-to-back checkpoints (5 / 25 / 45) vs Fleet Cut (4,663 on all tiers).
 8. All 4,649 pre-cut acknowledgments survive.
 9. Fresh order 4,664 persists on all three tiers.
-10. Paired benchmark: 5/10 independent divergences, 10/10 Fleet Cut matches. Medians 3.200s vs 4.784s.
-11. SQLite migration: the new reader always passes.
-12. Boundary 2: old reader misses `order-42`.
-13. Boundary 3: backfill recovers it.
-14. Dual write: both readers pass at every boundary.
-15. Three SIGKILL recovery drills, all recovered.
-16. Offline verifier: `PASS: 23 JSON files passed`.
-17. Close: repository, live site and evidence paths.
+10. Restored forks: real forks of the three cut points wake their stopped processes through the guest service and accept order 210 over TCP, with equal ledgers (209 → 210); original fleet keeps advancing (325 → 336).
+11. Paired benchmark: 5/10 independent divergences, 10/10 Fleet Cut matches. Medians 3.200s vs 4.784s.
+12. SQLite migration: the new reader always passes.
+13. Boundary 2: old reader misses `order-42`.
+14. Boundary 3: backfill recovers it.
+15. Dual write: both readers pass at every boundary.
+16. Three SIGKILL recovery drills, all recovered.
+17. Offline verifier: `PASS: 24 JSON files passed`.
+18. Close: repository, live site and evidence paths.
 
 ## Exact evidence used
 
+- `fork-continue-live.json`: real forks from all three Fleet Cut points restored equal at 209, stopped before Resume, resumed via the guest service and accepted order 210 over TCP on all three tiers (equal at 210); original fleet advanced 325 → 336; cleanup ok.
 - `transaction-fleet.json`: back-to-back control ledgers `web 5 / db 25 / cache 45`; 110 of 111 capture-window acknowledgments missing from the earliest tier (0 of 4 pre-capture acks missing); rejected order 6 out of sequence unchanged. Separate spaced arm: 1,146 missing (IDs 2315–3460), ledgers 2,314 / 2,885 / 3,464. Fleet Cut restores `4,663` on all three tiers, preserves `4,649` pre-cut acknowledgments, and accepts fresh order `4,664` on all tiers.
 - `fleet-cut.json`: three guests quiesce and resume; restored epochs equal; writers advance after resume.
 - `fleet-paired-benchmark.json`: 10 trials; independent epochs diverged in 5; Fleet Cut matched in 10.

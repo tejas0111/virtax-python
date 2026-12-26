@@ -6,8 +6,8 @@ os.chdir(here)
 
 data = json.loads(Path('scenes.json').read_text())
 assert evidence() == {k: v for k, v in data.items() if k != 'scenes'}
-assert len(data['scenes']) == 17
-assert abs(sum(s['seconds'] for s in data['scenes']) - 82.0) < 0.001
+assert len(data['scenes']) == 18
+assert abs(sum(s['seconds'] for s in data['scenes']) - 87.0) < 0.001
 
 movie = here.parent / 'winning-proof.mp4'
 assert movie.is_file() and movie.stat().st_size > 1_000_000

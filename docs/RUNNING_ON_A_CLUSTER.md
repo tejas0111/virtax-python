@@ -196,7 +196,7 @@ Final verification:
 
 ```bash
 python scripts/verify_evidence.py
-# PASS: 23 JSON files passed, build <build>
+# PASS: 24 JSON files passed, build <build>
 ```
 
 

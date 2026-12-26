@@ -33,10 +33,17 @@ concurrent writers or failover between physical workers.
 
 A separate real-fork test (`fork-continue-live.json`) restored each of the
 three Fleet Cut points into a real fork. Each fork kept the cut ownership and
-was confirmed stopped before Resume; the guest service Resume call then woke
-the restored processes, and the restored web fork durably accepted order
-**210** on all three tiers (equal ledgers 209 → 210) while the original fleet
-kept advancing (325 → 336). Cleanup succeeded in 96.72 s.
+its live tier process was confirmed stopped (`State: T`) before Resume; the
+guest service Resume call then woke those restored processes (no restart from
+ledger bytes), and an external client sent order **210 over TCP** to the
+restored web fork. All three restored forks durably accepted it (equal ledgers
+209 → 210) while the original fleet kept advancing (325 → 336). Cleanup
+succeeded in 96.72 s.
+
+**Session continuity: the established TCP connection persisted.** A real restored
+fork resumed the same established TCP connection (local port 53518, contiguous
+acks 183 → 203, no errors) with all three ledgers equal, while the original
+machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
 ```sh
 python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json

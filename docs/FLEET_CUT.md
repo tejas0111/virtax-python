@@ -16,15 +16,23 @@ restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders. A
 fresh stack rejected the next order without writing. The client saw one `busy`
 reply during Fleet Cut. The cut restored identical ledgers through **4,663**,
 including all **4,649** pre-cut acknowledgments. Fresh services persisted
-**4,664** on every tier from those files; real restored forks also resumed
-their stopped processes and accepted order **210** equally
-(`fork-continue-live.json`). This checks application recovery, not live TCP
-session continuity.
+**4,664** on every tier from those files. That fresh-stack check covers
+ledger-byte recovery; a separate restored-fork check
+(`fork-continue-live.json`) restores the three real cut points into forks,
+confirms each fork's tier process is stopped (`State: T`) while it still owns
+the cut, resumes the live processes through the guest service, and accepts
+order **210 over TCP** on the restored web fork with identical ledgers on all
+three tiers (209 → 210); the original fleet keeps advancing (325 → 336).
 
 Both the [order proof](../evidence/cluster-2026-12-26/transaction-fleet.json)
 and [writer follow-up](../evidence/cluster-2026-12-26/fleet-cut-fenced.json)
 record `quiesce_commands_executed=true`. The ledger comparison checks what
 those commands achieved for this single admission path.
+
+**Session continuity: the established TCP connection persisted.** A real restored
+fork resumed the same established TCP connection (local port 53518, contiguous
+acks 183 → 203, no errors) with all three ledgers equal, while the original
+machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
 ## Quiesce commands: execution vs. drain
 

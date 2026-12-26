@@ -8,7 +8,7 @@ This recording was captured on 26 Dec 2026 when the verified bundle contained
 22 JSON reports; the terminal output `PASS: 22 JSON files passed` and the
 transcript are the actual captured output and are kept verbatim. The
 `fork-continue-live.json` artifact was added afterward, so the current bundle
-contains 23 JSON reports (`python scripts/verify_evidence.py` → `PASS: 23 JSON
+contains 24 JSON reports (`python scripts/verify_evidence.py` → `PASS: 24 JSON
 files passed, build 8c7846ee18fee6db`).
 
 
@@ -74,3 +74,14 @@ All source scripts retained in `docs/demo/live-run/`:
 - **Duration:** ≤180s (final trimmed/processed version ~140s)
 - **Label:** LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026 (persistent)
 - **No secrets displayed**
+
+## Final packaging (readability pass)
+
+The processed `live-run.mp4` crops the 800×456 terminal region from the raw
+capture, scales it 2× (1600×912) on a dark 1920×1080 frame, and adds a
+persistent top label `LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026` plus a
+silent stereo AAC track. Duration is unchanged at 139.87 s (30 fps source,
+H.264 + AAC, yuv420p). This replaces the earlier uncropped 1920×1080 output
+where the terminal occupied a small corner and the label rendered literal
+escape text. The raw capture is kept at `raw-capture.mp4`; no timeline
+content was cut, sped up, or retyped.

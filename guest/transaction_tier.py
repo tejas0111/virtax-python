@@ -5,6 +5,7 @@ Modes:
   tier --tier web|db|cache --db IP --cache IP   run one listening tier
   client --web IP                               run the external order client
   client-one --web IP --port PORT --order N     query one order and print JSON
+  client-persistent --web IP --out FILE         keep one TCP connection and log acks
 """
 
 from __future__ import annotations
@@ -45,8 +46,8 @@ def append(path: Path, order: int) -> None:
         os.fsync(ledger.fileno())
 
 
-def call(host: str, verb: str, order: int, timeout: float = 2.0) -> str:
-    with socket.create_connection((host, PORT), timeout=timeout) as conn:
+def call(host: str, verb: str, order: int, timeout: float = 2.0, port: int = PORT) -> str:
+    with socket.create_connection((host, port), timeout=timeout) as conn:
         conn.sendall(f"{verb} {order}\n".encode())
         with conn.makefile("rb") as stream:
             reply = stream.readline(64).decode()
@@ -73,69 +74,85 @@ def _read_peers() -> tuple[str, str] | None:
     return None
 
 
-def run_tier(name: str, db: str, cache: str) -> int:
+def run_tier(
+    name: str,
+    db: str,
+    cache: str,
+    port: int = PORT,
+    db_port: int = PORT,
+    cache_port: int = PORT,
+) -> int:
     ledger = BASE / name / "ledger"
     orders = parse_ledger(ledger)
     (BASE / "ready").parent.mkdir(parents=True, exist_ok=True)
     press = socket.socket()
     press.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    press.bind((HOST, PORT))
+    press.bind((HOST, port))
     press.listen(32)
     Path("/run/tx.tier.pid").write_text(str(os.getpid()))
     (BASE / "ready").write_text(str(os.getpid()))
+    (BASE / f"ready-{port}").write_text(str(os.getpid()))
     while True:
         conn, _ = press.accept()
-        reply = "error empty"
         with conn, conn.makefile("rb") as stream:
-            conn.settimeout(2)
-            try:
-                line = stream.readline(64).decode().strip()
-                if not line:
-                    continue
-                verb, raw = line.split()
-                order = int(raw)
-                last = orders[-1] if orders else 0
-                if name == "web":
-                    if verb != "order":
-                        raise ValueError("web expects order")
-                    if FENCE.exists():
-                        REFUSED.write_text(str(order))
-                        reply = f"busy {order}"
-                    else:
-                        # Re-read peers per order so a restored fork can point
-                        # its inherited web process at the restored db/cache.
-                        peering = _read_peers()
-                        target_db, target_cache = peering if peering is not None else (db, cache)
-                        first = call(target_db, "apply", order)
-                        if not first.startswith("ok"):
-                            reply = first
+            conn.settimeout(None)
+            while True:
+                raw_line = stream.readline(64)
+                if not raw_line:
+                    break
+                reply = "error empty"
+                try:
+                    line = raw_line.decode().strip()
+                    if not line:
+                        continue
+                    verb, raw = line.split()
+                    order = int(raw)
+                    last = orders[-1] if orders else 0
+                    if name == "web":
+                        if verb != "order":
+                            raise ValueError("web expects order")
+                        if FENCE.exists():
+                            REFUSED.write_text(str(order))
+                            reply = f"busy {order}"
                         else:
-                            second = call(target_cache, "apply", order)
-                            if not second.startswith("ok"):
-                                reply = second
+                            # Re-read peers per order so a restored fork can point
+                            # its inherited web process at the restored db/cache.
+                            peering = _read_peers()
+                            target_db, target_cache = (
+                                peering if peering is not None else (db, cache)
+                            )
+                            first = call(target_db, "apply", order, port=db_port)
+                            if not first.startswith("ok"):
+                                reply = first
                             else:
-                                if order == last + 1:
-                                    append(ledger, order)
-                                    orders.append(order)
-                                    last = order
-                                reply = (
-                                    f"ack {order}" if order <= last else f"out-of-sequence {order}"
-                                )
-                else:
-                    if verb != "apply":
-                        raise ValueError("tier expects apply")
-                    if order == last + 1:
-                        append(ledger, order)
-                        orders.append(order)
-                        reply = f"ok {order}"
-                    elif order == last:
-                        reply = f"ok {order}"
+                                second = call(target_cache, "apply", order, port=cache_port)
+                                if not second.startswith("ok"):
+                                    reply = second
+                                else:
+                                    if order == last + 1:
+                                        append(ledger, order)
+                                        orders.append(order)
+                                        last = order
+                                    reply = (
+                                        f"ack {order}"
+                                        if order <= last
+                                        else f"out-of-sequence {order}"
+                                    )
                     else:
-                        reply = f"out-of-sequence {order}"
-            except Exception as error:
-                reply = f"error {type(error).__name__}: {error}"
-            with contextlib.suppress(OSError):
-                conn.sendall((reply + "\n").encode())
+                        if verb != "apply":
+                            raise ValueError("tier expects apply")
+                        if order == last + 1:
+                            append(ledger, order)
+                            orders.append(order)
+                            reply = f"ok {order}"
+                        elif order == last:
+                            reply = f"ok {order}"
+                        else:
+                            reply = f"out-of-sequence {order}"
+                except Exception as error:
+                    reply = f"error {type(error).__name__}: {error}"
+                with contextlib.suppress(OSError):
+                    conn.sendall((reply + "\n").encode())
 
 
 def publish(orders: list[int], busy: int, retries: int, last: str) -> None:
@@ -200,20 +217,59 @@ def call_one_order(web: str, port: int, order: int) -> dict[str, object]:
         return {"ok": False, "order": order, "reply": str(error), "accepted": False}
 
 
+def run_persistent_client(web: str, port: int, out: str) -> int:
+    """Keep one TCP connection; append each acknowledged order to a synced log."""
+    log = Path(out)
+    log.parent.mkdir(parents=True, exist_ok=True)
+
+    def record(line: str) -> None:
+        with log.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+
+    sock = socket.create_connection((web, port), timeout=5)
+    sock.settimeout(None)
+    local_port = sock.getsockname()[1]
+    record(f"connected local_port={local_port}")
+    stream = sock.makefile("rwb")
+    order = 1
+    while True:
+        stream.write(f"order {order}\n".encode())
+        stream.flush()
+        raw = stream.readline(128)
+        if not raw:
+            record("error connection closed")
+            return 1
+        reply = raw.decode().strip()
+        if reply == f"ack {order}":
+            record(f"ack {order}")
+            order += 1
+            time.sleep(0.004)
+        elif reply == f"busy {order}":
+            time.sleep(0.004)
+        else:
+            record(f"error {reply[:80]}")
+            return 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("tier", "client", "client-one"))
+    parser.add_argument("mode", choices=("tier", "client", "client-one", "client-persistent"))
     parser.add_argument("--tier", choices=("web", "db", "cache"))
     parser.add_argument("--db", default="")
     parser.add_argument("--cache", default="")
     parser.add_argument("--web", default="")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--db-port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--cache-port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--order", type=int, required=False)
+    parser.add_argument("--out", default="")
     args = parser.parse_args()
     if args.mode == "tier":
         if not args.tier:
             parser.error("--tier is required")
-        return run_tier(args.tier, args.db, args.cache)
+        return run_tier(args.tier, args.db, args.cache, args.port, args.db_port, args.cache_port)
     if args.mode == "client-one":
         if not args.web:
             parser.error("--web is required")
@@ -222,6 +278,10 @@ def main() -> int:
         result = call_one_order(args.web, args.port, args.order)
         print(json.dumps(result, indent=2))
         return 0 if result.get("accepted") else 1
+    if args.mode == "client-persistent":
+        if not args.web or not args.out:
+            parser.error("--web and --out are required")
+        return run_persistent_client(args.web, args.port, args.out)
     if not args.web:
         parser.error("--web is required")
     return run_client(args.web)

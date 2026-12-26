@@ -18,7 +18,7 @@ The next-write checks ran three fresh loopback services on one guest using ledge
 
 **[SQLite rollback](../../../evidence/cluster-2026-12-26/horizon-sqlite.json):** the forward reader passed all four boundaries. The old reader missed acknowledged `order-42` at boundary 2 and saw it again at 3. Dual-writing passed all four. Eight real points and eight forks across both runs preserved the in-memory session; cleanup succeeded.
 
-**Supporting runs** in the [evidence directory](../../../evidence/cluster-2026-12-26/): `fleet-cut.json` and `fleet-cut-fenced.json` cover three real writers fenced, restored and advancing; `state-fidelity-server.json` records LISTEN on 18123 and an identical file hash. `transaction-live.json` is the single-guest predecessor. Schedule replays cover pass and fail. The rules-10 capacity gate reported a deficit (pool 4/6, warm 0/6). From the repo root, `python3 scripts/verify_evidence.py` passed 23 JSON files offline. It checks the records, not a new cluster run.
+**Supporting runs** in the [evidence directory](../../../evidence/cluster-2026-12-26/): `fleet-cut.json` and `fleet-cut-fenced.json` cover three real writers fenced, restored and advancing; `state-fidelity-server.json` records LISTEN on 18123 and an identical file hash. `transaction-live.json` is the single-guest predecessor. Schedule replays cover pass and fail. The rules-10 capacity gate reported a deficit (pool 4/6, warm 0/6). From the repo root, `python3 scripts/verify_evidence.py` passed 24 JSON files offline. It checks the records, not a new cluster run.
 
 ## Public projects reviewed · 26 December
 

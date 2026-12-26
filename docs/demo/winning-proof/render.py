@@ -270,6 +270,28 @@ def accept_scene():
         if p > .98:
             check(x + 170, 650, True, 22)
 
+def fork_scene():
+    title('Restored forks take the next order.', 'REAL FORKS  /  GUEST SERVICE RESUME')
+    p = ease(t / 1.0)
+    box(110, 350, 1120, 545, panel, rule, 32)
+    mono(200, 410, 'RESTORED FORKS FROM THE THREE REAL CUT POINTS', 24, muted, 'lm', 980)
+    for j, tier in enumerate(('web', 'db', 'cache')):
+        x = 300 + 330 * j
+        box(x - 135, 500, 270, 230, ink, mint if p > .85 else rule, 22)
+        mono(x, 550, tier.upper(), 26, muted, 'mm', 220)
+        val = facts['fork_before'] + (1 if p > .85 else 0)
+        txt(x, 630, f'{val}', 82, mint, 'bold', 'mm', 220)
+        if p > .85:
+            check(x, 710, True, 18)
+            mono(x, 710, 'ACK 210', 20, mint, 'lm', 150) if False else None
+    mono(670, 810, 'STOPPED (State T)  ->  RESUME ok  ->  ACK 210 OVER TCP  ->  LEDGERS EQUAL', 22, white, 'mm', 1040)
+    box(1260, 350, 550, 545, ink, rule, 32)
+    mono(1535, 410, 'ORIGINAL FLEET', 24, muted, 'mm', 480)
+    a = round(facts['fork_orig_before'] + (facts['fork_orig_after'] - facts['fork_orig_before']) * p)
+    txt(1535, 560, f'{a}', 120, gold, 'bold', 'mm', 480)
+    mono(1535, 670, f"{facts['fork_orig_before']} -> {facts['fork_orig_after']}", 30, white, 'mm', 480)
+    mono(1535, 760, 'KEPT ADVANCING  /  CLEANUP OK', 20, muted, 'mm', 470)
+
 def pairs_scene():
     title('The first read after restore.', '10 PAIRED TRIALS  /  ONE TRIO  /  FIXED ORDER')
     for i, values in enumerate([facts['trials'], [True] * 10]):
@@ -383,7 +405,7 @@ def verify_scene():
     if t > .5:
         u = ease((t - .5) / .65)
         check(470, 725, True, round(62 * u))
-        txt(1035, 728, 'PASS   /   23 JSON files', 84, mint, 'bold', 'mm', 700)
+        txt(1035, 728, 'PASS   /   24 JSON files', 84, mint, 'bold', 'mm', 700)
         mono(960, 815, 'BUILD 8c7846ee18fee6db  /  RULES 10  /  OFFLINE', 26, muted, 'mm', 900)
 
 def close_scene():
@@ -423,6 +445,8 @@ def frame(i, local, start):
         preserve_scene()
     elif name == 'accept':
         accept_scene()
+    elif name == 'fork':
+        fork_scene()
     elif name == 'pairs':
         pairs_scene()
     elif name in ('migration', 'blind', 'backfill', 'repair'):

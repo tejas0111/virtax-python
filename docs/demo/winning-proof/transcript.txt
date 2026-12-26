@@ -10,23 +10,25 @@ Motion reconstruction of saved real-cluster evidence. The animated order stream,
 00:00:26.500  Fleet Cut pauses writes across all three guests. Now the ledgers match.
 00:00:33.000  Every order confirmed before the cut survives.
 00:00:37.500  This time, the next order sticks on all three tiers at order 4,664.
-00:00:43.000  In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.
-00:00:49.000  Now roll back a SQLite migration. The new reader always passes.
-00:00:53.500  At step two, the old reader can’t see order forty-two.
-00:00:58.000  Backfill brings it back. But what about that gap?
-00:01:02.000  Write both formats, and both readers pass at every step.
-00:01:06.500  Even when we kill the coordinator, writers recover in all three drills.
-00:01:12.000  One offline command verifies all twenty-three reports.
-00:01:16.500  Know what survives a rollback before your customers find out.
+00:00:43.000  Restored forks wake their stopped processes and accept order 210 over TCP.
+00:00:48.000  In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.
+00:00:54.000  Now roll back a SQLite migration. The new reader always passes.
+00:00:58.500  At step two, the old reader can’t see order forty-two.
+00:01:03.000  Backfill brings it back. But what about that gap?
+00:01:07.000  Write both formats, and both readers pass at every step.
+00:01:11.500  Even when we kill the coordinator, writers recover in all three drills.
+00:01:17.000  One offline command verifies all twenty-four reports.
+00:01:21.500  Know what survives a rollback before your customers find out.
 
 On screen: python3 scripts/verify_evidence.py
-PASS: 23 JSON files passed, build 8c7846ee18fee6db
+PASS: 24 JSON files passed, build 8c7846ee18fee6db
 https://github.com/tejas0111/virtax-python
 https://tejas0111.github.io/virtax-python/
 evidence/cluster-2026-12-26/
 
 Sources:
 transaction-fleet.json
+fork-continue-live.json
 horizon-sqlite.json
 fleet-recovery-live.json
 fleet-paired-benchmark.json

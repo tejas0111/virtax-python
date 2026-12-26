@@ -1,7 +1,8 @@
 {
-  "verify": "PASS: 23 JSON files passed, build 8c7846ee18fee6db",
+  "verify": "PASS: 24 JSON files passed, build 8c7846ee18fee6db",
   "files": [
     "transaction-fleet",
+    "fork-continue-live",
     "horizon-sqlite",
     "fleet-recovery-live",
     "fleet-paired-benchmark",
@@ -75,6 +76,10 @@
   "b2b_pre": 4,
   "b2b_span_ms": 4133.492,
   "b2b_end_acks": 115,
+  "fork_before": 209,
+  "fork_order": 210,
+  "fork_orig_before": 325,
+  "fork_orig_after": 336,
   "scenes": [
     {
       "name": "hook",
@@ -140,6 +145,13 @@
       "duration": 5.928
     },
     {
+      "name": "fork",
+      "seconds": 5.0,
+      "caption": "Restored forks wake their stopped processes and accept order 210 over TCP.",
+      "clip": "fork-f5fc3273.mp3",
+      "duration": 5.448
+    },
+    {
       "name": "pairs",
       "seconds": 6.0,
       "caption": "In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.",
@@ -184,9 +196,9 @@
     {
       "name": "verify",
       "seconds": 4.5,
-      "caption": "One offline command verifies all twenty-three reports.",
-      "clip": "verify-c85122ab.mp3",
-      "duration": 3.504
+      "caption": "One offline command verifies all twenty-four reports.",
+      "clip": "verify-3500ad41.mp3",
+      "duration": 3.456
     },
     {
       "name": "close",

@@ -24,6 +24,9 @@ python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-
 # Real restored forks of the three Fleet Cut points resume and accept the next order (~97 s).
 python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json || exit $?
 
+# Real restored fork continues the same established TCP connection (~33 s).
+python scripts/live_session_continue.py --api "$VIRTAX_API" --json session-continue-live.json || exit $?
+
 # SQLite rollback window and dual-write repair on warm forks (~113 s).
 python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json || exit $?
 
@@ -62,4 +65,4 @@ test "$rc" -eq 0 || exit $?
 #   python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
 # and record the two points as capacity-manifest.json. See docs/FINAL_HANDOFF.md.
 
-echo "Wrote transaction-fleet.json fork-continue-live.json horizon-sqlite.json fleet-recovery-live.json fleet-paired-benchmark.json guest-hooks-commands.json state-fidelity-server.json fleet-cut-fenced.json schedules-replay-fail.json schedules-replay-pass.json"
+echo "Wrote transaction-fleet.json fork-continue-live.json session-continue-live.json horizon-sqlite.json fleet-recovery-live.json fleet-paired-benchmark.json guest-hooks-commands.json state-fidelity-server.json fleet-cut-fenced.json schedules-replay-fail.json schedules-replay-pass.json"

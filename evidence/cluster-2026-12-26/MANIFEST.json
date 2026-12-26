@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-26",
   "build": "8c7846ee18fee6db",
   "rules": 10,
-  "generated_at": "2026-12-26T21:15:54Z",
+  "generated_at": "2026-12-26T22:08:37Z",
   "guest_image": "ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -32,6 +32,7 @@
     "schedules-replay-fail.json": "f6981fb00c5b7fc6024908ea82dc47c085ec42274e67bf6ce28076fe71b38df4",
     "schedules-replay-pass.json": "092a979fe6041f3600da5630484a2e9b67d00b982ffaa149b67e767220b4684d",
     "schedules.json": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5",
+    "session-continue-live.json": "9fcbcc6c5f942070244c810013e55b488a93b01976ead2787d6a21f06d6ef912",
     "state-fidelity-server.json": "330bdb04099842da866611a63774e17d40535c912dac667f7a8cb95dee6b88e4",
     "state-fidelity.json": "c62515a635b25b8031b31de2972e2535e8e84383b417853124535f26dad6d17a",
     "transaction-fleet.json": "b122c9845f55f7c394043d37acdb9303dcd5ef33c04070794f666c2fd1e2a260",
@@ -121,6 +122,10 @@
     {
       "path": "schedules.json",
       "sha256": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5"
+    },
+    {
+      "path": "session-continue-live.json",
+      "sha256": "9fcbcc6c5f942070244c810013e55b488a93b01976ead2787d6a21f06d6ef912"
     },
     {
       "path": "state-fidelity-server.json",
@@ -223,6 +228,10 @@
     {
       "path": "schedules.json",
       "sha256": "def3236415e222d4e246a20c81f130e18a30fb59edad6a76ce38d9d330ae5ef5"
+    },
+    {
+      "path": "session-continue-live.json",
+      "sha256": "9fcbcc6c5f942070244c810013e55b488a93b01976ead2787d6a21f06d6ef912"
     },
     {
       "path": "state-fidelity-server.json",

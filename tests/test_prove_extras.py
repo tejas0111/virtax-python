@@ -40,6 +40,7 @@ def test_script_contains_expected_commands():
     expected = [
         'live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json',
         'live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json',
+        'live_session_continue.py --api "$VIRTAX_API" --json session-continue-live.json',
         'live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json',
         'live_fleet_recovery.py --json fleet-recovery-live.json',
         'live_fleet_benchmark.py --trials "$PROOF_BENCHMARK_TRIALS" --json fleet-paired-benchmark.json',

@@ -35,6 +35,7 @@ REQUIRED = {
     "fleet-recovery-live",
     "fleet-paired-benchmark",
     "fork-continue-live",
+    "session-continue-live",
 }
 TIERS = ("web", "db", "cache")
 
@@ -426,9 +427,7 @@ def fork_continue(d, build):
     require(set(replies) == tiers, "resume_replies: expected three tiers")
     for tier, reply in replies.items():
         require(
-            isinstance(reply, dict)
-            and reply.get("ok") is True
-            and reply.get("cut") == d["cut_id"],
+            isinstance(reply, dict) and reply.get("ok") is True and reply.get("cut") == d["cut_id"],
             f"resume reply {tier} invalid",
         )
     restored, final = d["restored"], d["final"]
@@ -487,6 +486,79 @@ def fork_continue(d, build):
     )
 
 
+def session_continue(d, build):
+    expect(
+        d,
+        status="consistent",
+        build=build,
+        simulated=False,
+        cleanup_ok=True,
+        cleanup_errors=[],
+        errors=[],
+        hooks_before_resume_ok=True,
+        stopped_before_resume=True,
+        running_after_resume=True,
+        session_continued=True,
+    )
+    tiers = set(TIERS)
+    distinct([d["cut_id"], d["machine"], d["point"], d["fork_id"]], 4)
+    reply = d["resume_reply"]
+    require(
+        isinstance(reply, dict) and reply.get("ok") is True and reply.get("cut") == d["cut_id"],
+        "resume reply invalid",
+    )
+    blocks = {}
+    for key in ("restored", "final", "original"):
+        block = d[key]
+        require(isinstance(block, dict), f"{key}: invalid block")
+        lengths, hashes = block["lengths"], block["sha256"]
+        require(set(lengths) == tiers and set(hashes) == tiers, f"{key}: tier keys")
+        n = lengths["web"]
+        require(
+            positive(n) and all(lengths[tier] == n for tier in tiers),
+            f"{key}: lengths must agree",
+        )
+        require(
+            positive(block["client_acks"]) and block["client_acks"] == n,
+            f"{key}: client acks must equal ledger length",
+        )
+        require(
+            len(set(hashes.values())) == 1
+            and all(
+                isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes.values()
+            ),
+            f"{key}: hash format or equality",
+        )
+        require(
+            block["acks_contiguous"] is True and block["client_errors"] == [],
+            f"{key}: client log not clean",
+        )
+        require(
+            positive(block["local_port"])
+            and isinstance(block["client_sha256"], str)
+            and re.fullmatch(r"[0-9a-f]{64}", block["client_sha256"]),
+            f"{key}: client metadata",
+        )
+        blocks[key] = block
+    restored, final, original = blocks["restored"], blocks["final"], blocks["original"]
+    require(
+        final["client_acks"] > restored["client_acks"]
+        and final["local_port"] == restored["local_port"]
+        and final["sha256"]["web"] != restored["sha256"]["web"]
+        and final["client_sha256"] != restored["client_sha256"],
+        "restored connection did not continue",
+    )
+    require(
+        original["client_acks"] > restored["client_acks"]
+        and original["local_port"] == restored["local_port"],
+        "original machine did not keep serving",
+    )
+    require(
+        isinstance(d["seconds"], (int, float)) and math.isfinite(d["seconds"]) and d["seconds"] > 0,
+        "invalid duration",
+    )
+
+
 def check(name, d, build):
     require(name in REQUIRED, "unrecognized evidence artifact")
     common(d)
@@ -494,6 +566,7 @@ def check(name, d, build):
         "fleet-recovery-live",
         "fleet-paired-benchmark",
         "fork-continue-live",
+        "session-continue-live",
     }:
         expect(
             d, simulated=False, build=build, status="consistent", cleanup_ok=True, cleanup_errors=[]
@@ -516,6 +589,8 @@ def check(name, d, build):
         paired_benchmark(d)
     elif name == "fork-continue-live":
         fork_continue(d, build)
+    elif name == "session-continue-live":
+        session_continue(d, build)
     elif name == "lineage":
         graph = d["graph"]
         require(graph and positive(d["events"]), "empty lineage")
@@ -649,8 +724,11 @@ def verify(directory):
     except (OSError, ValueError) as exc:
         failures["cluster-info.txt"] = str(exc)
         build = None
-    present = {path.stem for path in directory.glob("*.json")
-               if path.stem not in ("MANIFEST", "MANIFEST_SHA256")}
+    present = {
+        path.stem
+        for path in directory.glob("*.json")
+        if path.stem not in ("MANIFEST", "MANIFEST_SHA256")
+    }
     for name in sorted(REQUIRED | present):
         path = directory / f"{name}.json"
         try:

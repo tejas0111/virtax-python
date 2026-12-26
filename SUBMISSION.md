@@ -1,14 +1,14 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Real-cluster evidence (23 JSON reports + transcript, 26 Dec 2026) is in
+> Real-cluster evidence (24 JSON reports + transcript, 26 Dec 2026) is in
 > [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
 ## Title
 
 **virtax-flow — checkpoint-native correctness and operations for virtax**
 
-**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
 ## Hook
 
@@ -16,7 +16,9 @@
 
 Fleet Cut restored identical ledgers at **4,663** on all three tiers (same SHA-256), covering all **4,649** pre-cut acknowledgments and forming a strict prefix of **6,257** orders observed after Resume. A fresh stack persisted **4,664** on all three tiers. Cleanup succeeded (232.74 s total).
 
-The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes, not live TCP sessions. Separately, real forks of the three Fleet Cut points kept cut ownership, stayed stopped until Resume, resumed through the real guest service, and durably accepted order **210** on all three tiers with identical ledgers (209 → 210) while the original fleet kept advancing; cleanup succeeded ([fork-continue-live.json](evidence/cluster-2026-12-26/fork-continue-live.json), 96.72 s).
+The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes. Separately, real forks of the three Fleet Cut points kept cut ownership, stayed stopped until Resume, resumed their live stopped processes through the real guest service, and accepted order **210 over TCP** on the restored web fork with identical ledgers on all three tiers (209 → 210), while the original fleet kept advancing (325 → 336); cleanup succeeded ([fork-continue-live.json](evidence/cluster-2026-12-26/fork-continue-live.json), 96.72 s).
+
+**Session continuity: the established TCP connection persisted.** A real restored fork resumed the same established TCP connection (local port 53518, contiguous acks 183 → 203, no errors) with all three ledgers equal, while the original machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
 **Rollback can fail and then recover.** On [eight real SQLite forks](docs/HORIZON.md),
 the forward reader always passed. The old reader missed acknowledged `order-42`
@@ -34,7 +36,7 @@ readers pass at all four boundaries. Each fork inherited the SQLite TEMP session
 | Sum of timed phases per trial | 3.200 / 3.473 | 4.784 / 8.260 |
 
 **Verify offline:** `python scripts/verify_evidence.py` →
-`PASS: 23 JSON files passed, build 8c7846ee18fee6db`.
+`PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 [Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
 
 ## What is new
@@ -73,9 +75,10 @@ application fence refuses new admissions (`busy`), drains in-flight orders and
 restores one equal acknowledged prefix across all three tiers; the client then
 acknowledges more orders after resume. Fresh server processes restarted from
 the restored ledger bytes reject the next order on the torn stack and accept
-and durably apply it on all three tiers of the Fleet Cut stack. Point bookkeeping is the fake control
-plane and restoration reads ledger bytes only; process memory and sockets are
-not restored. A separate real single-guest run with real memory points and the
+and durably apply it on all three tiers of the Fleet Cut stack. In this local fake-plane demo, point bookkeeping is simulated and processes
+restart from ledger bytes; the real-cluster restored-fork proof above is the
+separate test that resumes live stopped processes and their listening socket.
+A separate real single-guest run with real memory points and the
 Fleet Cut barrier restored identical 1..69 ledgers on all three TCP tiers,
 preserved all 68 pre-cut acknowledged orders and durably accepted order 70 on
 all tiers (`transaction-live.json`).
@@ -253,7 +256,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1124 passed, 2 skipped**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1130 passed, 2 skipped**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
@@ -303,7 +306,7 @@ The hermetic suite recorded **1124 passed, 2 skipped**. The local examples use f
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+- **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
 - **[Live terminal run](site/assets/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
 - Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`

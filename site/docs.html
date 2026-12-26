@@ -64,7 +64,8 @@
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 4,649 pre-cut acknowledgments on three networked guests.
         A fourth guest sent orders. Back-to-back independent points (~4.1 s apart) restored 5 / 25 / 45 and lost 110 of 111 capture-window acknowledgments from the earliest tier; a separate spaced run restored 2,314 / 2,885 / 3,464 and missed 1,146 acknowledged orders.
         A fresh stack rejected 6 without writing. The cut restored 4,663 on each tier; fresh services persisted 4,664 on all three.
-        One worker hosted the guests. Restarts used ledger bytes, not live TCP sessions. Real restored forks of all three cut points resumed their stopped processes and accepted order 210 equally on all three tiers (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fork-continue-live.json">fork-continue-live.json</a>).</p>
+        One worker hosted the guests. The fresh-stack restart used ledger bytes; real restored forks of all three cut points resumed their stopped live processes and accepted order 210 over TCP equally on all three tiers (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fork-continue-live.json">fork-continue-live.json</a>).
+        In a separate run, a real restored fork resumed the same established TCP connection on local port 53518 (contiguous acks 183 &rarr; 203, no errors) with all three ledgers equal, while the original machine kept serving 183 &rarr; 383 (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/session-continue-live.json">session-continue-live.json</a>).</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/horizon-sqlite.json">Eight SQLite warm forks</a> from eight real memory points retained a connection-local marker.
         The forward reader passed throughout. The old reader missed acknowledged <code>order-42</code> at boundary 2 and recovered at 3.
         Dual-write made both readers pass all four boundaries.</p>
@@ -92,9 +93,9 @@
         </p>
       </div>
       <p>From the repository root run <code>python scripts/verify_evidence.py</code> (standard library only).
-        Expect <code>PASS: 23 JSON files passed, build 8c7846ee18fee6db</code>.
+        Expect <code>PASS: 24 JSON files passed, build 8c7846ee18fee6db</code>.
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>Local suite: 1,124 passed, 2 skipped.</p>
+      <p>Local suite: 1,130 passed, 2 skipped.</p>
       <h3>Run the examples</h3>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>

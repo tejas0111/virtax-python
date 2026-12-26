@@ -107,4 +107,4 @@ checked a connection-local TEMP marker inherited by each warm fork.
 
 In that experiment eight points yielded eight forks; dual-writing kept `order-42` visible to both readers at all four boundaries. The [Fleet Cut benchmark](FLEET_CUT.md#paired-live-benchmark) separately checked progress after Resume for all 30 restored writers. In [three SIGKILL drills](FLEET_CUT.md#recover-after-a-coordinator-crash), both original writers advanced after recovery and replay.
 
-From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (23 JSON files). See [verification scope](../evidence/README.md#verify-offline).
+From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (24 JSON files). See [verification scope](../evidence/README.md#verify-offline).

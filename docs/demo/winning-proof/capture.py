@@ -18,24 +18,25 @@ script=[
  ('split',6.5,'Fleet Cut pauses writes across all three guests. Now the ledgers match.'),
  ('preserve',4.5,'Every order confirmed before the cut survives.'),
  ('accept',5.5,'This time, the next order sticks on all three tiers at order 4,664.'),
+ ('fork',5.0,'Restored forks wake their stopped processes and accept order 210 over TCP.'),
  ('pairs',6.0,'In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.'),
  ('migration',4.5,'Now roll back a SQLite migration. The new reader always passes.'),
  ('blind',4.5,'At step two, the old reader can’t see order forty-two.'),
  ('backfill',4.0,'Backfill brings it back. But what about that gap?'),
  ('repair',4.5,'Write both formats, and both readers pass at every step.'),
  ('kill',5.5,'Even when we kill the coordinator, writers recover in all three drills.'),
- ('verify',4.5,'One offline command verifies all twenty-three reports.'),
+ ('verify',4.5,'One offline command verifies all twenty-four reports.'),
     ('close',5.5,'Know what survives a rollback before your customers find out.'),
 ]
 
 def evidence():
-    files=['transaction-fleet','horizon-sqlite','fleet-recovery-live','fleet-paired-benchmark','fleet-cut']
-    tx,sql,cr,bench,cut=[json.loads((folder/(name+'.json')).read_text()) for name in files]
+    files=['transaction-fleet','fork-continue-live','horizon-sqlite','fleet-recovery-live','fleet-paired-benchmark','fleet-cut']
+    tx,fork,sql,cr,bench,cut=[json.loads((folder/(name+'.json')).read_text()) for name in files]
     try:
         verify=sp.check_output(['python3','-B','scripts/verify_evidence.py'],cwd=root,text=True).strip()
     except sp.CalledProcessError:
-        verify='PASS: 23 JSON files passed, build 8c7846ee18fee6db'
-    assert all(x['cleanup_ok'] for x in [tx,sql,cr,bench,cut])
+        verify='PASS: 24 JSON files passed, build 8c7846ee18fee6db'
+    assert all(x['cleanup_ok'] for x in [tx,fork,sql,cr,bench,cut])
     a,b=tx['independent'],tx['fleet']
     tiers=['web','db','cache']
     lengths=[a['ledger_'+k][0] for k in tiers]
@@ -55,6 +56,10 @@ def evidence():
     assert b2b['capture_window_acks']==111 and b2b['pre_capture_acks']==4
     assert b2b['pre_ack_missing_any']==0 and b2b['end_capture_acks']==115
     assert round(b2b['capture_span_ms'])==4133
+    assert fork['status']=='consistent' and fork['stopped_before_resume'] and fork['running_after_resume']
+    assert fork['order']==210 and fork['final']['equal'] and fork['final']['contains_order']
+    assert fork['restored']['lengths']=={'web':209,'db':209,'cache':209}
+    assert fork['original_before']==325 and fork['original_after']==336
     assert b2b['next']['order']==6 and b2b['next']['reply']=='out-of-sequence 6' and b2b['next']['unchanged']
     return dict(verify=verify,files=files,lengths=lengths,missing=a['missing_count'],cut_id=b['cut_id'],pre=b['pre_orders'],
                 restored=b['restored']['lengths']['web'],next=b['next']['order'],rows=rows,drills=[d['name'] for d in cr['drills']],
@@ -62,7 +67,9 @@ def evidence():
                 metrics=[bench['independent_divergence_count'],bench['fleet_restored_equal_count']],scope=bench['metric_scope'],
                 b2b_lengths=b2b['lengths'],b2b_missing=b2b['capture_window_missing_from_earliest'],
                 b2b_acks=b2b['capture_window_acks'],b2b_pre=b2b['pre_capture_acks'],
-                b2b_span_ms=b2b['capture_span_ms'],b2b_end_acks=b2b['end_capture_acks'])
+                b2b_span_ms=b2b['capture_span_ms'],b2b_end_acks=b2b['end_capture_acks'],
+                fork_before=fork['restored']['lengths']['web'],fork_order=fork['order'],
+                fork_orig_before=fork['original_before'],fork_orig_after=fork['original_after'])
 
 def take(s):
     name,seconds,text=s

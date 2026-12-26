@@ -11,8 +11,8 @@
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Real-cluster evidence (23 JSON files + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
-- **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+- **Real-cluster evidence (24 JSON files + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
+- **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
 - **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
 
@@ -50,11 +50,16 @@ Eight real memory points yielded eight warm forks with inherited SQLite TEMP ses
 The new reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2 and recovered at 3. Dual-write made both readers pass throughout.
 
+**Session continuity: the established TCP connection persisted.** A real restored
+fork resumed the same established TCP connection (local port 53518, contiguous
+acks 183 → 203, no errors) with all three ledgers equal, while the original
+machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
+
 **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
 
 **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Verify offline: `python scripts/verify_evidence.py` → `PASS: 23 JSON files passed, build 8c7846ee18fee6db`.
+Verify offline: `python scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 See `tests/test_verify_evidence.py` for tamper tests.
 
 The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow capacity
@@ -62,7 +67,7 @@ gate, cost-bounded checkpointed bisect, speculative execution/canary, warm-VM
 pytest fixtures, a typed sync+async client, vendored official protos (30/30
 descriptor parity with 0.1.21) and a 204-event verified replay.
 
-**Real-cluster evidence (26 Dec 2026):** the 23-report evidence bundle passed on a real
+**Real-cluster evidence (26 Dec 2026):** the 24-report evidence bundle passed on a real
 single-node virtax 0.1.21 cluster (KVM-hosted Linux 6.18, build
 `8c7846ee18fee6db`, rules 10, 2 members) and is committed under
 `evidence/cluster-2026-12-26/`: conformance 13/13; benchmark medians cold boot
@@ -75,12 +80,15 @@ ownership and advanced to 169/89/10 after Resume (original writers advanced to
 176/93/11), cleanup ok; real rules-10 capacity gate returned `deficit` (exit 1,
 pool 4/6 and warm 0/6, min-cut explanation); a real single-guest three-tier
 order run restored identical 1..69 ledgers preserving all 68 pre-cut acks and a
-fresh stack durably accepted order 70; `pytest -m cluster` 2/2.
+fresh stack durably accepted order 70; a real restored-fork test resumed stopped
+tier processes via the guest service and accepted order 210 over TCP equally on
+all three tiers (209 → 210); `pytest -m cluster` 2/2.
 
 **Honest scope:** the single-node cluster had one worker, so multi-worker
 failure injection was not possible (the capacity deficit is dominated by the
-baseline shortage). Both real transaction runs restart fresh services from
-restored ledger bytes, not live TCP sessions. The local TCP demo uses fake
+baseline shortage). The fresh-stack next-order checks restart fresh services from restored ledger
+bytes; a separate real-fork test resumes the stopped processes and accepts
+order 210 over TCP on all three restored tiers. The local TCP demo uses fake
 point bookkeeping. The original idle state check was followed by a real TCP
 listener and seeded file test (`state-fidelity-server.json`). The 204-event replay and
 58 s / 89 s films are fake-plane overviews. The 158 s terminal replay typesets
@@ -98,7 +106,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1124 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1130 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -131,9 +139,9 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1124 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1130 passed, 2 skipped` without cluster credentials.
 - [ ] Run `./scripts/check.sh` on the final revision.
-- [x] Flagship film: `docs/demo/winning-proof.mp4`, 82 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
+- [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
