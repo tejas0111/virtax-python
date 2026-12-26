@@ -166,7 +166,7 @@ sync and async):
 
 The `bisect` CLI defaults to `--strategy auto`; the Python API keeps
 `strategy="checkpointed"` for reproducibility with the 204-event trace and the
-film. By default, `auto` chooses between `segmented` and `checkpointed`.
+replay. By default, `auto` chooses between `segmented` and `checkpointed`.
 Each probe runs on a fresh fork, so a destructive check can consume a pending
 record without hiding it from later steps or probes. A simulated 8-step run
 chose `segmented` with boundaries `[0, 4, 8]` and confirmed step 6 with six

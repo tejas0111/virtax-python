@@ -161,7 +161,7 @@ cross-check that plane with the sponsor's own Python SDK.
    One simulated run chose segmented boundaries `[0, 4, 8]` (6 checks, 3 points);
    timings and boundaries vary. For idempotent checks that cannot affect later
    steps or probes, force `--strategy linear` or let Python consider linear with
-   `strategy="auto", allow_in_place=True`. The film and 204-event trace show
+   `strategy="auto", allow_in_place=True`. The 204-event trace shows
    `--strategy checkpointed`, which is the
    Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.

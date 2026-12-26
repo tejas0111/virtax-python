@@ -143,7 +143,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
 result = bisect(client, steps, ["health"], from_=machine.id)
 assert result.first_bad == 6
 print(result.format())</code></pre>
-      <p>Python defaults to <code>strategy="checkpointed"</code>, as shown in the film and replay.
+      <p>Python defaults to <code>strategy="checkpointed"</code>, as shown in the replay.
         The CLI defaults to <code>--strategy auto</code>, which chooses between
         <code>segmented</code> and <code>checkpointed</code>. Each probe gets a fresh fork,
         so destructive guest checks cannot affect later probes. In one simulated run,
