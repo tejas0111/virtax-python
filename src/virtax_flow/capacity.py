@@ -499,6 +499,7 @@ def _empty(
         workers=[],
         issues=issues.render(),
         scenarios=[],
+        advice=None,
     )
 
 
@@ -697,12 +698,73 @@ def _projected_bytes(
     # A cut lists each vertex at most once. Each positive assignment consumes
     # at least one fork and each (point, worker) appears at most once per proof.
     names = sorted(map(size, candidates), reverse=True)
+    # Advice is compact: it repeats at most the requested points and worker names.
+    base += 512 + 4 * sum(names)
     proof = 256 + sum(map(size, demand)) + sum(names)
     for p, forks in demand.items():
         count = min(forks, len(names))
         proof += count * (64 + size(p)) + sum(names[:count])
     # Baseline plus each loss, warm and pool, known and possible.
     return base + sum(names) + (1 + len(names)) * (256 + 4 * proof)
+
+
+def _advice(
+    report: Report,
+    demand: dict[str, int],
+    lower: dict[str, int],
+    scenarios: list[Report],
+    known_pairs: set[Pair],
+) -> Report:
+    """Turn the baseline proof into compact, model-relative next steps.
+
+    ``additional_workers`` assumes each added worker matches the largest
+    confirmed slot count, is eligible for every point, and holds whole copies
+    for warm placement. It is a sizing hint under the same model, not a
+    reservation; ``copy_points_for_warm`` lists the baseline warm-cut points.
+    """
+    baseline = scenarios[0]
+    warm_missing = max(row["warm"]["missing_min"] for row in scenarios)
+    pool_missing = max(row["pool"]["missing_min"] for row in scenarios)
+    total = sum(demand.values())
+    slots = [n for n in lower.values() if n > 0]
+    max_slots = max(slots, default=None)
+    additional: int | None = None
+    if max_slots is not None and max_slots > 0:
+        existing_total = sum(lower.values())
+        existing_max = max(lower.values(), default=0)
+        need_after_loss = total
+        additional = 0
+        while additional <= 128:
+            if (
+                existing_total + additional * max_slots - max(existing_max, max_slots)
+                >= need_after_loss
+            ):
+                break
+            additional += 1
+        if additional > 128:
+            additional = None
+    warm_cut = baseline["warm"]["possible"].get("cut")
+    copy_points = (
+        sorted(warm_cut["points"]) if baseline["warm"]["missing_min"] > 0 and warm_cut else []
+    )
+    copy_targets = {
+        point: sorted(worker for p, worker in known_pairs if p == point) for point in copy_points
+    }
+    drain_safe = sorted(
+        row["lost"]
+        for row in scenarios
+        if row["lost"] is not None
+        and row["warm"]["status"] == "fit"
+        and row["pool"]["status"] == "fit"
+    )
+    return dict(
+        slots_needed_min=dict(warm=warm_missing, pool=pool_missing),
+        max_confirmed_slots_per_worker=max_slots,
+        additional_workers=additional,
+        copy_points_for_warm=copy_points,
+        warm_copy_targets=copy_targets,
+        drain_safe_workers=drain_safe,
+    )
 
 
 def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report: Report) -> None:
@@ -798,13 +860,15 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
             dict(lost=lost, warm=warm.scenario(demand, lo, hi), pool=pool.scenario(demand, lo, hi))
         )
     verdict = _summary(scenarios, "warm")
+    decision = "unknown" if incomplete and verdict == "fit" else verdict
     report.update(
         scenarios=scenarios,
         warm_status=verdict,
         pool_status=_summary(scenarios, "pool"),
-        decision="unknown" if incomplete and verdict == "fit" else verdict,
+        decision=decision,
         issues=issues.render(),
     )
+    report["advice"] = _advice(report, demand, lower, scenarios, pool.known)
 
 
 def evaluate(manifest: Manifest, snapshot: Snapshot) -> Report:

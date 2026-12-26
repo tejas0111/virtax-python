@@ -138,6 +138,7 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
         The old reader missed acknowledged <code>order-42</code> at boundary 2, then passed at 3. A dual-write trigger
         closed the gap. Eight real points produced eight warm forks with inherited SQLite TEMP session markers.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 83, 259 and 204 ms to recover after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded. Both writers advanced.</p>
+      <p><strong>Capacity next steps:</strong> the read-only N−1 gate now returns an <code>advice</code> block alongside the min-cut proof — minimum missing slots, additional workers needed to survive one loss, points needing warm copies and compatible target workers, and workers safe to drain.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs. Fleet Cut epochs matched in 10/10, at a higher median combined time (4.784 vs 3.200 s). This was a small, fixed-order sample.</p>
       <p><strong>Verify offline</strong> from the repo root with Python 3.10+:</p>
       <pre class="shell"><code>$ python scripts/verify_evidence.py

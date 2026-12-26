@@ -122,17 +122,52 @@ decimal strings, counts are integers):
 report   = {version, decision, started_at?, finished_at?, build?, rules?,
             memory_bytes?, safety_margin_bytes?, demand?, warm_status?, pool_status?,
             points:[{point,forks,whole_on}], workers:[{worker,candidate,slots_exact?,slots_known,slots_possible}],
-            issues:[{code,point?,disk?,worker?,field?}], scenarios:[scenario]}
+            issues:[{code,point?,disk?,worker?,field?}], scenarios:[scenario], advice:advice|null}
 scenario = {lost?, warm:result, pool:result}
 result   = {status, missing_min, missing_max, known:proof, possible:proof}
 proof    = {flow, assignment:[{point,worker,forks}], cut:cut|null}
 cut      = {points, workers, required, available, cut_capacity, deficit}
+advice   = {slots_needed_min:{warm,pool}, max_confirmed_slots_per_worker:count|null,
+            additional_workers:count|null, copy_points_for_warm:[point],
+            warm_copy_targets:{point:[worker]}, drain_safe_workers:[worker]}
 ```
 
 `lost: null` is the baseline, followed by each candidate name in sorted order.
 `missing_min` is demand minus possible flow; `missing_max` is demand minus known
 flow. A full flow has `cut: null`. For invalid input or a global collection
 failure, inspect `issues` instead of the empty `scenarios` array.
+
+## Act on the result
+
+`advice` turns the proof into compact, model-relative next steps for the
+current snapshot. It is advisory only: the gate still reserves nothing, starts
+no forks and never relocates existing machines.
+
+- **`slots_needed_min`** — the worst proven minimum slot shortfall across the
+  baseline and every candidate-worker loss scenario (`0` when all fit).
+- **`max_confirmed_slots_per_worker`** — the largest confirmed slot count a
+  candidate worker can contribute to this request (capped at total demand), or
+  `null` when no worker has confirmed capacity.
+- **`additional_workers`** — minimum number of workers to add so one candidate
+  worker can be lost without a deficit. This estimate assumes each added worker
+  contributes `max_confirmed_slots_per_worker`, is eligible for every requested
+  point, and holds whole copies for warm placement. `0` means the current
+  confirmed pool already survives one loss; `null` means the estimate cannot be
+  made (no confirmed slot count or more than 128 would be needed).
+- **`copy_points_for_warm` / `warm_copy_targets`** — for a baseline warm
+  deficit, the cut points lacking whole-copy coverage and the confirmed
+  compatible workers to copy each point to. Copying alone leaves pool capacity
+  unchanged, so `additional_workers` may still be non-zero.
+- **`drain_safe_workers`** — candidate workers whose loss scenario still fits
+  both warm and pool placement; under this model they can be drained, removed
+  or returned to a spare pool without creating a deficit.
+
+`advice` is `null` for invalid reports and when collection yields no scenarios.
+The saved 26 Dec real-cluster report predates this additive field; the current
+CLI emits it on every evaluated report. For that cluster run the advice would
+show a pool shortfall of 2 slots, a warm shortfall of 6 with both points needing
+whole copies, a confirmed slot count of 4, and 2 additional workers required to
+survive losing one.
 
 ## Evidence and limits
 

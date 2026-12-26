@@ -65,7 +65,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 | Question | How to answer it |
 | --- | --- |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the [real counter run](evidence/cluster-2026-12-26/schedules.json), 2 pass and 4 fail. One adjacent swap explains the difference. |
-| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
+| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements, a minimum cut to explain shared shortages, and an `advice` block: slots missing, additional workers needed to survive one loss, points needing warm copies plus target workers, and workers safe to drain. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
 **Verified on a real single-node virtax 0.1.21 cluster** (build `8c7846ee18fee6db`, 2 members, 1 worker):
