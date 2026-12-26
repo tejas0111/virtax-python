@@ -180,5 +180,11 @@ Warm deficit means insufficient pinned coverage under this model. Cached copies
 or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
 choice, pool survival, launch latency or successful resume. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
-found a baseline deficit: one worker, pool 4/6 and warm 0/6. A positive
-multi-worker fit and failover remain untested on real hardware. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).
+found a baseline deficit: one worker, pool 4/6 and warm 0/6. The solver and
+advice logic are not limited to one worker: a manifest may name up to 128
+points, collection accepts up to 128 workers, and the exhaustive oracle tests
+cover multi-worker fits and worker-loss certificates; on 26 December only a
+single-worker cluster was available, so the real-cluster run exercises deficit
+detection (pool 4/6, warm 0/6, advice: 2 additional workers needed) rather than
+a positive multi-worker fit. Multi-worker placement and failover remain
+untested on real hardware. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).

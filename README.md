@@ -637,7 +637,7 @@ supported on that path (`tests/test_compat.py`).
 
 - Automatic leader discovery is opt-in (`follow_leader=True`); by default the
   client trusts the control node it connects to to forward to the leader.
-- Windows and macOS are untested; the suite runs on Linux x86-64.
+- The client and fake control plane are pure Python; the hermetic suite exercises POSIX process, socket and guest helpers on Linux x86-64. Windows and macOS are untested.
 - The fake models the API's behaviour, not a cluster's performance or timing
   under load.
 
