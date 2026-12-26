@@ -221,7 +221,7 @@ def bisect_planned(
             assert image is not None
             boot = client.image.oci(image, timeout=timeout)
             base = client.machine.create(
-                boot.id, name=f"{label}-base", wait=True, timeout=timeout
+                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
             ).id
         else:
             base = from_.id if isinstance(from_, models.Machine) else from_
@@ -463,7 +463,7 @@ async def abisect_planned(
             assert image is not None
             boot = await client.image.oci(image, timeout=timeout)
             base = (await client.machine.create(
-                boot.id, name=f"{label}-base", wait=True, timeout=timeout
+                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
             )).id
         else:
             base = from_.id if isinstance(from_, models.Machine) else from_

@@ -1,0 +1,131 @@
+[00:00 | 10s] Cluster check
+$ python -m virtax_flow doctor
+virtax doctor
+  api      ok    10.40.14.123:7400  (plain gRPC)
+  build    ok    8c7846ee18fee6db  (rules 10)
+  leader   ok    ctl-0  at 10.255.255.251
+everything the client needs answers.
+
+[00:10 | 10s] Conformance
+$ sed -n '6,14p' proof3.log
+conformance  10.40.14.123:7400  build 8c7846ee18fee6db
+at           2026-12-26T12:32:06+00:00
+  ok    cluster.version           0.001s  (8c7846ee18fee6db)
+  ok    cluster.leader            0.001s  (ctl-0)
+  ok    cluster.nodes             0.000s  (2 members)
+  ok    cluster.events            0.045s  (1311 past events)
+  ok    network lifecycle         0.004s  (net_aba9edd79e21c519eae9)
+  ok    image.oci                 0.731s  (dsk_12bb0c190810e0c5509d)
+  ok    disk lifecycle            0.015s  (copy, ready, grow, remove)
+
+[00:20 | 12s] Conformance
+$ sed -n '15,21p' proof3.log
+  ok    machine create/exec/fs    1.894s  (mch_f278926cca7629da899d)
+  ok    machine.until            12.019s  (stopped and started again)
+  ok    point and fork           10.511s  (mch_16a6138d94c68446f691)
+  ok    port lifecycle            0.011s  (10.40.14.123:32106)
+  ok    typed failure             0.003s  (no-such-machine)
+  ok    secret store              0.005s  (sto_261cc1714ebc55679181)
+13 passed, 0 failed
+
+[00:32 | 10s] Benchmark
+$ sed -n '22,27p' proof3.log
+benchmark   10.40.14.123:7400  build 8c7846ee18fee6db
+at          2026-12-26T12:32:06+00:00
+  cold_boot          1.815s median
+  capture            0.168s median
+  disk_copy          0.005s median
+  start_from_point   0.044s median
+
+[00:42 | 9s] Two clients
+$ sed -n '28,32p' proof3.log
+dual-SDK live-cluster conformance (read-only, both clients on the same API)
+  ok   build          ours='8c7846ee18fee6db'  official='8c7846ee18fee6db'
+  ok   rules          ours=10  official=10
+  ok   nodes          ours=2  official=2
+  ok   ranges         ours=['hosts', 'ports']  official=['hosts', 'ports']
+
+[00:51 | 10s] Guest hooks
+$ jq '{status,source,fork,backend}' guest-hooks.json
+{
+  "status": "verified",
+  "source": "mch_6db01f24359e02fafbd9",
+  "fork": "mch_e36ef76e82cd8f592365",
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db",
+    "endpoint": "10.40.14.123"
+  }
+}
+
+[01:01 | 11s] Guest hooks
+$ jq -c '.audit[] | {moment,ok,commands}' guest-hooks-commands.json
+{"moment":"before-capture","ok":true,"commands":[{"command":"true","ok":true,"returncode":0,"duration_ms":9.19}]}
+{"moment":"after-start-from-point","ok":true,"commands":[{"command":"true","ok":true,"returncode":0,"duration_ms":31.18}]}
+{"moment":"before-capture","ok":true,"commands":[{"command":"true","ok":true,"returncode":0,"duration_ms":24.18}]}
+{"moment":"after-wake","ok":true,"commands":[{"command":"true","ok":true,"returncode":0,"duration_ms":26.55}]}
+
+[01:12 | 8s] Guest hooks
+$ jq '{errors,cleanup_errors,cleanup_ok}' guest-hooks.json
+{
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true
+}
+
+[01:20 | 12s] Fleet cut
+$ jq '{status,cut_id,points}' fleet-cut.json
+{
+  "status": "consistent",
+  "cut_id": "ce88716a9d114d8a80dcd95c5d24b062",
+  "points": {
+    "mch_b81beee533e5d7c3ff6f": "pnt_cf86ca559f8401d68702",
+    "mch_2cc1e8ca9f507e4ac125": "pnt_5125a3cb9f37d605a3fc",
+    "mch_d7775e012d6a9fbd915a": "pnt_8a931ab0edd51c4896b1"
+  }
+}
+
+[01:32 | 10s] Fleet cut
+$ jq -c '.hooks[] | {machine,quiesce_ok,resume_ok}' fleet-cut.json
+{"machine":"mch_b81beee533e5d7c3ff6f","quiesce_ok":true,"resume_ok":true}
+{"machine":"mch_2cc1e8ca9f507e4ac125","quiesce_ok":true,"resume_ok":true}
+{"machine":"mch_d7775e012d6a9fbd915a","quiesce_ok":true,"resume_ok":true}
+
+[01:42 | 16s] Fleet cut
+$ jq -c '.workload.machines[] | del(.writer_pid)' fleet-cut.json
+{"fence_epoch":168,"live_after_epoch":176,"restored_epoch":168,"restored_live_after_epoch":169}
+{"fence_epoch":88,"live_after_epoch":93,"restored_epoch":88,"restored_live_after_epoch":89}
+{"fence_epoch":9,"live_after_epoch":11,"restored_epoch":9,"restored_live_after_epoch":10}
+
+[01:58 | 11s] Fleet cut
+$ jq '.workload | {restored_equal,resumed_advanced}' fleet-cut.json
+{
+  "restored_equal": [
+    "mch_b81beee533e5d7c3ff6f",
+    "mch_2cc1e8ca9f507e4ac125",
+    "mch_d7775e012d6a9fbd915a"
+  ],
+  "resumed_advanced": true
+}
+
+[02:09 | 9s] Fleet cut
+$ jq '{errors,cleanup_errors,cleanup_ok,seconds}' fleet-cut.json
+{
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 83.412882042001
+}
+
+[02:18 | 10s] Evidence
+$ LC_ALL=C ls -1 $(LC_ALL=C ls *.json | grep -vE 'commands|capacity|replay')
+benchmark.json
+bisect.json
+conformance.json
+differential.json
+fleet-cut.json
+guest-hooks.json
+horizon.json
+lineage.json
+schedules.json
+state-fidelity.json

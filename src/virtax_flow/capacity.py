@@ -707,7 +707,7 @@ def _projected_bytes(
 
 def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report: Report) -> None:
     version = inventory.version
-    if not version.build.strip() or not 1 <= version.rules <= 9:
+    if not version.build.strip() or not 1 <= version.rules <= 10:
         raise _Malformed("unsupported_version")
     if version.rules < 8 and (
         any(p.arch not in (None, X86) for p in inventory.points)

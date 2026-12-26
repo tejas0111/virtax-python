@@ -1,7 +1,8 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Live-cluster verification steps are in `docs/FINAL_HANDOFF.md`.
+> Real-cluster evidence (ten JSON reports + transcript, 26 Dec 2026) is in
+> [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
 ## Title
 
@@ -29,11 +30,11 @@ The workflows were built during the hackathon using the vendored virtax protos.
 ### 1. [Fleet Cut](docs/FLEET_CUT.md)
 
 `python examples/fleet_cut.py` restores independent and coordinated points of
-three tiers under one live writer. Independent captures restore
+three tiers under one live writer on the fake plane. Independent captures restore
 `web=1, db=2, cache=3` (torn). `fleet_cut()` sends `/virtax.flow.State/Quiesce`
 to every guest service, captures all three machines only after every barrier
 acknowledges the same cut, waits for strict point readiness, then sends
-`/Resume`: the restored points all show epoch 3 and the machines continue at 4.
+`/Resume`: the restored simulated points all show epoch 3 and the machines continue at 4.
 A failed prepare resumes acknowledged guests without capturing; a failed capture
 removes only points issued by the attempt and resumes everyone; a failed resume
 keeps the complete point set and reports `resume-incomplete`. The guest barrier
@@ -41,7 +42,9 @@ is implemented in the real guest service and tested over Unix-socket gRPC; the
 three-tier demo runs on the protocol-faithful fake. A durable journal (`--journal`)
 and `fleet-cut --recover` reconcile a crashed coordinator: they query every
 original guest's Hooks, resume only the matching cut owner, report conflicts,
-and retain or clean recorded points idempotently. The live proof additionally
+and retain or clean recorded points idempotently. Recovery sends the idempotent
+Resume even to guests that look idle, reserving the cut as released so a
+delayed Quiesce cannot fence the guest after recovery reports success. The live proof additionally
 runs a real writing guest process, fences it with SIGSTOP/CONT, and requires
 restored point epochs to equal the fence epochs; `scripts/fence_workload_demo.py`
 demonstrates the same shell fence on three real Linux processes, with no VM.
@@ -54,7 +57,11 @@ acknowledges more orders after resume. Fresh server processes restarted from
 the restored ledger bytes reject the next order on the torn stack and accept
 and durably apply it on all three tiers of the Fleet Cut stack. Point bookkeeping is the fake control
 plane and restoration reads ledger bytes only; process memory and sockets are
-not restored. Real-cluster validation is pending.
+not restored. On the real cluster, the live proof fenced real writers in three
+guests, restored all three points at the same epoch as the fence (168/88/9),
+verified the restored fork still owned the cut in Hooks, released it through
+Resume and saw the restored writers advance (169/89/10), verified original
+writers advanced (176/93/11), and cleaned up (`fleet-cut.json`).
 
 ### 2. [Guest service and consistent capture](docs/GUEST_SERVICE.md)
 
@@ -66,7 +73,9 @@ Unix-socket gRPC and fake lifecycle dispatch. Try `python -m virtax_flow guest-h
 The `guest-hooks.json` live report distinguishes verified hooks from an
 unavailable service; `fleet-cut.json` runs a three-machine cut against
 registered guests and records the audit, points and cleanup, or `unavailable`
-when the service is not registered. Real-cluster validation is pending.
+when the service is not registered. On the real cluster `guest-hooks.json`
+recorded `verified` with `before-capture`, `after-start-from-point` and
+`after-wake` (`evidence/cluster-2026-12-26/guest-hooks.json`).
 
 ### 3. [Schedule Explorer](docs/SCHEDULES.md)
 
@@ -218,7 +227,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **967 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **970 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official
@@ -226,38 +235,49 @@ above use the fake control plane.
   runs the workflow layer on boxd's client; `tests/test_compat.py` exercises
   bisect, explore, compare, canary and lineage that way. See
   `docs/COEXISTENCE.md`.
-- No real cluster was available in this build environment (no `/dev/kvm`;
-  Google Colab was checked too and also lacks KVM — see `docs/COLAB_KVM.md`).
-  The SDK is tested against the fake and the official protos. To verify it on
-  virtax, either click **Actions → "live cluster proof" → Run workflow** with
-  `VIRTAX_API` / `VIRTAX_API_KEY` secrets (default `mode=remote`, no KVM needed on the
-  runner; `mode=install` provisions a real virtax 0.1.21 cluster on a
+- **Real-cluster proof completed** on a real single-node virtax 0.1.21 cluster
+  (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members) on 26 Dec 2026:
+  `scripts/prove-live.sh` passed and wrote all ten reports under
+  `evidence/cluster-2026-12-26/` — conformance 13/13; benchmark medians
+  cold_boot 1.815 s, capture 0.168 s, disk_copy 0.005 s, start_from_point
+  0.044 s; live dual-SDK differential identical on all 14 compared fields;
+  bisect culprit step 6; state-fidelity identical; schedules 2 pass / 4 fail;
+  horizon break at 2, recovery at 3; guest-hooks verified (and a follow-up run
+  executed real `true` hook commands); Fleet Cut consistent with real writers
+  restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10
+  after Resume; cleanup ok. The real rules-10 capacity gate returned `deficit`
+  (exit 1: one worker with 4 slots vs demand 6) with a min-cut explanation.
+  `pytest -q -m cluster` passed 2 tests on the same cluster. A 158 s 1080p
+  terminal film, [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4),
+  replays the captured commands and output (typeset replay, labelled in the
+  frame and notes).
+- To re-run on another cluster, click **Actions → "live cluster proof" → Run
+  workflow** with `VIRTAX_API` / `VIRTAX_API_KEY` secrets (default `mode=remote`,
+  no KVM needed on the runner; `mode=install` provisions virtax 0.1.21 on a
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
-  variables set. A successful proof produces ten reports: `conformance.json`,
-  `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
-  `lineage.json`, `schedules.json`, `horizon.json`, `guest-hooks.json` and
-  `fleet-cut.json`.
-  Both proof paths require schedules and horizon to exit 1, reproduce the
-  expected failures and clean up on a non-simulated backend. `guest-hooks --optional`
-  distinguishes `verified` from `unavailable` when the service is absent.
-  Install mode can register the service via `guest_service_image`.
-  Both Actions modes also record the
-  cluster build, rules and member count via the SDK in `cluster-info.txt`.
-  Every number shown in the film
-  and replay is from the fake control plane, not a measurement on virtax hardware.
+  variables set (and `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` to require verified hooks
+  and a consistent Fleet Cut).
+- The read-only capacity gate was reviewed for rules 10 (which adds capture
+  layer reporting, not placement inputs) and run on the real cluster against
+  two real equal-1 GiB points: `decision=deficit`, exit 1, `issues=[]`, one
+  candidate worker with 4 slots vs demand 6; the cut explains the 2-fork
+  shortage under the 512 MiB margin (`evidence/cluster-2026-12-26/capacity-gate.json`).
+  The TCP three-tier transaction demo still uses fake point bookkeeping. The 58 s /
+  89 s launch films and the 204-event replay are fake-plane overviews; the real
+  cluster results are kept separate in `evidence/`.
 - The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
-  captions and matching SRT/VTT files; both the 54 s and 81 s cuts are narrated.
+  captions and matching SRT/VTT files; both the 58 s and 89 s cuts are narrated.
 - The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- Film (54 s cut): `docs/demo/virtax-python-film-short.mp4`
+- Film (58 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
   Rollback Horizon, capacity gate, evidence and limits
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
-- Film (81 s full cut): `docs/demo/virtax-python-film.mp4`
+- Film (89 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/

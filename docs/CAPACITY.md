@@ -1,5 +1,15 @@
 # Capacity gate: N-1 warm fleet
 
+> **Real-cluster note (26 Dec 2026):** rules 10 was reviewed against virtax
+> 0.1.21 — it adds capture-layer reporting, not placement inputs — and the gate
+> now accepts rules 1–10 (newer generations still fail closed). On the real
+> cluster with two equal-1 GiB points and 6 requested forks, the gate returned
+> `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`
+> reported 4 exact slots; the pool cut shows 4/6 placed (deficit 2) and the
+> `worker-0` loss scenario has 6 missing; both points have `whole_on=[]`. The
+> manifest and report are in
+> [`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/capacity-gate.json).
+
 Can the cluster place **all requested additional forks at once**, using whole
 local copies, both now and if any one candidate worker disappears before launch?
 The gate finds a fresh placement for each scenario. It reserves nothing, starts

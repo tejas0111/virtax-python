@@ -7,9 +7,11 @@ every acknowledged order after rollback? Can the fleet lose a worker?**
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 54 s](https://img.shields.io/badge/film-54s%20%2B%2081s-orange)](docs/demo/virtax-python-film.mp4)
+[![film: 58 s](https://img.shields.io/badge/film-58s%20%2B%2089s-orange)](docs/demo/virtax-python-film.mp4)
 
-`virtax_flow` uses [virtax](https://virtax.dev) memory points to test what
+Package version `0.1.0` targets the official virtax `0.1.21` protos and the
+real cluster build that reports rules 10. `virtax_flow` uses
+[virtax](https://virtax.dev) memory points to test what
 survives a capture, a migration or a failure. It installs alongside the official
 Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.Guest`
 `Configure` and `Hook`: run application commands before capture, then audit
@@ -17,14 +19,22 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 
 | Question | How to answer it |
 | --- | --- |
-| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. Independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic: independent captures miss acknowledged orders, while Fleet Cut refuses admissions, drains in-flight work and restores one consistent acknowledged prefix; fresh processes restarted from the restored ledgers accept the next order only for the coordinated cut (fake point bookkeeping, ledger bytes only). |
+| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. In the fake-plane demo, independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic: independent captures miss acknowledged orders, while Fleet Cut refuses admissions, drains in-flight work and restores one consistent acknowledged prefix; fresh processes restarted from the restored ledgers accept the next order only for the coordinated cut (fake point bookkeeping, ledger bytes only). |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
 | When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
-Evidence so far comes from local Unix-socket gRPC, a protocol-faithful fake
-control plane and local placement tests. **Real-cluster validation is pending.**
+**Verified on a real virtax 0.1.21 cluster** (build `8c7846ee18fee6db`):
+`conformance` 13/13, real guest hooks `verified`, a three-machine Fleet Cut
+`consistent` with real writers fenced at epochs 168/88/9, restored forks that
+kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
+2/2, a real capacity deficit (4 slots vs 6 forks, exit 1 on rules 10), plus the
+ten JSON reports and full transcript in
+[`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Local
+Unix-socket gRPC and the protocol-faithful fake remain the hermetic test
+substrate; the capacity gate and TCP transaction demo have not run on a
+cluster (see [evidence notes](evidence/README.md)).
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
@@ -32,9 +42,10 @@ control plane and local placement tests. **Real-cluster validation is pending.**
 
 | | |
 | - | - |
-| **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [54 s cut](docs/demo/virtax-python-film-short.mp4) · [81 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [58 s cut](docs/demo/virtax-python-film-short.mp4) · [89 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
+| **Real-cluster proof (typeset terminal replay of captured output, 158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
 | **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
-| **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)) |
+| **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)); 14/14 read-only observations matched on the real cluster ([evidence](evidence/cluster-2026-12-26/differential.json)) |
 
 ## Five minutes
 
@@ -81,8 +92,10 @@ failures on a non-simulated backend with successful cleanup. `guest-hooks --opti
 reports `verified` only with hook evidence, or `unavailable` if the service is
 absent. For install mode, supply a pullable [guest service image](docs/FINAL_HANDOFF.md)
 via `guest_service_image`. Both Actions modes also save
-SDK-reported cluster details in `cluster-info.txt`. No live proof has run in
-this sandbox. See [cluster setup](docs/RUNNING_ON_A_CLUSTER.md).
+SDK-reported cluster details in `cluster-info.txt`. A full proof has run on a
+real KVM-hosted cluster; results and the transcript are in
+[`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). See
+[cluster setup](docs/RUNNING_ON_A_CLUSTER.md).
 
 `python -m virtax_flow doctor` checks the address, the connection, the
 build and the leader (and never prints the key), and `python -m virtax_flow conformance`
@@ -145,7 +158,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 967 against the fake, 2 cluster tests skipped
+pytest -q                        # 970 against the fake, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -418,14 +431,16 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The launch film ([54 s cut](docs/demo/virtax-python-film-short.mp4),
-  [81 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
+- The launch film ([58 s cut](docs/demo/virtax-python-film-short.mp4),
+  [89 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
   [VTT](docs/demo/virtax-python-film.vtt) files. Built by
   `scripts/make_film.py --pillow` from `docs/demo/film/` and
   `scripts/film_render.py`. Every line shown comes from a real run against the
-  fake control plane; no real-cluster timing is claimed.
+  fake control plane; real-cluster results are kept separately in
+  [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/) and were not
+  mixed into the film.
 - [`replay.html`](site/replay.html), hosted at
   <https://tejas0111.github.io/virtax-python/replay.html>, steps through
   **204 recorded control-plane events** from six workflow stages, drawing the
@@ -469,7 +484,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-967 passed, 2 skipped
+970 passed, 2 skipped
 ```
 
 | File | What it covers |

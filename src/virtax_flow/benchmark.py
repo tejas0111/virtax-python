@@ -112,7 +112,9 @@ def run(client, *, image: str = DEFAULT_IMAGE, rounds: int = 3) -> Benchmark:
                         with suppress(VirtaxError):
                             client.machine.stop(one.id)
                         with suppress(VirtaxError):
-                            client.machine.remove(one.id, disks="all")
+                            client.machine.until(one.id, "stopped", timeout=600)
+                        with suppress(VirtaxError):
+                            client.machine.remove(one.id, disks="all" if one is fork else "none")
                 if point is not None:
                     with suppress(VirtaxError):
                         client.point.remove(point.id)

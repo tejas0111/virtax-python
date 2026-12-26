@@ -1,0 +1,159 @@
+virtax doctor
+  api      ok    10.40.14.123:7400  (plain gRPC)
+  build    ok    8c7846ee18fee6db  (rules 10)
+  leader   ok    ctl-0  at 10.255.255.251
+everything the client needs answers.
+conformance  10.40.14.123:7400  build 8c7846ee18fee6db
+at           2026-12-26T12:32:06+00:00
+  ok    cluster.version           0.001s  (8c7846ee18fee6db)
+  ok    cluster.leader            0.001s  (ctl-0)
+  ok    cluster.nodes             0.000s  (2 members)
+  ok    cluster.events            0.045s  (1311 past events)
+  ok    network lifecycle         0.004s  (net_aba9edd79e21c519eae9)
+  ok    image.oci                 0.731s  (dsk_12bb0c190810e0c5509d)
+  ok    disk lifecycle            0.015s  (copy, ready, grow, remove)
+  ok    machine create/exec/fs    1.894s  (mch_f278926cca7629da899d)
+  ok    machine.until            12.019s  (stopped and started again)
+  ok    point and fork           10.511s  (mch_16a6138d94c68446f691)
+  ok    port lifecycle            0.011s  (10.40.14.123:32106)
+  ok    typed failure             0.003s  (no-such-machine)
+  ok    secret store              0.005s  (sto_261cc1714ebc55679181)
+13 passed, 0 failed
+benchmark   10.40.14.123:7400  build 8c7846ee18fee6db
+at          2026-12-26T12:32:06+00:00
+  cold_boot          1.815s median
+  capture            0.168s median
+  disk_copy          0.005s median
+  start_from_point   0.044s median
+dual-SDK live-cluster conformance (read-only, both clients on the same API)
+  ok   build          ours='8c7846ee18fee6db'  official='8c7846ee18fee6db'
+  ok   rules          ours=10  official=10
+  ok   nodes          ours=2  official=2
+  ok   ranges         ours=['hosts', 'ports']  official=['hosts', 'ports']
+  ok   networks       ours=[]  official=[]
+  ok   machines       ours=[]  official=[]
+  ok   machine_phases ours=[]  official=[]
+  ok   disks          ours=['dsk_44898f51013044c3fc3f', 'dsk_e26a24344c81f4e1329a']  official=['dsk_44898f51013044c3fc3f', 'dsk_e26a24344c81f4e1329a']
+  ok   disk_sizes     ours=[('dsk_44898f51013044c3fc3f', 10737418240, False), ('dsk_e26a24344c81f4e1329a', 10737418240, False)]  official=[('dsk_44898f51013044c3fc3f', 10737418240, False), ('dsk_e26a24344c81f4e1329a', 10737418240, False)]
+  ok   points         ours=[]  official=[]
+  ok   port_count     ours=0  official=0
+  ok   totals         ours=[1, 0, 2, 8350183424]  official=[1, 0, 2, 8350183424]
+  ok   pool_reserve   ours=34359738368  official=34359738368
+  ok   event_kinds    ours=['changed', 'disk_created', 'disk_ready', 'disk_removed', 'leader_elected', 'machine_created', 'machine_phase', 'machine_removed', 'network_created', 'network_removed', 'node_membership', 'point_captured', 'point_ready', 'point_removed']  official=['changed', 'disk_created', 'disk_ready', 'disk_removed', 'leader_elected', 'machine_created', 'machine_phase', 'machine_removed', 'network_created', 'network_removed', 'node_membership', 'point_captured', 'point_ready', 'point_removed']
+virtax bisect
+  result   first bad step: 6 of 8
+  culprit  sh -c echo BAD > /tmp/broken
+  planner  segmented: boundaries=[0, 4, 8], predicted=83.127s (minimum expected work (checkpointed=144.256s, chosen=83.127s) under uniform culprit prior)
+  budget   segmented: 6 checks, 3 points (counted step-by-step above)
+  vs replay of prefixes: 36 step executions
+  vs linear in-place:    8 steps + 8 checks, 0 points
+  point  8  FAIL  0.163s (check 0.103s)  mch_cb6b303fbf28755a48a5  
+  point  0  PASS  0.147s (check 0.104s)  mch_29d2a9290e1f2b115b25  
+  point  4  PASS  0.148s (check 0.095s)  mch_0bbb677c274cd5838f2b  
+  point  6  FAIL  0.169s (check 0.006s)  mch_10a78f2deb55fcf9dd52  
+  point  5  PASS  0.162s (check 0.010s)  mch_c200aa71ca110b5eba82  
+  point  6  FAIL  0.198s (check 0.124s)  mch_8920b1f4d8457cc11918  
+state-fidelity  IDENTICAL  processes=1 sockets=0 rss_delta=0kB files_changed=0 hostname_changed=True boot_id_changed=False pid_changes=0
+lineage  1528 events, 395 objects, 395 removed
+flowchart LR
+  dsk_acdbc159b94187d12a4c[("dsk_acdbc159b94187d12a4c (removed)")]
+  pnt_a7594d7e42e930fd6436(("pnt_a7594d7e42e930fd6436 (removed)"))
+  dsk_e674dd06f06581a51dc9[("dsk_e674dd06f06581a51dc9 (removed)")]
+  mch_ddf30f2c9014d829e4c1["mch_ddf30f2c9014d829e4c1 (removed)"]
+  dsk_3d4ea9f94c1370f03bfa[("dsk_3d4ea9f94c1370f03bfa (removed)")]
+  mch_8e8bcfe060245e7b267f["mch_8e8bcfe060245e7b267f (removed)"]
+  dsk_4bd721a34e3f7c335cd1[("dsk_4bd721a34e3f7c335cd1 (removed)")]
+  pnt_2e6323d64ed6a3a62b10(("pnt_2e6323d64ed6a3a62b10 (removed)"))
+  dsk_e61e5d2469655f04ef60[("dsk_e61e5d2469655f04ef60 (removed)")]
+  mch_1d6940b1ec844afb97dd["mch_1d6940b1ec844afb97dd (removed)"]
+  dsk_2be9c614dcee37943be1[("dsk_2be9c614dcee37943be1 (removed)")]
+  pnt_623e649f953330113e95(("pnt_623e649f953330113e95 (removed)"))
+  dsk_588a49051a2ad6a10b59[("dsk_588a49051a2ad6a10b59 (removed)")]
+  pnt_0ee7fde583d490995855(("pnt_0ee7fde583d490995855 (removed)"))
+  dsk_2c5ab5ef59b79f024490[("dsk_2c5ab5ef59b79f024490 (removed)")]
+  mch_a8950e69354b561e4781["mch_a8950e69354b561e4781 (removed)"]
+  dsk_51473a291b1498feaf24[("dsk_51473a291b1498feaf24 (removed)")]
+  pnt_04ac854a1c7c3b0e9024(("pnt_04ac854a1c7c3b0e9024 (removed)"))
+  dsk_edf00e9a313a8d721b0e[("dsk_edf00e9a313a8d721b0e (removed)")]
+  mch_011763dab673c36d2c27["mch_011763dab673c36d2c27 (removed)"]
+  dsk_0581a3e536970a95fc8c[("dsk_0581a3e536970a95fc8c (removed)")]
+  pnt_ac199664805e5c711ad0(("pnt_ac199664805e5c711ad0 (removed)"))
+  dsk_9b015cdbb17b89492e30[("dsk_9b015cdbb17b89492e30 (removed)")]
+  mch_cb6b303fbf28755a48a5["mch_cb6b303fbf28755a48a5 (removed)"]
+  dsk_649a374c076f5f570cd6[("dsk_649a374c076f5f570cd6 (removed)")]
+  mch_29d2a9290e1f2b115b25["mch_29d2a9290e1f2b115b25 (removed)"]
+  dsk_e03ab951d5b449e88c07[("dsk_e03ab951d5b449e88c07 (removed)")]
+  mch_0bbb677c274cd5838f2b["mch_0bbb677c274cd5838f2b (removed)"]
+  dsk_500edb65138410f7d929[("dsk_500edb65138410f7d929 (removed)")]
+  mch_10a78f2deb55fcf9dd52["mch_10a78f2deb55fcf9dd52 (removed)"]
+  dsk_6062a6ca53d27d132451[("dsk_6062a6ca53d27d132451 (removed)")]
+  mch_c200aa71ca110b5eba82["mch_c200aa71ca110b5eba82 (removed)"]
+  dsk_b53ca604cb15904b511d[("dsk_b53ca604cb15904b511d (removed)")]
+  mch_8920b1f4d8457cc11918["mch_8920b1f4d8457cc11918 (removed)"]
+  dsk_e68ade8b39e22733cd6a[("dsk_e68ade8b39e22733cd6a (removed)")]
+  mch_9e11065ecc4cbf57817a["mch_9e11065ecc4cbf57817a (removed)"]
+  dsk_11f62c187e3e029aebc6[("dsk_11f62c187e3e029aebc6 (removed)")]
+  pnt_65449927b9fc5a8844bd(("pnt_65449927b9fc5a8844bd (removed)"))
+  dsk_5196e94a4a1e3989103c[("dsk_5196e94a4a1e3989103c (removed)")]
+  mch_58e0126ae0afe2d008e6["mch_58e0126ae0afe2d008e6 (removed)"]
+  pnt_a7594d7e42e930fd6436 -.-> dsk_e674dd06f06581a51dc9
+  dsk_acdbc159b94187d12a4c -.-> mch_ddf30f2c9014d829e4c1
+  pnt_a7594d7e42e930fd6436 -.-> dsk_3d4ea9f94c1370f03bfa
+  dsk_3d4ea9f94c1370f03bfa -.-> mch_8e8bcfe060245e7b267f
+  pnt_a7594d7e42e930fd6436 -.-> dsk_4bd721a34e3f7c335cd1
+  mch_8e8bcfe060245e7b267f --> pnt_2e6323d64ed6a3a62b10
+  pnt_2e6323d64ed6a3a62b10 -.-> dsk_e61e5d2469655f04ef60
+  dsk_4bd721a34e3f7c335cd1 -.-> mch_1d6940b1ec844afb97dd
+  pnt_2e6323d64ed6a3a62b10 -.-> dsk_2be9c614dcee37943be1
+  mch_1d6940b1ec844afb97dd --> pnt_623e649f953330113e95
+  pnt_623e649f953330113e95 -.-> dsk_588a49051a2ad6a10b59
+  mch_8e8bcfe060245e7b267f --> pnt_0ee7fde583d490995855
+  pnt_0ee7fde583d490995855 -.-> dsk_2c5ab5ef59b79f024490
+  dsk_588a49051a2ad6a10b59 -.-> mch_a8950e69354b561e4781
+  pnt_0ee7fde583d490995855 -.-> dsk_51473a291b1498feaf24
+  mch_a8950e69354b561e4781 --> pnt_04ac854a1c7c3b0e9024
+  pnt_04ac854a1c7c3b0e9024 -.-> dsk_edf00e9a313a8d721b0e
+  dsk_51473a291b1498feaf24 -.-> mch_011763dab673c36d2c27
+  pnt_04ac854a1c7c3b0e9024 -.-> dsk_0581a3e536970a95fc8c
+  mch_011763dab673c36d2c27 --> pnt_ac199664805e5c711ad0
+  pnt_ac199664805e5c711ad0 -.-> dsk_9b015cdbb17b89492e30
+  dsk_0581a3e536970a95fc8c -.-> mch_cb6b303fbf28755a48a5
+  pnt_ac199664805e5c711ad0 -.-> dsk_649a374c076f5f570cd6
+  dsk_0581a3e536970a95fc8c -.-> mch_29d2a9290e1f2b115b25
+  pnt_ac199664805e5c711ad0 -.-> dsk_e03ab951d5b449e88c07
+  dsk_0581a3e536970a95fc8c -.-> mch_0bbb677c274cd5838f2b
+  pnt_ac199664805e5c711ad0 -.-> dsk_500edb65138410f7d929
+  dsk_0581a3e536970a95fc8c -.-> mch_10a78f2deb55fcf9dd52
+  pnt_ac199664805e5c711ad0 -.-> dsk_6062a6ca53d27d132451
+  dsk_0581a3e536970a95fc8c -.-> mch_c200aa71ca110b5eba82
+  pnt_ac199664805e5c711ad0 -.-> dsk_b53ca604cb15904b511d
+  dsk_0581a3e536970a95fc8c -.-> mch_8920b1f4d8457cc11918
+  pnt_ac199664805e5c711ad0 -.-> dsk_e68ade8b39e22733cd6a
+  dsk_e68ade8b39e22733cd6a -.-> mch_9e11065ecc4cbf57817a
+  pnt_ac199664805e5c711ad0 -.-> dsk_11f62c187e3e029aebc6
+  mch_9e11065ecc4cbf57817a --> pnt_65449927b9fc5a8844bd
+  pnt_65449927b9fc5a8844bd -.-> dsk_5196e94a4a1e3989103c
+  dsk_11f62c187e3e029aebc6 -.-> mch_58e0126ae0afe2d008e6
+guest-hooks  verified  before-capture, after-start-from-point, before-capture, after-wake
+fleet-cut consistent  3 points 
+virtax schedules (model check)
+  result   violation: 2 pass, 4 fail, 0 invalid (6/6 schedules checked)
+  work     19 step executions, 3 cache hits, 3 checkpoints
+  witness  fail  A.read B.read A.commit B.commit
+           /count='1' expected '2'
+  swap     pass  A.read A.commit B.read B.commit
+           fail  A.read B.read A.commit B.commit
+           adjacent swap at index 1
+  warning  prefix checkpoints may include before-capture hook side effects; replay the witness and passing neighbor from the same root without cache to verify
+virtax horizon (rollback compatibility)
+  result   rollback-window
+    0  baseline       new=pass    old=pass     all 0 acknowledged ids visible; /db/v1/order-41 exists
+    1  expand         new=pass    old=pass     all 0 acknowledged ids visible; /db/v1/order-41 exists
+    2  write-v2       new=pass    old=fail     missing 1/1: order-42; /db/v1/order-41 exists
+    3  backfill-v1    new=pass    old=pass     all 1 acknowledged ids visible; /db/v1/order-41 exists
+  window   guaranteed through boundary 1; rollback breaks at 2
+  islands  compatibility returns at [3]
+  warning  using a machine source; mutating before-capture hooks can change the seed; prefer a ready point
+..                                                                       [100%]
+2 passed, 967 deselected in 48.88s
+Wrote conformance.json benchmark.json differential.json bisect.json state-fidelity.json lineage.json schedules.json horizon.json guest-hooks.json fleet-cut.json

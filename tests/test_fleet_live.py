@@ -62,14 +62,33 @@ def test_workload_restores_and_checks_each_point(client, monkeypatch, commands, 
     uploaded = set()
     restored = []
     reads = {}
+    restored_by_fork = {}
+    resumed_forks = set()
     create = client.machine.create
+    call = client.machine.call
 
     def place(*args, **kwargs):
         if "point" in kwargs:
             restored.append(kwargs["point"])
             if failure == "placement":
                 raise RuntimeError("fork placement failed")
+            machine = create(*args, **kwargs)
+            restored_by_fork[machine.id] = kwargs["point"]
+            return machine
         return create(*args, **kwargs)
+
+    def guest_call(mid, service, method, *args, **kwargs):
+        if mid in restored_by_fork:
+            cut = client.point.get(restored_by_fork[mid]).labels["virtax_flow.fleet_cut"]
+            if method.endswith("/Hooks"):
+                return json.dumps(
+                    {"machine": mid, "service": service, "cut": cut, "quiesced": True,
+                     "ok": True, "audit": [], "configures": []}
+                ).encode()
+            if method.endswith("/Resume"):
+                resumed_forks.add(mid)
+                return json.dumps({"ok": True, "cut": cut, "machine": mid}).encode()
+        return call(mid, service, method, *args, **kwargs)
 
     def upload(self, mid, path, data):
         assert path == "/opt/fleet_writer.py" and data == Path("guest/fleet_writer.py").read_bytes()
@@ -87,6 +106,8 @@ def test_workload_restores_and_checks_each_point(client, monkeypatch, commands, 
             return "7"
         assert path == "/run/fleet.epoch"
         if mid not in launched:
+            if mid in resumed_forks:
+                return "9"
             return "8" if failure == "mismatch" else "7"
         reads[mid] = reads.get(mid, 0) + 1
         if reads[mid] <= 2:
@@ -94,6 +115,7 @@ def test_workload_restores_and_checks_each_point(client, monkeypatch, commands, 
         return "7" if failure == "stalled" or reads[mid] == 3 else "9"
 
     monkeypatch.setattr(client.machine, "create", place)
+    monkeypatch.setattr(client.machine, "call", guest_call)
     monkeypatch.setattr(client.machine, "spawn", spawn)
     monkeypatch.setattr(type(client.machine.fs), "write", upload)
     monkeypatch.setattr(type(client.machine.fs), "read_text", read)
@@ -111,6 +133,7 @@ def test_workload_restores_and_checks_each_point(client, monkeypatch, commands, 
         assert record["writer_pid"] == 101 and record["fence_epoch"] == 7
         assert record["live_after_epoch"] == (None if failure == "stalled" else 9)
         assert record["restored_epoch"] == {"mismatch": 8, "placement": None}.get(failure, 7)
+        assert record["restored_live_after_epoch"] == (None if failure == "placement" else 9)
     assert_clean(client, result)
 
 

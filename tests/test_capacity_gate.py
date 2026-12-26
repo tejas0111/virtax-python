@@ -435,6 +435,15 @@ def test_blockers(case: str) -> None:
         assert r["demand"] == 4 and r["scenarios"][0]["warm"]["known"]["flow"] == 2
 
 
+def test_rules_ten_is_reviewed() -> None:
+    # Rules 10 adds capture-layer reporting; capacity inputs are unchanged.
+    s = Stub()
+    s.v.rules = 10
+    r = s.run()
+    assert r["rules"] == 10 and "unsupported_version" not in codes(r)
+    assert r["decision"] == "fit"
+
+
 def test_pin_rules_and_warnings() -> None:
     s = Stub()
     p = s.points["pnt_a"]
@@ -491,7 +500,7 @@ def test_snapshot_drift(change: Callable[[Stub], Any]) -> None:
         lambda s: s.points["pnt_a"].ClearField("shape"),
         lambda s: setattr(s.points["pnt_a"].shape, "memory", 0),
         lambda s: setattr(s.points["pnt_a"].shape, "cpus", 0),
-        lambda s: setattr(s.v, "rules", 10),
+        lambda s: setattr(s.v, "rules", 11),
         lambda s: s.members.extend(worker(str(i)) for i in range(127)),
         lambda s: s.points["pnt_a"].disks.extend(
             model.PointDisk(name=str(i), disk=f"dsk_{i}") for i in range(512)

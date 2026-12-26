@@ -5,6 +5,18 @@ virtax**, **how hard the problem is**, **how well it is built**. Each writes
 the single biggest objection. Then the lowest item is fixed and everyone
 re-scores. Scores are 1-10.
 
+> **Supersession notice (26 Dec 2026):** Iterations 1-182 predate the
+> real-cluster run. The historical "never ran on a real cluster" objection is
+> closed by the ten JSON reports, transcript and cluster metadata in
+> [`../evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/):
+> conformance 13/13, live dual-SDK differential identical, guest hooks
+> verified (follow-up run executes real `true` hook commands), Fleet Cut
+> consistent with real writers restored at fence epochs 168/88/9 and restored
+> forks advancing to 169/89/10 after Resume, a real rules-10 capacity deficit
+> (4 slots vs 6 forks), two cluster smoke tests passed. The earlier scores and rankings
+> below are kept as a historical log; see Iteration 183 for the post-proof
+> review.
+
 ## Iteration 1
 
 | Persona | Does with virtax | Difficulty | Built | Average | Biggest objection |
@@ -1799,3 +1811,26 @@ Iceman ranked the entry 1st provisionally among listed entries; all three
 reported no concrete code defects and full gate passing. Remaining critiques
 are live-cluster evidence and documented operational limits. Added packaged
 live-writer fallback for non-editable installs. 967 tests, gate green.
+
+## Iteration 183 (round 112: post-real-cluster blind judges)
+
+Two fresh blind judges reviewed the submission after the real-cluster proof
+(third free judge model hit provider free quotas; no paid fallback used):
+
+- **Sponsor engineer (Astra)**: 9/8/8 = **25/30**. Praised the genuinely
+  distributed Fleet Cut protocol, recovery journal and real evidence; estimated
+  likely top three / central estimate 2nd. Critical flaws: delayed-Quiesce
+  recovery race; restored writers were not released/advanced; rules-10
+  capacity unsupported. Also flagged stale public site/working tree.
+- **Skeptical senior platform engineer (Beam)**: 8/7/8 = **23/30**. Top
+  quartile; flaws: rules-10 capacity, empty hook command lists, transaction
+  demo still fake-plane; working tree uncommitted.
+
+Fixes in cycle 268: recovery now reserves idle guests via idempotent Resume so
+delayed/in-progress Quiesce cannot fence after recovery (two regression tests);
+Fleet Cut proof restores each point, verifies retained cut ownership, calls
+Resume and requires the restored writer to advance (real: 168/88/9 →
+169/89/10); capacity gate reviews rules 10 and returns a real `deficit` (exit
+1, 4 slots vs 6 forks); guest-hooks defaults execute real `true` commands;
+evidence/site/docs/working tree updated; public site pending deploy. Full
+local gate re-run after commit. Next: final blind re-score and user submit.

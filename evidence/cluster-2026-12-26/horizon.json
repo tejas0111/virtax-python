@@ -1,0 +1,64 @@
+{
+  "status": "rollback-window",
+  "boundaries": [
+    {
+      "index": 0,
+      "step": "",
+      "control": "pass",
+      "rollback": "pass",
+      "control_text": "all 0 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_text": "all 0 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_error_kind": "",
+      "seconds": 20.688211
+    },
+    {
+      "index": 1,
+      "step": "expand",
+      "control": "pass",
+      "rollback": "pass",
+      "control_text": "all 0 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_text": "all 0 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_error_kind": "",
+      "seconds": 20.596156
+    },
+    {
+      "index": 2,
+      "step": "write-v2",
+      "control": "pass",
+      "rollback": "fail",
+      "control_text": "all 1 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_text": "missing 1/1: order-42; /db/v1/order-41 exists",
+      "rollback_error_kind": "",
+      "seconds": 20.586974
+    },
+    {
+      "index": 3,
+      "step": "backfill-v1",
+      "control": "pass",
+      "rollback": "pass",
+      "control_text": "all 1 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_text": "all 1 acknowledged ids visible; /db/v1/order-41 exists",
+      "rollback_error_kind": "",
+      "seconds": 20.557189
+    }
+  ],
+  "guaranteed_prefix": 1,
+  "first_rollback_failure": 2,
+  "recovery_boundary": 3,
+  "passing_islands": [
+    3
+  ],
+  "forward_failure": null,
+  "steps": 3,
+  "seconds": 92.853095,
+  "cleanup_ok": true,
+  "cleanup_errors": [],
+  "warnings": [
+    "using a machine source; mutating before-capture hooks can change the seed; prefer a ready point"
+  ],
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db",
+    "endpoint": "10.40.14.123"
+  }
+}

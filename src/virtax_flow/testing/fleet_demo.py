@@ -56,7 +56,7 @@ class FleetDemoCore(GuestServiceCore):
 
 def _remove(client: Client, mid: str) -> None:
     client.machine.stop(mid)
-    client.machine.until(mid, "stopped", timeout=5)
+    client.machine.until(mid, "stopped", timeout=60)
     client.machine.remove(mid, disks="all")
 
 

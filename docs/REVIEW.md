@@ -21,8 +21,8 @@ cross-checked against the official `virtax` 0.1.21 SDK and a verifiable
 
 ## 2. See it and run it (two minutes, no cluster)
 
-- Film: [54 s cut](../docs/demo/virtax-python-film-short.mp4) ·
-  [81 s full cut](../docs/demo/virtax-python-film.mp4) ·
+- Film: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·
+  [89 s full cut](../docs/demo/virtax-python-film.mp4) ·
   [captions](../docs/demo/virtax-python-film.srt)
 - Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
   (`python scripts/record_trace.py --verify` re-runs the recording)
@@ -77,7 +77,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 967 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 970 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
@@ -104,7 +104,7 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   cleanup; when the service is absent it records `unavailable` without creating
   resources. It does not prove application-level fencing on its own.
 - The [N−1 capacity gate](CAPACITY.md) and [memory-only demo](LIVE_STATE.md)
-  are separate from the ten-report proof. Real-cluster validation is pending.
+  are separate from the ten-report proof. The ten-report proof has passed on a real virtax 0.1.21 cluster; see `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   static, so the local copy in `site/` is the same.
 - The fake models the API's behaviour, not a cluster's performance. No KVM

@@ -1,7 +1,13 @@
 # Real-cluster terminal recording: 180 seconds or less
 
-Record this on a connected virtax cluster when one is available. The 54 s and
-81 s fake-plane films are overviews only. The proof is the terminal recording:
+A companion 158 s 1080p typeset terminal replay of the 26 Dec 2026 real-cluster
+run is at [`demo/real-cluster-proof.mp4`](demo/real-cluster-proof.mp4)
+([transcript](demo/real-cluster-proof-transcript.txt),
+[notes](demo/real-cluster-proof-notes.md)); it replays captured commands and
+output verbatim with waits omitted and labelled, plus one fresh `doctor` call.
+It is not continuous screen footage. For a live capture, record this on a
+connected virtax cluster when one is available. The 58 s and
+89 s fake-plane films are overviews only. The proof is the terminal recording:
 show the commands, the cluster's responses and the actual outcomes. The values
 below are expectations, not measurements from this sandbox.
 

@@ -103,22 +103,32 @@ Only four of six warm forks fit.
 The read-only capacity gate tells us to hold the rollout.
 
 26
-00:01:06,044 --> 00:01:09,531
-We tested a real guest service over a local Unix socket.
+00:01:06,044 --> 00:01:10,562
+We tested the guest service locally, then ran the full
+proof on a real virtax cluster.
 
 27
-00:01:09,531 --> 00:01:12,172
-The live workflow produces JSON reports.
+00:01:10,562 --> 00:01:12,680
+Thirteen conformance checks passed.
 
 28
-00:01:12,172 --> 00:01:15,236
-There's no KVM here, so we claim no cluster run.
+00:01:12,680 --> 00:01:14,139
+Guest hooks verified.
 
 29
-00:01:15,616 --> 00:01:17,856
-Try Fleet Cut on the fake control plane.
+00:01:14,139 --> 00:01:19,646
+A three-machine Fleet Cut restored all three writers at
+their fence epochs, and they advanced after resume.
 
 30
-00:01:17,856 --> 00:01:20,992
-Run this example, then step through the Fleet Cut
-recording.
+00:01:19,646 --> 00:01:21,764
+The fake-plane demos stay labelled.
+
+31
+00:01:22,144 --> 00:01:24,526
+Try Fleet Cut on the fake control plane.
+
+32
+00:01:24,526 --> 00:01:28,432
+Run this example, then read the real-cluster evidence in
+the repository.

@@ -52,25 +52,41 @@ def _rpc_timeout(deadline: float) -> float:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise TimeoutError("guest verification deadline exceeded")
-    return min(1.0, remaining)
+    return min(5.0, remaining)
 
 
 def _read_hooks(client: Client, machine: str, deadline: float) -> dict[str, Any]:
-    data = json.loads(client.machine.call(
-        machine, GUEST_SERVICE, "/virtax.flow.State/Hooks", timeout=_rpc_timeout(deadline),
-    ))
-    if data["machine"] != machine or data["service"] != GUEST_SERVICE:
-        raise ValueError(f"{machine}: wrong guest service or machine in Hooks response")
-    for key in ("configures", "audit"):
-        data[key] = [entry for entry in data[key] if entry.get("machine") == machine]
-    return data
+    while True:
+        try:
+            raw = client.machine.call(
+                machine, GUEST_SERVICE, "/virtax.flow.State/Hooks",
+                timeout=_rpc_timeout(deadline),
+            )
+        except VirtaxError as error:
+            if error.code == "timed-out" and time.monotonic() < deadline:
+                time.sleep(0.05)
+                continue
+            raise
+        data = json.loads(raw)
+        if (
+            isinstance(data, dict)
+            and data.get("service") == GUEST_SERVICE
+            and isinstance(data.get("machine"), str)
+            and data["machine"]
+        ):
+            # A machine started from a point inherits the guest service's memory
+            # and its original machine id; the API target is the authoritative id.
+            return data
+        if time.monotonic() >= deadline:
+            raise ValueError(f"{machine}: wrong guest service in Hooks response")
+        time.sleep(0.05)
 
 
 def _wait_for_config(
     client: Client, report: GuestHookReport, config: dict[str, Any], why: str, deadline: float,
     *, history_length: int = 0,
 ) -> dict[str, Any]:
-    deadline = min(deadline, time.monotonic() + (1.0 if deadline == float("inf") else 5.0))
+    deadline = min(deadline, time.monotonic() + (2.0 if deadline == float("inf") else 15.0))
     data = None
     while True:
         try:
@@ -82,9 +98,9 @@ def _wait_for_config(
         except VirtaxError as error:
             # A final poll can exhaust the deadline. Keep the last observed
             # configuration rather than losing the missing Configure evidence.
-            if error.code == "timed-out" and data is not None:
+            if error.code == "timed-out" and data is not None and time.monotonic() >= deadline:
                 break
-            if error.code == "timed-out" or time.monotonic() >= deadline:
+            if time.monotonic() >= deadline:
                 raise RuntimeError(f"{report.source}: guest service {why} call failed: {error}") from error
             time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
             continue
@@ -106,8 +122,12 @@ def _wait_for_config(
 def _check_delta(
     client: Client, report: GuestHookReport, machine: str, expected: list[tuple[str, str]],
     config: dict[str, Any], previous: list[dict[str, Any]], deadline: float,
+    *, inherited_previous: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     data = _read_hooks(client, machine, deadline)
+    if inherited_previous is not None and data["machine"] != machine:
+        # A service resumed inside a point keeps its original identity and audit.
+        previous = inherited_previous
     operation = "/".join(op for op, _ in expected)
     if machine == report.fork:
         report.configures.extend(data["configures"])
@@ -141,8 +161,8 @@ def _boot_disk(client: Client, image: str, timeout: float | None, *, owned: list
 
 def verify_guest_hooks(
     client: Client, *, image: str = DEFAULT_IMAGE, paths: Sequence[str] = ("/etc/app.conf",),
-    before_capture: Sequence[str] = (), after_start: Sequence[str] = (),
-    after_wake: Sequence[str] = (), timeout: float | None = None,
+    before_capture: Sequence[str] = ("true",), after_start: Sequence[str] = ("true",),
+    after_wake: Sequence[str] = ("true",), timeout: float | None = None,
 ) -> GuestHookReport:
     """Return evidence from Inside/Call and release all owned resources."""
     paths = paths or ("/etc/app.conf",)
@@ -167,7 +187,7 @@ def verify_guest_hooks(
         }
         boot = _boot_disk(client, image, timeout, owned=disks)
         source = machines.create(
-            boot.id, command=["sleep", "infinity"], services=[(GUEST_SERVICE, config)], wait=False,
+            boot.id, args=["sleep", "3600"], services=[(GUEST_SERVICE, config)], wait=False,
         )
         report.source = source.id
         try:
@@ -212,7 +232,10 @@ def verify_guest_hooks(
         )
         report.fork = fork.id
         machines.until(fork.id, "running", timeout=timeout)
-        _check_delta(client, report, fork.id, [("fork", "after-start-from-point")], effective, [], deadline)
+        _check_delta(
+            client, report, fork.id, [("fork", "after-start-from-point")], effective, [],
+            deadline, inherited_previous=audit,
+        )
         snapshot = json.loads(machines.call(
             fork.id, GUEST_SERVICE, INSPECT_METHOD, json.dumps({"paths": list(paths)}).encode(),
             timeout=_rpc_timeout(deadline),

@@ -160,7 +160,7 @@ def minimize(
             with suppress(VirtaxError):
                 client.machine.stop(branch.id)
             with suppress(VirtaxError):
-                client.machine.until(branch.id, "stopped", timeout=5)
+                client.machine.until(branch.id, "stopped", timeout=60)
             try:
                 removed = client.machine.remove(branch.id, disks="none")
             except VirtaxError as error:

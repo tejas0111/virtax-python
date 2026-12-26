@@ -1,0 +1,137 @@
+{
+  "mode": "cluster",
+  "api": "10.40.14.123",
+  "observations": {
+    "build": {
+      "ours": "8c7846ee18fee6db",
+      "official": "8c7846ee18fee6db"
+    },
+    "rules": {
+      "ours": 10,
+      "official": 10
+    },
+    "nodes": {
+      "ours": 2,
+      "official": 2
+    },
+    "ranges": {
+      "ours": [
+        "hosts",
+        "ports"
+      ],
+      "official": [
+        "hosts",
+        "ports"
+      ]
+    },
+    "networks": {
+      "ours": [],
+      "official": []
+    },
+    "machines": {
+      "ours": [],
+      "official": []
+    },
+    "machine_phases": {
+      "ours": [],
+      "official": []
+    },
+    "disks": {
+      "ours": [
+        "dsk_44898f51013044c3fc3f",
+        "dsk_e26a24344c81f4e1329a"
+      ],
+      "official": [
+        "dsk_44898f51013044c3fc3f",
+        "dsk_e26a24344c81f4e1329a"
+      ]
+    },
+    "disk_sizes": {
+      "ours": [
+        [
+          "dsk_44898f51013044c3fc3f",
+          10737418240,
+          false
+        ],
+        [
+          "dsk_e26a24344c81f4e1329a",
+          10737418240,
+          false
+        ]
+      ],
+      "official": [
+        [
+          "dsk_44898f51013044c3fc3f",
+          10737418240,
+          false
+        ],
+        [
+          "dsk_e26a24344c81f4e1329a",
+          10737418240,
+          false
+        ]
+      ]
+    },
+    "points": {
+      "ours": [],
+      "official": []
+    },
+    "port_count": {
+      "ours": 0,
+      "official": 0
+    },
+    "totals": {
+      "ours": [
+        1,
+        0,
+        2,
+        8350183424
+      ],
+      "official": [
+        1,
+        0,
+        2,
+        8350183424
+      ]
+    },
+    "pool_reserve": {
+      "ours": 34359738368,
+      "official": 34359738368
+    },
+    "event_kinds": {
+      "ours": [
+        "changed",
+        "disk_created",
+        "disk_ready",
+        "disk_removed",
+        "leader_elected",
+        "machine_created",
+        "machine_phase",
+        "machine_removed",
+        "network_created",
+        "network_removed",
+        "node_membership",
+        "point_captured",
+        "point_ready",
+        "point_removed"
+      ],
+      "official": [
+        "changed",
+        "disk_created",
+        "disk_ready",
+        "disk_removed",
+        "leader_elected",
+        "machine_created",
+        "machine_phase",
+        "machine_removed",
+        "network_created",
+        "network_removed",
+        "node_membership",
+        "point_captured",
+        "point_ready",
+        "point_removed"
+      ]
+    }
+  },
+  "differences": {}
+}

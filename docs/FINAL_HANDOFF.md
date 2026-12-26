@@ -1,7 +1,13 @@
-# Final hand-in: the user-only live proof
+# Final hand-in: live proof and submission
 
-No real-cluster proof has run in this sandbox. To produce one, use credentials
-for an existing cluster or a KVM host that can provision one.
+**Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
+virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
+guest service `virtax-flow` registered). All ten JSON reports, `cluster-info.txt`
+and the full `proof3.log` transcript are in
+[`../evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), summarized in
+[`../evidence/README.md`](../evidence/README.md). `pytest -q -m cluster` passed
+2 tests on the same cluster. The steps below reproduce the proof on another
+cluster or through GitHub Actions; they remain the operator guide for a re-run.
 
 ## 1. Produce real-cluster evidence (pick one)
 
@@ -61,8 +67,9 @@ Both proof paths run `guest-hooks --optional`. They require `cleanup_ok=true`
 and `backend.simulated=false` in `guest-hooks.json` and accept two outcomes:
 
 - `verified`: the service applied the config change, ran `before-capture` for
-  explicit capture, fork and hibernation, and reported `after-start-from-point`
-  and `after-wake`. The fork inherited the config and seeded file hash.
+  explicit capture and hibernation, reported `after-start-from-point` on the
+  fork and `after-wake`, and recorded the inherited fork config. The fork
+  inherited the config and seeded file hash.
 - `unavailable`: the service was absent; `moments`, `audit` and `configures`
   must all be empty. This is a valid report, **not evidence that hooks ran**.
   An actual verification failure still fails the proof.
@@ -91,7 +98,9 @@ two deliberate failure scenarios. They also validate the fresh reports:
 
 ### Separate operator check: read-only capacity gate
 
-Neither `live.yml` nor `scripts/prove-live.sh` runs this check. Replace both
+Neither `live.yml` nor `scripts/prove-live.sh` runs this check. It was run on
+the real cluster with two equal-1 GiB points and returned `deficit` (exit 1,
+4 slots vs 6 forks; `evidence/cluster-2026-12-26/capacity-gate.json`). Replace both
 placeholder point IDs in `examples/capacity-fleet.json` with distinct points
 on the target cluster that have the same positive `shape.memory`, then run:
 
@@ -103,18 +112,20 @@ Read the JSON `decision`: **0** `fit`, **1** `deficit`, **2** `invalid`,
 **3** `unknown`. The [capacity gate](CAPACITY.md) checks placement now and
 after each single candidate worker loss without reserving capacity.
 
-## 2. Attach the evidence to SUBMISSION.md
+## 2. Evidence already attached
 
-Add a short section with the cluster build (from `cluster-info.txt` in Actions
-or `python -m virtax_flow doctor` locally), the exact commands run, and links
-to the ten JSON files (commit them under
-`evidence/` or attach them as required by the submission form). State plainly
-which numbers came from the cluster and which came from the fake plane.
+The ten real JSON reports and `cluster-info.txt` are committed under
+[`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), and
+`SUBMISSION.md` plus the README quote only numbers present in those files.
+Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
+12:41 UTC. The fake-plane films and replay stay labelled as fake-plane.
 
-## 3. Record a ≤3-minute real-cluster video
+## 3. Real-cluster video
 
-Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md). Keep the
-54 s / 81 s fake-plane films as overviews. Never display `VIRTAX_API_KEY`.
+Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md) for a fresh
+≤3-minute terminal recording if you want one in addition to the artifacts.
+Keep the 58 s / 89 s fake-plane films as overviews. Never display
+`VIRTAX_API_KEY`.
 
 ## 4. Final submit
 

@@ -80,6 +80,7 @@ if fleet["status"] == "consistent":
     for record in records.values():
         assert record["fence_epoch"] >= 2
         assert record["restored_epoch"] == record["fence_epoch"]
+        assert record["restored_live_after_epoch"] > record["restored_epoch"]
         assert record["live_after_epoch"] > record["fence_epoch"]
 else:
     assert not fleet["points"] and not fleet["hooks"] and fleet["note"]

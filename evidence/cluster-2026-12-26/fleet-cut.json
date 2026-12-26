@@ -1,0 +1,113 @@
+{
+  "status": "consistent",
+  "backend": {
+    "build": "8c7846ee18fee6db",
+    "simulated": false,
+    "endpoint": "10.40.14.123:7400"
+  },
+  "cut_id": "ce88716a9d114d8a80dcd95c5d24b062",
+  "machines": [
+    "mch_b81beee533e5d7c3ff6f",
+    "mch_2cc1e8ca9f507e4ac125",
+    "mch_d7775e012d6a9fbd915a"
+  ],
+  "points": {
+    "mch_b81beee533e5d7c3ff6f": "pnt_cf86ca559f8401d68702",
+    "mch_2cc1e8ca9f507e4ac125": "pnt_5125a3cb9f37d605a3fc",
+    "mch_d7775e012d6a9fbd915a": "pnt_8a931ab0edd51c4896b1"
+  },
+  "hooks": [
+    {
+      "machine": "mch_b81beee533e5d7c3ff6f",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    },
+    {
+      "machine": "mch_2cc1e8ca9f507e4ac125",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    },
+    {
+      "machine": "mch_d7775e012d6a9fbd915a",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    }
+  ],
+  "report": {
+    "cut_id": "ce88716a9d114d8a80dcd95c5d24b062",
+    "machines": [
+      "mch_b81beee533e5d7c3ff6f",
+      "mch_2cc1e8ca9f507e4ac125",
+      "mch_d7775e012d6a9fbd915a"
+    ],
+    "status": "consistent",
+    "points": {
+      "mch_b81beee533e5d7c3ff6f": "pnt_cf86ca559f8401d68702",
+      "mch_2cc1e8ca9f507e4ac125": "pnt_5125a3cb9f37d605a3fc",
+      "mch_d7775e012d6a9fbd915a": "pnt_8a931ab0edd51c4896b1"
+    },
+    "prepared": [
+      "mch_b81beee533e5d7c3ff6f",
+      "mch_2cc1e8ca9f507e4ac125",
+      "mch_d7775e012d6a9fbd915a"
+    ],
+    "resumed": [
+      "mch_b81beee533e5d7c3ff6f",
+      "mch_2cc1e8ca9f507e4ac125",
+      "mch_d7775e012d6a9fbd915a"
+    ],
+    "errors": [],
+    "cleanup_errors": [],
+    "removed": [],
+    "seconds": 2.8153958480106667,
+    "cleanup_ok": true
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "workload": {
+    "enabled": true,
+    "machines": {
+      "mch_b81beee533e5d7c3ff6f": {
+        "writer_pid": 2,
+        "fence_epoch": 168,
+        "live_after_epoch": 176,
+        "restored_epoch": 168,
+        "restored_live_after_epoch": 169
+      },
+      "mch_2cc1e8ca9f507e4ac125": {
+        "writer_pid": 2,
+        "fence_epoch": 88,
+        "live_after_epoch": 93,
+        "restored_epoch": 88,
+        "restored_live_after_epoch": 89
+      },
+      "mch_d7775e012d6a9fbd915a": {
+        "writer_pid": 2,
+        "fence_epoch": 9,
+        "live_after_epoch": 11,
+        "restored_epoch": 9,
+        "restored_live_after_epoch": 10
+      }
+    },
+    "restored_equal": [
+      "mch_b81beee533e5d7c3ff6f",
+      "mch_2cc1e8ca9f507e4ac125",
+      "mch_d7775e012d6a9fbd915a"
+    ],
+    "resumed_advanced": true
+  },
+  "cleanup_ok": true,
+  "seconds": 83.412882042001
+}

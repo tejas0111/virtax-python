@@ -12,8 +12,8 @@
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Film (54 s short cut):** `docs/demo/virtax-python-film-short.mp4`
-- **Film (81 s full cut):** `docs/demo/virtax-python-film.mp4`
+- **Film (58 s short cut):** `docs/demo/virtax-python-film-short.mp4`
+- **Film (89 s full cut):** `docs/demo/virtax-python-film.mp4`
 - **Captions:** `docs/demo/virtax-python-film.srt`, `.vtt`, `docs/demo/virtax-python-film.chapters.txt`
 - **Thumbnail:** `docs/demo/cover.jpg`
 - **Screenshot gallery:** `docs/demo/screens/` (`index.png`, `fleet.png`, `replay.png`,
@@ -64,7 +64,7 @@ JSON artifacts before final hand-in.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 967 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 970 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -98,10 +98,10 @@ JSON artifacts before final hand-in.
 - [ ] Real-cluster run completed (if available) and ten JSON artifacts +
       `cluster-info.txt` attached or linked; state which numbers are real.
 - [ ] `TMPDIR=/data/tmp/pytest ./scripts/check.sh` -> `ALL CHECKS PASSED`
-      (`967 passed, 2 skipped` expected at this commit).
+      (`970 passed, 2 skipped` expected at this commit).
 - [ ] Record and verify the ≤3-minute real-cluster terminal video
       per `docs/REAL_CLUSTER_RECORDING.md` if a cluster was available; the
-      54 s / 81 s films remain fake-plane overviews.
+      58 s / 89 s films remain fake-plane overviews.
 - [ ] All links in the form open; site matches the repo commit.
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.

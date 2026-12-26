@@ -64,13 +64,14 @@ Only four of six warm forks fit.
 Hold the rollout.
 
 17
-00:00:43,212 --> 00:00:45,797
-We tested real guest RPCs locally.
+00:00:43,212 --> 00:00:48,926
+Then we ran the full proof on a real virtax cluster:
+thirteen conformance checks and a three-machine Fleet Cut
 
 18
-00:00:45,797 --> 00:00:48,852
-No KVM here, so no cluster run is claimed.
+00:00:48,926 --> 00:00:52,116
+restored each fenced writer and advanced it after resume.
 
 19
-00:00:49,232 --> 00:00:52,565
+00:00:52,496 --> 00:00:55,829
 Try Fleet Cut on the fake control plane with this command.

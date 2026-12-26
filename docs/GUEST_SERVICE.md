@@ -100,7 +100,7 @@ Configure per machine (JSON passed as the service config):
 
    ```python
    machine = client.machine.create(
-       boot.id, command=["sleep", "infinity"],
+       boot.id, args=["sleep", "3600"],
        services=[("virtax-flow", {"paths": ["/etc/app.conf"],
                                    "before_capture": ["sync"]})],
        wait=True,
@@ -151,3 +151,30 @@ audit logging and the `inspect_state` transport switch.
   guest; configure them with the same trust as the service image.
 - The observer reports real `/proc` state of the machine it runs in; it does
   not read hypervisor memory or VMM internals.
+
+## Real-cluster notes (verified 26 Dec 2026)
+
+The live proof on virtax 0.1.21 (build `8c7846ee18fee6db`) surfaced details
+the fake could not:
+
+- **Use image-mount paths and absolute arguments** in `cluster.toml`
+  (`/usr/local/bin/python3 /virtax/services/virtax-flow/opt/virtax-flow/guest_launcher.py`).
+  After editing the service command, restart the worker so cached guest
+  metadata is refreshed.
+- **Hooks may run in the guest's root PID namespace**, while an `Inside/Exec`
+  process sees its own pid namespace. `/run` is shared, but a pid written by
+  the machine process can map to an unrelated kernel thread from the hook's
+  point of view. The Fleet Cut fence therefore resolves the writer by scanning
+  `/proc/*/cmdline` when the pid file's pid does not name the writer.
+- **Keep the `Process` object alive** for `spawn(..., keep=True)` writers used
+  for long-running workloads; letting it be garbage-collected can close the
+  bidi stream and stop the command.
+- **`Inside/Call` always needs one request chunk**, even for an empty request.
+  A forked guest inherits the parent's configure record and audit seed, so
+  verification accepts the inherited machine id on the fork.
+- **`guest-hooks` runs real commands:** the verifier configures `true` for all
+  three hook moments by default, so `verified` proves both lifecycle dispatch
+  and non-empty command execution in the guest.
+- **Hooks fire early:** the first `Hooks` call after a machine starts may
+  report an empty machine id before `Configure` arrives; configuration checks
+  must retry until the id and config settle.

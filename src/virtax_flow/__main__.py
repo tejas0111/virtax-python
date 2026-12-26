@@ -356,7 +356,10 @@ def _create_running(
     *, owned: _Owned, args: Sequence[str] | None = None,
 ) -> models.Machine:
     """Record machine ownership before startup can fail."""
-    machine = client.machine.create(boot_id, name=name, args=args, wait=False, timeout=timeout)
+    machine = client.machine.create(
+        boot_id, name=name, args=["sleep", "3600"] if args is None else args,
+        wait=False, timeout=timeout,
+    )
     owned.machine_id = machine.id
     return client.machine.until(machine.id, "running", timeout=timeout)
 
@@ -369,7 +372,7 @@ def _cleanup_owned(client: Client, machine_id: str | None, boot_id: str | None) 
         with suppress(OSError, VirtaxError):
             client.machine.stop(machine_id)
         with suppress(OSError, VirtaxError):
-            client.machine.until(machine_id, "stopped", timeout=5)
+            client.machine.until(machine_id, "stopped", timeout=60)
         try:
             client.machine.remove(machine_id, disks="none")
         except VirtaxError as error:

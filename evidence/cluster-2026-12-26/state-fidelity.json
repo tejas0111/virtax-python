@@ -1,0 +1,66 @@
+{
+  "before": {
+    "schema": 1,
+    "hostname": "mch_9e11065ecc4cbf57817a",
+    "boot_id": "597b8ec5-6401-4a38-8007-ef9cdac45ad3",
+    "processes": [
+      {
+        "pid": 1,
+        "comm": "sleep",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 1968,
+        "kernel": false
+      }
+    ],
+    "sockets": [],
+    "memory": {
+      "mem_total_kb": 986648,
+      "mem_available_kb": 927072,
+      "rss_kb": 1968
+    },
+    "files": {}
+  },
+  "after": {
+    "schema": 1,
+    "hostname": "-fork",
+    "boot_id": "597b8ec5-6401-4a38-8007-ef9cdac45ad3",
+    "processes": [
+      {
+        "pid": 1,
+        "comm": "sleep",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 1968,
+        "kernel": false
+      }
+    ],
+    "sockets": [],
+    "memory": {
+      "mem_total_kb": 986648,
+      "mem_available_kb": 927180,
+      "rss_kb": 1968
+    },
+    "files": {}
+  },
+  "diff": {
+    "processes_added": [],
+    "processes_lost": [],
+    "pid_changes": [],
+    "sockets_added": [],
+    "sockets_lost": [],
+    "memory_delta_kb": 0,
+    "memory_tolerance_kb": 4096,
+    "kernel_threads_changed": 0,
+    "files_changed": [],
+    "hostnames_differ": true,
+    "boot_ids_differ": false,
+    "identical": true
+  },
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db"
+  }
+}

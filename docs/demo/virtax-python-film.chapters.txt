@@ -5,5 +5,5 @@
 00:37 Schedule Explorer
 00:47 Rollback Horizon
 00:57 N-1 capacity gate
-01:06 Local evidence
-01:15 Try Fleet Cut
+01:06 Real-cluster evidence
+01:22 Try Fleet Cut

@@ -21,16 +21,18 @@ pytestmark = [
         not os.environ.get("VIRTAX_API"),
         reason="needs a real cluster: set VIRTAX_API and VIRTAX_API_KEY",
     ),
+    pytest.mark.timeout(1800),
 ]
 
 
 def test_conformance_on_a_cluster():
     """Every semantic claim, checked on the real cluster with a JSON report."""
-    import virtax_flow.conformance
+    import importlib
 
+    conformance = importlib.import_module("virtax_flow.conformance")
     client = virtax_flow.connect()
     try:
-        report = virtax_flow.conformance.run(client, timeout=600)
+        report = conformance.run(client, timeout=600)
     finally:
         client.close()
     print(report.format())

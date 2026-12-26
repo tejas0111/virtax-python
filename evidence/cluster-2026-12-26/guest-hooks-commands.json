@@ -1,0 +1,138 @@
+{
+  "status": "verified",
+  "source": "mch_e94d170ea2f7ce675803",
+  "fork": "mch_5df5827597c0d3cbbd63",
+  "audit": [
+    {
+      "moment": "before-capture",
+      "machine": "mch_e94d170ea2f7ce675803",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [
+        {
+          "command": "true",
+          "ok": true,
+          "returncode": 0,
+          "duration_ms": 9.19
+        }
+      ],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 11.07
+    },
+    {
+      "moment": "after-start-from-point",
+      "machine": "mch_e94d170ea2f7ce675803",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [
+        {
+          "command": "true",
+          "ok": true,
+          "returncode": 0,
+          "duration_ms": 31.18
+        }
+      ],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 33.24
+    },
+    {
+      "moment": "before-capture",
+      "machine": "mch_e94d170ea2f7ce675803",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [
+        {
+          "command": "true",
+          "ok": true,
+          "returncode": 0,
+          "duration_ms": 24.18
+        }
+      ],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 32.74
+    },
+    {
+      "moment": "after-wake",
+      "machine": "mch_e94d170ea2f7ce675803",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [
+        {
+          "command": "true",
+          "ok": true,
+          "returncode": 0,
+          "duration_ms": 26.55
+        }
+      ],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 28.3
+    }
+  ],
+  "configures": [
+    {
+      "machine": "mch_e94d170ea2f7ce675803",
+      "why": "started",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_e94d170ea2f7ce675803",
+      "why": "config-changed",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_e94d170ea2f7ce675803",
+      "why": "started",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_e94d170ea2f7ce675803",
+      "why": "config-changed",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    }
+  ],
+  "files": {
+    "/etc/app.conf": "f9fa82cefdbf07800f14a6b3a37650f29cfc60c0c3fc9bb86300ef9735527dbf"
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "moments": [
+    "before-capture",
+    "after-start-from-point",
+    "before-capture",
+    "after-wake"
+  ],
+  "cleanup_ok": true,
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db",
+    "endpoint": "10.40.14.123"
+  }
+}

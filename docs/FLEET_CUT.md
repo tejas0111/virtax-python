@@ -32,7 +32,7 @@ application's admission gate. The gate refuses it until Resume. The example
 boots machines from all six points and reads `/epoch` from the restored disks;
 the file records the writer's state, not the fence. The simulated control plane
 and its points are disposable. This exercises the SDK, Inside/Call and fake point
-restore; real-cluster validation is pending.
+restore. The example runs on the fake plane; the real-cluster live proof separately fenced and restored real writers at equal epochs (`evidence/cluster-2026-12-26/fleet-cut.json`).
 
 ## Configure the application fence
 
@@ -75,15 +75,20 @@ registered it writes `status: "unavailable"` and creates nothing.
 
 With the default workload mode, each machine uploads the packaged `fleet_writer.py` (also at `guest/fleet_writer.py`),
 starts a continuously incrementing writer (`spawn(keep=True)`), and configures
-the guest service with a real shell fence: Quiesce sends `SIGSTOP`, waits for
-`/proc/<pid>/status` to show `State: T` (bounded to 2 s), then snapshots
-`/run/fleet.epoch` to `/run/fleet.fence`; Resume sends `SIGCONT`. After a
-consistent cut the proof restores every point and requires the restored epoch
-to equal that point's fence epoch, and polls each live writer until it advances
-past the fence. `fleet-cut.json` carries `workload.enabled`, per-machine
-`writer_pid`, `fence_epoch`, `live_after_epoch`, `restored_epoch`,
-`restored_equal` and `resumed_advanced`; any mismatch marks the proof failed,
-and `live.yml`/`prove-live.sh` assert the workload results. When
+the guest service with a real shell fence: Quiesce resolves the writer process
+by command line when guest hooks run in the guest's root PID namespace, sends
+`SIGSTOP`, waits for `/proc/<pid>/status` to show `State: T` (bounded to 2 s),
+then snapshots `/run/fleet.epoch` to `/run/fleet.fence`; Resume sends
+`SIGCONT`. After a consistent cut the proof restores every point, checks the
+restored guest still owns that cut in Hooks, requires the restored epoch to
+equal the point's fence epoch, then releases the restored fence through
+`/Resume` and requires the restored writer to advance past the fence. It also
+polls each original live writer until it advances past the fence.
+`fleet-cut.json` carries `workload.enabled`, per-machine `writer_pid`,
+`fence_epoch`, `live_after_epoch`, `restored_epoch`,
+`restored_live_after_epoch`, `restored_equal` and `resumed_advanced`; any
+mismatch or restored writer that does not advance marks the proof failed, and
+`live.yml`/`prove-live.sh` assert the workload results. When
 `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is configured, both paths require
 `fleet-cut.json` status `consistent` rather than `unavailable`. `--no-workload`
 keeps the protocol-only `sync` path, and fake backends force protocol-only.
@@ -201,11 +206,16 @@ python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
 ```
 
 Recovery reads Hooks on **every** original guest, including any whose prepare
-reply was lost. It sends Resume only for the matching cut, even if preparation
-was partial (`quiesced: false`). Idle guests need no call. An unreachable guest,
-different owner or rejected Resume leaves that guest unresolved; recovery still
-checks the others. `guest_states` shows the observed ownership before release
-and the outcome (`ok`, `error`). `resumed` lists successful Resume calls.
+reply was lost. It sends Resume for the matching cut, even if preparation was
+partial (`quiesced: false`). It also sends the idempotent Resume to apparently
+idle guests: the guest records the cut as released, so a delayed Quiesce that
+arrives after the Hooks snapshot is refused instead of fencing the guest behind
+recovery's back. An in-progress Quiesce is serialized with that Resume by the
+guest's operation lock and then released. An unreachable guest, different
+owner or rejected Resume leaves that guest unresolved; recovery still checks
+the others. `guest_states` shows the observed ownership before release and the
+outcome (`ok`, `error`). `resumed` lists guests that owned the cut and were
+released; `released` lists idle guests compensated against a delayed prepare.
 The service defaults to the recorded name; `--service` overrides it.
 
 By default recovery checks and retains recorded points. **Recovered does not
@@ -223,9 +233,10 @@ recovery acquires the lock the dead process released, resumes the one fenced
 guest and advances the journal to `recovered`.
 
 A crash between a server action and its journal update can leave an unknown
-point ID. Inspect the cut label as described above. If a delayed prepare is
-possible, check Hooks again after outstanding calls settle. Without a journal,
-retry a failed release after checking ownership using the original cut ID:
+point ID. Inspect the cut label as described above. Recovery's Resume call for
+idle guests closes the delayed-prepare window in a journaled run; without a
+journal, retry a failed release after checking ownership using the original cut
+ID:
 
 ```python
 import json

@@ -40,7 +40,7 @@
       the fleet can afford to lose a worker.</p>
     <p class="cta-row">
       <a href="#what" class="cta solid">Explore the checks</a>
-      <a href="#film" class="cta">Watch the 54-second film</a>
+      <a href="#film" class="cta">Watch the 58-second film</a>
       <a href="replay.html" class="cta">Step through a recorded run <span aria-hidden="true">&rarr;</span></a>
     </p>
 
@@ -71,7 +71,7 @@
   <section id="film" class="film-section">
     <div class="film-head">
       <div>
-        <p class="kicker">virtax-flow in 54 seconds</p>
+        <p class="kicker">virtax-flow in 58 seconds</p>
         <h2>How do you checkpoint a fleet together?</h2>
       </div>
       <p class="prose">Watch Fleet Cut restore three tiers to the same epoch. Then see a lost update,
@@ -88,7 +88,7 @@
     <p class="film-links">
       Short captions: <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film-short.srt">SRT</a> /
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film-short.vtt">VTT</a>
-      &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 81 s cut</a>:
+      &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.mp4">Full 89 s cut</a>:
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.chapters.txt">chapters</a> /
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.srt">SRT</a> /
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/virtax-python-film.vtt">VTT</a>
@@ -160,7 +160,11 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         (busy replies), drains in-flight work and restores one equal acknowledged prefix.
         Fresh processes restarted from the restored ledgers reject the next order on the torn
         stack and accept it on all three tiers of the Fleet Cut stack. Guest barrier commands are responsible for actually fencing
-        the application. The demo runs on the fake plane; real-cluster validation is pending.</p>
+        the application. The demo runs on the fake plane. On a real virtax 0.1.21 cluster
+        (build 8c7846ee18fee6db) a three-machine Fleet Cut restored real writers at
+        fence epochs 168/88/9; restored forks kept ownership and advanced to 169/89/10
+        after Resume, with quiesce+resume audit and cleanup ok; the ten JSON reports
+        and transcript are in <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">evidence/cluster-2026-12-26</a>.</p>
       <p><a href="fleet.html">Step through the recorded Fleet Cut run <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
@@ -173,9 +177,14 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
     <div class="prose">
       <p>A new reader sees every order. Roll back one version and an acknowledged order
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
-      <p>These examples use a protocol-faithful fake control plane. The guest service also
-        runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>967</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p>These examples use a protocol-faithful fake control plane; the guest service also
+        runs in local Unix-socket gRPC tests. A full real-cluster proof passed on a
+        KVM-hosted virtax 0.1.21 cluster: conformance 13/13, live dual-SDK differential
+        identical, hooks verified with real commands, Fleet Cut consistent with real
+        writers restored and advancing after Resume, a real capacity deficit (4 slots vs
+        6 forks, exit 1), and cleanup.
+        See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the ten real JSON reports + transcript</a>.</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>970</span> passed, 2 skipped &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -296,7 +305,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>967 passed, 2 skipped</strong>
+        <strong>970 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
@@ -339,19 +348,25 @@ with control() as cluster:
   <section class="honest">
     <p class="kicker">Limits &mdash; read this first</p>
     <h2>What it does not do yet.</h2>
-    <p class="prose">It has not run on a real cluster here: this build environment and Google Colab
-      both lack <code>/dev/kvm</code> (see <code>docs/COLAB_KVM.md</code>), so the suite runs against
-      the protocol-faithful fake (the protos are the official ones).
-      <code>python -m virtax_flow conformance --json report.json</code> runs 13 semantic checks
-      against the fake or a cluster and saves the report; <code>live.yml</code> defaults to
-      <code>mode=remote</code> with <code>VIRTAX_API</code>/<code>VIRTAX_API_KEY</code> secrets,
-      requiring no KVM on the runner. The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof</a>
-      bundles ten JSON reports with <code>cluster-info.txt</code> and validates the expected failures
-      in <code>schedules.json</code> and <code>horizon.json</code>. Check <code>guest-hooks.json</code>:
-      <code>verified</code> confirms the hooks ran; <code>unavailable</code> means the service was absent.
-      <code>docs/API_COVERAGE.md</code> lists every method and its
-      test. Every workflow result shown on this site comes from the fake control plane, not from a
-      measurement on virtax hardware.</p>
+    <p class="prose">A full proof ran on a real single-node virtax 0.1.21 cluster
+      (KVM-hosted Linux 6.18, build <code>8c7846ee18fee6db</code>, rules 10, 2 members):
+      <code>prove-live.sh</code> wrote all ten reports in
+      <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26"><code>evidence/cluster-2026-12-26</code></a>
+      &mdash; conformance 13/13, benchmark medians cold boot 1.815 s / capture 0.168 s /
+      disk copy 0.005 s / start from point 0.044 s, live dual-SDK differential identical,
+      bisect culprit 6, state-fidelity identical, schedules 2 pass / 4 fail, horizon break
+      at 2 / recovery at 3, guest-hooks verified (plus a follow-up run with real
+      <code>true</code> hook commands), Fleet Cut consistent (3 points, real writers
+      restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10 after
+      Resume, cleanup ok). <code>pytest -m cluster</code> passed 2/2. The read-only
+      N&minus;1 capacity gate (rules 10 reviewed) ran on two real equal-1 GiB points and
+      returned <code>deficit</code> (exit 1, issues none): one worker with 4 slots vs
+      demand 6, with a min-cut explanation. The three-tier TCP transaction demo uses fake
+      point bookkeeping.
+      The films, the 204-event replay and the workflow counters are fake-plane demos;
+      real-cluster numbers are only those in the <code>evidence/</code> JSON files.
+      <code>python -m virtax_flow conformance --json report.json</code> and
+      <code>live.yml</code> remain available for any other cluster.</p>
   </section>
 </main>
 

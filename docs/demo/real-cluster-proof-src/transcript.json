@@ -1,0 +1,180 @@
+[
+  {
+    "seconds": 10,
+    "chapter": "Cluster check",
+    "title": "Which build is answering?",
+    "command": "python -m virtax_flow doctor",
+    "caption": "The API, build and leader all respond.",
+    "highlight": [
+      2,
+      3
+    ],
+    "stdout": "virtax doctor\n  api      ok    10.40.14.123:7400  (plain gRPC)\n  build    ok    8c7846ee18fee6db  (rules 10)\n  leader   ok    ctl-0  at 10.255.255.251\neverything the client needs answers.\n"
+  },
+  {
+    "seconds": 10,
+    "chapter": "Conformance",
+    "title": "Start with the cluster and storage.",
+    "command": "sed -n '6,14p' proof3.log",
+    "caption": "The run records the build, UTC timestamp and resource IDs.",
+    "highlight": [
+      1,
+      4,
+      8
+    ],
+    "stdout": "conformance  10.40.14.123:7400  build 8c7846ee18fee6db\nat           2026-12-26T12:32:06+00:00\n  ok    cluster.version           0.001s  (8c7846ee18fee6db)\n  ok    cluster.leader            0.001s  (ctl-0)\n  ok    cluster.nodes             0.000s  (2 members)\n  ok    cluster.events            0.045s  (1311 past events)\n  ok    network lifecycle         0.004s  (net_aba9edd79e21c519eae9)\n  ok    image.oci                 0.731s  (dsk_12bb0c190810e0c5509d)\n  ok    disk lifecycle            0.015s  (copy, ready, grow, remove)\n"
+  },
+  {
+    "seconds": 12,
+    "chapter": "Conformance",
+    "title": "Stop, restart, fork and test failure.",
+    "command": "sed -n '15,21p' proof3.log",
+    "caption": "All 13 checks passed, including the expected error for a missing machine.",
+    "highlight": [
+      1,
+      2,
+      6
+    ],
+    "stdout": "  ok    machine create/exec/fs    1.894s  (mch_f278926cca7629da899d)\n  ok    machine.until            12.019s  (stopped and started again)\n  ok    point and fork           10.511s  (mch_16a6138d94c68446f691)\n  ok    port lifecycle            0.011s  (10.40.14.123:32106)\n  ok    typed failure             0.003s  (no-such-machine)\n  ok    secret store              0.005s  (sto_261cc1714ebc55679181)\n13 passed, 0 failed\n"
+  },
+  {
+    "seconds": 10,
+    "chapter": "Benchmark",
+    "title": "How long did each operation take?",
+    "command": "sed -n '22,27p' proof3.log",
+    "caption": "These are medians from this cluster run.",
+    "highlight": [
+      2,
+      3,
+      5
+    ],
+    "stdout": "benchmark   10.40.14.123:7400  build 8c7846ee18fee6db\nat          2026-12-26T12:32:06+00:00\n  cold_boot          1.815s median\n  capture            0.168s median\n  disk_copy          0.005s median\n  start_from_point   0.044s median\n"
+  },
+  {
+    "seconds": 9,
+    "chapter": "Two clients",
+    "title": "Compare the Python clients.",
+    "command": "sed -n '28,32p' proof3.log",
+    "caption": "Both clients report the same build, rules, node count and ranges.",
+    "highlight": [
+      1,
+      3
+    ],
+    "stdout": "dual-SDK live-cluster conformance (read-only, both clients on the same API)\n  ok   build          ours='8c7846ee18fee6db'  official='8c7846ee18fee6db'\n  ok   rules          ours=10  official=10\n  ok   nodes          ours=2  official=2\n  ok   ranges         ours=['hosts', 'ports']  official=['hosts', 'ports']\n"
+  },
+  {
+    "seconds": 10,
+    "chapter": "Guest hooks",
+    "title": "Trace the fork back to its source.",
+    "command": "jq '{status,source,fork,backend}' guest-hooks.json",
+    "caption": "The report ties both machine IDs to the real backend.",
+    "highlight": [
+      1,
+      5,
+      6
+    ],
+    "stdout": "{\n  \"status\": \"verified\",\n  \"source\": \"mch_6db01f24359e02fafbd9\",\n  \"fork\": \"mch_e36ef76e82cd8f592365\",\n  \"backend\": {\n    \"simulated\": false,\n    \"build\": \"8c7846ee18fee6db\",\n    \"endpoint\": \"10.40.14.123\"\n  }\n}\n"
+  },
+  {
+    "seconds": 11,
+    "chapter": "Guest hooks",
+    "title": "Check each hook as it ran.",
+    "command": "jq -c '.audit[] | {moment,ok,commands}' guest-hooks-commands.json",
+    "caption": "The audit records two captures, a start from a point and a wake, each running a real command.",
+    "highlight": [
+      1,
+      3
+    ],
+    "stdout": "{\"moment\":\"before-capture\",\"ok\":true,\"commands\":[{\"command\":\"true\",\"ok\":true,\"returncode\":0,\"duration_ms\":9.19}]}\n{\"moment\":\"after-start-from-point\",\"ok\":true,\"commands\":[{\"command\":\"true\",\"ok\":true,\"returncode\":0,\"duration_ms\":31.18}]}\n{\"moment\":\"before-capture\",\"ok\":true,\"commands\":[{\"command\":\"true\",\"ok\":true,\"returncode\":0,\"duration_ms\":24.18}]}\n{\"moment\":\"after-wake\",\"ok\":true,\"commands\":[{\"command\":\"true\",\"ok\":true,\"returncode\":0,\"duration_ms\":26.55}]}\n"
+  },
+  {
+    "seconds": 8,
+    "chapter": "Guest hooks",
+    "title": "Did cleanup succeed?",
+    "command": "jq '{errors,cleanup_errors,cleanup_ok}' guest-hooks.json",
+    "caption": "The guest-hook run reports no execution or cleanup errors.",
+    "highlight": [
+      3
+    ],
+    "stdout": "{\n  \"errors\": [],\n  \"cleanup_errors\": [],\n  \"cleanup_ok\": true\n}\n"
+  },
+  {
+    "seconds": 12,
+    "chapter": "Fleet cut",
+    "title": "Three machines, three recovery points.",
+    "command": "jq '{status,cut_id,points}' fleet-cut.json",
+    "caption": "Each machine ID on the left maps to its own point on the right.",
+    "highlight": [
+      1,
+      4,
+      5,
+      6
+    ],
+    "stdout": "{\n  \"status\": \"consistent\",\n  \"cut_id\": \"ce88716a9d114d8a80dcd95c5d24b062\",\n  \"points\": {\n    \"mch_b81beee533e5d7c3ff6f\": \"pnt_cf86ca559f8401d68702\",\n    \"mch_2cc1e8ca9f507e4ac125\": \"pnt_5125a3cb9f37d605a3fc\",\n    \"mch_d7775e012d6a9fbd915a\": \"pnt_8a931ab0edd51c4896b1\"\n  }\n}\n"
+  },
+  {
+    "seconds": 10,
+    "chapter": "Fleet cut",
+    "title": "Pause writes, then resume.",
+    "command": "jq -c '.hooks[] | {machine,quiesce_ok,resume_ok}' fleet-cut.json",
+    "caption": "All three machines acknowledged both hooks.",
+    "highlight": [
+      0,
+      1,
+      2
+    ],
+    "stdout": "{\"machine\":\"mch_b81beee533e5d7c3ff6f\",\"quiesce_ok\":true,\"resume_ok\":true}\n{\"machine\":\"mch_2cc1e8ca9f507e4ac125\",\"quiesce_ok\":true,\"resume_ok\":true}\n{\"machine\":\"mch_d7775e012d6a9fbd915a\",\"quiesce_ok\":true,\"resume_ok\":true}\n"
+  },
+  {
+    "seconds": 16,
+    "chapter": "Fleet cut",
+    "title": "Did every restore land at its fence and advance?",
+    "command": "jq -c '.workload.machines[] | del(.writer_pid)' fleet-cut.json",
+    "caption": "Read across each row: the live writer moved ahead, but the restore matched the fence.",
+    "highlight": [
+      0,
+      1,
+      2
+    ],
+    "stdout": "{\"fence_epoch\":168,\"live_after_epoch\":176,\"restored_epoch\":168,\"restored_live_after_epoch\":169}\n{\"fence_epoch\":88,\"live_after_epoch\":93,\"restored_epoch\":88,\"restored_live_after_epoch\":89}\n{\"fence_epoch\":9,\"live_after_epoch\":11,\"restored_epoch\":9,\"restored_live_after_epoch\":10}\n"
+  },
+  {
+    "seconds": 11,
+    "chapter": "Fleet cut",
+    "title": "Verify the matches by machine ID.",
+    "command": "jq '.workload | {restored_equal,resumed_advanced}' fleet-cut.json",
+    "caption": "All three IDs appear in the match list. The resumed writers advanced.",
+    "highlight": [
+      2,
+      3,
+      4,
+      6
+    ],
+    "stdout": "{\n  \"restored_equal\": [\n    \"mch_b81beee533e5d7c3ff6f\",\n    \"mch_2cc1e8ca9f507e4ac125\",\n    \"mch_d7775e012d6a9fbd915a\"\n  ],\n  \"resumed_advanced\": true\n}\n"
+  },
+  {
+    "seconds": 9,
+    "chapter": "Fleet cut",
+    "title": "Check the final cleanup report.",
+    "command": "jq '{errors,cleanup_errors,cleanup_ok,seconds}' fleet-cut.json",
+    "caption": "The fleet run took 83.79 seconds. Its execution wait is omitted here.",
+    "highlight": [
+      3,
+      4
+    ],
+    "stdout": "{\n  \"errors\": [],\n  \"cleanup_errors\": [],\n  \"cleanup_ok\": true,\n  \"seconds\": 83.412882042001\n}\n"
+  },
+  {
+    "seconds": 10,
+    "chapter": "Evidence",
+    "title": "Inspect the ten JSON reports.",
+    "command": "LC_ALL=C ls -1 $(LC_ALL=C ls *.json | grep -vE 'commands|capacity|replay')",
+    "caption": "Every JSON report and proof3.log matches the repository copies byte for byte.",
+    "highlight": [
+      2,
+      4,
+      5
+    ],
+    "stdout": "benchmark.json\nbisect.json\nconformance.json\ndifferential.json\nfleet-cut.json\nguest-hooks.json\nhorizon.json\nlineage.json\nschedules.json\nstate-fidelity.json\n"
+  }
+]

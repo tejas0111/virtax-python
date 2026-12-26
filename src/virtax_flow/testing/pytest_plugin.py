@@ -34,6 +34,7 @@ then unused:
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 
 import pytest
 
@@ -124,11 +125,13 @@ def virtax_golden(virtax_client):
     Override it to prepare your own; keep ``scope="session"``.
     """
     boot = virtax_client.image.oci("docker.io/library/busybox:1.37")
-    machine = virtax_client.machine.create(boot.id, wait=True)
+    machine = virtax_client.machine.create(boot.id, args=["sleep", "3600"], wait=True)
     try:
         yield machine
     finally:
         virtax_client.machine.stop(machine.id)
+        with suppress(VirtaxError):
+            virtax_client.machine.until(machine.id, "stopped", timeout=30)
         # Points hold the machine's disks; remove them before the disks go.
         for point in virtax_client.point.list(of=machine.id):
             virtax_client.point.remove(point.id)

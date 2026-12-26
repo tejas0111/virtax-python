@@ -508,12 +508,17 @@ class AsyncMachineOperations(_AsyncGroup):
                 files=files,
                 service_list=services,
             )
+        derived_devices = False
+        if point is not None and devices is None:
+            point_info = await self._client.point.get(point)
+            devices = _common.point_devices(point_info.raw, point_disks)
+            derived_devices = True
         request = machine_pb2.CreateRequest(
             start=start, described=_common.described(name, labels, tags)
         )
         if devices:
             request.devices.extend(devices)
-        if point_disks:
+        if point_disks and not derived_devices:
             request.devices.extend(
                 _common.block_device(disk_name, disk_id)
                 for disk_name, disk_id in point_disks.items()
@@ -907,7 +912,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 with suppress(VirtaxError):
                     await self.stop(forked.id)
                 with suppress(VirtaxError):
-                    await self.until(forked.id, "stopped", timeout=5)
+                    await self.until(forked.id, "stopped", timeout=60)
                 with suppress(VirtaxError):
                     await self.remove(forked.id, disks="all")
             for copy_id in copies:
@@ -1143,7 +1148,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 with suppress(VirtaxError):
                     await self.stop(one.id)
                 with suppress(VirtaxError):
-                    await self.until(one.id, "stopped", timeout=5)
+                    await self.until(one.id, "stopped", timeout=60)
                 with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
             for disk in copies:
@@ -1193,7 +1198,7 @@ class AsyncMachineOperations(_AsyncGroup):
                 with suppress(VirtaxError):
                     await self.stop(one.id)
                 with suppress(VirtaxError):
-                    await self.until(one.id, "stopped", timeout=5)
+                    await self.until(one.id, "stopped", timeout=60)
                 with suppress(VirtaxError):
                     await self.remove(one.id, disks="all")
             if not keep:
@@ -1364,8 +1369,8 @@ class AsyncMachineOperations(_AsyncGroup):
                     machine=ids.machine(machine), service=service, method=method
                 )
             )
-            if request:
-                yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
+            # The API reads exactly one request message, even an empty one.
+            yield inside_pb2.CallRequest(chunk=inside_pb2.Chunk(bytes=request))
 
         call = self._client._inside.Call(
             requests(), metadata=self._client._metadata, timeout=timeout

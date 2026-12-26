@@ -154,6 +154,7 @@ class FleetRecoveryReport:
     machines: list[str]
     status: str = "recovery-incomplete"
     resumed: list[str] = field(default_factory=list)
+    released: list[str] = field(default_factory=list)
     points: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
     guest_states: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -172,7 +173,15 @@ class FleetRecoveryReport:
         lines = [f"fleet-cut recovery {self.cut_id}  {self.status}  {self.seconds:.3f}s"]
         for mid in self.machines:
             state = self.guest_states[mid]
-            action = "resumed" if mid in self.resumed else "idle" if state["ok"] else "unresolved"
+            action = (
+                "resumed"
+                if mid in self.resumed
+                else "released"
+                if mid in self.released
+                else "idle"
+                if state["ok"]
+                else "unresolved"
+            )
             lines.append(f"  {mid}  {action}  retained={self.points.get(mid, '-')}")
         lines.extend(f"  removed: {pid}" for pid in self.removed)
         lines.extend(f"  error: {error}" for error in self.errors)
@@ -370,6 +379,11 @@ def _recover_guest(
         if owner is None:
             if hooks["quiesced"]:
                 raise ValueError("quiesced without an owner")
+            # Compensate even an apparently idle guest: a delayed Quiesce for
+            # this cut may still arrive, and Resume reserves the cut as released.
+            action = "release"
+            _barrier(client, mid, service, RESUME, report, budget)
+            report.released.append(mid)
         elif owner != report.cut_id:
             raise ValueError(f"cut conflict: owned by {owner}")
         else:

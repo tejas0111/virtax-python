@@ -200,7 +200,7 @@ def _cleanup(client, machine: str, disks: str = "all") -> bool:
     with suppress(VirtaxError):
         client.machine.stop(machine)
     with suppress(VirtaxError, TimeoutError):
-        client.machine.until(machine, "stopped", timeout=5)
+        client.machine.until(machine, "stopped", timeout=60)
     try:
         client.machine.remove(machine, disks=disks)
     except VirtaxError:
@@ -214,7 +214,7 @@ async def _acleanup(client, machine: str, disks: str = "all") -> bool:
     with suppress(VirtaxError):
         await client.machine.stop(machine)
     with suppress(VirtaxError, TimeoutError):
-        await client.machine.until(machine, "stopped", timeout=5)
+        await client.machine.until(machine, "stopped", timeout=60)
     try:
         await client.machine.remove(machine, disks=disks)
     except VirtaxError:
@@ -474,7 +474,9 @@ def bisect(
         if owns_base:
             assert image is not None
             boot = client.image.oci(image, timeout=timeout)
-            base_machine = client.machine.create(boot.id, name=f"{label}-base", wait=True, timeout=timeout)
+            base_machine = client.machine.create(
+                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
+            )
             base = base_machine.id
         else:
             base = from_.id if isinstance(from_, models.Machine) else from_
@@ -693,7 +695,7 @@ async def abisect(
             assert image is not None
             boot = await client.image.oci(image, timeout=timeout)
             base_machine = await client.machine.create(
-                boot.id, name=f"{label}-base", wait=True, timeout=timeout
+                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
             )
             base = base_machine.id
         else:

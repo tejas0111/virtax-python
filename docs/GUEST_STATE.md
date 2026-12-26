@@ -59,7 +59,7 @@ the fork, point and base machine, and prints a one-line diff summary.
 exits 4. The CLI writes `before`, `after`, `diff`, `backend` (`build` and
 `simulated`), `cleanup_ok` and `cleanup_errors` to `state-fidelity.json`.
 The live proof requires an identical result, a non-simulated build other than
-`virtax-fake`, and successful cleanup. **Real-cluster verification is pending.**
+`virtax-fake`, and successful cleanup. **Verified on a real virtax 0.1.21 cluster** (`evidence/cluster-2026-12-26/state-fidelity.json`: `identical=true`, cleanup ok).
 `.github/workflows/live.yml` runs it and uploads `state-fidelity.json` alongside
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json` and
 `lineage.json`.

@@ -117,16 +117,16 @@ function frame(t, timings) {
     text(106,801,lost?'4 available   /   6 required':'6 warm forks fit',58);
     code(1814,799,lost?'DEFICIT  2':'FIT',50,lost?amber:mint,'right');
   } else if(id==='proof') {
-    headline('What we verified locally');
-    const rows=[['967 passed','2 cluster tests skipped'],['30/30','Shared proto descriptors match virtax 0.1.21'],['27/27','Dual-SDK differential checks on the fake'],['204 events','Recorded control-plane replay'],['Guest service','Real gRPC over a local Unix socket']];
+    headline('Real cluster and local proof');
+    const rows=[['13/13','Real-cluster conformance checks'],['14/14','Live dual-SDK observations match'],['3 writers','Restored at their fences, then advanced'],['27/27','Dual-SDK differential checks on the fake'],['970 passed','2 cluster tests skipped locally']];
     rows.forEach(([value,label],i)=>{
       const y=352+i*86;
       box(106,y+24,1708*ramp(i*.05,.14),2,rule);
       code(106,y,value,39,green);
       text(591,y,label,41);
     });
-    code(106,792,'Live proof workflow  →  schedules.json  /  horizon.json',33,faint);
-    code(106,850,'No /dev/kvm here. No real-cluster run claimed.',35,red);
+    code(106,792,'Evidence  →  evidence/cluster-2026-12-26/',33,faint);
+    code(106,850,'Fake-plane demos stay labelled. Real run kept in evidence.',33,green);
   } else if(id==='close') {
     headline('Try Fleet Cut.');
     box(106,327,1708,166,slate,24);

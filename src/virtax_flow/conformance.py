@@ -161,8 +161,8 @@ def run(
             # OCI images may set their own hostname; require a real answer,
             # not an exact match with the control plane's machine name.
             assert answer.text.strip()
-            client.machine.fs.write(machine.id, "/tmp/virtax-conformance", "ok\n")
-            assert client.machine.fs.read_text(machine.id, "/tmp/virtax-conformance") == "ok\n"
+            client.machine.fs.write(machine.id, "/virtax-conformance", "ok\n")
+            assert client.machine.fs.read_text(machine.id, "/virtax-conformance") == "ok\n"
             return machine.id
 
         def until_check():
@@ -197,11 +197,12 @@ def run(
             try:
                 assert fork.phase == "running"
                 assert client.machine.fs.read_text(
-                    fork.id, "/tmp/virtax-conformance"
+                    fork.id, "/virtax-conformance"
                 ) == "ok\n"
                 return fork.id
             finally:
                 client.machine.stop(fork.id)
+                client.machine.until(fork.id, "stopped", timeout=timeout)
                 client.machine.remove(fork.id, disks="all")
                 client.point.remove(point.id)
 
@@ -211,7 +212,7 @@ def run(
             # instead of assuming the fake's "public" name.
             ranges = client.range.list()
             chosen = next(
-                (each.name for each in ranges if "public" in str(each.use).lower()),
+                (each.name for each in ranges if str(each.use).lower() == "ports"),
                 ranges[0].name if ranges else "public",
             )
             port = client.port.allocate(
@@ -259,6 +260,8 @@ def run(
         if machine is not None:
             with suppress(VirtaxError):
                 client.machine.stop(machine.id)
+            with suppress(VirtaxError):
+                client.machine.until(machine.id, "stopped", timeout=30)
             with suppress(VirtaxError):
                 client.machine.remove(machine.id, disks="all")
         else:

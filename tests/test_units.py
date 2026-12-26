@@ -83,6 +83,8 @@ def test_described_and_matching():
 def test_size_run_and_inside():
     size = _common.size(2, 1024, 4, 2048)
     assert (size.cpus, size.memory, size.most.cpus, size.most.memory) == (2, 1024, 4, 2048)
+    default = _common.size()
+    assert (default.cpus, default.memory) == (1, _common.GiB)
     run = _common.run(["sh"], ["-c", "true"], "/tmp", "root", "restart")
     assert run.command == ["sh"] and run.args == ["-c", "true"]
     assert run.when_it_ends == 1  # WHEN_IT_ENDS_RESTART

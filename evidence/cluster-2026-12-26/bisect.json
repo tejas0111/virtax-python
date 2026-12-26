@@ -1,0 +1,123 @@
+{
+  "first_bad": 6,
+  "reproduced": true,
+  "initial_bad": false,
+  "confirmed": true,
+  "culprit": [
+    "sh",
+    "-c",
+    "echo BAD > /tmp/broken"
+  ],
+  "steps": 8,
+  "checks_run": 6,
+  "naive_replay_steps": 36,
+  "linear_checks": 8,
+  "seconds": 95.803335,
+  "probe_order": [
+    8,
+    0,
+    4,
+    6,
+    5,
+    6
+  ],
+  "probes": [
+    {
+      "at": 8,
+      "ok": false,
+      "seconds": 0.162841,
+      "check_seconds": 0.102869,
+      "branch": "mch_cb6b303fbf28755a48a5",
+      "cleaned_up": true,
+      "text": ""
+    },
+    {
+      "at": 0,
+      "ok": true,
+      "seconds": 0.147453,
+      "check_seconds": 0.104424,
+      "branch": "mch_29d2a9290e1f2b115b25",
+      "cleaned_up": true,
+      "text": ""
+    },
+    {
+      "at": 4,
+      "ok": true,
+      "seconds": 0.147623,
+      "check_seconds": 0.095019,
+      "branch": "mch_0bbb677c274cd5838f2b",
+      "cleaned_up": true,
+      "text": ""
+    },
+    {
+      "at": 6,
+      "ok": false,
+      "seconds": 0.169202,
+      "check_seconds": 0.005866,
+      "branch": "mch_10a78f2deb55fcf9dd52",
+      "cleaned_up": true,
+      "text": ""
+    },
+    {
+      "at": 5,
+      "ok": true,
+      "seconds": 0.161576,
+      "check_seconds": 0.009895,
+      "branch": "mch_c200aa71ca110b5eba82",
+      "cleaned_up": true,
+      "text": ""
+    },
+    {
+      "at": 6,
+      "ok": false,
+      "seconds": 0.197538,
+      "check_seconds": 0.123851,
+      "branch": "mch_8920b1f4d8457cc11918",
+      "cleaned_up": true,
+      "text": ""
+    }
+  ],
+  "checkpoints": [
+    "pnt_0ee7fde583d490995855",
+    "pnt_04ac854a1c7c3b0e9024",
+    "pnt_ac199664805e5c711ad0"
+  ],
+  "error": null,
+  "strategy": "segmented",
+  "plan": {
+    "strategy": "segmented",
+    "boundaries": [
+      0,
+      4,
+      8
+    ],
+    "expected_seconds": 83.127183,
+    "expected_checks": 6.0,
+    "expected_points": 3,
+    "costs": {
+      "step_seconds": [
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167,
+        0.0983680320205167
+      ],
+      "point": 0.103996,
+      "fork": 10.157908,
+      "check": 0.037327,
+      "no_failure_prob": 0.0
+    },
+    "reason": "minimum expected work (checkpointed=144.256s, chosen=83.127s) under uniform culprit prior",
+    "max_points": 4
+  },
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db",
+    "endpoint": "10.40.14.123"
+  },
+  "expected_first_bad": 6,
+  "expectation_met": true
+}

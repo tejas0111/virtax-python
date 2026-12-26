@@ -26,6 +26,24 @@ def fence_commands(
     load = f"""pid=$(cat {shlex.quote(pid_file)}) || exit 1
 case "$pid" in ''|*[!0-9]*) exit 1;; esac
 [ "$pid" -gt 1 ] && [ "$pid" -le 4194304 ] || exit 1
+# Guest hooks can run in the guest's root PID namespace, where the writer's own
+# pid is not visible. Find the one live writer by its command line instead.
+cmd=$(tr '\\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+case "$cmd" in
+    *fleet_writer.py*) ;;
+    *)
+        found=
+        for entry in /proc/[0-9]*; do
+            other=${{entry#/proc/}}
+            [ "$other" = "$$" ] && continue
+            cmd=$(tr '\\0' ' ' < "$entry/cmdline" 2>/dev/null) || continue
+            case "$cmd" in *fleet_writer.py*) found=$other; break ;; esac
+        done
+        [ -n "$found" ] || exit 1
+        pid=$found
+        ;;
+esac
+[ "$pid" -gt 1 ] && [ "$pid" -le 4194304 ] || exit 1
 """
     stop = (
         load
@@ -74,9 +92,15 @@ def _writer_source(repo: Path | None = None) -> bytes:
     return files("virtax_flow").joinpath("_agent/fleet_writer.py").read_bytes()
 
 
-def _start_writer(client: Client, mid: str, timeout: float) -> int:
+def _start_writer(
+    client: Client, mid: str, timeout: float, keepalive: list[Any] | None = None
+) -> int:
     client.machine.fs.write(mid, _WRITER, _writer_source())
-    client.machine.spawn(mid, ["python3", _WRITER], keep=True).end()
+    process = client.machine.spawn(mid, ["python3", _WRITER], keep=True)
+    if keepalive is not None:
+        # Dropping the Process can close its bidi stream and take the writer with it.
+        keepalive.append(process)
+    process.end()
     _wait_epoch(client, mid, 2, timeout)
     return int(client.machine.fs.read_text(mid, _PID))
 
@@ -94,8 +118,14 @@ def _remove_machine(client: Client, mid: str, timeout: float, cleanup: list[str]
 
 
 def _restored_epoch(
-    client: Client, point: str, timeout: float, disks: list[str], cleanup: list[str]
-) -> int:
+    client: Client,
+    point: str,
+    service: str,
+    cut_id: str,
+    timeout: float,
+    disks: list[str],
+    cleanup: list[str],
+) -> tuple[int, int]:
     # Track the copy before waiting for readiness, even if placement later fails.
     boot = client.point.get(point).disks["boot"]
     copy = client.disk.copy(boot).id
@@ -104,7 +134,22 @@ def _restored_epoch(
     fork = client.machine.create(point=point, point_disk=copy, wait=False).id
     try:
         client.machine.until(fork, "running", timeout=timeout)
-        return int(client.machine.fs.read_text(fork, _EPOCH))
+        restored = int(client.machine.fs.read_text(fork, _EPOCH))
+        hooks = json.loads(client.machine.call(fork, service, "/virtax.flow.State/Hooks", timeout=timeout))
+        if hooks.get("cut") != cut_id or hooks.get("quiesced") is not True:
+            raise ValueError(
+                f"restored guest does not own cut {cut_id}: "
+                f"cut={hooks.get('cut')} quiesced={hooks.get('quiesced')}"
+            )
+        raw = client.machine.call(
+            fork, service, "/virtax.flow.State/Resume",
+            json.dumps({"cut": cut_id}).encode(), timeout=timeout,
+        )
+        reply = json.loads(raw)
+        if not isinstance(reply, dict) or reply.get("ok") is not True:
+            raise ValueError(f"restored guest refused Resume: {reply}")
+        advanced = _wait_epoch(client, fork, restored + 1, timeout)
+        return restored, advanced
     finally:
         _remove_machine(client, fork, timeout, cleanup)
 
@@ -112,6 +157,7 @@ def _restored_epoch(
 def _verify_workload(
     client: Client,
     cut: FleetCutReport,
+    service: str,
     evidence: dict[str, Any],
     timeout: float,
     disks: list[str],
@@ -131,11 +177,16 @@ def _verify_workload(
     evidence["resumed_advanced"] = all(r["live_after_epoch"] is not None for r in records.values())
     for mid, point in cut.points.items():
         try:
-            restored = _restored_epoch(client, point, timeout, disks, cleanup)
+            restored, advanced = _restored_epoch(
+                client, point, service, cut.cut_id, timeout, disks, cleanup
+            )
             records[mid]["restored_epoch"] = restored
+            records[mid]["restored_live_after_epoch"] = advanced
             fence = records[mid]["fence_epoch"]
             if restored != fence:
                 raise ValueError(f"restored epoch {restored} != fence epoch {fence}")
+            if advanced <= restored:
+                raise ValueError(f"restored writer did not advance past {restored}")
             evidence["restored_equal"].append(mid)
         except Exception as error:
             errors.append(f"{mid}: restore {point} verification failed: {error}")
@@ -158,7 +209,7 @@ def _configured(
     while (remaining := deadline - time.monotonic()) > 0:
         try:
             data = _hooks(client, mid, service, min(remaining, 1.0))
-        except VirtaxError as error:
+        except (VirtaxError, ValueError) as error:
             reason = f"Hooks unavailable: {error}"
         else:
             reason = "missing started Configure"
@@ -226,6 +277,7 @@ def run_fleet_cut_proof(
         "endpoint": client.endpoint.target,
     }
     machines: list[str] = []
+    writers: list[Any] = []
     disks: list[str] = []
     errors: list[str] = []
     cleanup: list[str] = []
@@ -271,7 +323,7 @@ def run_fleet_cut_proof(
             mid = client.machine.create(
                 boot,
                 name=name,
-                command=["sleep", "infinity"],
+                args=["sleep", "3600"],
                 services=[(service, config)],
                 wait=False,
                 timeout=timeout,
@@ -285,9 +337,10 @@ def run_fleet_cut_proof(
                     "fence_epoch": None,
                     "live_after_epoch": None,
                     "restored_epoch": None,
+                    "restored_live_after_epoch": None,
                 }
                 evidence["machines"][mid] = record
-                record["writer_pid"] = _start_writer(client, mid, timeout)
+                record["writer_pid"] = _start_writer(client, mid, timeout, writers)
 
         cut = fleet_cut(client, machines, service=service, timeout=timeout)
         result.update(cut_id=cut.cut_id, points=cut.points, report=cut.as_dict())
@@ -296,12 +349,15 @@ def run_fleet_cut_proof(
         if cut.status == "consistent":
             result["hooks"] = _verify(client, cut, service, timeout, errors)
             if evidence["enabled"]:
-                _verify_workload(client, cut, evidence, timeout, disks, cleanup, errors)
+                _verify_workload(client, cut, service, evidence, timeout, disks, cleanup, errors)
             if not errors:
                 result["status"] = "consistent"
     except Exception as error:
         errors.append(f"{type(error).__name__}: {error}")
     finally:
+        for process in writers:
+            with suppress(Exception):
+                process.cancel()
         # Release frozen disks before asking machine.remove to delete attached disks.
         if cut:
             for pid in cut.points.values():

@@ -264,62 +264,78 @@
   },
   {
     "id": "proof",
-    "title": "Local evidence",
-    "text": "We tested a real guest service over a local Unix socket. The live workflow produces JSON reports. There's no KVM here, so we claim no cluster run.",
+    "title": "Real-cluster evidence",
+    "text": "We tested the guest service locally, then ran the full proof on a real virtax cluster. Thirteen conformance checks passed. Guest hooks verified. A three-machine Fleet Cut restored all three writers at their fence epochs, and they advanced after resume. The fake-plane demos stay labelled.",
     "cues": [
       {
         "start": 66.044,
-        "end": 69.531,
+        "end": 70.562,
         "lines": [
-          "We tested a real guest service over a local Unix socket."
+          "We tested the guest service locally, then ran the full",
+          "proof on a real virtax cluster."
         ]
       },
       {
-        "start": 69.531,
-        "end": 72.172,
+        "start": 70.562,
+        "end": 72.68,
         "lines": [
-          "The live workflow produces JSON reports."
+          "Thirteen conformance checks passed."
         ]
       },
       {
-        "start": 72.172,
-        "end": 75.236,
+        "start": 72.68,
+        "end": 74.139,
         "lines": [
-          "There's no KVM here, so we claim no cluster run."
+          "Guest hooks verified."
+        ]
+      },
+      {
+        "start": 74.139,
+        "end": 79.646,
+        "lines": [
+          "A three-machine Fleet Cut restored all three writers at",
+          "their fence epochs, and they advanced after resume."
+        ]
+      },
+      {
+        "start": 79.646,
+        "end": 81.764,
+        "lines": [
+          "The fake-plane demos stay labelled."
         ]
       }
     ],
     "tempo": 1.0,
     "start": 66.044,
-    "voice": 9.192,
-    "duration": 9.572,
-    "clip": "docs/demo/film/voice/07-proof-cc41a4e0d39f.mp3"
+    "voice": 15.72,
+    "duration": 16.1,
+    "clip": "docs/demo/film/voice/07-proof-905d0f0b031a.mp3"
   },
   {
     "id": "close",
     "title": "Try Fleet Cut",
-    "text": "Try Fleet Cut on the fake control plane. Run this example, then step through the Fleet Cut recording.",
+    "text": "Try Fleet Cut on the fake control plane. Run this example, then read the real-cluster evidence in the repository.",
     "cues": [
       {
-        "start": 75.616,
-        "end": 77.856,
+        "start": 82.144,
+        "end": 84.526,
         "lines": [
           "Try Fleet Cut on the fake control plane."
         ]
       },
       {
-        "start": 77.856,
-        "end": 80.992,
+        "start": 84.526,
+        "end": 88.432,
         "lines": [
-          "Run this example, then step through the Fleet Cut",
-          "recording."
+          "Run this example, then read the real-cluster evidence in",
+          "the repository."
         ]
       }
     ],
     "tempo": 1.0,
-    "start": 75.616,
-    "voice": 5.376,
-    "duration": 5.756,
-    "clip": "docs/demo/film/voice/08-close-486635bcd20f.mp3"
+    "start": 82.144,
+    "voice": 6.288,
+    "duration": 6.668,
+    "clip": "docs/demo/film/voice/08-close-c9b91137031d.mp3"
   }
 ]

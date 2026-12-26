@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from unittest.mock import Mock
 
@@ -143,6 +144,66 @@ def test_unacknowledged_partial_owner(fleet, monkeypatch):
     monkeypatch.setattr(client.machine, "call", partial)
     assert recover_fleet_cut(client, path).resumed == machines[:1]
     assert json.loads(call(machines[0], SERVICE, HOOKS))["cut"] is None
+
+
+def test_recovery_reserves_idle_guest_against_delayed_quiesce(fleet):
+    client, machines, path = fleet
+    journal(path, machines)
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovered"
+    assert report.released == machines and report.resumed == []
+    payload = json.dumps({"cut": "mine", "participants": machines}).encode()
+    for mid in machines:
+        reply = json.loads(client.machine.call(mid, SERVICE, QUIESCE, payload))
+        assert reply["ok"] is False and reply["error"] == "cut already released"
+        hooks = json.loads(client.machine.call(mid, SERVICE, HOOKS))
+        assert hooks["cut"] is None and hooks["quiesced"] is False
+
+
+def test_recovery_releases_guest_while_quiesce_is_in_progress(fleet, monkeypatch):
+    client, machines, path = fleet
+    journal(path, machines)
+    entered, release, resume_started = (
+        threading.Event(), threading.Event(), threading.Event()
+    )
+    original_commands = GuestServiceCore._commands
+
+    def slow(self, commands, deadline, *, fail_fast=False):
+        if fail_fast:
+            entered.set()
+            release.wait(2)
+        return original_commands(self, commands, deadline, fail_fast=fail_fast)
+
+    monkeypatch.setattr(GuestServiceCore, "_commands", slow)
+    call = client.machine.call
+
+    def observe(mid, service, method, *args, **kwargs):
+        if mid == machines[0] and method == RESUME:
+            resume_started.set()
+        return call(mid, service, method, *args, **kwargs)
+
+    monkeypatch.setattr(client.machine, "call", observe)
+    payload = json.dumps({"cut": "mine", "participants": machines}).encode()
+    quiesce_reply = []
+
+    def prepare_first():
+        quiesce_reply.append(client.machine.call(machines[0], SERVICE, QUIESCE, payload))
+
+    thread = threading.Thread(target=prepare_first)
+    thread.start()
+    assert entered.wait(2)
+    result = []
+    recovery = threading.Thread(target=lambda: result.append(recover_fleet_cut(client, path)))
+    recovery.start()
+    assert resume_started.wait(2)
+    release.set()
+    thread.join(5)
+    recovery.join(5)
+    assert not thread.is_alive() and not recovery.is_alive()
+    assert json.loads(quiesce_reply[0])["ok"] is True
+    assert result[0].status == "recovered" and result[0].released == machines
+    hooks = json.loads(call(machines[0], SERVICE, HOOKS))
+    assert hooks["cut"] is None and hooks["quiesced"] is False
 
 
 def test_failed_journal_update_still_releases_guest(fleet, monkeypatch):

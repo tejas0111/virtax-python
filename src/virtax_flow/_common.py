@@ -109,11 +109,8 @@ def size(
     most_cpus: int | None = None,
     most_memory: int | None = None,
 ) -> model.Size:
-    out = model.Size()
-    if cpus is not None:
-        out.cpus = cpus
-    if memory is not None:
-        out.memory = memory
+    # The API requires a full start size; official SDK defaults are 1 CPU and 1 GiB.
+    out = model.Size(cpus=1 if cpus is None else cpus, memory=GiB if memory is None else memory)
     if most_cpus is not None or most_memory is not None:
         if most_cpus is not None:
             out.most.cpus = most_cpus
@@ -246,6 +243,28 @@ def efi_start(
 
 def point_start(point: str, disk: str) -> model.Start:
     return model.Start(point=model.FromPoint(point=point, disk=disk))
+
+
+def point_devices(
+    point: model.Point, point_disks: Mapping[str, str] | None = None
+) -> list[model.Device]:
+    """Devices a machine made from POINT needs: its nets and copies of its other blocks."""
+    found: list[model.Device] = []
+    for device in point.shape.devices:
+        kind = device.WhichOneof("kind")
+        if kind == "net":
+            net = model.NetDevice()
+            net.CopyFrom(device.net)
+            net.ClearField("address")  # the new machine gets its own address
+            found.append(model.Device(net=net))
+        elif kind == "block" and device.block.name != "boot":
+            name = device.block.name
+            if not point_disks or name not in point_disks:
+                raise ValueError(
+                    f"point {point.id} has block device {name!r}: pass a copy in point_disks"
+                )
+            found.append(block_device(name, point_disks[name], device.block.mount_at or None))
+    return found
 
 
 def net_device(

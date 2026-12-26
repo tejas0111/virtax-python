@@ -1,0 +1,110 @@
+{
+  "status": "verified",
+  "source": "mch_6db01f24359e02fafbd9",
+  "fork": "mch_e36ef76e82cd8f592365",
+  "audit": [
+    {
+      "moment": "before-capture",
+      "machine": "mch_6db01f24359e02fafbd9",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 2.21
+    },
+    {
+      "moment": "after-start-from-point",
+      "machine": "mch_6db01f24359e02fafbd9",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 0.82
+    },
+    {
+      "moment": "before-capture",
+      "machine": "mch_6db01f24359e02fafbd9",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 12.18
+    },
+    {
+      "moment": "after-wake",
+      "machine": "mch_6db01f24359e02fafbd9",
+      "ok": true,
+      "returncode": 0,
+      "budget_exhausted": false,
+      "commands": [],
+      "fsync_errors": [],
+      "fsync_missing": [],
+      "duration_ms": 0.82
+    }
+  ],
+  "configures": [
+    {
+      "machine": "mch_6db01f24359e02fafbd9",
+      "why": "started",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_6db01f24359e02fafbd9",
+      "why": "config-changed",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_6db01f24359e02fafbd9",
+      "why": "started",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    },
+    {
+      "machine": "mch_6db01f24359e02fafbd9",
+      "why": "config-changed",
+      "keys": [
+        "after_start_from_point",
+        "after_wake",
+        "before_capture",
+        "paths"
+      ]
+    }
+  ],
+  "files": {
+    "/etc/app.conf": "f9fa82cefdbf07800f14a6b3a37650f29cfc60c0c3fc9bb86300ef9735527dbf"
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "moments": [
+    "before-capture",
+    "after-start-from-point",
+    "before-capture",
+    "after-wake"
+  ],
+  "cleanup_ok": true,
+  "backend": {
+    "simulated": false,
+    "build": "8c7846ee18fee6db",
+    "endpoint": "10.40.14.123"
+  }
+}

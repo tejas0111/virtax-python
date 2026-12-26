@@ -50,16 +50,16 @@
   },
   {
     "id": "proof",
-    "title": "Local evidence",
+    "title": "Real-cluster evidence",
     "min": 6,
-    "narration": "We tested a real guest service over a local Unix socket. The live workflow produces JSON reports. There's no KVM here, so we claim no cluster run.",
-    "short": "We tested real guest RPCs locally. No KVM here, so no cluster run is claimed."
+    "narration": "We tested the guest service locally, then ran the full proof on a real virtax cluster. Thirteen conformance checks passed. Guest hooks verified. A three-machine Fleet Cut restored all three writers at their fence epochs, and they advanced after resume. The fake-plane demos stay labelled.",
+    "short": "Then we ran the full proof on a real virtax cluster: thirteen conformance checks and a three-machine Fleet Cut restored each fenced writer and advanced it after resume."
   },
   {
     "id": "close",
     "title": "Try Fleet Cut",
     "min": 5,
-    "narration": "Try Fleet Cut on the fake control plane. Run this example, then step through the Fleet Cut recording.",
+    "narration": "Try Fleet Cut on the fake control plane. Run this example, then read the real-cluster evidence in the repository.",
     "short": "Try Fleet Cut on the fake control plane with this command."
   }
 ]
