@@ -3573,3 +3573,14 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Docs clarity:** README explains the portable pure-Python client vs POSIX harness scope; CAPACITY.md clarifies the solver accepts up to 128 points/workers and the exhaustive oracle tests multi-worker fits/losses, while the 26 Dec real cluster (1 worker) demonstrates deficit detection + advice (pool 4/6, warm 0/6, 2 additional workers). SUBMISSION_FORM longer description now includes session-continue details and actionable capacity advice.
 - **Verification of release state:** `verify_evidence.py` PASS 24 JSON; targeted docs/site/capacity tests 30 passed; previous full `check.sh` ALL CHECKS PASSED at 1,139 passed, 2 skipped, 1 xfailed; fresh-clone verifier PASS 6/6 at `b025165`; live site (gh-pages `3a6e390`) verified with capacity advice, fence adapter, 24 JSON facts, 1,139 tests; CI `9a93799` completed success.
 - **Final deliverables:** main and gh-pages pushed; user files the official form manually (never auto-submit) from `docs/SUBMISSION_FORM.md` using repo + live site + 87 s proof film (or 139.87 s live run).
+
+### 2026-12-26 - cycle 280 (one-command capacity-gate discovery + assisted manifest)
+
+- **Judge backlog item fixed:** capacity-gate now supports discovery without hand-written manifests:
+  - CLI: `capacity-gate --api "$VIRTAX_API" --forks 4 [--points pnt_a,pnt_b] [--safety-margin-bytes N] [--write-manifest capacity-manifest.json]`.
+  - `discover_manifest()` reads ready points via one read-only `Point.List`, groups by positive `shape.memory`, selects the largest ready group (ties: smaller memory, then sorted point id), excludes not-ready/failed/zero-memory points, and emits a deterministic manifest. Explicit `--points` must be ready, exist and share one memory size.
+  - `capacity_gate_auto()` connects once, discovers, optionally writes the manifest, collects the usual two read-only passes and returns the same report schema with `advice`.
+  - Existing manifest-file behavior unchanged; conflicting flags (`manifest` + discovery flags) return invalid. Errors map to stable codes (`no_ready_points`, `point_missing`, `point_not_ready`, `mixed_memory`, `invalid_points`, `invalid_forks`, `invalid_margin`, `missing_forks`, `manifest_write_failed`).
+  - Docs: CAPACITY.md one-command quickstart, allowlist notes the extra read-only `Point.List`, README question row and site proof updated; SUBMISSION_FORM updated.
+- **Tests:** new `tests/test_capacity_auto.py` (13 tests) covers majority-group selection, tie-break, exclusions, explicit points, bad inputs, stubbed end-to-end collection/evaluation + written manifest, endpoint validation. Full `check.sh` => ALL CHECKS PASSED, **1,152 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
+- **Next:** reviewer sign-off, commit/push, redeploy gh-pages, live verify; then another fresh judge round.

@@ -1,0 +1,129 @@
+"""Discovery and one-command capacity-gate workflow."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+import pytest
+from test_capacity_gate import Stub, clock, point
+
+from virtax_flow import capacity
+from virtax_flow.capacity import (
+    ManifestError,
+    capacity_gate_auto,
+    discover_manifest,
+)
+from virtax_flow.models import Point as PointModel
+
+
+def model_point(name: str, *, memory: int = 10, ready: bool = True, failed: str = "") -> PointModel:
+    proto = point(name)
+    proto.shape.memory = memory
+    proto.ready = ready
+    proto.failed = failed
+    return PointModel.from_proto(proto)
+
+
+class Listing:
+    def __init__(self, points: list[PointModel]) -> None:
+        self.point = SimpleNamespace(list=lambda: points)
+
+
+def test_discovery_selects_largest_ready_memory_group_sorted() -> None:
+    points = [
+        model_point("pnt_c", memory=10),
+        model_point("pnt_a", memory=10),
+        model_point("pnt_b", memory=20),
+        model_point("pnt_d", memory=10, ready=False),
+        model_point("pnt_e", memory=10, failed="boom"),
+        model_point("pnt_f", memory=0),
+    ]
+    manifest, spec = discover_manifest(Listing(points), forks=3, safety_margin_bytes=512)
+    assert manifest.points == (("pnt_a", 3), ("pnt_c", 3))
+    assert manifest.safety_margin_bytes == 512
+    assert spec == {
+        "version": 1,
+        "points": [{"point": "pnt_a", "forks": 3}, {"point": "pnt_c", "forks": 3}],
+        "safety_margin_bytes": 512,
+    }
+
+
+def test_discovery_tie_breaks_on_smaller_memory_then_id_order() -> None:
+    points = [model_point("pnt_b", memory=20), model_point("pnt_a", memory=10)]
+    manifest, spec = discover_manifest(Listing(points), forks=1)
+    assert manifest.points == (("pnt_a", 1),)
+    assert "safety_margin_bytes" not in spec
+
+
+def test_discovery_explicit_points_sorted_and_validated() -> None:
+    points = [model_point("pnt_b", memory=10), model_point("pnt_a", memory=10)]
+    manifest, _ = discover_manifest(Listing(points), forks=2, points=["pnt_b", "pnt_a"])
+    assert manifest.points == (("pnt_a", 2), ("pnt_b", 2))
+
+
+@pytest.mark.parametrize(
+    ("points", "kwargs", "code"),
+    [
+        ([], {}, "no_ready_points"),
+        ([model_point("pnt_a", memory=10)], {"points": ["pnt_missing"]}, "point_missing"),
+        ([model_point("pnt_a", ready=False)], {"points": ["pnt_a"]}, "point_not_ready"),
+        (
+            [model_point("pnt_a"), model_point("pnt_b", memory=20)],
+            {"points": ["pnt_a", "pnt_b"]},
+            "mixed_memory",
+        ),
+        ([model_point("pnt_a")], {"points": []}, "invalid_points"),
+        ([model_point("pnt_a")], {"forks": 0}, "invalid_forks"),
+        ([model_point("pnt_a")], {"forks": True}, "invalid_forks"),
+        ([model_point("pnt_a")], {"safety_margin_bytes": -1}, "invalid_margin"),
+    ],
+)
+def test_discovery_rejects_bad_inputs(points, kwargs, code) -> None:
+    args = {"forks": 1, **kwargs}
+    with pytest.raises(ManifestError, match=code):
+        discover_manifest(Listing(points), **args)
+
+
+def test_capacity_gate_auto_collects_evaluates_and_writes_manifest(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = Stub()
+    proto = point("pnt_a")
+    stub.point = SimpleNamespace(
+        get=lambda p: stub.get(p, stub.points, "point"),
+        list=lambda: [PointModel.from_proto(proto)],
+    )
+
+    class Context:
+        def __enter__(self):
+            return stub
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(capacity, "Client", lambda *a, **kw: Context())
+    out = tmp_path / "capacity-manifest.json"
+    code, report = capacity_gate_auto(
+        "https://cluster.example",
+        forks=2,
+        safety_margin_bytes=1,
+        manifest_out=out,
+        clock=clock,
+    )
+    assert code == 0 and report["decision"] == "fit"
+    assert report["advice"]["additional_workers"] == 0
+    assert report["safety_margin_bytes"] == "1"
+    saved = json.loads(out.read_text())
+    assert saved == {
+        "version": 1,
+        "points": [{"point": "pnt_a", "forks": 2}],
+        "safety_margin_bytes": 1,
+    }
+
+
+def test_capacity_gate_auto_rejects_bad_endpoint_and_empty_endpoint() -> None:
+    code, report = capacity_gate_auto("", forks=1)
+    assert code == 2 and report["decision"] == "invalid"
+    code, report = capacity_gate_auto("http://", forks=1)
+    assert code == 2 and report["decision"] == "invalid"

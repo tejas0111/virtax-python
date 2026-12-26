@@ -13,7 +13,7 @@ import math
 import struct
 import sys
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import IntEnum
@@ -890,6 +890,118 @@ def evaluate(manifest: Manifest, snapshot: Snapshot) -> Report:
             "invalid" if isinstance(exc, ManifestError) else "unknown", issues, manifest, snapshot
         )
     return report
+
+
+def _point_memory(model: Any) -> int | None:
+    raw = getattr(model, "raw", None)
+    shape = getattr(raw, "shape", None)
+    memory = getattr(shape, "memory", None)
+    return int(memory) if isinstance(memory, int) and memory > 0 else None
+
+
+def discover_manifest(
+    client: Client,
+    *,
+    forks: int,
+    points: Iterable[str] | None = None,
+    safety_margin_bytes: int = 0,
+) -> tuple[Manifest, dict[str, Any]]:
+    """Build a capacity manifest from ready points (read-only Point.List).
+
+    With ``points`` given, every named point must be ready and share one
+    positive memory size. Without it, the largest group of ready points sharing
+    the same positive memory size is selected (ties: smaller memory, then point
+    id), sorted by id so the generated manifest is deterministic.
+    """
+    if not _integer(forks, 1, MAX_FORKS):
+        raise ManifestError("invalid_forks")
+    if not _integer(safety_margin_bytes, 0, (1 << 64) - 1):
+        raise ManifestError("invalid_margin")
+    listed = list(client.point.list())
+    by_id = {str(p.id): p for p in listed}
+    if points is not None:
+        names = list(points)
+        if not names:
+            raise ManifestError("invalid_points")
+        chosen = []
+        sizes: set[int] = set()
+        for name in names:
+            model = by_id.get(name)
+            if model is None:
+                raise ManifestError("point_missing")
+            if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
+                raise ManifestError("point_not_ready")
+            memory = _point_memory(model)
+            if memory is None:
+                raise ManifestError("invalid_shape")
+            sizes.add(memory)
+            chosen.append(model)
+        if len(sizes) != 1:
+            raise ManifestError("mixed_memory")
+        chosen_ids = sorted(str(p.id) for p in chosen)
+    else:
+        groups: dict[int, list[str]] = {}
+        for model in listed:
+            if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
+                continue
+            memory = _point_memory(model)
+            if memory is not None:
+                groups.setdefault(memory, []).append(str(model.id))
+        if not groups:
+            raise ManifestError("no_ready_points")
+        memory = min(groups, key=lambda size: (-len(groups[size]), size))
+        chosen_ids = sorted(groups[memory])
+    spec: dict[str, Any] = {
+        "version": 1,
+        "points": [dict(point=pid, forks=forks) for pid in chosen_ids],
+    }
+    if safety_margin_bytes:
+        spec["safety_margin_bytes"] = safety_margin_bytes
+    manifest = parse_manifest(json.dumps(spec, sort_keys=True))
+    return manifest, spec
+
+
+def capacity_gate_auto(
+    endpoint: str,
+    *,
+    forks: int,
+    points: Iterable[str] | None = None,
+    safety_margin_bytes: int = 0,
+    api_key: str | None = None,
+    timeout: float = 5.0,
+    clock: Callable[[], datetime] = _now,
+    manifest_out: str | Path | None = None,
+) -> tuple[int, Report]:
+    """Discover a manifest from the cluster and evaluate it in one read-only pass."""
+    try:
+        if not _valid_timeout(timeout):
+            raise ManifestError("invalid_timeout")
+        if not endpoint.strip():
+            raise ManifestError("invalid_endpoint")
+        with Client(
+            endpoint, api_key=api_key, timeout=timeout, retry=Retry.off(), follow_leader=False
+        ) as client:
+            manifest, spec = discover_manifest(
+                client,
+                forks=forks,
+                points=points,
+                safety_margin_bytes=safety_margin_bytes,
+            )
+            if manifest_out is not None:
+                Path(manifest_out).write_text(json.dumps(spec, indent=2) + "\n")
+            snapshot = collect(client, manifest, timeout=timeout, clock=clock)
+    except ManifestError as exc:
+        return 2, invalid_report(str(exc))
+    except (BadEndpoint, ValueError):
+        return 2, invalid_report("invalid_endpoint")
+    except OSError:
+        return 2, invalid_report("manifest_write_failed")
+    except Exception:
+        issues = _Issues()
+        issues.add("client_error")
+        return 3, _empty("unknown", issues)
+    report = evaluate(manifest, snapshot)
+    return EXIT_CODES[report["decision"]], report
 
 
 def capacity_gate(

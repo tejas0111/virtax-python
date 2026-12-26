@@ -69,10 +69,7 @@ def doctor(
     return 0
 
 
-
-def _choose_target(
-    endpoint: str | None, simulate: bool, command: str
-) -> tuple[bool, str | None]:
+def _choose_target(endpoint: str | None, simulate: bool, command: str) -> tuple[bool, str | None]:
     """Resolve one explicit target, or require --simulate for the fake."""
     # Only an explicit --api can direct --simulate to an existing fake.
     target = endpoint if simulate else endpoint or os.environ.get("VIRTAX_API") or None
@@ -98,9 +95,7 @@ def _target_mismatch(client, command: str, simulated: bool) -> bool:
     try:
         build = str(client.cluster.version().build)
     except Exception as error:
-        print(
-            f"{command}  FAIL  could not verify the target build: {error}"
-        )
+        print(f"{command}  FAIL  could not verify the target build: {error}")
         return True
     is_fake = build == "virtax-fake"
     if simulated and not is_fake:
@@ -225,7 +220,9 @@ def bisect(
     client = None
     manager = None
     backend: dict[str, object] = {
-        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+        "simulated": simulate,
+        "build": "virtax-fake" if fake else "",
+        "endpoint": target or "fake",
     }
     try:
         if fake:
@@ -255,15 +252,16 @@ def bisect(
                 segment_size=(
                     segment_size if segment_size is not None else spec.get("segment_size")
                 ),
-                max_points=(
-                    max_points if max_points is not None else spec.get("max_points")
-                ),
+                max_points=(max_points if max_points is not None else spec.get("max_points")),
             )
         except RuntimeError as error:
             # A failed step can abort the forward pass before any culprit is found.
             result = BisectResult(
-                first_bad=None, reproduced=False, steps=len(spec["steps"]),
-                error=str(error), strategy="unknown",
+                first_bad=None,
+                reproduced=False,
+                steps=len(spec["steps"]),
+                error=str(error),
+                strategy="unknown",
             )
         finally:
             client.close()
@@ -303,7 +301,9 @@ def lineage(
     manager = None
     client = None
     backend: dict[str, object] = {
-        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+        "simulated": simulate,
+        "build": "virtax-fake" if fake else "",
+        "endpoint": target or "fake",
     }
     try:
         if fake:
@@ -353,13 +353,21 @@ def _create_boot_disk(client: Client, image: str, timeout: float, *, owned: _Own
 
 
 def _create_running(
-    client: Client, boot_id: str, name: str | None, timeout: float = 600,
-    *, owned: _Owned, args: Sequence[str] | None = None,
+    client: Client,
+    boot_id: str,
+    name: str | None,
+    timeout: float = 600,
+    *,
+    owned: _Owned,
+    args: Sequence[str] | None = None,
 ) -> models.Machine:
     """Record machine ownership before startup can fail."""
     machine = client.machine.create(
-        boot_id, name=name, args=["sleep", "3600"] if args is None else args,
-        wait=False, timeout=timeout,
+        boot_id,
+        name=name,
+        args=["sleep", "3600"] if args is None else args,
+        wait=False,
+        timeout=timeout,
     )
     owned.machine_id = machine.id
     return client.machine.until(machine.id, "running", timeout=timeout)
@@ -450,7 +458,9 @@ def minimize(
     owned = _Owned()
     cleanup_error = ""
     backend: dict[str, object] = {
-        "simulated": simulate, "build": "virtax-fake" if fake else "", "endpoint": target or "fake",
+        "simulated": simulate,
+        "build": "virtax-fake" if fake else "",
+        "endpoint": target or "fake",
     }
     try:
         if fake:
@@ -470,9 +480,7 @@ def minimize(
             client, spec.get("image", "docker.io/library/busybox:1.37"), 600, owned=owned
         )
         base = _create_running(client, boot.id, "ddmin-base", owned=owned)
-        result = run_minimize(
-            client, spec["steps"], spec["check"], from_=base.id, max_probes=limit
-        )
+        result = run_minimize(client, spec["steps"], spec["check"], from_=base.id, max_probes=limit)
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"minimize  FAIL  {error}")
     finally:
@@ -573,14 +581,24 @@ def schedules(
             client.machine.fs.write(base.id, str(path), str(text))
         if order is not None:
             report = replay_schedule(
-                client, spec["actors"], spec["invariant"], order,
-                from_=base.id, requires=requires, timeout=600,
+                client,
+                spec["actors"],
+                spec["invariant"],
+                order,
+                from_=base.id,
+                requires=requires,
+                timeout=600,
             )
         else:
             report = explore_schedules(
-                client, spec["actors"], spec["invariant"],
-                from_=base.id, requires=requires,
-                max_forks=limit_forks, max_points=limit_points, timeout=600,
+                client,
+                spec["actors"],
+                spec["invariant"],
+                from_=base.id,
+                requires=requires,
+                max_forks=limit_forks,
+                max_points=limit_points,
+                timeout=600,
             )
     except (OSError, ValueError, json.JSONDecodeError, VirtaxError, BadEndpoint) as error:
         print(f"schedules  FAIL  {error}")
@@ -843,8 +861,37 @@ def main(argv: list[str] | None = None) -> int:
     fleet.add_argument("--timeout", type=float, default=60.0, help="seconds per RPC")
     fleet.add_argument("--json", dest="json_path")
     gate = commands.add_parser("capacity-gate", help="check fork capacity without mutations")
-    gate.add_argument("manifest", help="capacity manifest JSON file")
-    gate.add_argument("--api", default=os.environ.get("VIRTAX_API"), help="API address or VIRTAX_API")
+    gate.add_argument(
+        "manifest",
+        nargs="?",
+        help="capacity manifest JSON file (omit with --forks to discover ready points)",
+    )
+    gate.add_argument(
+        "--forks",
+        type=int,
+        default=None,
+        help="forks per discovered point (required when manifest is omitted)",
+    )
+    gate.add_argument(
+        "--points",
+        action="append",
+        default=None,
+        help="comma-separated or repeated point ids to include in discovery",
+    )
+    gate.add_argument(
+        "--safety-margin-bytes",
+        type=int,
+        default=0,
+        help="bytes kept free per worker in a discovered manifest (default 0)",
+    )
+    gate.add_argument(
+        "--write-manifest",
+        metavar="PATH",
+        help="save the discovered manifest JSON for reproducibility",
+    )
+    gate.add_argument(
+        "--api", default=os.environ.get("VIRTAX_API"), help="API address or VIRTAX_API"
+    )
     gate.add_argument("--timeout", type=float, default=5.0, help="seconds per call")
     check = commands.add_parser("doctor", help="check the API, the build and the leader")
     check.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
@@ -866,18 +913,25 @@ def main(argv: list[str] | None = None) -> int:
     split.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     split.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     split.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
-    split.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
     split.add_argument(
-        "--strategy", choices=["auto", "linear", "segmented", "checkpointed"],
-        default=None, help="cost-based strategy selection (default: auto or scenario strategy)",
+        "--simulate", action="store_true", help="run on the bundled fake control plane"
     )
     split.add_argument(
-        "--allow-in-place", action="store_true",
+        "--strategy",
+        choices=["auto", "linear", "segmented", "checkpointed"],
+        default=None,
+        help="cost-based strategy selection (default: auto or scenario strategy)",
+    )
+    split.add_argument(
+        "--allow-in-place",
+        action="store_true",
         help="let auto consider linear search when checks are safe to run in place",
     )
     split.add_argument("--segment-size", type=int, default=None, help="segment stride")
     split.add_argument(
-        "--max-points", type=int, default=None,
+        "--max-points",
+        type=int,
+        default=None,
         help="cap live frozen memory points / point disks (storage budget)",
     )
     state_cmd = commands.add_parser(
@@ -887,7 +941,9 @@ def main(argv: list[str] | None = None) -> int:
     state_cmd.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     state_cmd.add_argument("--paths", nargs="*", default=[], help="files to hash inside the guest")
     state_cmd.add_argument(
-        "--workload", choices=("sleep", "server"), default="sleep",
+        "--workload",
+        choices=("sleep", "server"),
+        default="sleep",
         help="sleep guest (default) or a listening Python server plus a seeded state file",
     )
     hooks = commands.add_parser("guest-hooks", help="verify guest lifecycle hooks and fork state")
@@ -896,7 +952,9 @@ def main(argv: list[str] | None = None) -> int:
     hooks.add_argument("--simulate", action="store_true", help="use the fake control plane")
     hooks.add_argument("--optional", action="store_true", help="allow an unavailable service")
     hooks.add_argument("--image", default=DEFAULT_IMAGE, help="boot disk OCI image")
-    hooks.add_argument("--paths", nargs="*", default=[], help="guest files to hash; first is seeded")
+    hooks.add_argument(
+        "--paths", nargs="*", default=[], help="guest files to hash; first is seeded"
+    )
     guest = commands.add_parser(
         "guest-service",
         help="serve the virtax-flow guest service (Configure/Hook/State) on a unix socket",
@@ -911,31 +969,37 @@ def main(argv: list[str] | None = None) -> int:
     hor.add_argument("scenario", help="JSON file with steps, new_reader, old_reader")
     hor.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     hor.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
-    hor.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
-    sched = commands.add_parser(
-        "schedules", help="model-check legal actor interleavings on forks"
+    hor.add_argument(
+        "--simulate", action="store_true", help="run on the bundled fake control plane"
     )
-    sched.add_argument("scenario", help="JSON file with actors, invariant and optional requires/seed")
+    sched = commands.add_parser("schedules", help="model-check legal actor interleavings on forks")
+    sched.add_argument(
+        "scenario", help="JSON file with actors, invariant and optional requires/seed"
+    )
     sched.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     sched.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     sched.add_argument("--max-forks", type=int, default=None, help="maximum schedules to execute")
     sched.add_argument("--max-points", type=int, default=None, help="cached prefix memory points")
     sched.add_argument("--replay", default=None, help="comma-separated step order to replay")
-    sched.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
-    tree = commands.add_parser(
-        "lineage", help="reconstruct fork provenance from Cluster/Events"
+    sched.add_argument(
+        "--simulate", action="store_true", help="run on the bundled fake control plane"
     )
-    mini = commands.add_parser(
-        "minimize", help="delta-debug a failing step sequence with ddmin"
-    )
+    tree = commands.add_parser("lineage", help="reconstruct fork provenance from Cluster/Events")
+    mini = commands.add_parser("minimize", help="delta-debug a failing step sequence with ddmin")
     mini.add_argument("scenario", help="JSON file with 'steps' and 'check'")
     mini.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     mini.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
-    mini.add_argument("--max-probes", type=int, default=None, help="probe budget including the two baselines")
-    mini.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
+    mini.add_argument(
+        "--max-probes", type=int, default=None, help="probe budget including the two baselines"
+    )
+    mini.add_argument(
+        "--simulate", action="store_true", help="run on the bundled fake control plane"
+    )
     tree.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     tree.add_argument("--json", dest="json_path", default=None, help="save the graph as JSON")
-    tree.add_argument("--simulate", action="store_true", help="run on the bundled fake control plane")
+    tree.add_argument(
+        "--simulate", action="store_true", help="run on the bundled fake control plane"
+    )
     argv = sys.argv[1:] if argv is None else argv
     try:
         args = parser.parse_args(argv)
@@ -951,9 +1015,26 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if not args.api or not args.api.strip():
                 raise capacity.ManifestError("invalid_endpoint")
-            code, report = capacity.capacity_gate(
-                args.manifest, endpoint=args.api, timeout=args.timeout
-            )
+            if args.manifest:
+                if args.forks is not None or args.points or args.write_manifest:
+                    raise capacity.ManifestError("invalid_invocation")
+                code, report = capacity.capacity_gate(
+                    args.manifest, endpoint=args.api, timeout=args.timeout
+                )
+            else:
+                if args.forks is None:
+                    raise capacity.ManifestError("missing_forks")
+                names: list[str] = []
+                for item in args.points or []:
+                    names.extend(name for name in item.split(",") if name)
+                code, report = capacity.capacity_gate_auto(
+                    args.api,
+                    forks=args.forks,
+                    points=names or None,
+                    safety_margin_bytes=args.safety_margin_bytes,
+                    timeout=args.timeout,
+                    manifest_out=args.write_manifest,
+                )
         except capacity.ManifestError as exc:
             code, report = 2, capacity.invalid_report(str(exc))
         except (OSError, ValueError):
@@ -971,15 +1052,21 @@ def main(argv: list[str] | None = None) -> int:
         return benchmark(endpoint=args.api, rounds=args.rounds, json_path=args.json_path)
     if args.command == "bisect":
         return bisect(
-            args.scenario, endpoint=args.api, json_path=args.json_path,
-            strategy=args.strategy, segment_size=args.segment_size,
+            args.scenario,
+            endpoint=args.api,
+            json_path=args.json_path,
+            strategy=args.strategy,
+            segment_size=args.segment_size,
             allow_in_place=args.allow_in_place,
-            max_points=args.max_points, simulate=args.simulate,
+            max_points=args.max_points,
+            simulate=args.simulate,
         )
     if args.command == "state-fidelity":
         try:
             return state_fidelity_cmd(
-                endpoint=args.api, json_path=args.json_path, paths=args.paths,
+                endpoint=args.api,
+                json_path=args.json_path,
+                paths=args.paths,
                 workload=args.workload,
             )
         except (BadEndpoint, OSError, VirtaxError) as error:
@@ -987,21 +1074,30 @@ def main(argv: list[str] | None = None) -> int:
             return 4 if isinstance(error, VirtaxError) and error.code == "cleanup-failed" else 2
     if args.command == "horizon":
         return horizon(
-            args.scenario, endpoint=args.api, json_path=args.json_path,
+            args.scenario,
+            endpoint=args.api,
+            json_path=args.json_path,
             simulate=args.simulate,
         )
     if args.command == "schedules":
         return schedules(
-            args.scenario, endpoint=args.api, json_path=args.json_path,
-            simulate=args.simulate, max_forks=args.max_forks,
-            max_points=args.max_points, replay=args.replay,
+            args.scenario,
+            endpoint=args.api,
+            json_path=args.json_path,
+            simulate=args.simulate,
+            max_forks=args.max_forks,
+            max_points=args.max_points,
+            replay=args.replay,
         )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path, simulate=args.simulate)
     if args.command == "minimize":
         return minimize(
-            args.scenario, endpoint=args.api, json_path=args.json_path,
-            max_probes=args.max_probes, simulate=args.simulate,
+            args.scenario,
+            endpoint=args.api,
+            json_path=args.json_path,
+            max_probes=args.max_probes,
+            simulate=args.simulate,
         )
     if args.command == "guest-hooks":
         return guest_hooks_cmd(args)
@@ -1013,8 +1109,6 @@ def main(argv: list[str] | None = None) -> int:
         )
     parser.print_help()
     return 0
-
-
 
 
 def guest_service_cmd(
@@ -1062,9 +1156,7 @@ def _start_fidelity_server(client: Client, machine_id: str, timeout: float):
     from .errors import VirtaxError
 
     client.machine.fs.write(machine_id, _FIDELITY_SERVER, _FIDELITY_SOURCE)
-    process = client.machine.spawn(
-        machine_id, ["python3", _FIDELITY_SERVER], keep=True
-    )
+    process = client.machine.spawn(machine_id, ["python3", _FIDELITY_SERVER], keep=True)
     deadline = time.monotonic() + min(timeout, 60.0)
     while time.monotonic() < deadline:
         try:

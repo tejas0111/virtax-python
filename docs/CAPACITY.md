@@ -18,10 +18,26 @@ no forks and never relocates existing machines.
 
 ## Run the gate
 
-[Configure the SDK](RUNNING_ON_A_CLUSTER.md) and replace the placeholder IDs in
-the [example manifest](../examples/capacity-fleet.json) with your own points.
-The example requests four forks of one point and two of another, leaving
-512 MiB free per worker. From the repository root:
+[Configure the SDK](RUNNING_ON_A_CLUSTER.md). The fastest path is one command
+with no hand-written manifest: pass `--forks` and let the gate list ready
+points (read-only `Point.List`), pick the largest group sharing one positive
+memory size and run the proof. Add `--write-manifest` to save the generated
+manifest for a later audit:
+
+```bash
+python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 \
+  --safety-margin-bytes 536870912 --write-manifest capacity-manifest.json
+```
+
+Use `--points pnt_a,pnt_b` (or repeat `--points`) to choose points explicitly;
+all must be ready and share one memory size. With no `--points`, the largest
+ready same-memory group wins (ties: smaller memory, then sorted point id); the
+chosen points are sorted by id so the manifest is deterministic. Discovery never
+mutates the cluster.
+
+You can still supply a manifest file, for example the
+[example manifest](../examples/capacity-fleet.json) after replacing its
+placeholder IDs (four forks of one point, two of another, 512 MiB margin):
 
 ```bash
 python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
@@ -60,7 +76,9 @@ errors. Numbers must be integers, with no floats, strings or booleans substitute
 
 **Read-only allowlist:** each of two passes calls `Cluster.Version`,
 `Cluster.Nodes`, `Point.Get` for each requested point, then `Disk.Get` once per
-distinct referenced disk. No writes, retries or leader fallback. The gate
+distinct referenced disk. Discovery mode (`--forks` without a manifest) adds
+one read-only `Point.List` call before the two passes. No writes, retries or
+leader fallback. The gate
 compares normalized inputs; drift, structural inventory errors, unsupported rules,
 more than 128 workers or more than 512 distinct disks yield `unknown`.
 Matching typed missing-resource responses in both passes block the affected
