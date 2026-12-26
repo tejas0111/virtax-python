@@ -42,6 +42,14 @@ fork resumed the same established TCP connection (local port 53518, contiguous
 acks 183 → 203, no errors) with all three ledgers equal, while the original
 machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
+**Which test resumes what?** Three separate real-cluster checks cover the full space, so each limit is explicit:
+
+| Proof | Topology | What survives the restore |
+| --- | --- | --- |
+| `transaction-fleet.json` (fresh stack) | 3 networked tier guests + external client | **Ledger bytes only** on one fresh guest: bounded stack rejects order 6; Fleet Cut stack accepts and persists order 4,664 on all three tiers |
+| `fork-continue-live.json` | 3 networked tier guests + external client | **Real stopped processes in three restored forks**; guest-service Resume wakes them and the restored web fork accepts order **210** over a new TCP connection, identical ledgers on all tiers (209 → 210) |
+| `session-continue-live.json` | 1 guest, 3 loopback tiers, one persistent client | **Ledger + established TCP connection**: the same socket (local port 53518) continues from ack 183 to 203 on the restored fork, all three ledgers equal; original keeps serving (183 → 383) |
+
 **Bring your own app fence.** [`virtax_flow.fence`](docs/FENCE_ADAPTER.md) is a stdlib-only reference adapter — `AdmissionFence.admit()`, `close_admission()`, `drain()`, durable `FenceStore`, quiesce timeout tokens and participant resume agreement — runnable in guest hooks or tests (`examples/transaction_fence.py`). It turns "quiesce commands ran" into an explicit busy/refused drain protocol.
 
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md),

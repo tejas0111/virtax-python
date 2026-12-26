@@ -31,6 +31,14 @@ three loopback TCP services from those files accepted and persisted order
 ledger bytes with one admission path, not restoration of live TCP sessions,
 concurrent writers or failover between physical workers.
 
+The three real-cluster checks are complementary: the fresh-stack test resumes
+only ledger bytes, the fork-continue test resumes stopped processes in three
+restored tier forks and accepts a new TCP connection (order 210), and the
+session-continue test resumes the same established TCP connection (port 53518,
+acks 183 → 203) alongside all three equal ledgers in a restored fork. Together
+they separate ledger-byte recovery, live process/listening-socket resumption,
+and established-connection continuity.
+
 A separate real-fork test (`fork-continue-live.json`) restored each of the
 three Fleet Cut points into a real fork. Each fork kept the cut ownership and
 its live tier process was confirmed stopped (`State: T`) before Resume; the
