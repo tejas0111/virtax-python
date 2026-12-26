@@ -50,7 +50,9 @@ cache) under continuous order traffic: independent captures at spaced moments
 restore different ledger prefixes and miss acknowledged orders, while Fleet Cut's
 application fence refuses new admissions (`busy`), drains in-flight orders and
 restores one equal acknowledged prefix across all three tiers; the client then
-acknowledges more orders after resume. Point bookkeeping is the fake control
+acknowledges more orders after resume. Fresh server processes restarted from
+the restored ledger bytes reject the next order on the torn stack and accept
+and durably apply it on all three tiers of the Fleet Cut stack. Point bookkeeping is the fake control
 plane and restoration reads ledger bytes only; process memory and sockets are
 not restored. Real-cluster validation is pending.
 
@@ -216,7 +218,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **964 passed, 2 skipped**. The workflow demos
+The hermetic suite recorded **967 passed, 2 skipped**. The workflow demos
 above use the fake control plane.
 
 - This package installs as `virtax_flow` and coexists with the official

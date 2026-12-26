@@ -26,7 +26,13 @@ def test_fleet_cut_preserves_an_acknowledged_prefix_under_load():
     assert result.busy > 0
     assert result.fenced == {"web", "db", "cache"}
     assert not any(t.name == "transaction-client" for t in threading.enumerate())
-    assert len(set(result.pids)) == 3
+    assert not result.torn_next_accepted
+    assert result.fleet_next_accepted
+    assert result.fleet_next_order == restored[-1] + 1
+    assert result.fleet_after == {
+        tier: [*ids, result.fleet_next_order] for tier, ids in result.fleet.items()
+    }
+    assert len(set(result.pids)) == 9
     assert all(not Path(f"/proc/{pid}").exists() for pid in result.pids)
 
 
@@ -54,7 +60,8 @@ def test_lost_ack_retries_without_duplicate_writes(monkeypatch):
     assert all(ids.count(1) == 1 for ids in result.fleet.values())
 
 
-def test_failure_reaps_even_stopped_children(monkeypatch):
+@pytest.mark.parametrize("stage", ["cut", "restored_fleet"])
+def test_failure_reaps_even_stopped_children(monkeypatch, stage):
     pids: list[int] = []
     start = demo._start
 
@@ -64,15 +71,26 @@ def test_failure_reaps_even_stopped_children(monkeypatch):
         return process
 
     def fail(*args, **kwargs):
-        assert any(t.name == "transaction-client" for t in threading.enumerate())
-        for pid in pids:
+        if stage == "cut":
+            assert any(t.name == "transaction-client" for t in threading.enumerate())
+        for pid in pids[-3:]:
             os.kill(pid, signal.SIGSTOP)
-        raise RuntimeError("injected cut failure")
+        raise RuntimeError("injected failure")
+
+    request = demo._request
+
+    def fail_on_restart(directory, order):
+        if directory.parent.name == "restored_fleet":
+            fail()
+        return request(directory, order)
 
     monkeypatch.setattr(demo, "_start", track)
-    monkeypatch.setattr(demo, "fleet_cut", fail)
-    with pytest.raises(RuntimeError, match="injected cut failure"):
+    if stage == "cut":
+        monkeypatch.setattr(demo, "fleet_cut", fail)
+    else:
+        monkeypatch.setattr(demo, "_request", fail_on_restart)
+    with pytest.raises(RuntimeError, match="injected failure"):
         demo.run_transaction_demo()
-    assert len(pids) == 3
+    assert len(pids) == (3 if stage == "cut" else 9)
     assert not any(t.name == "transaction-client" for t in threading.enumerate())
     assert all(not Path(f"/proc/{pid}").exists() for pid in pids)

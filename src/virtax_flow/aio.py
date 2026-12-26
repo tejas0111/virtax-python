@@ -72,6 +72,15 @@ from .config import ClientConfig, Retry
 from .endpoint import Endpoint, resolve
 from .errors import Failure, VirtaxError, from_rpc_error
 
+try:  # grpcio 1.86+: send on a bidi call without ending the read side on a refused send.
+    from grpc._cython import cygrpc as _cygrpc
+except ImportError:  # pragma: no cover - another grpcio layout uses the generator fallback
+    _cygrpc = None
+
+_REFUSED_SEND: tuple[type[BaseException], ...] = tuple(
+    found for found in (getattr(_cygrpc, "InternalError", None),) if isinstance(found, type)
+)
+
 _DEFAULT = object()
 # How long a wait blocks on the event stream before asking the phase again
 # lives in _common.RECHECK, shared with the sync client.
@@ -1218,13 +1227,48 @@ class AsyncMachineOperations(_AsyncGroup):
         if timeout is not None:
             started.timeout = _common.whole_seconds(timeout)
         outgoing: asyncio.Queue[inside_pb2.ExecRequest | None] = asyncio.Queue()
+        start = inside_pb2.ExecRequest(
+            start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+        )
+        factory = self._client._channel.stream_stream(
+            "/virtax.control.inside.Inside/Exec",
+            request_serializer=inside_pb2.ExecRequest.SerializeToString,
+            response_deserializer=inside_pb2.Written.FromString,
+        )
+        try:
+            call = factory(metadata=self._client._metadata, timeout=None)
+        except Exception:
+            call = None
+        if call is not None and _can_send_direct(call):
+            process = AsyncProcess(call, outgoing)
+
+            async def feed_direct() -> None:
+                try:
+                    await _send_direct(call, start)
+                    while True:
+                        item = await outgoing.get()
+                        if item is None:
+                            break
+                        process._ending = True
+                        if not await _send_direct(call, item):
+                            break
+                    with suppress(Exception):
+                        await _let_fall(call.done_writing())
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    # A send the closed API refused is ordinary; keep the response side readable.
+                    pass
+
+            process._feeder = asyncio.create_task(feed_direct())
+            return process
+        if call is not None:
+            call.cancel()
         process_holder: list[AsyncProcess] = []
 
         async def feed() -> AsyncIterator[inside_pb2.ExecRequest]:
             try:
-                yield inside_pb2.ExecRequest(
-                    start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
-                )
+                yield start
                 while True:
                     item = await outgoing.get()
                     if item is None:
@@ -2240,6 +2284,50 @@ class AsyncImageOperations(_AsyncGroup):
         return await self._client.disk.ready(disk.id, timeout=timeout)
 
 
+def _can_send_direct(call: Any) -> bool:
+    cython = getattr(call, "_cython_call", None)
+    metadata_sent = getattr(call, "_metadata_sent", None)
+    return (
+        bool(_REFUSED_SEND)
+        and callable(getattr(cython, "send_serialized_message", None))
+        and callable(getattr(metadata_sent, "is_set", None))
+        and callable(getattr(metadata_sent, "wait", None))
+        and callable(getattr(call, "_request_serializer", None))
+        and isinstance(getattr(call, "_done_writing_flag", None), bool)
+    )
+
+
+async def _let_fall(sending: Any) -> None:
+    task = asyncio.ensure_future(sending)
+    try:
+        await asyncio.wait({task})
+    except asyncio.CancelledError:
+        task.cancel()
+        raise
+    if not task.cancelled():
+        task.exception()
+
+
+async def _send_direct(call: Any, request: inside_pb2.ExecRequest) -> bool:
+    """Send one request without ending the response side when the API closed the stream."""
+    if call.done() or getattr(call, "_done_writing_flag", False):
+        return False
+    metadata_sent = getattr(call, "_metadata_sent", None)
+    if metadata_sent is not None and not metadata_sent.is_set():
+        await metadata_sent.wait()
+        if call.done():
+            return False
+    try:
+        await call._cython_call.send_serialized_message(call._request_serializer(request))
+    except _REFUSED_SEND:
+        return False
+    except asyncio.CancelledError:
+        if not call.cancelled():
+            call.cancel()
+        raise
+    return True
+
+
 class AsyncProcess:
     """A command kept open in an asyncio program."""
 
@@ -2249,6 +2337,7 @@ class AsyncProcess:
         self._ended = False
         self._closed = False
         self._ending = False
+        self._feeder: asyncio.Task[None] | None = None
 
     async def _send(self, request: inside_pb2.ExecRequest) -> None:
         """Queue input unless the server has already closed the stream.
@@ -2341,6 +2430,8 @@ class AsyncProcess:
         # Unblock the request feeder too: cancelling the call alone can leave
         # it waiting on the queue forever.
         self._ended = True
+        if self._feeder is not None:
+            self._feeder.cancel()
         self._outgoing.put_nowait(None)
         self._call.cancel()
 

@@ -1,6 +1,10 @@
 """The rest of the surface: access keys, the async host/secret/access groups,
 async spawn and branches."""
 
+import asyncio
+
+import pytest
+
 import virtax_flow
 
 
@@ -182,3 +186,51 @@ async def test_acompare_shows_what_two_async_forks_changed(aclient):
         await aclient.machine.fs.write(right.id, "/only", "right")
         seen = await virtax_flow.acompare(aclient, left.id, right.id)
         assert seen.changed == ("/only",)
+
+
+async def test_async_direct_send_ignores_refused_send_after_close():
+    from virtax_flow._pb.virtax.control import inside_pb2
+    from virtax_flow.aio import _can_send_direct, _cygrpc, _send_direct
+
+    if _cygrpc is None:
+        pytest.skip("grpcio without cygrpc internals")
+
+    class Cython:
+        async def send_serialized_message(self, raw):
+            raise _cygrpc.InternalError("send after close")
+
+    class Meta:
+        def is_set(self):
+            return True
+
+        async def wait(self):
+            return True
+
+    class Call:
+        _cython_call = Cython()
+        _metadata_sent = Meta()
+        _done_writing_flag = False
+
+        def done(self):
+            return False
+
+        def _request_serializer(self, request):
+            return request.SerializeToString()
+
+    call = Call()
+    assert _can_send_direct(call)
+    assert await _send_direct(call, inside_pb2.ExecRequest()) is False
+
+
+async def test_async_concurrent_short_spawns_keep_exit_codes(aclient):
+    boot = await aclient.image.oci("docker.io/library/busybox:1.37")
+    machine = await aclient.machine.create(boot.id, wait=True)
+
+    async def one() -> bool:
+        process = await aclient.machine.spawn(machine.id, ["echo", "hi"])
+        await process.resize(80, 24)
+        await process.end()
+        result = await process.wait()
+        return result.ok and result.text == "hi\n" and result.code == 0
+
+    assert all(await asyncio.gather(*(one() for _ in range(24))))

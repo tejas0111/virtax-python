@@ -1783,3 +1783,12 @@ live proof; Astra's contention critique of the transaction demo was fixed with
 continuous background traffic + a real admission fence (busy refusals, drain,
 consistent restored prefix) while unfenced captures tear. Added a real SIGKILL
 coordinator-crash recovery test. 964 tests, gate green.
+
+## Iteration 181 (round 110: Astra 8/9/9, Iceman 8/7/7, Beam 8/8/7)
+
+Astra scored 26/30 with 9/10 build quality; main remaining critique was no
+restored application accepting the next transaction. Demo now restarts fresh
+servers from restored ledger bytes: torn stack rejects next order, Fleet Cut
+stack accepts it durably on all three tiers. Beam reproduced async spawn
+exit-code race (10/1500 under stress); fixed via direct bidi send, 0/3000 after,
+regression tests added. 967 tests, gate green.

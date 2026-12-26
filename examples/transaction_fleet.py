@@ -18,6 +18,10 @@ if __name__ == "__main__":
         f"fleet cut under load: restored={restored} equal={equal} pre_cut_preserved={preserved} "
         f"busy_refusals={result.busy} resumed_to order {result.resumed}"
     )
+    print(
+        f"torn restored stack: next order {result.torn['web'][-1] + 1} rejected (inconsistent ledgers)"
+    )
+    print(f"fleet restored stack: next order {result.fleet_next_order} accepted on all three tiers")
     print("Real host processes, TCP sockets and guest-service barrier shell commands.")
     print(
         "Fake control plane restores ledger bytes only; no VM memory, sockets or real-cluster run."

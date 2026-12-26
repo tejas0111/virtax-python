@@ -9,7 +9,7 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -32,6 +32,10 @@ def parse_ledger(text: str) -> list[int]:
     return [int(line) for line in text.splitlines()]
 
 
+class _OutOfSequence(RuntimeError):
+    """An explicit sequence rejection, distinct from a transport failure."""
+
+
 def _request(directory: Path, order: int) -> bool:
     web = directory.name == "web"
     port = int((directory / "ready").read_text())
@@ -43,6 +47,8 @@ def _request(directory: Path, order: int) -> bool:
         raise ConnectionError("connection closed before reply")
     if reply == f"busy {order}\n".encode():
         return False
+    if reply == f"out-of-sequence {order}\n".encode():
+        raise _OutOfSequence(f"{directory.name} rejected order {order}")
     expected = f"{'ack' if web else 'ok'} {order}\n".encode()
     if reply != expected:
         raise RuntimeError(f"{directory.name}: expected {expected!r}, got {reply!r}")
@@ -105,9 +111,13 @@ def _serve(directory: Path) -> None:
     if web:
         # Resume visits web first. Keep admission closed until its peers resume.
         fences.extend(directory.parent / tier / "fence" for tier in ("db", "cache"))
-    last = 0
+    path = directory / "ledger"
+    orders = parse_ledger(path.read_text()) if path.exists() else []
+    if orders != list(range(1, len(orders) + 1)):
+        raise ValueError(f"non-sequential ledger: {path}")
+    last = len(orders)
     (directory / "pid").write_text(str(os.getpid()))
-    with socket.socket() as server, (directory / "ledger").open("a") as ledger:
+    with socket.socket() as server, path.open("a") as ledger:
         server.bind((HOST, 0))
         server.listen()
         address = directory / "port"
@@ -140,18 +150,23 @@ def _serve(directory: Path) -> None:
                             os.fsync(ledger.fileno())
                             last = order
                         elif order != last:
-                            raise ValueError("out of sequence")
+                            raise _OutOfSequence(f"expected {last + 1}, got {order}")
                         # A retry after a lost reply reuses the durable last ID.
+                    except _OutOfSequence:
+                        reply = "out-of-sequence"  # propagate a peer's rejection to the client
                     finally:
                         inflight.write_text("0")
                     conn.sendall(f"{reply} {order}\n".encode())
-                except (ConnectionError, TimeoutError):
+                except (ConnectionError, TimeoutError, ValueError):
                     continue  # The caller retries the same ID on a fresh socket.
 
 
 def _reap(process: subprocess.Popen[bytes]) -> None:
-    process.send_signal(signal.SIGCONT)
-    process.terminate()
+    if process.poll() is not None:
+        return
+    with suppress(ProcessLookupError):
+        process.send_signal(signal.SIGCONT)
+        process.terminate()
     try:
         process.wait(timeout=1)
     except subprocess.TimeoutExpired:
@@ -160,12 +175,23 @@ def _reap(process: subprocess.Popen[bytes]) -> None:
 
 
 def _start(stack: ExitStack, directory: Path) -> subprocess.Popen[bytes]:
-    directory.mkdir()
+    directory.mkdir(exist_ok=True)
     process = subprocess.Popen(
         [sys.executable, "-m", "virtax_flow.testing.transaction_demo", str(directory)]
     )
     stack.callback(_reap, process)
     return process
+
+
+def _start_stack(stack: ExitStack, root: Path) -> dict[str, subprocess.Popen[bytes]]:
+    processes = {tier: _start(stack, root / tier) for tier in TIERS}
+    deadline = time.monotonic() + 5
+    for tier, process in processes.items():
+        while not (root / tier / "ready").exists():
+            if process.poll() is not None or time.monotonic() >= deadline:
+                raise RuntimeError(f"{root.name}/{tier} failed to start")
+            time.sleep(0.01)
+    return processes
 
 
 def _config(directory: Path, pid: int) -> dict[str, Any]:
@@ -233,17 +259,40 @@ class TransactionResult:
     resumed: int
     fenced: set[str]
     pids: list[int]
+    torn_next_accepted: bool
+    fleet_next_accepted: bool
+    fleet_next_order: int
+    fleet_after: dict[str, list[int]]
 
 
-def _restore(client: Client, points: dict[str, str]) -> dict[str, list[int]]:
+def _restore(client: Client, points: dict[str, str], root: Path) -> dict[str, list[int]]:
     ledgers = {}
     for tier, point in points.items():
         mid = client.machine.create(point, wait=True).id
         try:
-            ledgers[tier] = parse_ledger(client.machine.fs.read_text(mid, "/ledger"))
+            data = b"".join(client.machine.fs.read(mid, "/ledger"))
+            (root / tier).mkdir(parents=True)
+            (root / tier / "ledger").write_bytes(data)
+            ledgers[tier] = parse_ledger(data.decode())
         finally:
             _remove(client, mid)
     return ledgers
+
+
+def _restart(root: Path, order: int, pids: list[int]) -> tuple[bool, dict[str, list[int]]]:
+    with ExitStack() as stack:
+        processes = _start_stack(stack, root)
+        pids.extend(process.pid for process in processes.values())
+        try:
+            accepted = _request(root / "web", order)
+        except _OutOfSequence:
+            accepted = False
+        else:
+            if not accepted:
+                raise AssertionError("unexpected busy reply from a fresh stack")
+    # Check files after reaping the restarted servers, independent of their memory.
+    after = {tier: parse_ledger((root / tier / "ledger").read_text()) for tier in TIERS}
+    return accepted, after
 
 
 def _scenario(
@@ -291,7 +340,8 @@ def _scenario(
         traffic.thread.join()
 
     acknowledged = traffic.snapshot()
-    torn = _restore(client, independent)
+    torn_root = root / "restored_torn"
+    torn = _restore(client, independent, torn_root)
     missing = [order for order in window if any(order not in ids for ids in torn.values())]
     if not (
         torn["web"][-1] < torn["db"][-1] < torn["cache"][-1]
@@ -304,7 +354,10 @@ def _scenario(
     for tier in TIERS:
         if parse_ledger((root / tier / "ledger").read_text()) != acknowledged:
             raise AssertionError(f"{tier} did not advance after resume")
-    fleet = _restore(client, {tier: report.points[mid] for tier, mid in machines.items()})
+    fleet_root = root / "restored_fleet"
+    fleet = _restore(
+        client, {tier: report.points[mid] for tier, mid in machines.items()}, fleet_root
+    )
     boundary = fleet["web"]
     if not (
         traffic.busy > 0
@@ -314,6 +367,14 @@ def _scenario(
         and len(acknowledged) >= len(boundary) + 2
     ):
         raise AssertionError(f"restored ledgers disagree with acknowledgements: {fleet}")
+    all_pids = pids.copy()
+    torn_accepted, torn_after = _restart(torn_root, torn["web"][-1] + 1, all_pids)
+    if torn_accepted or torn_after != torn:
+        raise AssertionError(f"torn stack failed to reject without writing: {torn_after}")
+    next_order = boundary[-1] + 1
+    fleet_accepted, fleet_after = _restart(fleet_root, next_order, all_pids)
+    if not fleet_accepted or any(ids != [*boundary, next_order] for ids in fleet_after.values()):
+        raise AssertionError(f"restarted fleet failed to commit order {next_order}: {fleet_after}")
     return TransactionResult(
         acknowledged=acknowledged,
         window=window,
@@ -324,20 +385,18 @@ def _scenario(
         fleet=fleet,
         resumed=acknowledged[-1],
         fenced=fenced,
-        pids=pids,
+        pids=all_pids,
+        torn_next_accepted=torn_accepted,
+        fleet_next_accepted=fleet_accepted,
+        fleet_next_order=next_order,
+        fleet_after=fleet_after,
     )
 
 
 def run_transaction_demo() -> TransactionResult:
     with TemporaryDirectory() as temp, ExitStack() as stack:
         root = Path(temp)
-        processes = {tier: _start(stack, root / tier) for tier in TIERS}
-        deadline = time.monotonic() + 5
-        for tier, process in processes.items():
-            while not (root / tier / "ready").exists():
-                if process.poll() is not None or time.monotonic() >= deadline:
-                    raise RuntimeError(f"{tier} failed to start")
-                time.sleep(0.01)
+        processes = _start_stack(stack, root)
         with Control() as cluster, Client(cluster.endpoint, "test") as client:
             try:
                 return _scenario(root, processes, cluster, client)

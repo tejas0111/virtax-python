@@ -1,9 +1,9 @@
 # Real-cluster proof: default `mode=remote` needs no KVM on the runner at all
 # (set VIRTAX_API / VIRTAX_API_KEY secrets); `mode=install` boots a real
-# single-node virtax 0.1.19 cluster on a KVM-capable runner.
+# single-node virtax 0.1.21 cluster on a KVM-capable runner.
 #
 # Trigger: Actions -> "live cluster proof" -> Run workflow.
-# Follows https://docs.virtax.dev/setup/install/one-server with virtax 0.1.19,
+# Follows https://docs.virtax.dev/setup/install/one-server with virtax 0.1.21,
 # then runs conformance, benchmark, bisect and the cluster pytest smoke tests,
 # uploading every JSON report as an artifact.
 name: live cluster proof

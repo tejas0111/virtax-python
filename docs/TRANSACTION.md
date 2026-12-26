@@ -3,9 +3,10 @@
 One background client keeps submitting orders through both capture strategies.
 Independent captures restore different ledger prefixes. During Fleet Cut, the
 client sees real `busy` replies while the application fence drains admitted
-work and refuses new writes. All three coordinated points restore the same
-acknowledged prefix. **Restoration here means reading ledger bytes from fake
-machines**, not restarting the TCP services from VM snapshots.
+work and refuses new writes. The demo starts **fresh web, db and cache
+processes from each set of restored ledger bytes**. The torn stack rejects
+web's next order. The coordinated stack accepts it and persists it on all
+three tiers. The local control plane simulates point bookkeeping.
 
 Run from the repository root with the project installed on Linux (`/proc`,
 `/bin/sh` and standard shell utilities):
@@ -17,9 +18,11 @@ python examples/transaction_fleet.py
 Observed output (order counts, capture boundaries and refusal counts vary):
 
 ```text
-acknowledged: 12 orders
-torn restore: web=[1, 2, 3, 4] db=[1, 2, 3, 4, 5, 6] cache=[1, 2, 3, 4, 5, 6, 7, 8] missing=[5, 6, 7, 8]
-fleet cut under load: restored=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] equal=True pre_cut_preserved=True busy_refusals=4 resumed_to order 12
+acknowledged: 10 orders
+torn restore: web=[1, 2, 3] db=[1, 2, 3, 4, 5] cache=[1, 2, 3, 4, 5, 6, 7] missing=[4, 5, 6, 7]
+fleet cut under load: restored=[1, 2, 3, 4, 5, 6, 7, 8] equal=True pre_cut_preserved=True busy_refusals=3 resumed_to order 10
+torn restored stack: next order 4 rejected (inconsistent ledgers)
+fleet restored stack: next order 9 accepted on all three tiers
 Real host processes, TCP sockets and guest-service barrier shell commands.
 Fake control plane restores ledger bytes only; no VM memory, sockets or real-cluster run.
 ```
@@ -42,7 +45,7 @@ before capturing db, then repeats that rule for cache. This deliberately
 spaces the captures while the client runs independently. `missing` counts only
 orders already acknowledged immediately before requesting the cache capture
 and absent from at least one restored ledger. In the run above, cache contained
-order 8 but neither web nor db did. Later orders aren't charged to this window.
+order 7 but neither web nor db did. Later orders aren't charged to this window.
 
 **Fleet Cut.** The demo records the acknowledged list just before calling
 `virtax_flow.fleet.fleet_cut`. The coordinator invokes `GuestServiceCore`
@@ -71,9 +74,30 @@ can be part of the cut.
 
 For both strategies the before-capture hook copies raw ledger bytes into
 `/ledger` on the corresponding fake `Control` machine. The demo creates a fresh
-fake machine from each point and reads `/ledger` via `client.machine.fs.read_text`.
-It joins the client thread, removes machines and points, and reaps the child
-processes even on failure.
+fake machine from each point and reads `/ledger` via `client.machine.fs.read`.
+It copies those bytes directly into separate directories for each restored
+stack. Only the ledger is transferred; each process creates new sockets and
+its own admission state.
+
+## Restarting the restored stack
+
+Each fresh server validates that its ledger contains consecutive IDs starting
+at 1 and uses the last ID as its starting position. The demo waits for all
+three listeners, then sends web's next order over TCP.
+
+- **Independent points:** Web ends at 3 and requests `apply 4` from db. Db
+  already ends at 5, so 4 is neither its next ID nor a retry of its last ID.
+  Db returns `out-of-sequence 4` and web forwards that rejection. The demo
+  checks that all three ledgers remain unchanged. A timeout or a dropped
+  connection fails the demo rather than counting as a rejection.
+- **Fleet Cut:** All three ledgers end at 8. The fresh stack accepts order 9
+  through the normal db → cache → web write and `fsync` path. After web replies
+  `ack 9`, the demo stops the fresh processes and reads each file back. Each
+  must equal its restored contents plus exactly one new record, 9. The original
+  stack reached 10 independently; the restarted stack has its own history.
+
+The demo joins the client thread, removes machines and points, and reaps the
+original and restarted processes even on failure.
 
 This local run exercises the coordinator and guest-service shell commands.
 It does not restore VM memory or socket state, run on a real cluster, or

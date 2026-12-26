@@ -157,7 +157,9 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         Linux processes without a VM, and <code>python examples/transaction_fleet.py</code> runs
         real web/db/cache TCP services under continuous traffic: independent captures restore
         different prefixes and miss acknowledged orders, while Fleet Cut refuses new admissions
-        (busy replies), drains in-flight work and restores one equal acknowledged prefix. Guest barrier commands are responsible for actually fencing
+        (busy replies), drains in-flight work and restores one equal acknowledged prefix.
+        Fresh processes restarted from the restored ledgers reject the next order on the torn
+        stack and accept it on all three tiers of the Fleet Cut stack. Guest barrier commands are responsible for actually fencing
         the application. The demo runs on the fake plane; real-cluster validation is pending.</p>
       <p><a href="fleet.html">Step through the recorded Fleet Cut run <span aria-hidden="true">&rarr;</span></a></p>
     </div>
@@ -173,7 +175,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane. The guest service also
         runs in local Unix-socket gRPC tests. Real-cluster validation is pending.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>964</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>967</span> passed, 2 skipped &middot; <span>27/27</span> differential checks</p>
     </div>
   </section>
 
@@ -294,7 +296,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>964 passed, 2 skipped</strong>
+        <strong>967 passed, 2 skipped</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
