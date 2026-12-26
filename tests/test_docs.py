@@ -117,13 +117,15 @@ def test_live_guest_hooks_proof():
 def test_live_proofs_require_real_identical_state():
     for path in (".github/workflows/live.yml", "scripts/prove-live.sh"):
         body = (ROOT / path).read_text()
-        command = "python -m virtax_flow state-fidelity --json state-fidelity.json\n"
+        command = "python -m virtax_flow state-fidelity --workload server --json state-fidelity.json\n"
         validation = body.split(command, 1)[1].split("python -m virtax_flow lineage", 1)[0]
         assert 'state = json.loads(Path("state-fidelity.json").read_text())' in validation
         assert 'assert state["diff"]["identical"] is True' in validation
         assert 'assert state["backend"]["simulated"] is False' in validation
         assert 'state["backend"]["build"] != "virtax-fake"' in validation
         assert 'assert state["cleanup_ok"] is True and state["cleanup_errors"] == []' in validation
+        assert 'sock.get("port", 0)) == 18123' in validation
+        assert '/var/lib/virtax-flow-fidelity/state' in validation
 
 
 def test_live_proofs_require_real_bisect_finding():
