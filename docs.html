@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs - virtax-python</title>
 <meta name="description" content="Getting started, concepts, reference and a worked tutorial for the Python SDK for virtax.">
+<meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/winning-proof-poster-v2.jpg">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <style>
-  .docs { display: grid; grid-template-columns: 220px 1fr; gap: 64px; padding: 56px 0 96px; }
+  .docs { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 64px; padding: 56px 0 96px; }
+  .docs aside, .docs article { min-width: 0; }
   .docs aside { position: sticky; top: 24px; align-self: start; }
   .docs aside p { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
   .docs aside a { display: block; font-family: var(--mono); font-size: 13px; text-decoration: none; padding: 6px 0; color: var(--muted); }
   .docs aside a:hover { color: var(--signal); }
   .docs article { max-width: 72ch; }
+  .docs pre { max-width: 100%; }
   .docs section { padding: 8px 0 56px; border-bottom: 1px solid var(--rule); margin-bottom: 48px; }
   .docs h2 { max-width: none; margin-bottom: 20px; }
   .docs h3 { margin: 32px 0 8px; }
@@ -25,21 +28,23 @@
   .docs table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 16px 0; }
   .docs th, .docs td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
   .docs th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 400; }
-  @media (max-width: 820px) { .docs { grid-template-columns: 1fr; gap: 24px; } .docs aside { position: static; } }
+  @media (max-width: 820px) { .docs { grid-template-columns: minmax(0, 1fr); gap: 24px; } .docs aside { position: static; } }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
-  <nav aria-label="Main">
-    <a href="index.html#why">Why</a>
-    <a href="index.html#what">What</a>
-    <a href="replay.html">Replay</a>
-    <a href="docs.html" aria-current="page">Docs</a>
-    <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
-    <a href="index.html#install">Install</a>
-  </nav>
+  <div class="top-inner">
+    <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
+    <nav aria-label="Main">
+      <a href="index.html#why">Why</a>
+      <a href="index.html#what">What</a>
+      <a href="replay.html">Replay</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
+      <a href="index.html#install">Install</a>
+    </nav>
+  </div>
 </header>
 
 <main id="main" class="docs">
@@ -55,6 +60,29 @@
     <section id="start">
       <p class="kicker">Getting started</p>
       <h2>Test a checkpoint before you rely on it.</h2>
+      <h3>Check the real-cluster results offline</h3>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 2,549 pre-cut acknowledgments on three networked guests.
+        A fourth guest sent orders. Independent points restored 5 / 645 / 1,265 and missed 1,260 acknowledged orders.
+        A fresh stack rejected 6 without writing. The cut restored 2,557 on each tier; fresh services persisted 2,558 on all three.
+        One worker hosted the guests. Restarts used ledger bytes, not live TCP sessions.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/horizon-sqlite.json">Eight SQLite warm forks</a> from eight real memory points retained a connection-local marker.
+        The forward reader passed throughout. The old reader missed acknowledged <code>order-42</code> at boundary 2 and recovered at 3.
+        Dual-write made both readers pass all four boundaries.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 83, 259 and 204 ms to recover after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded. Both writers advanced.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs. Fleet Cut epochs matched in 10/10, at a higher median combined time (4.784 vs 3.200 s). This was a small, fixed-order sample.</p>
+      <p><a href="index.html#film">Watch the proof</a> &mdash; typeset replay of actual captured terminal output &middot; motion reconstruction.
+        <a href="assets/winning-proof-82s.mp4">Open MP4</a> &middot;
+        <a href="assets/winning-proof-poster-v2.jpg">Poster</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4">GitHub</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/transcript.txt">Transcript</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.srt">Captions SRT</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.vtt">Captions VTT</a></p>
+      <p>From the repository root run <code>python scripts/verify_evidence.py</code> (standard library only).
+        Expect <code>PASS: 22 JSON files passed, build 8c7846ee18fee6db</code>.
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
+      <p>Local suite: 1,091 passed, 2 skipped.</p>
+      <h3>Run the examples</h3>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>
       <pre><code><span class="dim"># from the submission repository</span>
@@ -74,9 +102,10 @@ client = virtax_flow.connect()                 # https://api.example.com  or  10
       <p>Against a cluster, <code>python -m virtax_flow doctor</code> checks the address, the
         connection, the build and the leader, and never prints the key.</p>
       <p>The <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/RUNNING_ON_A_CLUSTER.md">live proof workflow</a>
-        defaults to <code>mode=remote</code>. A successful run bundles ten JSON reports,
-        including <code>schedules.json</code>, <code>horizon.json</code>, <code>guest-hooks.json</code>
-        and <code>fleet-cut.json</code>, with SDK-generated <code>cluster-info.txt</code>.
+        defaults to <code>mode=remote</code>. A successful run bundles twelve JSON reports,
+        including <code>schedules.json</code>, <code>horizon.json</code>, <code>guest-hooks.json</code>,
+        <code>fleet-cut.json</code>, <code>transaction-live.json</code> and
+        <code>transaction-fleet.json</code>, with SDK-generated <code>cluster-info.txt</code>.
         The Fleet Cut report records an honest <code>unavailable</code> when the service is absent. The hook report says <code>verified</code>
         when the lifecycle checks pass or <code>unavailable</code> when the service is absent.</p>
       <h3>Your first machine</h3>
@@ -97,7 +126,7 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
       <div class="table-scroll"><table>
         <tr><th>Thing</th><th>What it is</th></tr>
         <tr><td><strong>Machine</strong></td><td>A KVM VM with its own kernel: an <code>oci</code> machine runs a container image, an <code>efi</code> machine boots its own OS. It has a phase (stopped, running, paused, hibernated) and a wanted phase.</td></tr>
-        <tr><td><strong>Disk</strong></td><td>Block storage that outlives machines. Copy-on-write avoids an eager full-disk copy; the real run measured a 2.86 ms median disk-copy operation.</td></tr>
+        <tr><td><strong>Disk</strong></td><td>Block storage that outlives machines. Copy-on-write avoids an eager full-disk copy; the real run measured a 5.1 ms median disk-copy operation.</td></tr>
         <tr><td><strong>Point</strong></td><td>A machine at one instant: memory, processors, devices and disks. This is the primitive behind forks, templates and rollbacks.</td></tr>
         <tr><td><strong>Network</strong></td><td>A set of machines that reach each other and nothing else. A machine joins with a net device.</td></tr>
       </table></div>
@@ -155,10 +184,10 @@ print(result.format())</code></pre>
         <code>strategy="auto", allow_in_place=True</code>.</p>
       <h3>More workflows</h3>
       <ul>
-        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a> checks simultaneous fork placement before and after each single worker loss. Read-only; verified against local inventory tests and on a real rules-10 cluster with two equal-1 GiB points: `deficit`, exit 1; pool 4/6 with a min-cut explanation and warm 0/6 because `whole_on=[]` (512 MiB margin).</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CAPACITY.md">N-1 warm-fleet capacity gate</a> checks simultaneous fork placement before and after each single worker loss. Read-only; verified against local inventory tests and on a real rules-10 cluster with two equal-1 GiB points: <code>deficit</code>, exit 1; pool 4/6 with a min-cut explanation and warm 0/6 because <code>whole_on=[]</code> (512 MiB margin). Positive multi-worker placement was not exercised.</li>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/SCHEDULES.md">Schedule Explorer</a> checks actor interleavings. In the fake-plane lost-update demo, 2 pass and 4 fail.</li>
-        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a> checks both readers after each step. On the fake plane, the old reader fails at boundary 2 and recovers at boundary 3.</li>
-        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Fleet Cut</a> coordinates Quiesce, capture and Resume across machines through the guest service. Independent captures restore epochs 1,2,3; a fleet cut restores 3,3,3. A durable journal and <code>--recover</code> reconcile crashed coordinators, and the live proof fences a real writing process with SIGSTOP/CONT. <code>python examples/transaction_fleet.py</code> runs real TCP web/db/cache order services under continuous traffic and shows acknowledged orders lost after independent captures but preserved by Fleet Cut's admission fence and drain; fresh processes restarted from the restored ledgers reject the next order on the torn stack and accept it on the Fleet Cut stack. Local demos use fake point bookkeeping (ledger bytes only); the real-cluster Fleet Cut proof restored real writers at fence epochs 168/88/9 and advanced restored forks to 169/89/10 after Resume (`fleet-cut.json`).</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">Rollback Horizon</a> checks both readers after each step. Run the SQLite proof separately with <code>python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json</code>.</li>
+        <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Fleet Cut</a> coordinates Quiesce, capture and Resume across machines through the guest service. Simulated independent captures restore epochs 1,2,3; a fleet cut restores 3,3,3. A durable journal and <code>--recover</code> reconcile crashed coordinators, and the live proof fences a real writing process with SIGSTOP/CONT. <code>python examples/transaction_fleet.py</code> runs real TCP web/db/cache order services under continuous traffic and shows acknowledged orders lost after independent captures but preserved by Fleet Cut's admission fence and drain; fresh processes restarted from the restored ledgers reject the next order on the torn stack and accept it on the Fleet Cut stack. Local demos use fake point bookkeeping (ledger bytes only); the real-cluster Fleet Cut proof restored real writers at fence epochs 168/88/9 and advanced restored forks to 169/89/10 after Resume (<code>fleet-cut.json</code>).</li>
         <li><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/GUEST_SERVICE.md">Real guest service</a> provides capture hooks and state inspection. Verified with local Unix-socket gRPC and fake lifecycle dispatch, and on a real cluster (`guest-hooks.json`: `verified`, before-capture / after-start-from-point / after-wake; follow-up run executed real commands).</li>
       </ul>
       <h3>Retries and the leader</h3>

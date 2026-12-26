@@ -1,5 +1,5 @@
 // Small enhancements only: the page works without this file.
-// Copy buttons on shell blocks, and the current section marked in the nav.
+// Copy buttons on shell blocks, current section marked in the nav, hero video play.
 
 for (const block of document.querySelectorAll("pre.shell")) {
   const button = document.createElement("button");
@@ -16,6 +16,18 @@ for (const block of document.querySelectorAll("pre.shell")) {
     }
   });
   block.append(button);
+}
+
+for (const trigger of document.querySelectorAll("[data-play]")) {
+  trigger.addEventListener("click", (event) => {
+    const target = document.querySelector(trigger.getAttribute("data-play"));
+    if (target && typeof target.play === "function") {
+      // Let the anchor scroll first; play after the jump.
+      window.setTimeout(() => {
+        target.play().catch(() => {});
+      }, 250);
+    }
+  });
 }
 
 const links = [...document.querySelectorAll(".top nav a")].filter((a) =>
@@ -38,7 +50,7 @@ if (sections.length && "IntersectionObserver" in window) {
         }
       }
     },
-    { rootMargin: "-40% 0px -55% 0px" },
+    { rootMargin: "-35% 0px -60% 0px" },
   );
   for (const section of sections) observer.observe(section);
 }
