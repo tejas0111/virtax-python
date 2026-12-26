@@ -1,0 +1,135 @@
+{
+  "status": "consistent",
+  "backend": {
+    "build": "8c7846ee18fee6db",
+    "simulated": false,
+    "endpoint": "10.40.14.123:7400"
+  },
+  "machines": {
+    "web": "mch_ee6bab04f1497228a3f4",
+    "db": "mch_ca258f0398ec4f79543d",
+    "cache": "mch_2e5577cf6fad2464e5ae",
+    "client": "mch_8b0737a3fa26e8707e73"
+  },
+  "independent": {
+    "points": {
+      "web": "pnt_e604bc60f42a34096997",
+      "db": "pnt_99a70f206fc0c004f8f1",
+      "cache": "pnt_eff9374f7e191ba0cd67"
+    },
+    "missing_acknowledged": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ],
+    "torn": true,
+    "next": {
+      "order": 6,
+      "reply": "out-of-sequence 6",
+      "result": "rejected",
+      "exit_code": 3,
+      "unchanged": true
+    },
+    "boundary_orders": {
+      "web": 4,
+      "db": 644,
+      "cache": 1265
+    },
+    "ledger_web": [
+      5,
+      1,
+      5
+    ],
+    "ledger_web_sha256": "f6b49467f595b1a44e442c198b3df4d221e88efcaabc26254f8e0ad4f79b6242",
+    "ledger_db": [
+      645,
+      1,
+      645
+    ],
+    "ledger_db_sha256": "a019e9380409f251e1d5f7b5cb6b9dddee09e5a0a972e5518bcc1d052e3d7f66",
+    "ledger_cache": [
+      1265,
+      1,
+      1265
+    ],
+    "ledger_cache_sha256": "262999519d8b7e9ad4a204b4942a0e07acb12708adf2d5911d489a16f96a88f6",
+    "missing_count": 1260,
+    "missing_range": [
+      6,
+      1265
+    ]
+  },
+  "fleet": {
+    "cut_id": "0ba24d6bd9ca461f86663afbf79aa35e",
+    "points": {
+      "web": "pnt_42bf2700fc40be26af1c",
+      "db": "pnt_b6e6ed61c1750d419662",
+      "cache": "pnt_d5312c3fc2cc96d5af4c"
+    },
+    "pre_orders": 2549,
+    "post_orders": 4364,
+    "restored_covers_pre": true,
+    "prefix_of_post": true,
+    "next": {
+      "order": 2558,
+      "reply": "ack 2558",
+      "result": "accepted",
+      "exit_code": 0,
+      "lengths": {
+        "web": 2558,
+        "db": 2558,
+        "cache": 2558
+      },
+      "sha256": {
+        "web": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293",
+        "db": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293",
+        "cache": "07688cf421fcf38afc6254fd12fd3378d5bddb53a9602bcbad7db57e35074293"
+      },
+      "equal": true
+    },
+    "consistent": true,
+    "status": "consistent",
+    "quiesce_commands_executed": true,
+    "restored": {
+      "lengths": {
+        "web": 2557,
+        "db": 2557,
+        "cache": 2557
+      },
+      "sha256": {
+        "web": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3",
+        "db": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3",
+        "cache": "03fd8fec6c96cb08ba4436e6388752ace96ba286ea348740170e641398eac8a3"
+      },
+      "equal": true
+    },
+    "busy_replies": 2
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 155.76396644400666,
+  "network": "net_d36de43324df216bbd63",
+  "addresses": {
+    "web": "10.64.0.2",
+    "db": "10.64.0.3",
+    "cache": "10.64.0.4"
+  }
+}

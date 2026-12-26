@@ -485,6 +485,7 @@ def recover_fleet_cut(
                 # idempotent release of the guests it names.
                 if write_error is None:
                     write_error = error
+                    report.errors.append(f"journal write failed: {error}")
 
         # A crash can lose an acknowledgement; prepared is not the ownership oracle.
         for mid in report.machines:
@@ -493,11 +494,10 @@ def recover_fleet_cut(
         for mid, pid in data["points"].items():
             save("recovering", pid)
             _recover_point(bounded, mid, pid, cleanup_points, report)
-        if write_error is not None:
-            report.errors.append(f"journal write failed: {write_error}")
-            report.status = "recovery-incomplete"
-        elif not report.errors and report.cleanup_ok:
+        if not report.errors and report.cleanup_ok:
             report.status = "recovered"
         report.seconds = time.monotonic() - started
         save(report.status)
+        if write_error is not None:
+            report.status = "recovery-incomplete"
         return report

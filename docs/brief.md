@@ -41,3 +41,17 @@ Read 2026-12-22. The stored page text is `docs/research/hackathon-page.txt`
 - "Running on virtax" includes a client/tooling entry: the page's own ideas list
   a Python SDK.
 - The deadline is CET (Amsterdam, the organizer's seat).
+
+## 26 December 2026 — rules and hand-in recheck
+
+Sources checked: [event and registration](https://virtax.dev/hackathon/#register), [full rules](https://virtax.dev/hackathon/#rules), [submission form](https://virtax.dev/hackathon/submit).
+
+- **Window:** registration opened 21 December 2026. Register and submit by **2 January 2027, 23:59 CET (22:59 UTC)**. The last submission counts.
+- **Eligibility:** one team per person, 1–4 members aged 18+. Every member must join `#virtax-hackathon` on [Discord](https://discord.gg/ka46ermEUB). Registration asks for a [GitHub star](https://github.com/boxd-sh/virtax) for human verification. Boxd employees, contractors and their household members cannot win; prizes must be lawful to pay where entrants live.
+- **Build:** run on virtax using your own server. Identify work done during the event in the README if reusing earlier code. Respect third-party licenses and the repository code of conduct.
+- **Judging:** what the entry does with virtax, problem difficulty and engineering quality. Judges may ask for a live run. **Prizes:** $10,000 / $3,000 / $2,000, one per team. Winners must reply within 14 days; the contact receives payment by bank transfer within 30 days of replying.
+- **Hand-in:** a team member supplies the registered team name, any member's email, public repository, video link and a few sentences explaining the project and its use of virtax. README: what it does, how to run it, what is new. Required video: show it running in **3 minutes or less**; screen recording accepted via YouTube, Loom or an accessible file. A separate demo link is optional.
+
+**Assumption log (26 December).** CET is explicit. No scoring weights are published; equal weighting above is a planning assumption. The form does not specify who must star the repository beyond the registration prompt. It gives no minimum worker count. Disclose the single-worker setup and show a real run; an offline check alone does not demonstrate cluster execution.
+
+**Research implication:** show how a restored stack handles the next order, then how the old reader misses a confirmed order during migration. [Field update and evidence](research/competition/2026-12-26-field-update.md).

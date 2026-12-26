@@ -114,8 +114,13 @@ Both `.github/workflows/live.yml` and `scripts/prove-live.sh` run the lost-updat
 scenario against the cluster and require exit 1. They validate `schedules.json`:
 `status="violation"`, `total_legal=6`, `pass_count=2`, `fail_count=4`, non-null
 `witness` and `swap`, `cleanup_ok=true` and `backend.simulated=false`.
-These are acceptance criteria. The demo above uses the fake control plane;
-no real-cluster run has taken place in this sandbox.
+The [real run](../evidence/cluster-2026-12-26/schedules.json) met these criteria.
+Uncached replays from fresh roots confirmed the [failing witness](../evidence/cluster-2026-12-26/schedules-replay-fail.json)
+and [passing neighbor](../evidence/cluster-2026-12-26/schedules-replay-pass.json).
+
+These six schedules enumerate a bounded example. The [paired Fleet Cut benchmark](FLEET_CUT.md#paired-live-benchmark) instead sampled ten pairs under traffic: first reads diverged on five independent restores and matched on all ten coordinated restores.
+
+From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (22 JSON files). See [verification scope](../evidence/README.md#verify-offline).
 
 ## Limits
 

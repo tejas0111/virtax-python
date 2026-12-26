@@ -6,6 +6,37 @@ captures can straddle a transaction. Fleet Cut creates an interval in which all
 participating applications promise to hold their state still. Every capture
 starts and becomes ready inside that interval.
 
+## Did acknowledged orders survive?
+
+In the [networked proof](TRANSACTION.md), a fourth guest sent orders to web,
+db and cache on three guests sharing one physical worker. Independent points
+restored **5 / 645 / 1,265**. A fresh stack rejected order 6 without writing.
+The client saw two `busy` replies during Fleet Cut. The cut restored identical
+ledgers through **2,557**, including all **2,549** pre-cut acknowledgments.
+Fresh services persisted **2,558** on every tier from those files. This checks
+application recovery, not live TCP session continuity.
+
+Both the [order proof](../evidence/cluster-2026-12-26/transaction-fleet.json)
+and [writer follow-up](../evidence/cluster-2026-12-26/fleet-cut-fenced.json)
+record `quiesce_commands_executed=true`. The ledger comparison checks what
+those commands achieved for this single admission path.
+
+## Paired live benchmark
+
+On three real guests sharing one worker, the first reads after independent restores showed unequal epochs in **5/10** trials. Fleet Cut restored the same epoch on all three guests in **10/10**, matching each guest’s fence. All 30 restored writers processed another input after Resume, and all original writers advanced after every cut. For example, pair 2 started at `[617, 617, 617]`, restored independently at `[617, 618, 618]`, then fenced and restored at `[924, 924, 924]`.
+
+| Seconds, median / p95 (n=10) | Independent | Fleet Cut |
+|---|---:|---:|
+| Capture through ready (Fleet includes drain, fence and Resume) | 1.856 / 2.356 | 2.617 / 6.457 |
+| Parallel restore through first read on all forks | 1.128 / 1.871 | 1.160 / 5.613 |
+| Sum of timed phases per trial | 3.200 / 3.473 | 4.784 / 8.260 |
+
+Both arms submitted three captures back-to-back before waiting for readiness. Independent went first in each pair on the same three `python:3.13-slim` guests. The driver issued 6,005 numbered rounds at a minimum 50 ms interval. Each writer applied every input through its latest delivered number. During capture, guest I/O that returned `wrong-phase` backed off four seconds before retry; other replicas could continue. The first Fleet quiesce hook closed admission and drained pending inputs before the standard SIGSTOP/CONT fences. This application-specific drain makes epochs comparable; stopping unrelated counters alone does not synchronize them.
+
+The artifact’s `independent_torn_count` measures first-read divergence after restore. It cannot establish whether the epochs differed at capture time. Independent forks could finish pending inputs before those reads. Delivery skew can predate capture, so the result measures the recovered workload, not storage corruption. Verification, fork Resume tests and teardown are outside the timed phases. This is a small fixed-order sample on one cluster, with nearest-rank p95 equal to the maximum. Full runtime: 383.751 s. Cleanup verified all 63 owned machines, 60 points and 63 disks absent; zero machines and points remained. Two disks remained outside the owned set.
+
+With `VIRTAX_API`, `VIRTAX_API_KEY` and the registered `virtax-flow` service, reproduce with `python scripts/live_fleet_benchmark.py --trials 10 --json fleet-paired-benchmark.json`. [Raw pairs and timings](../evidence/cluster-2026-12-26/fleet-paired-benchmark.json), build `8c7846ee18fee6db`.
+
 ## Try it locally
 
 ```sh
@@ -32,7 +63,7 @@ application's admission gate. The gate refuses it until Resume. The example
 boots machines from all six points and reads `/epoch` from the restored disks;
 the file records the writer's state, not the fence. The simulated control plane
 and its points are disposable. This exercises the SDK, Inside/Call and fake point
-restore. The example runs on the fake plane; the real-cluster live proof separately fenced and restored real writers at equal epochs (`evidence/cluster-2026-12-26/fleet-cut.json`).
+restore. The example runs on the fake plane; the real-cluster live proof separately fenced and restored each writer at its own fence epoch (`evidence/cluster-2026-12-26/fleet-cut.json`).
 
 ## Configure the application fence
 
@@ -189,6 +220,28 @@ deleting anything. Labels alone cannot prove ownership. No prior point is
 removed by discovery.
 
 ## Recover after a coordinator crash
+
+On real cluster build `8c7846ee18fee6db`, two machines ran `guest/fleet_writer.py` under the registered `virtax-flow` service. We sent **SIGKILL** to a separate Python coordinator immediately after each selected journal write reached disk. The parent verified exit `-9` and called `recover_fleet_cut(..., cleanup_points=True)` twice on the same journal.
+
+| Durable checkpoint | Action | First recovery call |
+| --- | --- | ---: |
+| First Quiesce acknowledged | Resumed the fenced writer; sent a compensating release to the idle guest | 83 ms |
+| First point recorded | Resumed both writers; removed one point | 259 ms |
+| Both points ready, first Resume acknowledged | Resumed the remaining writer; released the idle guest; removed both points | 204 ms |
+
+All six calls returned `recovered`. After each call, both guests reported `cut: null` and `quiesced: false`, and both original writers advanced. For example, at the capture crash the writers were stopped at epochs 120 and 37; by the second check they reached 124 and 39. Each replay found zero fenced guests. `removed` is cumulative journal history. A separate point on the same source survived all six calls. Teardown verified absence of all fixture points, machines, and boot disks. No errors were reported. Total run: 35.59 s, including provisioning and cleanup.
+
+[Live evidence](../evidence/cluster-2026-12-26/fleet-recovery-live.json) · [Drill script](../scripts/live_fleet_recovery.py)
+
+To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service registered:
+
+```sh
+python scripts/live_fleet_recovery.py --json fleet-recovery-live.json
+```
+
+From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md#verify-offline), including both live reports.
+
+The drill covers coordinator process death with a surviving journal. Recovery removes only journaled points; an unacknowledged capture whose ID never reached disk requires separate inspection.
 
 Use `--journal PATH` before starting a cut. Choose a fresh path on persistent
 POSIX storage in a trusted, writable directory. Keep it separate from `--json`,

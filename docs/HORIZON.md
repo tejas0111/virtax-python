@@ -5,6 +5,31 @@ binary writes a format the old one silently ignores. `python -m virtax_flow hori
 scans every forward boundary on warm forks and reports exactly where rollback
 compatibility breaks — and where (or whether) it returns.
 
+## SQLite rollback horizon: which acknowledged order disappears?
+
+On real virtax build `8c7846ee18fee6db`, eight memory points produced eight warm forks in 112.9 seconds. Each fork answered through the original Python service's Unix socket and returned the same connection-local SQLite TEMP marker as its parent. The runner compares both readers against receipts captured before the fork. The guest models customer acknowledgments with a separate fsynced log written after SQLite commits.
+
+| Boundary | Acknowledged | Forward | Old reader | Old reader with dual-write |
+|---|---|---|---|---|
+| 0 · init | order-41 | pass | pass | pass |
+| 1 · expand | order-41 | pass | pass | pass |
+| 2 · write-v2 | order-41, order-42 | pass | **missing order-42** | pass |
+| 3 · backfill-v1 | order-41, order-42 | pass | pass | pass |
+
+Checking only the final state would miss the unsafe downgrade. Installing an `AFTER INSERT` trigger at expansion mirrors new orders into v1 in the same transaction. Both readers then pass at every boundary. `consistent` means the proof reproduced the expected failure and verified its repair. Cleanup reported no errors.
+
+With `VIRTAX_API` and `VIRTAX_API_KEY` set, run from the repository root:
+
+```sh
+python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json
+```
+
+[Recorded SQLite evidence](../evidence/cluster-2026-12-26/horizon-sqlite.json) · [Runner tests](../tests/test_rollback_orders.py).
+
+The [proof film](demo/winning-proof.mp4) is an 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes](demo/winning-proof/REPORT.md). The failed downgrade and repair are shown as a labelled typeset replay in the [158 s terminal film](demo/real-cluster-proof.mp4). For the separate three-guest order test and crash drills, see [Fleet Cut](FLEET_CUT.md).
+
+From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (22 JSON files). See [verification scope](../evidence/README.md#verify-offline).
+
 ## Demo on the fake control plane
 
 ```text
@@ -108,8 +133,7 @@ owned root point. Cleanup failures are reported with CLI exit 4.
 Both `.github/workflows/live.yml` and `scripts/prove-live.sh` run the rollback
 scenario against the cluster and require exit 1. They validate `horizon.json`:
 `status="rollback-window"`, `first_rollback_failure=2`, `recovery_boundary=3`,
-`cleanup_ok=true` and `backend.simulated=false`. These are acceptance criteria;
-no real-cluster run has taken place in this sandbox.
+`cleanup_ok=true` and `backend.simulated=false`. The [recorded file-based run](../evidence/cluster-2026-12-26/horizon.json) met these criteria. The SQLite experiment above runs separately.
 
 ## Limits
 

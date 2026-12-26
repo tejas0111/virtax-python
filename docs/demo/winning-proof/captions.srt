@@ -1,0 +1,84 @@
+1
+00:00:00,000 --> 00:00:03,500
+Your app was healthy. Your rollback lost a
+customer’s order.
+
+2
+00:00:03,500 --> 00:00:07,500
+Virtax Flow proves what survives a rollback.
+
+3
+00:00:07,500 --> 00:00:13,000
+Three guests handle orders. An outside
+client remembers every confirmation.
+
+4
+00:00:13,000 --> 00:00:18,000
+Take separate checkpoints, and each ledger
+stops at a different order.
+
+5
+00:00:18,000 --> 00:00:22,500
+The web tier is missing 1,260 confirmed
+orders.
+
+6
+00:00:22,500 --> 00:00:26,500
+A fresh stack tries order six. Out of
+sequence.
+
+7
+00:00:26,500 --> 00:00:33,000
+Fleet Cut pauses writes across all three
+guests. Now the ledgers match.
+
+8
+00:00:33,000 --> 00:00:37,500
+Every order confirmed before the cut
+survives.
+
+9
+00:00:37,500 --> 00:00:42,000
+This time, the next order sticks on all
+three tiers.
+
+10
+00:00:42,000 --> 00:00:48,000
+In ten paired trials, separate restores disagreed on five
+first reads. Fleet Cut matched every time.
+
+11
+00:00:48,000 --> 00:00:52,500
+Now roll back a SQLite migration. The new
+reader always passes.
+
+12
+00:00:52,500 --> 00:00:57,000
+At step two, the old reader can’t see order
+forty-two.
+
+13
+00:00:57,000 --> 00:01:01,000
+Backfill brings it back. But what about that
+gap?
+
+14
+00:01:01,000 --> 00:01:05,500
+Write both formats, and both readers pass at
+every step.
+
+15
+00:01:05,500 --> 00:01:11,000
+Even when we kill the coordinator, writers
+recover in all three drills.
+
+16
+00:01:11,000 --> 00:01:15,500
+One offline command verifies all twenty-two
+reports.
+
+17
+00:01:15,500 --> 00:01:22,000
+Know what survives a rollback before your
+customers find out.
+

@@ -1,0 +1,604 @@
+#!/usr/bin/env python3
+"""Check the published cluster claims offline using only Python's standard library."""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+from collections import Counter
+from pathlib import Path
+from statistics import median
+
+DEFAULT = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-26"
+REQUIRED = {
+    "conformance",
+    "benchmark",
+    "differential",
+    "bisect",
+    "state-fidelity",
+    "state-fidelity-server",
+    "schedules",
+    "schedules-replay-fail",
+    "schedules-replay-pass",
+    "horizon",
+    "guest-hooks",
+    "guest-hooks-commands",
+    "fleet-cut-fenced",
+    "capacity-gate",
+    "capacity-manifest",
+    "lineage",
+    "fleet-cut",
+    "transaction-live",
+    "transaction-fleet",
+    "horizon-sqlite",
+    "fleet-recovery-live",
+    "fleet-paired-benchmark",
+}
+TIERS = ("web", "db", "cache")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def expect(obj, **fields):
+    for key, expected in fields.items():
+        actual = obj[key]
+        require(
+            type(actual) is type(expected) and actual == expected, f"{key}: expected {expected!r}"
+        )
+
+
+def common(node, path="root"):
+    if isinstance(node, dict):
+        for key, expected in [("cleanup_ok", True), ("cleanup_errors", []), ("simulated", False)]:
+            if key in node:
+                require(
+                    node[key] == expected and type(node[key]) is type(expected),
+                    f"{path}.{key}: expected {expected}",
+                )
+        for key, child in node.items():
+            common(child, f"{path}.{key}")
+    elif isinstance(node, list):
+        for i, child in enumerate(node):
+            common(child, f"{path}[{i}]")
+
+
+def fleet_cut(d):
+    expect(d, status="consistent")
+    expect(d["report"], status="consistent", cleanup_ok=True, points=d["points"])
+    machines = d["workload"]["machines"]
+    hooks = d["hooks"]
+    require(
+        len(machines) == len(hooks) == len(set(d["points"].values())) == 3,
+        "expected three distinct points and hooks",
+    )
+    require(set(machines) == set(d["points"]) == {h["machine"] for h in hooks}, "machine mismatch")
+    for hook in hooks:
+        expect(hook, quiesce_ok=True, resume_ok=True)
+    for machine, row in machines.items():
+        fence = row["fence_epoch"]
+        require(
+            all(
+                type(row[k]) is int
+                for k in (
+                    "fence_epoch",
+                    "restored_epoch",
+                    "live_after_epoch",
+                    "restored_live_after_epoch",
+                )
+            ),
+            "non-integer epoch",
+        )
+        require(
+            row["restored_epoch"]
+            == fence
+            < min(row["live_after_epoch"], row["restored_live_after_epoch"]),
+            f"{machine}: restored/fence epoch or writer progress mismatch",
+        )
+
+
+def distinct(values, count):
+    values = list(values)
+    require(
+        len(values) == len(set(values)) == count
+        and all(isinstance(v, str) and v.strip() for v in values),
+        f"expected {count} distinct nonempty IDs",
+    )
+
+
+def positive(n):
+    return type(n) is int and n > 0
+
+
+def live(ind, fleet):
+    def parsed(raw):
+        require(set(raw) == set(TIERS), "invalid tiers")
+        result = {tier: list(map(int, raw[tier].splitlines())) for tier in TIERS}
+        for orders in result.values():
+            require(orders and orders == list(range(1, len(orders) + 1)), "invalid ledger")
+        return result
+
+    distinct(ind["points"], 2)
+    snapshots = [parsed(raw) for raw in ind["ledgers"]]
+    expect(ind, parsed=snapshots, next_point=ind["points"][-1])
+    require(len(snapshots) == 2, "missing independent snapshot")
+    for snapshot in snapshots:
+        order = len(snapshot["web"]) + 1
+        healed = [*snapshot["web"], order]
+        expect(snapshot, db=healed, cache=healed)
+    expect(
+        ind["next"],
+        result="accepted",
+        exit_code=0,
+        reply=f"ack {order}",
+        order=order,
+        ledgers=dict.fromkeys(TIERS, healed),
+    )
+    restored = parsed(fleet["ledgers"])
+    orders = restored["web"]
+    require(
+        orders and all(restored[t] == orders for t in TIERS), "empty or unequal restored ledgers"
+    )
+    expect(fleet, parsed=restored)
+    pre, post = fleet["pre_orders"], fleet["post_orders"]
+    require(pre and pre == orders[: len(pre)], "lost pre-cut orders")
+    require(
+        len(post) > len(orders) and post == list(range(1, len(post) + 1)),
+        "invalid post-cut history",
+    )
+    order = orders[-1] + 1
+    expect(
+        fleet["next"],
+        order=order,
+        reply=f"ack {order}",
+        ledgers={t: [*orders, order] for t in TIERS},
+    )
+
+
+def transaction_fleet(ind, fleet):
+    def digest(n):
+        require(type(n) is int and 0 < n <= 1_000_000, "invalid ledger length")
+        return hashlib.sha256("".join(f"{i}\n" for i in range(1, n + 1)).encode()).hexdigest()
+
+    for path in (ind, fleet):
+        require(set(path["points"]) == set(TIERS), "invalid point tiers")
+    distinct([*ind["points"].values(), *fleet["points"].values()], 6)
+    boundaries = ind["boundary_orders"]
+    require(set(boundaries) == set(TIERS), "invalid boundary tiers")
+    lengths = [ind[f"ledger_{t}"][0] for t in TIERS]
+    for tier, length in zip(TIERS, lengths, strict=True):
+        require(positive(boundaries[tier]) and boundaries[tier] <= length, "invalid ack boundary")
+        require(ind[f"ledger_{tier}"] == [length, 1, length], f"invalid {tier} ledger bounds")
+        require(ind[f"ledger_{tier}_sha256"] == digest(length), f"independent {tier} hash mismatch")
+    start = min(lengths) + 1
+    require(
+        lengths[0] < boundaries["db"] <= lengths[1] < boundaries["cache"], "invalid capture order"
+    )
+    expect(
+        ind["next"],
+        result="rejected",
+        unchanged=True,
+        order=start,
+        exit_code=3,
+        reply=f"out-of-sequence {start}",
+    )
+    last = boundaries["cache"]
+    expect(ind, missing_range=[start, last])
+    count = last - start + 1
+    require(count > 0 and len(set(lengths)) > 1, "no missing acknowledged orders")
+    expect(
+        ind, missing_count=count, missing_acknowledged=list(range(start, start + min(count, 20)))
+    )
+    expect(fleet, restored_covers_pre=True, prefix_of_post=True, quiesce_commands_executed=True)
+    require(positive(fleet["busy_replies"]), "no busy replies")
+    n = fleet["restored"]["lengths"]["web"]
+    pre, post = fleet["pre_orders"], fleet["post_orders"]
+    require(positive(pre) and positive(post) and pre <= n < post, "invalid pre/restore/post counts")
+    expect(fleet["next"], order=n + 1, reply=f"ack {n + 1}")
+    for key, length in [("restored", n), ("next", n + 1)]:
+        expect(
+            fleet[key],
+            equal=True,
+            lengths=dict.fromkeys(TIERS, length),
+            sha256=dict.fromkeys(TIERS, digest(length)),
+        )
+
+
+def sqlite_horizon(d):
+    expect(d, status="consistent", errors=[], cleanup_errors=[])
+    expect(d["repair"], migration="repair-dual-write")
+    steps = ("init", "expand", "write-v2", "backfill-v1")
+    paths = (d, d["repair"])
+    for key in ("point_id", "fork_id"):
+        distinct((b[key] for p in paths for b in p["boundaries"]), 8)
+    distinct((p["boundaries"][0]["session"] for p in paths), 2)
+    for path in paths:
+        rows = path["boundaries"]
+        session = rows[0]["session"]
+        for i, (row, step) in enumerate(zip(rows, steps, strict=True)):
+            orders = ["order-41"] if i < 2 else ["order-41", "order-42"]
+            expect(row, index=i, step=step, session=session, acknowledged=orders, expected=True)
+            for reader in ("forward", "old"):
+                failed = path is d and i == 2 and reader == "old"
+                expect(
+                    row[reader],
+                    session=session,
+                    acknowledged=orders,
+                    visible=orders[:1] if failed else orders,
+                    missing=["order-42"] if failed else [],
+                    reason="missing acknowledged order-42" if failed else "",
+                    **{"pass": not failed},
+                )
+
+
+def recovery(d):
+    expect(d, errors=[])
+    checkpoints = [
+        ("preparing", "after first Quiesce acknowledgement"),
+        ("capturing", "after first point journaled"),
+        ("resuming", "after first Resume acknowledgement with all points ready"),
+    ]
+    writers = d["writer_pids"]
+    distinct(writers, 2)
+    distinct((r["cut_id"] for r in d["drills"]), 3)
+    all_points = [d["unrelated_point"]]
+    for i, (row, (phase, checkpoint)) in enumerate(zip(d["drills"], checkpoints, strict=True)):
+        expect(
+            row,
+            name=phase,
+            journal_phase=phase,
+            kill_point=checkpoint,
+            child_returncode=-9,
+            status="recovered",
+            errors=[],
+            cleanup_errors=[],
+            cleanup_ok=True,
+            writers_advanced=True,
+            guests_idle=True,
+            unrelated_point_preserved=True,
+        )
+        prepared, resumed = set(row["prepared"]), set(row["resumed_before_kill"])
+        require(
+            len(prepared) == len(row["prepared"]) == min(i + 1, 2) and prepared <= writers.keys(),
+            "invalid prepared guests",
+        )
+        require(
+            len(resumed) == len(row["resumed_before_kill"]) == int(i == 2) and resumed <= prepared,
+            "invalid resume checkpoint",
+        )
+        points = row["points"]
+        require(len(points) == i and points.keys() <= prepared, "invalid journal points")
+        all_points.extend(points.values())
+        require(row["guests"].keys() == writers.keys(), "missing guests")
+        for machine, guest in row["guests"].items():
+            expect(guest, pid=writers[machine], cut=None, quiesced=False)
+            require(
+                positive(guest["pid"])
+                and positive(guest["before"])
+                and positive(guest["epoch"])
+                and guest["epoch"] > guest["before"],
+                "writer stalled",
+            )
+            if machine in resumed:
+                require(
+                    positive(guest["fence"]) and guest["fence"] <= guest["before"], "invalid fence"
+                )
+            else:
+                expect(guest, fence=guest["before"] if machine in prepared else None)
+        for key, pending in (("recovery", prepared - resumed), ("second_recovery", set())):
+            result = row[key]
+            expect(result, status="recovered", journal_phase="recovered")
+            for field, expected in (
+                ("resumed", pending),
+                ("released", writers.keys() - pending),
+                ("removed", points.values()),
+            ):
+                require(sorted(result[field]) == sorted(expected), f"{phase} {key}: wrong {field}")
+    distinct(all_points, 4)
+
+
+def paired_benchmark(d):
+    expect(
+        d,
+        metric_name="restored_first_read_divergence",
+        metric_scope="Epoch disagreement across restored forks at each fork's first read. "
+        "Independent consumers may advance before the first read toward inherited input; "
+        "Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.",
+    )
+    for key in ("seconds", "minimum_interval_seconds"):
+        value = d[key]
+        require(
+            type(value) in (int, float) and math.isfinite(value) and value > 0, f"invalid {key}"
+        )
+    rows = d["pairs"]
+    n = len(rows)
+    require(n == 10 and positive(d["rounds"]), "invalid trials or rounds")
+    distinct(d["machines"], 3)
+    distinct((r["cut_id"] for r in rows), n)
+    timings = {
+        f"{mode}{suffix}_seconds"
+        for mode in ("independent", "fleet")
+        for suffix in ("", "_restore", "_total")
+    }
+    require(d["timings"].keys() == timings, "wrong timing metrics")
+    torn_count = 0
+    for i, row in enumerate(rows, 1):
+        for key in (
+            "independent_pre",
+            "independent_epochs",
+            "independent_post",
+            "fleet_pre",
+            "fence_epochs",
+            "restored_epochs",
+            "restored_after",
+            "live_after",
+        ):
+            values = row[key]
+            require(
+                isinstance(values, list)
+                and len(values) == 3
+                and all(positive(x) and x <= d["rounds"] for x in values),
+                f"invalid {key}",
+            )
+        torn = len(set(row["independent_epochs"])) != 1
+        torn_count += torn
+        fences = row["fence_epochs"]
+        require(len(set(fences)) == 1, "unequal fleet fences")
+        expect(
+            row,
+            trial=i,
+            torn_independent=torn,
+            missing_or_unequal_epochs=int(torn),
+            fleet_status="consistent",
+            fleet_equal=True,
+            restored_epochs=fences,
+            fleet_restored_equal=True,
+            fleet_restored_advances=True,
+            fleet_live_advances=True,
+        )
+        for j, fence in enumerate(fences):
+            require(
+                row["independent_pre"][j]
+                <= row["independent_epochs"][j]
+                <= row["independent_post"][j]
+                <= row["fleet_pre"][j]
+                <= fence,
+                "invalid epoch sequence",
+            )
+            require(fence < min(row["restored_after"][j], row["live_after"][j]), "writer stalled")
+        for key in timings | {"independent_submit_seconds"}:
+            x = row[key]
+            require(type(x) in (float, int) and math.isfinite(x) and x > 0, f"invalid {key}")
+        for mode in ("independent", "fleet"):
+            require(
+                row[f"{mode}_total_seconds"]
+                == row[f"{mode}_seconds"] + row[f"{mode}_restore_seconds"],
+                "incorrect total time",
+            )
+    require(torn_count == 5, "expected five torn trials")
+    expect(
+        d,
+        trials=n,
+        requested_trials=n,
+        failures=[],
+        independent_observed=n,
+        independent_torn_count=torn_count,
+        independent_divergence_count=torn_count,
+        independent_divergence_fraction=torn_count / n,
+        independent_torn_fraction=torn_count / n,
+        fleet_consistent_count=n,
+        fleet_restored_equal_count=n,
+        fleet_restored_advanced_count=n,
+        fleet_live_advanced_count=n,
+    )
+    for key in timings:
+        samples = sorted(row[key] for row in rows)
+        expect(d["timings"][key], n=n, median=median(samples), p95=samples[math.ceil(0.95 * n) - 1])
+
+
+def check(name, d, build):
+    require(name in REQUIRED, "unrecognized evidence artifact")
+    common(d)
+    if name in {"fleet-recovery-live", "fleet-paired-benchmark"}:
+        expect(
+            d, simulated=False, build=build, status="consistent", cleanup_ok=True, cleanup_errors=[]
+        )
+    elif name not in {
+        "conformance",
+        "benchmark",
+        "differential",
+        "capacity-gate",
+        "capacity-manifest",
+    }:
+        expect(d["backend"], simulated=False, build=build)
+        if name not in {"bisect", "lineage"}:
+            expect(d, cleanup_ok=True)
+    if name == "horizon-sqlite":
+        sqlite_horizon(d)
+    elif name == "fleet-recovery-live":
+        recovery(d)
+    elif name == "fleet-paired-benchmark":
+        paired_benchmark(d)
+    elif name == "lineage":
+        graph = d["graph"]
+        require(graph and positive(d["events"]), "empty lineage")
+        expect(d, nodes=len(graph), removed=len(graph))
+        for key, node in graph.items():
+            expect(node, id=key)
+            require(0 <= node["created"] < node["removed"] <= d["events"], "invalid lifetime")
+    elif name == "capacity-manifest":
+        expect(d, version=1, safety_margin_bytes=536870912)
+        distinct((p["point"] for p in d["points"]), 2)
+        require(sorted(p["forks"] for p in d["points"]) == [2, 4], "incorrect fork demand")
+    elif name == "conformance":
+        expect(d, build=build)
+        rows = d["checks"]
+        require(len(rows) == len({r["name"] for r in rows}) == 13, "expected 13 distinct checks")
+        for row in rows:
+            require(row["ok"] is True, f"failed check: {row['name']}")
+    elif name == "benchmark":
+        expect(d, simulated=False, build=build)
+        for key in ("cold_boot", "capture", "disk_copy", "start_from_point"):
+            samples = d["samples"][key]
+            require(
+                len(samples) == d["rounds"] > 0
+                and all(math.isfinite(x) and x > 0 for x in samples)
+                and d[key] == median(samples),
+                f"{key}: invalid samples or median",
+            )
+    elif name == "differential":
+        expect(d, mode="cluster", differences={})
+        require(len(d["observations"]) == 14, "expected 14 observation pairs")
+        for key, pair in d["observations"].items():
+            require(pair["ours"] == pair["official"], f"{key}: observation mismatch")
+        expect(d["observations"]["build"], ours=build)
+    elif name == "bisect":
+        expect(d, first_bad=6, reproduced=True, error=None, expectation_met=True)
+        probes = {(p["at"], p["ok"]) for p in d["probes"]}
+        require({(5, True), (6, False)} <= probes, "missing pass/fail boundary probes")
+    elif name.startswith("state-fidelity"):
+        expect(d["diff"], identical=True)
+        before, after = d["before"], d["after"]
+        expect(after, files=before["files"], sockets=before["sockets"], boot_id=before["boot_id"])
+        if name.endswith("server"):
+            require(
+                any(s["port"] == 18123 and s["state"] == "LISTEN" for s in before["sockets"]),
+                "missing LISTEN on 18123",
+            )
+            require(
+                re.fullmatch(
+                    "[0-9a-f]{64}", before["files"]["/var/lib/virtax-flow-fidelity/state"]
+                ),
+                "invalid state hash",
+            )
+    elif name == "schedules":
+        expect(d, status="violation", total_legal=6, pass_count=2, fail_count=4)
+        rows = d["outcomes"]
+        require(
+            len({tuple(r["order"]) for r in rows}) == 6
+            and Counter(r["status"] for r in rows) == {"pass": 2, "fail": 4},
+            "schedule outcome mismatch",
+        )
+    elif name.startswith("schedules-replay"):
+        expect(d, status=name.split("-")[-1])
+    elif name == "horizon":
+        expect(d, status="rollback-window", first_rollback_failure=2, recovery_boundary=3)
+        require(
+            [r["rollback"] for r in d["boundaries"]] == ["pass", "pass", "fail", "pass"],
+            "rollback boundaries disagree",
+        )
+    elif name.startswith("guest-hooks"):
+        expect(d, status="verified")
+        required = {"before-capture", "after-start-from-point", "after-wake"}
+        require(
+            required <= set(d["moments"]) and required <= {a["moment"] for a in d["audit"]},
+            "missing hook moments",
+        )
+        for entry in d["audit"]:
+            expect(entry, ok=True)
+            if name.endswith("commands"):
+                require(
+                    entry["commands"]
+                    and all(c["ok"] is True and c["command"] for c in entry["commands"]),
+                    "missing or failed hook command",
+                )
+    elif name.startswith("fleet-cut"):
+        fleet_cut(d)
+        if name.endswith("fenced"):
+            expect(d["report"], quiesce_commands_executed=True)
+    elif name == "capacity-gate":
+        expect(d, build=build, rules=10, decision="deficit", issues=[], demand=6)
+        if "backend" in d:
+            expect(d["backend"], build=build, simulated=False)
+        (baseline,) = [s for s in d["scenarios"] if s["lost"] is None]
+        (worker,) = [w for w in d["workers"] if w["worker"] == "worker-0"]
+        expect(worker, slots_exact=4, slots_known=4, slots_possible=4)
+        for kind, available in [("pool", 4), ("warm", 0)]:
+            for bound in ("known", "possible"):
+                row = baseline[kind][bound]
+                expect(row, flow=available)
+                expect(
+                    row["cut"],
+                    available=available,
+                    required=6,
+                    deficit=6 - available,
+                    cut_capacity=available,
+                )
+    elif name.startswith("transaction-"):
+        expect(d, status="consistent", errors=[], cleanup_errors=[])
+        ind, fleet = d["independent"], d["fleet"]
+        distinct([fleet["cut_id"]], 1)
+        expect(ind, torn=True)
+        expect(fleet, status="consistent", consistent=True)
+        expect(fleet["next"], result="accepted", exit_code=0)
+        if name == "transaction-live":
+            distinct([d["machine"]], 1)
+            live(ind, fleet)
+        else:
+            require(set(d["machines"]) == {*TIERS, "client"}, "invalid machines")
+            distinct(d["machines"].values(), 4)
+            transaction_fleet(ind, fleet)
+    else:
+        raise ValueError("missing evidence validator")
+
+
+def verify(directory):
+    failures = {}
+    checked = []
+    try:
+        info = (directory / "cluster-info.txt").read_text()
+        (build,) = re.findall(r"^CLUSTER BUILD: (\S+)$", info, re.M)
+        require("RULES: 10" in info.splitlines(), "expected rules 10")
+    except (OSError, ValueError) as exc:
+        failures["cluster-info.txt"] = str(exc)
+        build = None
+    present = {path.stem for path in directory.glob("*.json")}
+    for name in sorted(REQUIRED | present):
+        path = directory / f"{name}.json"
+        try:
+            check(name, json.loads(path.read_text()), build)
+            checked.append(path.name)
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            AttributeError,
+            ArithmeticError,
+            RecursionError,
+        ) as exc:
+            failures[path.name] = f"{type(exc).__name__}: {exc}"
+    return {
+        "ok": not failures,
+        "build": build,
+        "checked": checked,
+        "skipped": [],
+        "failures": failures,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dir", type=Path, default=DEFAULT)
+    parser.add_argument("--json", type=Path, help="write a verification report")
+    args = parser.parse_args()
+    report = verify(args.dir)
+    for name, error in report["failures"].items():
+        print(f"FAIL {name}: {error}")
+    print(
+        f"{'PASS' if report['ok'] else 'FAIL'}: {len(report['checked'])} JSON files passed, build {report['build']}"
+    )
+    if args.json:
+        try:
+            args.json.write_text(json.dumps(report, indent=2) + "\n")
+        except OSError as exc:
+            parser.error(str(exc))
+    return int(not report["ok"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

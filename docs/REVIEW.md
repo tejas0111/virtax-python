@@ -1,27 +1,26 @@
 # For the judges: a short path through this entry
 
-Judging is on the technology: what an entry does with virtax, how hard the
-problem is, and how well it is built. This page says where those three are,
-in the order I would look.
+## 1. Check two real restores before watching the demos
 
-## 1. What it is, in one paragraph
+1. [Fleet Cut](TRANSACTION.md): three networked guests on one worker, with a fourth
+   client outside the cut. Independent points restored **5 / 645 / 1,265** and
+   missed 1,260 acknowledged orders. Fresh services rejected 6 without writing.
+   Fleet Cut restored **2,557** on every tier, covering all 2,549 pre-cut
+   acknowledgments. Restarting from those files persisted 2,558 on all tiers.
+2. [SQLite rollback](HORIZON.md): the old reader missed acknowledged `order-42`
+   only at boundary 2. Backfill hid the problem at 3. Dual-write passed every
+   boundary. Eight warm forks retained the parent SQLite session marker.
+3. **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+4. **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
+5. From the repo root, run `python scripts/verify_evidence.py` without credentials
+   or dependencies. Expect `PASS: 22 JSON files passed, build 8c7846ee18fee6db`.
+   [Coverage](../evidence/README.md) · [Tamper tests](../tests/test_verify_evidence.py).
 
-`virtax-python` (installs as `virtax_flow`) is the **workflow layer on virtax memory
-points**. It installs alongside boxd's official `virtax` SDK and can drive that
-client directly through `virtax_flow.adapt()`; it also ships a complete typed
-control client for standalone and fake-plane use. It forks one running machine
-into many futures and keeps the winner
-(`speculate`), finds the exact step that broke a stateful migration by binary
-searching captured memory points (`bisect`), diffs branches and promotes a
-canary behind a probe (`compare`, `canary`), and gives every test a warm fork
-(pytest fixtures). All of it runs in CI against a protocol-faithful fake
-control plane that serves the real protos over a real gRPC socket — and is
-cross-checked against the official `virtax` 0.1.21 SDK and a verifiable
-204-event recorded trace.
+## 2. See it and run it (offline)
 
-## 2. See it and run it (two minutes, no cluster)
-
-- Film: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·
+- **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+- [158 s terminal replay](demo/real-cluster-proof.mp4): typeset real output.
+- Fake-plane films: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·
   [89 s full cut](../docs/demo/virtax-python-film.mp4) ·
   [captions](../docs/demo/virtax-python-film.srt)
 - Interactive replay: <https://tejas0111.github.io/virtax-python/replay.html>
@@ -43,7 +42,7 @@ python examples/transaction_fleet.py                    # real TCP web/db/cache 
 ./scripts/check.sh                                      # every gate
 ```
 
-The last two demos deliberately expose a violation on the fake plane. For
+Schedules and Horizon deliberately expose violations on the fake plane. For
 capture evidence, follow [state fidelity](GUEST_STATE.md) from the observer
 to the diff, then check the [guest service](GUEST_SERVICE.md) hook log.
 
@@ -59,8 +58,8 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 | Cost-based bisect planner | `src/virtax_flow/planner.py`, `src/virtax_flow/planned.py`, [bisect guide](BISECT.md), `tests/test_planner.py`, `tests/test_planner_bisect.py` | CLI `auto` compares segmented and checkpointed plans using measured costs. Fresh forks isolate destructive probes. One simulated run chose `[0, 4, 8]` (6 checks, 3 points); timings and boundaries vary. A one-point budget requires `--strategy linear` or Python `strategy="auto", allow_in_place=True` for idempotent checks. |
 | Checkpointed bisect | `src/virtax_flow/bisect.py`, `docs/BISECT.md`, `tests/test_bisect.py`, `tests/test_lineage.py` | Binary search on warm forks: 8 initial step executions + 1 confirmation execution, 6 checks, 9 points vs 36 executions for prefix replay. |
 | [Schedule Explorer](SCHEDULES.md) | `tests/test_schedules.py` | In the lost-update demo, 2 schedules pass and 4 fail. Replay the witness and compare the adjacent swap. |
-| [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
-| [Fleet Cut](FLEET_CUT.md) | `tests/test_fleet_cut.py`, `tests/test_fleet_recovery.py`, `tests/test_fleet_workload.py`, `tests/test_guest_service.py` | Quiesce/Resume barrier with idempotent cuts, conflict detection, strict readiness, resume-on-failure and owned-point rollback; independent captures restore 1,2,3 vs 3,3,3. Durable journal/`--recover` reconciles crashes without releasing another cut; the workload proof stops a real writer and checks restored epochs; a continuous-traffic real TCP three-tier order demo shows acknowledged orders lost after independent captures and preserved by Fleet Cut's admission fence (busy refusals + drained in-flight work), and fresh processes restarted from restored ledgers accept the next order only after the coordinated cut. |
+| [Rollback Horizon](HORIZON.md) | `tests/test_horizon.py`, `tests/test_rollback_orders.py` | The old reader fails at boundary 2 and recovers at 3 while the new reader passes throughout. |
+| [Fleet Cut](FLEET_CUT.md) | `tests/test_fleet_cut.py`, `tests/test_fleet_recovery.py`, `tests/test_fleet_workload.py`, `tests/test_guest_service.py` | Quiesce/Resume barrier with idempotent cuts, conflict detection, strict readiness, resume-on-failure and owned-point rollback; simulated independent captures restore 1,2,3 vs 3,3,3. Durable journal/`--recover` reconciles crashes without releasing another cut; the workload proof stops a real writer and checks restored epochs; a continuous-traffic real TCP three-tier order demo shows acknowledged orders lost after independent captures and preserved by Fleet Cut's admission fence (busy refusals + drained in-flight work), and fresh processes restarted from restored ledgers accept the next order only after the coordinated cut. |
 | [Guest service](GUEST_SERVICE.md) | `tests/test_guest_service.py`, `tests/test_guest_hooks.py` | Local Unix-socket gRPC verifies the protocol; fake lifecycle dispatch checks hook ordering and fork state. |
 | [Memory-only failure](LIVE_STATE.md) | `examples/memory_live_state.py`, `tests/test_memory_live_state.py` | On the fake plane, step 3 kills a worker while the listener and file hashes stay unchanged. |
 | [N-1 warm-fleet capacity gate](CAPACITY.md) | `tests/test_capacity_gate.py`, `tests/test_capacity_flow.py` | Check strict parsing, pin and ARM eligibility, the incomplete-capacity veto and the exhaustive placement oracle. See the [claim-to-test map](../README.md#every-claim-has-a-test). |
@@ -77,7 +76,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 974 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 1086 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
@@ -86,13 +85,13 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 
 - **A real-cluster proof completed on 26 Dec 2026** on a single-node virtax
   0.1.21 cluster (build `8c7846ee18fee6db`, rules 10, 2 members, 1 worker):
-  ten core JSON reports plus `transaction-live.json`, `state-fidelity-server.json`,
-  `guest-hooks-commands.json`, capacity and schedule-replay extras are in
+  ten core JSON reports plus `transaction-fleet.json`, `horizon-sqlite.json`, `transaction-live.json`, `state-fidelity-server.json`,
+  `guest-hooks-commands.json`, `fleet-paired-benchmark.json`, `fleet-recovery-live.json`, capacity and schedule-replay extras are in
   `evidence/cluster-2026-12-26/`, summarized in `evidence/README.md`.
-  `.github/workflows/live.yml` and `scripts/prove-live.sh` reproduce the proof
+  `.github/workflows/live.yml` and `scripts/prove-live.sh` reproduce the core proof and both transaction runs
   on another cluster (`mode=remote` with `VIRTAX_API` / `VIRTAX_API_KEY`, or
   `mode=install` on a KVM-capable runner with kernel 6.17+). Multi-worker
-  capacity failover and multi-host TCP tiers were not exercised; the 58 s /
+  capacity failover and live TCP session restoration were not exercised; the 58 s /
   89 s films, 204-event replay and local TCP transaction demo are fake-plane
   overviews, and the 158 s terminal replay is a labelled typeset replay of
   captured real output.
@@ -110,9 +109,8 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   the [memory-only demo](LIVE_STATE.md) remains local. See
   `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
-  static, so the local copy in `site/` is the same.
-- The fake models the API's behaviour, not a cluster's performance. No KVM
-  timings appear in the film or replay.
+  check the deployed revision against `site/` before submitting.
+- The fake models the API's behaviour, not a cluster's performance. The launch films and interactive replay show simulation results.
 
 ## 6. What is new
 

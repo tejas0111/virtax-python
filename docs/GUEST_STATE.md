@@ -99,7 +99,12 @@ snap = inspect_state(client, machine.id, paths=["/etc/app.conf"], transport="gue
 `src/virtax_flow/testing/fake.py` models the agent command against the fake's
 file/process/socket dictionaries so the full SDK → `Fs/Write` → `Inside/Exec`
 → JSON → diff → bisect path is exercised hermetically. **Those fake numbers are
-not measurements of virtax's memory fidelity.** `state-fidelity.json` produced
-by `live.yml` on a real cluster is the empirical measurement; until that
-workflow has run, this repository claims the mechanism and its hermetic tests,
-not a measured real-cluster fidelity result.
+not measurements of virtax's memory fidelity.** The recorded [idle run](../evidence/cluster-2026-12-26/state-fidelity.json)
+and [server run](../evidence/cluster-2026-12-26/state-fidelity-server.json)
+measure the listed observations on real forks. A listening socket does not
+establish session continuity. The [SQLite migration](HORIZON.md) separately
+checked a connection-local TEMP marker inherited by each warm fork.
+
+In that experiment eight points yielded eight forks; dual-writing kept `order-42` visible to both readers at all four boundaries. The [Fleet Cut benchmark](FLEET_CUT.md#paired-live-benchmark) separately checked progress after Resume for all 30 restored writers. In [three SIGKILL drills](FLEET_CUT.md#recover-after-a-coordinator-crash), both original writers advanced after recovery and replay.
+
+From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (22 JSON files). See [verification scope](../evidence/README.md#verify-offline).

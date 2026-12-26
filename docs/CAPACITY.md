@@ -144,6 +144,6 @@ for small graphs, worker losses, assignments, cuts and uncertainty bounds.
 Warm deficit means insufficient pinned coverage under this model. Cached copies
 or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
-choice, pool survival, launch latency or successful resume. Real-cluster
-validation is pending, particularly for placement defaults, memory accounting,
-whole-copy pin reporting and ARM compatibility. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).
+choice, pool survival, launch latency or successful resume. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
+found a baseline deficit: one worker, pool 4/6 and warm 0/6. A positive
+multi-worker fit and failover remain untested on real hardware. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).

@@ -1,6 +1,8 @@
 # Real-cluster terminal recording: 180 seconds or less
 
-A companion 158 s 1080p typeset terminal replay of the 26 Dec 2026 real-cluster
+**[Flagship proof film](demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Notes and sources](demo/winning-proof/REPORT.md). The proof film is a motion reconstruction of saved real-cluster evidence (orders, rollback, coordinator recovery, offline checks); it is not a screen recording.
+
+An earlier 158 s 1080p typeset terminal replay of the 26 Dec 2026 real-cluster
 run is at [`demo/real-cluster-proof.mp4`](demo/real-cluster-proof.mp4)
 ([transcript](demo/real-cluster-proof-transcript.txt),
 [notes](demo/real-cluster-proof-notes.md)); it replays captured commands and
@@ -123,7 +125,7 @@ python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTA
   culprit and work counts rather than quoting the fake-plane film.
 
 **172–180 s:** Hold on the result. If you also recorded `./scripts/prove-live.sh`
-on this cluster, show its actual final `Wrote` line listing the [ten JSON
+on this cluster, show its actual final `Wrote` line listing the [twelve JSON
 reports](FINAL_HANDOFF.md). State the hook status separately. Actions also
 provides `cluster-info.txt`; the local script does not.
 

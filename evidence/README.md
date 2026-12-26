@@ -1,11 +1,11 @@
 # Real-cluster evidence — 26 December 2026
 
-Ten JSON reports written by one run of [`scripts/prove-live.sh`](../scripts/prove-live.sh)
+Twelve JSON reports written by one run of [`scripts/prove-live.sh`](../scripts/prove-live.sh)
 against a real single-node virtax 0.1.21 cluster (KVM box: Linux 6.18.0-boxd6,
 2 vCPU / 8 GiB). The API key was passed through the environment and is not in
 this directory. `proof3.log` is the complete command output of that run;
 `cluster-info.txt` records the build, rules and member count read through the
-SDK. Additional files after the ten reports are explicitly labelled below.
+SDK. Additional files after the twelve reports are explicitly labelled below.
 
 | Field | Value |
 | - | - |
@@ -13,7 +13,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | Members | 2 (leader `ctl-0`) |
 | Guest service | `virtax-flow` mounted from `ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h` |
 | Run finished | 2026-12-26 12:41 UTC |
-| Repo state | ten-report proof in commit `9f60e37`; later extras and fixes on `main` at `2a2c62c` |
+| Repo state | committed on main with the evidence bundle |
 | Invocation | `VIRTAX_FLOW_GUEST_SERVICE_IMAGE=<image> ./scripts/prove-live.sh`; full log in `proof3.log` |
 
 | Artifact | Real-cluster result |
@@ -28,7 +28,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | `horizon.json` | `status=rollback-window`: old reader breaks at boundary **2** and recovers at boundary **3** |
 | `guest-hooks.json` | `status=verified`: `before-capture`, `after-start-from-point`, `before-capture`, `after-wake` (lifecycle dispatch, audit, cleanup) |
 | `fleet-cut.json` | `status=consistent`: 3 machines, 3 points, quiesce+resume audit on all three. Restored fork keeps the cut in Hooks; fence/restored epochs **168 / 88 / 9** equal, restored writers advance after Resume to **169 / 89 / 10**, original live writers advance to **176 / 93 / 11**, `cleanup_ok=true`, 83.4 s |
-| `fleet-cut-fenced.json` (additional) | Follow-up Fleet Cut run after adding `quiesce_commands_executed`: `status=consistent`, `report.quiesce_commands_executed=true` (quiesce commands ran), 3 points, cleanup ok, 96.2 s |
+| `fleet-cut-fenced.json` (additional) | Follow-up Fleet Cut run after adding `quiesce_commands_executed`: `status=consistent`, `report.quiesce_commands_executed=true` (quiesce commands ran), 3 points, cleanup ok, 83.6 s |
 | `transaction-live.json` (additional) | Real three-tier TCP order workload inside one real guest with real memory/disk points and the Fleet Cut guest barrier: independent points restored torn ledgers (web=3, db=4, cache=4 and web=36, db=37, cache=37); Fleet Cut `consistent` restored identical ledgers 1..69 containing all 68 pre-cut acks and a strict prefix of 99 post-resume acks; a fresh stack from the restored bytes accepted order 70 on all three tiers (1..70 each); cleanup ok, 61.9 s |
 | `state-fidelity-server.json` (additional) | Follow-up real run with the new `--workload server`: the guest runs a real listening Python server on TCP **18123** and seeds `/var/lib/virtax-flow-fidelity/state`. Fork diff: **identical**, 2 user processes (`sleep` pid 1, `python3` pid 2) with no pid changes, one LISTEN socket, unchanged file sha256, 0 KiB RSS delta, `cleanup_ok=true` |
 | `guest-hooks-commands.json` (additional) | A later `guest-hooks` run using the updated verifier defaults (`true` for all three hook moments): all four audit entries executed a non-empty command with return code 0 (9–31 ms), `status=verified`, cleanup ok |
@@ -36,7 +36,7 @@ SDK. Additional files after the ten reports are explicitly labelled below.
 | `capacity-gate.json` (additional) | Read-only N−1 gate on two real equal-1 GiB points (manifest `capacity-manifest.json`, demand 6 forks, 512 MiB margin): `decision=deficit`, exit 1, rules **10**, `warm_status=deficit`, `pool_status=deficit`, `issues=[]`. Pool: single worker `worker-0` has **4** exact slots vs 6 demand (deficit **2**, cut 4/6); warm: both points have `whole_on=[]`, so **0/6** warm placements (deficit **6**); losing `worker-0` gives 6 missing. No resources leaked. |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **973 tests, 2 skipped** (the two
+Fleet Cut). The local hermetic suite passed **1,091 tests, 2 skipped** (the two
 cluster tests). Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
@@ -72,6 +72,53 @@ preserved, cleanup ok) but is still a small single-process workload.
 
 The 58 s / 89 s launch films and the 204-event replay are fake-plane overviews;
 the 158 s terminal replay uses real cluster output.
+
+## Reproduce all 22 evidence files
+
+Core proof:
+
+```bash
+export VIRTAX_API=<address>
+export VIRTAX_API_KEY=<key>
+export VIRTAX_FLOW_GUEST_SERVICE_IMAGE=<image>
+./scripts/prove-live.sh
+```
+
+Additional reports:
+
+```bash
+./scripts/prove-extras.sh
+```
+
+This writes `transaction-fleet.json`, `horizon-sqlite.json`,
+`fleet-recovery-live.json`, `fleet-paired-benchmark.json`
+(`PROOF_BENCHMARK_TRIALS`, default 10), `guest-hooks-commands.json`,
+`state-fidelity-server.json`, `fleet-cut-fenced.json`, and
+`schedules-replay-fail.json` / `schedules-replay-pass.json` (expected exit
+codes 1 and 0).
+
+Capacity artifacts are manual because they need two distinct real points with
+equal positive `shape.memory`. Replace the placeholder point IDs in
+`examples/capacity-fleet.json`, then run:
+
+```bash
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
+```
+
+and record the two points as `capacity-manifest.json`. Do not fabricate point
+IDs or RAM values.
+
+Final verification:
+
+```bash
+python scripts/verify_evidence.py
+# PASS: 22 JSON files passed, build <build>
+```
+
+Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
+fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for 10 trials,
+fleet-cut-fenced ~84 s, and about 10 s for each schedule replay.
+
 
 ## Reproduce
 

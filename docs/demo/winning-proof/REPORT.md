@@ -1,0 +1,49 @@
+# Virtax Flow product release film
+
+[Film](../winning-proof.mp4) · [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
+
+Verified export: 82.000 seconds, 4,489,926 bytes. H.264, 1920×1080, 24 fps, yuv420p, 1,968 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural`.
+
+This is a narrated motion reconstruction of saved real-cluster evidence. The animated order stream, counters, topology and timing illustrate captured results; they are not live telemetry or a screen recording. The persistent on-screen label reads `REAL CLUSTER EVIDENCE · MOTION RECONSTRUCTION`.
+
+## Story beats
+
+1. Hook: your app was healthy; your rollback lost a customer’s order.
+2. Product: Virtax Flow proves what survives a rollback.
+3. Topology: three guests (web, db, cache) plus one external client.
+4. Independent checkpoints stop at different orders.
+5. Web is missing 1,260 confirmed orders.
+6. A fresh stack rejects order 6 as out of sequence.
+7. Split screen: independent capture vs Fleet Cut.
+8. All 2,549 pre-cut acknowledgments survive.
+9. Fresh order 2,558 persists on all three tiers.
+10. Paired benchmark: 5/10 independent divergences, 10/10 Fleet Cut matches.
+11. SQLite migration: the new reader always passes.
+12. Boundary 2: old reader misses `order-42`.
+13. Boundary 3: backfill recovers it.
+14. Dual write: both readers pass at every boundary.
+15. Three SIGKILL recovery drills, all recovered.
+16. Offline verifier: `PASS: 22 JSON files passed`.
+17. Close: repository, live site and evidence paths.
+
+## Exact evidence used
+
+- `transaction-fleet.json`: independent ledgers `web 5 / db 645 / cache 1265`; 1,260 acknowledged orders missing; rejected order 6 out of sequence. Fleet Cut restores `2,557` on all three tiers, preserves `2,549` pre-cut acknowledgments, and accepts fresh order `2,558` on all tiers.
+- `fleet-cut.json`: three guests quiesce and resume; restored epochs equal; writers advance after resume.
+- `fleet-paired-benchmark.json`: 10 trials; independent epochs diverged in 5; Fleet Cut matched in 10.
+- `horizon-sqlite.json`: boundary 2 old reader misses `order-42`; boundary 3 recovers it; dual-write repair passes all four boundaries for both readers.
+- `fleet-recovery-live.json`: three SIGKILL drills in preparing, capturing and resuming; all recovered with writers advancing.
+
+## Rebuild
+
+From this directory, with Python 3, Pillow, FFmpeg/FFprobe, and network access for voice synthesis:
+
+```sh
+python3 capture.py
+python3 audio.py
+python3 render.py
+python3 check.py
+cp work/launch.mp4 ../winning-proof.mp4
+```
+
+`work/` holds temporary narration, PCM, frames and the rendered launch file. The renderer uses `../film/fonts/` and `../film/score.wav`. `check.py` reruns source assertions, checks stream metadata, decodes the full movie and writes `work/check.jpg`.

@@ -1,0 +1,322 @@
+{
+  "backend": {
+    "build": "8c7846ee18fee6db",
+    "simulated": false
+  },
+  "image": "python:3.13-slim",
+  "boundaries": [
+    {
+      "index": 0,
+      "acknowledged": [
+        "order-41"
+      ],
+      "session": "527813DC47118345221BD09A",
+      "forward": {
+        "acknowledged": [
+          "order-41"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41"
+        ]
+      },
+      "old": {
+        "acknowledged": [
+          "order-41"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41"
+        ]
+      },
+      "expected": true,
+      "step": "init",
+      "point_id": "pnt_d7aa841c2e73d4d14e37",
+      "fork_id": "mch_4c5856b18fc48dacd3d6"
+    },
+    {
+      "index": 1,
+      "acknowledged": [
+        "order-41"
+      ],
+      "session": "527813DC47118345221BD09A",
+      "forward": {
+        "acknowledged": [
+          "order-41"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41"
+        ]
+      },
+      "old": {
+        "acknowledged": [
+          "order-41"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41"
+        ]
+      },
+      "expected": true,
+      "step": "expand",
+      "point_id": "pnt_349ce01684ca4d996b9f",
+      "fork_id": "mch_7e31a4ea1c1d42f908e0"
+    },
+    {
+      "index": 2,
+      "acknowledged": [
+        "order-41",
+        "order-42"
+      ],
+      "session": "527813DC47118345221BD09A",
+      "forward": {
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41",
+          "order-42"
+        ]
+      },
+      "old": {
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "missing": [
+          "order-42"
+        ],
+        "pass": false,
+        "reason": "missing acknowledged order-42",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41"
+        ]
+      },
+      "expected": true,
+      "step": "write-v2",
+      "point_id": "pnt_2ffe2438db69359ab675",
+      "fork_id": "mch_376386dfd960696d04c8"
+    },
+    {
+      "index": 3,
+      "acknowledged": [
+        "order-41",
+        "order-42"
+      ],
+      "session": "527813DC47118345221BD09A",
+      "forward": {
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41",
+          "order-42"
+        ]
+      },
+      "old": {
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "missing": [],
+        "pass": true,
+        "reason": "",
+        "session": "527813DC47118345221BD09A",
+        "visible": [
+          "order-41",
+          "order-42"
+        ]
+      },
+      "expected": true,
+      "step": "backfill-v1",
+      "point_id": "pnt_89c06e7ce25c4415b771",
+      "fork_id": "mch_e47f4fa2db0eb940b0c9"
+    }
+  ],
+  "repair": {
+    "migration": "repair-dual-write",
+    "boundaries": [
+      {
+        "index": 0,
+        "acknowledged": [
+          "order-41"
+        ],
+        "session": "CF3A5DA7C129150F216E8603",
+        "forward": {
+          "acknowledged": [
+            "order-41"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41"
+          ]
+        },
+        "old": {
+          "acknowledged": [
+            "order-41"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41"
+          ]
+        },
+        "expected": true,
+        "step": "init",
+        "point_id": "pnt_fc3eaf3a3ae81f80a099",
+        "fork_id": "mch_369107ab0fae2fb5c865"
+      },
+      {
+        "index": 1,
+        "acknowledged": [
+          "order-41"
+        ],
+        "session": "CF3A5DA7C129150F216E8603",
+        "forward": {
+          "acknowledged": [
+            "order-41"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41"
+          ]
+        },
+        "old": {
+          "acknowledged": [
+            "order-41"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41"
+          ]
+        },
+        "expected": true,
+        "step": "expand",
+        "point_id": "pnt_1e81bcfe65e9a1ea925a",
+        "fork_id": "mch_a7dcf96bca70902ec033"
+      },
+      {
+        "index": 2,
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "session": "CF3A5DA7C129150F216E8603",
+        "forward": {
+          "acknowledged": [
+            "order-41",
+            "order-42"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41",
+            "order-42"
+          ]
+        },
+        "old": {
+          "acknowledged": [
+            "order-41",
+            "order-42"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41",
+            "order-42"
+          ]
+        },
+        "expected": true,
+        "step": "write-v2",
+        "point_id": "pnt_401a258f9432e416858b",
+        "fork_id": "mch_8086df77cfc034de9eab"
+      },
+      {
+        "index": 3,
+        "acknowledged": [
+          "order-41",
+          "order-42"
+        ],
+        "session": "CF3A5DA7C129150F216E8603",
+        "forward": {
+          "acknowledged": [
+            "order-41",
+            "order-42"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41",
+            "order-42"
+          ]
+        },
+        "old": {
+          "acknowledged": [
+            "order-41",
+            "order-42"
+          ],
+          "missing": [],
+          "pass": true,
+          "reason": "",
+          "session": "CF3A5DA7C129150F216E8603",
+          "visible": [
+            "order-41",
+            "order-42"
+          ]
+        },
+        "expected": true,
+        "step": "backfill-v1",
+        "point_id": "pnt_81605f67a771558ebff2",
+        "fork_id": "mch_02f6658efe63590885dd"
+      }
+    ],
+    "machine_id": "mch_db31542b3daf7dc44ba6"
+  },
+  "cleanup_errors": [],
+  "errors": [],
+  "machine_id": "mch_02334b433862f7dd4870",
+  "seconds": 112.947,
+  "cleanup_ok": true,
+  "status": "consistent"
+}

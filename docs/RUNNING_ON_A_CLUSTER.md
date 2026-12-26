@@ -8,9 +8,9 @@
 **single-node virtax 0.1.21 cluster** on a KVM-capable runner using the
 official `one-server` recipe. Install mode needs no cluster secrets.
 
-Both modes run `doctor`, the ten report commands and `pytest -q -m cluster`.
+Both modes run `doctor`, the twelve report commands and `pytest -q -m cluster`.
 With both environment variables set locally, `./scripts/prove-live.sh` runs
-the same checks. A successful proof produces ten JSON reports:
+the same checks. A successful proof produces twelve JSON reports:
 
 - `conformance.json`, `benchmark.json` and `differential.json` cover API
   behavior, fork timings and read-only comparisons between the two SDKs.
@@ -39,11 +39,16 @@ the same checks. A successful proof produces ten JSON reports:
   real process was fenced; application transaction invariants still require
   real fence commands. For remote mode the service must already be registered
   on the cluster.
+- `transaction-live.json` tests three TCP tiers in one guest. `transaction-fleet.json`
+  tests [three networked tier guests](TRANSACTION.md) and a separate client.
+  Both verify recovery from restored ledger files. An absent guest service
+  produces `unavailable`; configuring `guest_service_image` requires `consistent`.
 
 Actions bundles the reports as `real-cluster-evidence` with `cluster-info.txt`.
 Both modes use the Python SDK to record the build, rules and member count.
-Check the job result: a failed run can upload partial evidence. No real-cluster
-proof has run in this sandbox.
+Check the job result: a failed run can upload partial evidence. See the [completed single-node run](../evidence/README.md) and the separate
+[SQLite proof](HORIZON.md), [paired benchmark](FLEET_CUT.md#paired-live-benchmark) and [SIGKILL drills](FLEET_CUT.md#recover-after-a-coordinator-crash). Verify the published bundle offline with
+`python scripts/verify_evidence.py`.
 
 **Runner caveat:** the default `runner` input is `ubuntu-24.04`, whose
 standard GitHub-hosted image has neither a writable `/dev/kvm` nor virtax's
@@ -154,6 +159,46 @@ client.network.remove(network.id)
 client.close()
 EOF
 ```
+
+## Reproduce all 22 evidence files
+
+`scripts/prove-live.sh` produces the 12 core reports. The remaining extras
+(including the two capacity artifacts, which need two equal-RAM points and are
+manual) are documented here:
+
+```bash
+export VIRTAX_API=<address>
+export VIRTAX_API_KEY=<key>
+./scripts/prove-live.sh
+./scripts/prove-extras.sh
+```
+
+`scripts/prove-extras.sh` runs the transaction-fleet, SQLite, recovery,
+paired-benchmark, guest-hooks-with-commands, state-fidelity-server and
+fenced Fleet Cut proofs plus the two uncached schedule replays (expected exit
+codes 1 then 0). It refuses to run without `VIRTAX_API` and `VIRTAX_API_KEY`.
+Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
+fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for the default 10
+trials, fleet-cut-fenced ~96 s, and about 10 s for each schedule replay.
+
+Capacity artifacts are manual because they need two distinct real points with
+equal positive `shape.memory`:
+
+```bash
+# Replace the placeholder point IDs in examples/capacity-fleet.json first.
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
+```
+
+Record the two points as `capacity-manifest.json` (version 1,
+`safety_margin_bytes=536870912`, two points with fork demands 2 and 4).
+
+Final verification:
+
+```bash
+python scripts/verify_evidence.py
+# PASS: 22 JSON files passed, build <build>
+```
+
 
 ## Notes
 

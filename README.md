@@ -1,27 +1,51 @@
-# virtax-flow — checkpoint-native correctness and operations for virtax
+# virtax-flow — Will a restore keep every confirmed order?
 
-**Did the guest flush its state before capture? Can the old reader still see
-every acknowledged order after rollback? Can the fleet lose a worker?**
+**Fleet Cut preserved 2,549/2,549 pre-cut acknowledgments. Independent checkpoints left 1,260 confirmed orders missing from at least one restored tier.**
+
+**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
-[![film: 58 s](https://img.shields.io/badge/film-58s%20%2B%2089s-orange)](docs/demo/virtax-python-film.mp4)
 
-Package version `0.1.0` targets the official virtax `0.1.21` protos and the
-real cluster build that reports rules 10. `virtax_flow` uses
-[virtax](https://virtax.dev) memory points to test what
-survives a capture, a migration or a failure. It installs alongside the official
-Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.Guest`
-`Configure` and `Hook`: run application commands before capture, then audit
-`before-capture`, `after-start-from-point` and `after-wake` with `guest-hooks`.
+[Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
+drain admitted work and capture every tier behind one barrier. In the
+[real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests
+on one physical worker. A fourth guest sent one order at a time outside the cut.
+
+| Restore | Last order on web / db / cache | Fresh services from restored ledger bytes |
+| --- | --- | --- |
+| Independent points | 5 / 645 / 1,265 | Rejected order 6; no ledger changed |
+| [Fleet Cut](evidence/cluster-2026-12-26/transaction-fleet.json) | 2,557 / 2,557 / 2,557 | Persisted order 2,558 on all three tiers |
+
+The coordinated restore included **all 2,549 pre-cut acknowledgments** and was
+a strict prefix of 4,364 observed after Resume. The next-order test started all three services on one fresh guest from restored files, without resuming live TCP sessions.
+
+**Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md),
+the new reader passed throughout. The old reader missed acknowledged `order-42`
+at boundary 2 and recovered at 3. With a dual-write trigger, both readers passed all four boundaries.
+Eight real memory points produced eight warm forks, each inheriting its parent’s SQLite TEMP session marker.
+
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+
+**[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
+
+**Verify evidence offline in one command** (Python 3.10+, no install or cluster):
+
+```sh
+python scripts/verify_evidence.py
+```
+
+`PASS: 22 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
+
+`virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev)
+0.1.21 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
+and audits hooks. A durable journal supports `fleet-cut --recover`.
 
 | Question | How to answer it |
 | --- | --- |
-| How do I checkpoint three tiers at one point? | [Fleet Cut](docs/FLEET_CUT.md) fences every guest through `/virtax.flow.State/Quiesce`, captures all points, then resumes. In the fake-plane demo, independent captures restore `web=1, db=2, cache=3`; a fleet cut restores `3,3,3` and resumes to `4,4,4`. A durable journal and `--recover` reconcile a crashed coordinator; the live proof fences a real writing process with SIGSTOP/CONT and checks restored epochs. A [three-tier TCP order demo](docs/TRANSACTION.md) runs continuous traffic (fake-plane local demo, plus a real single-guest run with real memory points: independent points tore unacknowledged state; Fleet Cut restored identical ledgers 1..69 containing every pre-cut ack and a fresh stack durably accepted order 70 on all tiers). |
-| Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the simulated counter example, 2 pass and 4 fail. One adjacent swap explains the difference. |
-| When does rollback lose data? | [Rollback Horizon](docs/HORIZON.md) checks both readers after each step. In the simulation the old reader misses an order at boundary 2 and recovers at 3. |
+| Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the [real counter run](evidence/cluster-2026-12-26/schedules.json), 2 pass and 4 fail. One adjacent swap explains the difference. |
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) uses max-flow to find placements and a minimum cut to explain shared shortages. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
@@ -30,16 +54,9 @@ Python SDK. The [guest service](docs/GUEST_SERVICE.md) implements `virtax.init.G
 `consistent` with real writers fenced at epochs 168/88/9, restored forks that
 kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
 2/2, a real listening Python server + seeded file state-fidelity run
-(identical, socket/file preserved), a real three-tier acknowledged-order run
-with real memory points and the Fleet Cut barrier (restored ledgers 1..69 equal
-on all tiers, every pre-cut ack preserved, fresh stack durably accepted order 70),
-a real capacity deficit (pool 4 slots vs 6 forks; warm 0/6; exit 1 on rules 10),
-plus the ten core JSON reports and full transcript in
-[`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Local
-Unix-socket gRPC and the protocol-faithful fake remain the hermetic test
-substrate. Still unexercised on real hardware: multi-worker capacity failover,
-three separate network hosts for the TCP tiers, and complex stateful
-applications (see [evidence notes](evidence/README.md)).
+(identical, socket/file preserved), and a [capacity deficit](docs/CAPACITY.md)
+(pool 4/6, warm 0/6; rules 10). Positive multi-worker placement and failover
+remain untested on real hardware. [Reports and transcript](evidence/cluster-2026-12-26/).
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
@@ -47,9 +64,10 @@ applications (see [evidence notes](evidence/README.md)).
 
 | | |
 | - | - |
+| **Flagship proof (within three minutes)** | **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md) |
 | **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [58 s cut](docs/demo/virtax-python-film-short.mp4) · [89 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
-| **Real-cluster proof (typeset terminal replay of captured output, 158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
-| **Interactive replay** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
+| **Earlier real-cluster replay (typeset captured output, 158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
+| **Interactive replay (fake plane)** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
 | **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)); 14/14 read-only observations matched on the real cluster ([evidence](evidence/cluster-2026-12-26/differential.json)) |
 
 ## Five minutes
@@ -86,10 +104,11 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner
 needs no KVM. With `mode=install`, choose a KVM-capable `runner` with kernel
 6.17+ to provision a single-node virtax 0.1.21 cluster. Both modes and
-`./scripts/prove-live.sh` target the same ten reports:
+`./scripts/prove-live.sh` target the same twelve reports:
 `conformance.json`, `benchmark.json`, `differential.json`, `bisect.json`,
 `state-fidelity.json`, `lineage.json`, `schedules.json`, `horizon.json`,
-`guest-hooks.json` and `fleet-cut.json`. The Fleet Cut proof creates three
+`guest-hooks.json`, `fleet-cut.json`, `transaction-live.json` (single guest)
+and `transaction-fleet.json` (three networked guests plus a client). The Fleet Cut proof creates three
 machines when `virtax-flow` is registered, verifies quiesce/resume audit entries,
 point labels and cleanup; when the service is absent it writes an honest
 `unavailable` report without creating resources. Schedules and horizon must exit 1 and match the expected
@@ -163,7 +182,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 973 against the fake, 2 cluster tests skipped
+pytest -q                        # 1091 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -436,7 +455,8 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The launch film ([58 s cut](docs/demo/virtax-python-film-short.mp4),
+- The [82 s product-release film](docs/demo/winning-proof.mp4) is a motion reconstruction of saved real-cluster evidence (real cluster evidence replayed as motion graphics), with [captions (SRT)](docs/demo/winning-proof/captions.srt) and [VTT](docs/demo/winning-proof/captions.vtt) plus a [transcript](docs/demo/winning-proof/transcript.txt). The [paired benchmark](evidence/cluster-2026-12-26/fleet-paired-benchmark.json) is one of 22 required JSON files.
+- The simulated overview ([58 s cut](docs/demo/virtax-python-film-short.mp4),
   [89 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
   captions and matching [SRT](docs/demo/virtax-python-film.srt) /
@@ -489,7 +509,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-974 passed, 2 skipped
+1091 passed, 2 skipped
 ```
 
 | File | What it covers |
@@ -551,8 +571,9 @@ and `mypy` pass in CI.
 | Guest service answers Unix-socket gRPC calls and handles fake lifecycle hooks | `tests/test_guest_service.py` |
 | Guest Quiesce/Resume barrier is idempotent, rejects cut conflicts and audits commands | `tests/test_guest_service.py` |
 | Fleet Cut fences every guest, captures strictly-ready points, resumes and rolls back owned points | `tests/test_fleet_cut.py`, `tests/test_fleet_site.py` |
-| Acknowledged orders across real communicating web/db/cache services survive only the coordinated cut | `tests/test_transaction_fleet.py`, `examples/transaction_fleet.py` |
-| Fleet Cut recovers an interrupted journal without resuming a different cut | `tests/test_fleet_recovery.py` |
+| Acknowledged orders survive the coordinated cut in the networked workload | [Real result](docs/TRANSACTION.md), `tests/test_transaction_fleet.py`, `tests/test_verify_evidence.py` |
+| SQLite downgrade misses an acknowledged order until backfill; dual-write closes the gap | [Real result](docs/HORIZON.md), `tests/test_rollback_orders.py` |
+| Fleet Cut recovers an interrupted journal without resuming a different cut | [Live SIGKILL drills](evidence/cluster-2026-12-26/fleet-recovery-live.json), `tests/test_fleet_recovery.py` |
 | Real guest writer stops under the shell fence and restored points keep the fence epoch | `tests/test_fleet_workload.py`, `tests/test_fleet_live.py` |
 | Schedule Explorer finds and replays lost updates | `tests/test_schedules.py` |
 | Rollback Horizon detects a compatibility break and recovery | `tests/test_horizon.py` |

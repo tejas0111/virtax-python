@@ -229,6 +229,7 @@ jobs:
           python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut.json
           test "$hooks_rc" -eq 0
           python scripts/live_transaction.py --api "$VIRTAX_API" --json transaction-live.json
+          python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
           # Both examples deliberately find a failure. Require fresh evidence.
           : > schedules.json
           rc=0
@@ -281,6 +282,24 @@ jobs:
           if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
               assert tx["status"] == "consistent", "configured guest service did not produce a consistent transaction proof"
 
+          tx3 = json.loads(Path("transaction-fleet.json").read_text())
+          assert tx3["backend"]["simulated"] is False and tx3["backend"]["build"]
+          assert tx3["cleanup_ok"] and not tx3["cleanup_errors"] and not tx3["errors"]
+          if tx3["status"] == "unavailable":
+              assert not tx3["machines"] and tx3["note"] == "Guest service virtax-flow is not registered"
+          else:
+              assert tx3["status"] == "consistent"
+              independent, coordinated = tx3["independent"], tx3["fleet"]
+              assert len(set(tx3["machines"].values())) == 4
+              assert len(independent["points"]) == len(coordinated["points"]) == 3
+              assert independent["torn"] and independent["missing_count"] > 0
+              assert independent["next"]["result"] == "rejected" and independent["next"]["unchanged"]
+              assert coordinated["consistent"] and coordinated["restored"]["equal"]
+              assert coordinated["restored_covers_pre"] and coordinated["prefix_of_post"]
+              assert coordinated["next"]["result"] == "accepted" and coordinated["next"]["equal"]
+          if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
+              assert tx3["status"] == "consistent", "configured service requires the three-guest transaction proof"
+
           hooks = json.loads(Path("guest-hooks.json").read_text())
           if os.environ.get("VIRTAX_FLOW_GUEST_SERVICE_IMAGE"):
               assert hooks["status"] == "verified", "configured guest service was not verified"
@@ -327,5 +346,6 @@ jobs:
             guest-hooks.json
             fleet-cut.json
             transaction-live.json
+            transaction-fleet.json
             cluster-info.txt
           if-no-files-found: warn

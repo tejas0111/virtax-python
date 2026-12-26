@@ -1,0 +1,145 @@
+import json
+import runpy
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "scripts/verify_evidence.py"
+EVIDENCE = ROOT / "evidence/cluster-2026-12-26"
+
+
+@pytest.fixture
+def bundle(tmp_path):
+    return shutil.copytree(EVIDENCE, tmp_path / "bundle")
+
+
+def run(*args):
+    return subprocess.run([sys.executable, "-I", "-S", CLI, *args], capture_output=True, text=True)
+
+
+def test_real_bundle(tmp_path):
+    report = tmp_path / "report.json"
+    result = run("--json", report)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(report.read_text())["ok"] is True
+
+
+verify = runpy.run_path(str(CLI))["verify"]
+
+
+@pytest.mark.parametrize("path", sorted(EVIDENCE.glob("*.json")), ids=lambda p: p.stem)
+def test_required_artifact(bundle, path):
+    target = bundle / path.name
+    target.unlink()
+    assert set(verify(bundle)["failures"]) == {path.name}
+    target.write_text("{}")
+    assert set(verify(bundle)["failures"]) == {path.name}
+
+
+def test_unknown_artifact(bundle):
+    (bundle / "unknown.json").write_text("{}")
+    assert "unknown.json" in verify(bundle)["failures"]
+
+
+@pytest.mark.parametrize(
+    ("name", "field", "value"),
+    [
+        ("conformance", "build", "other"),
+        ("benchmark", "capture", 0.01),
+        ("differential", "observations.nodes.official", 999),
+        ("bisect", "first_bad", 5),
+        ("state-fidelity-server", "after.sockets", []),
+        ("schedules", "outcomes.0.status", "fail"),
+        ("schedules-replay-pass", "cleanup_ok", False),
+        ("horizon", "boundaries.2.rollback", "pass"),
+        ("guest-hooks-commands", "audit.0.commands", []),
+        ("fleet-cut-fenced", "report.cleanup_errors", ["leak"]),
+        ("capacity-gate", "scenarios.0.pool.known.cut.available", 5),
+        ("lineage", "backend.simulated", True),
+        ("transaction-live", "fleet.next.ledgers.db", [1]),
+        ("transaction-live", "independent.next.reply", "ack 1"),
+        ("transaction-live", "independent.next_point", "unknown"),
+        ("transaction-live", "fleet.pre_orders", []),
+        ("transaction-fleet", "fleet.pre_orders", 0),
+        ("transaction-fleet", "fleet.post_orders", 2557),
+        ("transaction-fleet", "fleet.busy_replies", 0),
+        ("transaction-fleet", "fleet.quiesce_commands_executed", False),
+        ("transaction-fleet", "fleet.points", {}),
+        ("transaction-fleet", "independent.points.web", ""),
+        ("transaction-fleet", "machines.client", ""),
+        ("transaction-fleet", "independent.next.reply", "ack 6"),
+        ("transaction-fleet", "independent.next.exit_code", 0),
+        ("transaction-fleet", "independent.next.unchanged", False),
+        ("transaction-fleet", "independent.missing_acknowledged", []),
+        ("transaction-fleet", "independent.missing_count", 20),
+        ("transaction-fleet", "independent.torn", False),
+        ("transaction-fleet", "fleet.consistent", False),
+        ("transaction-fleet", "fleet.cut_id", ""),
+        ("transaction-fleet", "fleet.restored_covers_pre", False),
+        ("transaction-fleet", "fleet.prefix_of_post", False),
+        ("transaction-fleet", "fleet.restored.sha256.db", "0" * 64),
+        ("transaction-fleet", "fleet.next.sha256.cache", "0" * 64),
+        ("transaction-fleet", "fleet.next.order", 2557),
+        ("transaction-fleet", "fleet.next.reply", "ack 1"),
+        ("transaction-fleet", "fleet.next.exit_code", 3),
+        ("transaction-fleet", "fleet.next.lengths.web", 2557),
+        ("transaction-fleet", "errors", ["failed"]),
+        ("horizon-sqlite", "boundaries.2.forward.pass", False),
+        ("horizon-sqlite", "boundaries.2.old.pass", True),
+        ("horizon-sqlite", "boundaries.2.old.missing", []),
+        ("horizon-sqlite", "boundaries.3.old.session", "other"),
+        ("horizon-sqlite", "repair.boundaries.2.old.pass", False),
+        ("horizon-sqlite", "repair.boundaries.2.forward.pass", False),
+        ("fleet-recovery-live", "drills.0.status", "failed"),
+        ("fleet-recovery-live", "drills.1.recovery.status", "failed"),
+        ("fleet-recovery-live", "drills.1.recovery.removed", []),
+        ("fleet-recovery-live", "drills.2.second_recovery.status", "failed"),
+        ("fleet-recovery-live", "drills.1.writers_advanced", False),
+        ("fleet-recovery-live", "drills.0.cleanup_ok", False),
+        ("fleet-recovery-live", "drills.0.unrelated_point_preserved", False),
+        ("fleet-paired-benchmark", "independent_torn_count", 4),
+        ("fleet-paired-benchmark", "metric_name", "capture_tear"),
+        ("fleet-paired-benchmark", "metric_scope", "capture time"),
+        ("fleet-paired-benchmark", "independent_divergence_count", 4),
+        ("fleet-paired-benchmark", "independent_divergence_fraction", 0.4),
+        ("fleet-paired-benchmark", "fleet_restored_equal_count", 9),
+        ("fleet-paired-benchmark", "pairs.0.independent_epochs", [10, 11, 10]),
+        ("fleet-paired-benchmark", "pairs.0.restored_after", [311, 312, 312]),
+        ("fleet-paired-benchmark", "pairs.0.live_after", [318, 318, 311]),
+        ("fleet-paired-benchmark", "timings.fleet_seconds.median", 1.1),
+        ("fleet-paired-benchmark", "timings.independent_seconds.p95", 1.1),
+        ("fleet-paired-benchmark", "pairs.0.fleet_seconds", float("nan")),
+        ("fleet-paired-benchmark", "pairs.1.independent_seconds", -1),
+        ("fleet-paired-benchmark", "cleanup_ok", False),
+    ],
+)
+def test_tampering(bundle, name, field, value):
+    path = bundle / f"{name}.json"
+    data = node = json.loads(path.read_text())
+    *parts, key = field.split(".")
+    for part in parts:
+        node = node[int(part) if part.isdigit() else part]
+    node[key] = value
+    path.write_text(json.dumps(data))
+    assert set(verify(bundle)["failures"]) == {path.name}
+
+
+def test_duplicate_point(bundle):
+    path = bundle / "horizon-sqlite.json"
+    data = json.loads(path.read_text())
+    data["repair"]["boundaries"][0]["point_id"] = data["boundaries"][1]["point_id"]
+    path.write_text(json.dumps(data))
+    assert path.name in verify(bundle)["failures"]
+
+
+def test_missing_and_malformed(bundle):
+    (bundle / "benchmark.json").unlink()
+    (bundle / "bisect.json").write_text("{")
+    result = run("--dir", bundle)
+    assert result.returncode == 1
+    for name in ("benchmark.json", "bisect.json"):
+        assert name in result.stdout + result.stderr

@@ -356,14 +356,17 @@ def test_real_coordinator_sigkill_releases_lock_and_recovers(tmp_path):
         assert json.loads(journal.read_text())["phase"] == "recovered"
 
 
-def test_recovery_releases_guests_when_journal_write_fails(fleet, monkeypatch):
+@pytest.mark.parametrize("terminal_only", [False, True], ids=["all-writes", "terminal-only"])
+def test_recovery_releases_guests_when_journal_write_fails(fleet, monkeypatch, terminal_only):
     client, machines, path = fleet
     prepare(client, machines)
     journal(path, machines)
     replace = os.replace
 
     def fail(src, dst):
-        if Path(dst) == path:
+        if Path(dst) == path and (
+            not terminal_only or json.loads(Path(src).read_text())["phase"] == "recovered"
+        ):
             raise OSError("disk full")
         replace(src, dst)
 
@@ -371,7 +374,8 @@ def test_recovery_releases_guests_when_journal_write_fails(fleet, monkeypatch):
     report = recover_fleet_cut(client, path)
     assert report.status == "recovery-incomplete"
     assert report.resumed == machines and report.cleanup_ok
-    assert any("journal write failed" in error for error in report.errors)
+    assert report.errors == ["journal write failed: disk full"]
+    assert json.loads(path.read_text())["phase"] == ("recovering" if terminal_only else "preparing")
     for mid in machines:
         hooks = json.loads(client.machine.call(mid, SERVICE, HOOKS))
         assert hooks["cut"] is None and hooks["quiesced"] is False

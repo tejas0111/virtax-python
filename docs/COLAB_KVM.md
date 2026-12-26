@@ -50,13 +50,13 @@ therefore cannot produce real virtax runs or real-cluster evidence.
 ## What this unblocks / what it does not
 
 - Confirmed independently: Colab **can** run this repository's fake-plane
-  verification in a clean environment (907 tests, 30/30 proto descriptor
+  verification in a clean environment (907 tests at the time of the Colab run, 30/30 proto descriptor
   parity, 27/27 dual-SDK differential).
 - Confirmed independently: `guest/state_agent.py` works against real `/proc`
   on a real Linux kernel (see `tests/test_state.py`).
-- **Not** unblocked: real virtax cluster runs, real capture/fork timing,
+- **Unavailable on this Colab runtime**: real virtax cluster runs, real capture/fork timing,
   real `state-fidelity.json`. Those require either a KVM host or a remote
-  virtax endpoint — see `docs/RUNNING_ON_A_CLUSTER.md`.
+  virtax endpoint. See [the subsequent KVM cluster results](../evidence/README.md).
 
 This documents the third independent host path checked for KVM (the local
 instabox sandbox, Google Colab CPU, and the Colab kernel's loadable modules),

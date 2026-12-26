@@ -1,0 +1,34 @@
+VIRTAX FLOW  /  What survives a rollback?
+Motion reconstruction of saved real-cluster evidence. The animated order stream, counters and timing illustrate the results; they are not live telemetry.
+
+00:00:00.000  Your app was healthy. Your rollback lost a customer’s order.
+00:00:03.500  Virtax Flow proves what survives a rollback.
+00:00:07.500  Three guests handle orders. An outside client remembers every confirmation.
+00:00:13.000  Take separate checkpoints, and each ledger stops at a different order.
+00:00:18.000  The web tier is missing 1,260 confirmed orders.
+00:00:22.500  A fresh stack tries order six. Out of sequence.
+00:00:26.500  Fleet Cut pauses writes across all three guests. Now the ledgers match.
+00:00:33.000  Every order confirmed before the cut survives.
+00:00:37.500  This time, the next order sticks on all three tiers.
+00:00:42.000  In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.
+00:00:48.000  Now roll back a SQLite migration. The new reader always passes.
+00:00:52.500  At step two, the old reader can’t see order forty-two.
+00:00:57.000  Backfill brings it back. But what about that gap?
+00:01:01.000  Write both formats, and both readers pass at every step.
+00:01:05.500  Even when we kill the coordinator, writers recover in all three drills.
+00:01:11.000  One offline command verifies all twenty-two reports.
+00:01:15.500  Know what survives a rollback before your customers find out.
+
+On screen: python3 scripts/verify_evidence.py
+PASS: 22 JSON files passed, build 8c7846ee18fee6db
+https://github.com/tejas0111/virtax-python
+https://tejas0111.github.io/virtax-python/
+evidence/cluster-2026-12-26/
+
+Sources:
+transaction-fleet.json
+horizon-sqlite.json
+fleet-recovery-live.json
+fleet-paired-benchmark.json
+fleet-cut.json
+Epoch disagreement across restored forks at each fork's first read. Independent consumers may advance before the first read toward inherited input; Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.

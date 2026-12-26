@@ -1,0 +1,189 @@
+{
+  "verify": "PASS: 22 JSON files passed, build 8c7846ee18fee6db",
+  "files": [
+    "transaction-fleet",
+    "horizon-sqlite",
+    "fleet-recovery-live",
+    "fleet-paired-benchmark",
+    "fleet-cut"
+  ],
+  "lengths": [
+    5,
+    645,
+    1265
+  ],
+  "missing": 1260,
+  "cut_id": "0ba24d6bd9ca461f86663afbf79aa35e",
+  "pre": 2549,
+  "restored": 2557,
+  "next": 2558,
+  "rows": [
+    [
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      false,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "drills": [
+    "preparing",
+    "capturing",
+    "resuming"
+  ],
+  "trials": [
+    true,
+    false,
+    false,
+    true,
+    false,
+    true,
+    true,
+    false,
+    false,
+    true
+  ],
+  "metrics": [
+    5,
+    10
+  ],
+  "scope": "Epoch disagreement across restored forks at each fork's first read. Independent consumers may advance before the first read toward inherited input; Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.",
+  "scenes": [
+    {
+      "name": "hook",
+      "seconds": 3.5,
+      "caption": "Your app was healthy. Your rollback lost a customer’s order.",
+      "clip": "hook-a493247e.mp3",
+      "duration": 3.744
+    },
+    {
+      "name": "intro",
+      "seconds": 4.0,
+      "caption": "Virtax Flow proves what survives a rollback.",
+      "clip": "intro-46949310.mp3",
+      "duration": 2.856
+    },
+    {
+      "name": "network",
+      "seconds": 5.5,
+      "caption": "Three guests handle orders. An outside client remembers every confirmation.",
+      "clip": "network-468c84bf.mp3",
+      "duration": 4.704
+    },
+    {
+      "name": "tear",
+      "seconds": 5.0,
+      "caption": "Take separate checkpoints, and each ledger stops at a different order.",
+      "clip": "tear-e45ae926.mp3",
+      "duration": 3.864
+    },
+    {
+      "name": "loss",
+      "seconds": 4.5,
+      "caption": "The web tier is missing 1,260 confirmed orders.",
+      "clip": "loss-4702f973.mp3",
+      "duration": 4.296
+    },
+    {
+      "name": "reject",
+      "seconds": 4.0,
+      "caption": "A fresh stack tries order six. Out of sequence.",
+      "clip": "reject-f7a4632e.mp3",
+      "duration": 3.456
+    },
+    {
+      "name": "split",
+      "seconds": 6.5,
+      "caption": "Fleet Cut pauses writes across all three guests. Now the ledgers match.",
+      "clip": "split-f98b288a.mp3",
+      "duration": 4.536
+    },
+    {
+      "name": "preserve",
+      "seconds": 4.5,
+      "caption": "Every order confirmed before the cut survives.",
+      "clip": "preserve-b52c2671.mp3",
+      "duration": 2.856
+    },
+    {
+      "name": "accept",
+      "seconds": 4.5,
+      "caption": "This time, the next order sticks on all three tiers.",
+      "clip": "accept-eda0c1e6.mp3",
+      "duration": 3.264
+    },
+    {
+      "name": "pairs",
+      "seconds": 6.0,
+      "caption": "In ten paired trials, separate restores disagreed on five first reads. Fleet Cut matched every time.",
+      "clip": "pairs-dd51bdd1.mp3",
+      "duration": 6.312
+    },
+    {
+      "name": "migration",
+      "seconds": 4.5,
+      "caption": "Now roll back a SQLite migration. The new reader always passes.",
+      "clip": "migration-2a13ebe4.mp3",
+      "duration": 4.632
+    },
+    {
+      "name": "blind",
+      "seconds": 4.5,
+      "caption": "At step two, the old reader can’t see order forty-two.",
+      "clip": "blind-9109dfa7.mp3",
+      "duration": 3.528
+    },
+    {
+      "name": "backfill",
+      "seconds": 4.0,
+      "caption": "Backfill brings it back. But what about that gap?",
+      "clip": "backfill-8b5a0181.mp3",
+      "duration": 3.096
+    },
+    {
+      "name": "repair",
+      "seconds": 4.5,
+      "caption": "Write both formats, and both readers pass at every step.",
+      "clip": "repair-cb206563.mp3",
+      "duration": 3.744
+    },
+    {
+      "name": "kill",
+      "seconds": 5.5,
+      "caption": "Even when we kill the coordinator, writers recover in all three drills.",
+      "clip": "kill-fa15aa31.mp3",
+      "duration": 4.272
+    },
+    {
+      "name": "verify",
+      "seconds": 4.5,
+      "caption": "One offline command verifies all twenty-two reports.",
+      "clip": "verify-30efbd91.mp3",
+      "duration": 3.336
+    },
+    {
+      "name": "close",
+      "seconds": 6.5,
+      "caption": "Know what survives a rollback before your customers find out.",
+      "clip": "close-f8ce0577.mp3",
+      "duration": 3.36
+    }
+  ]
+}

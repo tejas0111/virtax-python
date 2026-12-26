@@ -1,23 +1,48 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Real-cluster evidence (ten JSON reports + transcript, 26 Dec 2026) is in
+> Real-cluster evidence (twelve core JSON reports + additional runs + transcript, 26 Dec 2026) is in
 > [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
 ## Title
 
 **virtax-flow — checkpoint-native correctness and operations for virtax**
 
+**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+
 ## Hook
 
-A migration can pass every new-reader check while the old reader silently
-misses an acknowledged order. `virtax_flow` lets teams prepare the guest for
-capture, then fork each checkpoint to find exactly when rollback breaks and
-when it works again. The same toolkit finds lost updates, checks whether a
-warm fleet can survive a worker loss and diagnoses a dead worker behind a
-listening port. `fleet-cut` also fences application writers across machines
-through the guest service, captures every tier behind one barrier and safely
-resumes or rolls back partial failures.
+**Fleet Cut preserved every pre-cut acknowledgment where independent points
+missed 1,260 orders.** Three networked web/db/cache guests ran on one worker.
+In the [three-guest run](evidence/cluster-2026-12-26/transaction-fleet.json),
+a fourth guest submitted orders outside the cut. Independent points restored
+web/db/cache through **5/645/1,265**. Orders **6–1,265** were acknowledged
+before the final capture but absent from at least one tier. The fresh stack
+rejected order 6 without changing any ledger. Fleet Cut restored identical
+ledgers through **2,557**, covering all **2,549** pre-cut acknowledgments and
+forming a strict prefix of **4,364** observed after Resume. A fresh stack
+persisted **2,558** on all tiers. Cleanup succeeded (155.76 s total).
+
+The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes, not live TCP sessions.
+
+**Rollback can fail and then recover.** On [eight real SQLite forks](docs/HORIZON.md),
+the forward reader always passed. The old reader missed acknowledged `order-42`
+at boundary 2, then passed after backfill at 3. A dual-write trigger made both
+readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
+
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+
+**[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
+
+| Seconds, median / p95 (n=10) | Independent | Fleet Cut |
+|---|---:|---:|
+| Capture through ready (Fleet includes drain, fence and Resume) | 1.856 / 2.356 | 2.617 / 6.457 |
+| Parallel restore through first read on all forks | 1.128 / 1.871 | 1.160 / 5.613 |
+| Sum of timed phases per trial | 3.200 / 3.473 | 4.784 / 8.260 |
+
+**Verify offline:** `python scripts/verify_evidence.py` →
+`PASS: 22 JSON files passed, build 8c7846ee18fee6db`.
+[Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
 
 ## What is new
 
@@ -42,7 +67,7 @@ is implemented in the real guest service and tested over Unix-socket gRPC; the
 three-tier demo runs on the protocol-faithful fake. A durable journal (`--journal`)
 and `fleet-cut --recover` reconcile a crashed coordinator: they query every
 original guest's Hooks, resume only the matching cut owner, report conflicts,
-and retain or clean recorded points idempotently. Recovery sends the idempotent
+and retain or clean recorded points idempotently. [Three live SIGKILL drills](evidence/cluster-2026-12-26/fleet-recovery-live.json) each recovered twice, with both writers advancing and an unrelated point preserved. Recovery sends the idempotent
 Resume even to guests that look idle, reserving the cut as released so a
 delayed Quiesce cannot fence the guest after recovery reports success. The live proof additionally
 runs a real writing guest process, fences it with SIGSTOP/CONT, and requires
@@ -60,7 +85,9 @@ plane and restoration reads ledger bytes only; process memory and sockets are
 not restored. A separate real single-guest run with real memory points and the
 Fleet Cut barrier restored identical 1..69 ledgers on all three TCP tiers,
 preserved all 68 pre-cut acknowledged orders and durably accepted order 70 on
-all tiers (`transaction-live.json`). On the real cluster, the live proof fenced
+all tiers (`transaction-live.json`).
+
+On the real cluster, the separate writer proof fenced
 real writers in three guests, restored all three points at the same epoch as
 the fence (168/88/9),
 verified the restored fork still owned the cut in Hooks, released it through
@@ -90,6 +117,8 @@ exit 1). A failing witness and a passing neighbor isolate one adjacent swap.
 
 ### 4. [Rollback Horizon](docs/HORIZON.md)
 
+[SQLite evidence](evidence/cluster-2026-12-26/horizon-sqlite.json) records eight memory points,
+eight warm forks and an inherited SQLite TEMP marker. For a local file-based example,
 `python -m virtax_flow horizon examples/horizon-rollback.json --simulate`
 compares a new-reader control with an old reader after downgrade at each
 boundary. The old reader misses `order-42` at boundary 2 and sees it again
@@ -231,8 +260,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **974 passed, 2 skipped**. The workflow demos
-above use the fake control plane.
+The hermetic suite recorded **1091 passed, 2 skipped**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
@@ -241,7 +269,7 @@ above use the fake control plane.
   `docs/COEXISTENCE.md`.
 - **Real-cluster proof completed** on a real single-node virtax 0.1.21 cluster
   (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members) on 26 Dec 2026:
-  `scripts/prove-live.sh` passed and wrote all ten reports under
+  `scripts/prove-live.sh` passed and wrote the twelve core reports under
   `evidence/cluster-2026-12-26/` — conformance 13/13; benchmark medians
   cold_boot 1.815 s, capture 0.168 s, disk_copy 0.005 s, start_from_point
   0.044 s; live dual-SDK differential identical on all 14 compared fields;
@@ -271,22 +299,24 @@ above use the fake control plane.
   for both points (0/6). The local TCP three-tier demo uses fake point
   bookkeeping; `transaction-live.json` adds a real single-guest run (three
   loopback tiers, real point and barrier, fresh stack from restored ledger
-  bytes), not three network hosts or resumed live sockets. The 58 s / 89 s
+  bytes). `transaction-fleet.json` captures three networked guests on one
+  worker. Both restart from files rather than resuming live sockets. The 58 s / 89 s
   launch films and the 204-event replay are fake-plane overviews; the real
   cluster results are kept separate in `evidence/`.
-- The film is narrated by a neural synthetic voice (Edge TTS) with burned-in
+- The simulated overview is narrated by a neural synthetic voice (Edge TTS) with burned-in
   captions and matching SRT/VTT files; both the 58 s and 89 s cuts are narrated.
 - The repository and site are public. The final hand-in is the submitter's.
 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- Film (58 s cut): `docs/demo/virtax-python-film-short.mp4`
+- **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+- Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
   Rollback Horizon, capacity gate, evidence and limits
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
-- Film (89 s full cut): `docs/demo/virtax-python-film.mp4`
+- Simulated overview (89 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
 - Cover: `docs/demo/cover.jpg`
 - Landing page: https://tejas0111.github.io/virtax-python/

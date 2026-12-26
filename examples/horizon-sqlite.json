@@ -1,0 +1,6 @@
+{
+  "name": "horizon-sqlite",
+  "image": "python:3.13-slim",
+  "steps": ["init", "expand", "write-v2", "backfill-v1"],
+  "repair_after_expand": "repair-dual-write"
+}

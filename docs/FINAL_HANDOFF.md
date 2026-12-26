@@ -1,14 +1,73 @@
 # Final hand-in: live proof and submission
 
+**Verify the published bundle offline:** `python scripts/verify_evidence.py` →
+`PASS: 22 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
+
+- [Fleet Cut](TRANSACTION.md): three networked tiers plus an external client on
+  one worker. Independent restores missed 1,260 acknowledged orders. The cut
+  preserved all 2,549 pre-cut acknowledgments; fresh services persisted order
+  2,558 on every tier from restored ledger bytes, without resuming TCP sessions.
+- [SQLite rollback](HORIZON.md): the old reader missed `order-42` at boundary 2
+  and recovered at 3. Eight forks inherited SQLite session markers from eight real points. Dual-write repaired all four boundaries. Run separately:
+  `python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json`.
+
+- **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+- **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
+
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1091 passed, 2 skipped.
+
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
-guest service `virtax-flow` registered). All ten core JSON reports plus the
-transaction, state-server, capacity and replay extras, `cluster-info.txt`
+guest service `virtax-flow` registered). All twelve core JSON reports plus the
+transaction, SQLite, paired benchmark, recovery, state-server, capacity and replay extras, `cluster-info.txt`
 and the full `proof3.log` transcript are in
 [`../evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), summarized in
 [`../evidence/README.md`](../evidence/README.md). `pytest -q -m cluster` passed
 2 tests on the same cluster. The steps below reproduce the proof on another
 cluster or through GitHub Actions; they remain the operator guide for a re-run.
+
+## Reproduce all 22 evidence files
+
+Run the core proof and the extras, then the manual capacity check, then verify:
+
+```bash
+export VIRTAX_API=<address>
+export VIRTAX_API_KEY=<key>
+./scripts/prove-live.sh
+./scripts/prove-extras.sh
+```
+
+`scripts/prove-live.sh` writes 12 core reports. `scripts/prove-extras.sh` writes
+`transaction-fleet.json`, `horizon-sqlite.json`, `fleet-recovery-live.json`,
+`fleet-paired-benchmark.json` (`PROOF_BENCHMARK_TRIALS`, default 10),
+`guest-hooks-commands.json`, `state-fidelity-server.json`,
+`fleet-cut-fenced.json`, and `schedules-replay-fail.json` /
+`schedules-replay-pass.json` (expected exit codes 1 and 0). Both scripts refuse
+to run without `VIRTAX_API` and `VIRTAX_API_KEY`.
+
+Capacity artifacts are manual: they require two distinct real points with equal
+positive `shape.memory`. Replace the placeholder point IDs in
+`examples/capacity-fleet.json`, then run
+
+```bash
+python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
+```
+
+and record the two points as `capacity-manifest.json` (version 1,
+`safety_margin_bytes=536870912`, fork demands 2 and 4). Do not fabricate point
+IDs or RAM values.
+
+Final check:
+
+```bash
+python scripts/verify_evidence.py
+# PASS: 22 JSON files passed, build <build>
+```
+
+Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
+fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for 10 trials,
+fleet-cut-fenced ~96 s, each schedule replay ~10 s.
+
 
 ## 1. Produce real-cluster evidence (pick one)
 
@@ -52,11 +111,12 @@ export VIRTAX_API_KEY="$(cat ~/.virtax-state/api-key)"  # adjust the path
 ```
 The script refuses to run without both variables and writes only real output.
 
-All three paths produce ten core JSON reports on success: `conformance.json`,
+All three paths produce twelve core JSON reports on success: `conformance.json`,
 `benchmark.json`, `differential.json`, `bisect.json`, `state-fidelity.json`,
 `lineage.json`, `schedules.json`, `horizon.json`, `guest-hooks.json` and
-`fleet-cut.json`, plus `transaction-live.json` (real single-guest three-tier
-order proof; `unavailable` when the guest service is not registered).
+`fleet-cut.json`, plus `transaction-live.json` (single guest) and
+`transaction-fleet.json` (three networked tiers plus an external client).
+Both record `unavailable` when the guest service is not registered.
 In both remote and install
 modes, Actions also writes `cluster-info.txt` using the Python SDK to record
 the cluster build, rules and member count. Remote mode does not need `vx`.
@@ -116,14 +176,19 @@ after each single candidate worker loss without reserving capacity.
 
 ## 2. Evidence already attached
 
-The ten real JSON reports and `cluster-info.txt` are committed under
+The twelve core JSON reports, additional runs and `cluster-info.txt` are under
 [`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), and
 `SUBMISSION.md` plus the README quote only numbers present in those files.
 Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
-12:41 UTC (commit `9f60e37`). The fake-plane films and replay stay labelled as fake-plane.
+12:41 UTC (commit `9f60e37`). The 58 s / 89 s films and 204-event replay use the fake plane.
 
 ## 3. Real-cluster video
 
+**[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 82 s (1:22) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+
+Use the flagship export for the three-minute slot.
+
+The earlier [158 s terminal replay](demo/real-cluster-proof.mp4) typesets captured real output.
 Follow the [shot-by-shot terminal plan](REAL_CLUSTER_RECORDING.md) for a fresh
 ≤3-minute terminal recording if you want one in addition to the artifacts.
 Keep the 58 s / 89 s fake-plane films as overviews. Never display
