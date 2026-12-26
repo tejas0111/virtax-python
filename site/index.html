@@ -119,7 +119,7 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
   <section class="scope-panel" aria-label="What is real and what is simulated">
     <div class="scope-real">
       <p class="kicker">Real-cluster evidence &middot; artifact-backed</p>
-      <p>Everything in <a href="#result">Verified result</a> and the proof section is backed by 24 saved real-cluster JSON reports on a single-node KVM cluster (build 8c7846ee18fee6db, rules 10, <strong>one worker</strong>): fair back-to-back checkpoints, Fleet Cut, restored forks, established-TCP session continuity, SQLite rollback, coordinator SIGKILL recovery, paired benchmark. The 87 s proof film is a <strong>motion reconstruction</strong> of those saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. Multi-worker placement/failover is untested on real hardware.</p>
+      <p>Everything in <a href="#result">Verified result</a> and the proof section is backed by 24 saved real-cluster JSON reports on a single-node KVM cluster (build 8c7846ee18fee6db, rules 10, <strong>one worker</strong>): fair back-to-back checkpoints, Fleet Cut, restored forks, established-TCP session continuity, SQLite rollback, coordinator SIGKILL recovery, paired benchmark. The 87 s proof film is a <strong>motion reconstruction</strong> of those saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The capacity solver and <code>advice</code> support up to 128 workers (multi-worker fits and loss scenarios are oracle/unit tested), but real-hardware multi-worker placement/failover is untested because the host had one worker.</p>
     </div>
     <div class="scope-sim">
       <p class="kicker">Simulations &middot; fake control plane</p>

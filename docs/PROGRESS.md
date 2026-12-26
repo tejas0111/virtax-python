@@ -3616,3 +3616,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Re-ran `scripts/live_fleet_recovery.py` on the real cluster: status `consistent`, 36.20 s, all 3 drills recovered, both recovery and second-recovery passes certified their point sets (preparing 0/0, capturing 1/1, resuming 2/2, `issues: []`), writers advanced, unrelated point preserved, cleanup ok, cluster left with 0 machines/points/networks. New artifact times: **86 / 315 / 884 ms** (updating prior 83/259/204); `verify_evidence.py` now requires the `point_set` certificate on every recovery/second_recovery result -> `PASS: 24 JSON files passed`; MANIFEST regenerated (26 files).
   - Docs updated across README, SUBMISSION, FLEET_CUT, REVIEW, SUBMISSION_FORM, FINAL_HANDOFF, evidence README, site index/docs: new recovery timings and point-set certification explanation.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED (1,156 passed, 2 skipped, 1 xfailed; ruff/mypy clean; 30/30 parity; 0 broken links; secret scan clean); verifier PASS 24.
+
+### 2026-12-26 - cycle 284 (judge round 6: 27/25/23.5; multi-worker scope clarified)
+
+- **Blind judges on `ca51ca8` (recovery point_set certification):**
+  - Sponsor engineer: **9/9/9 = 27/30** — ranked **#1** among entries; praised full-stack virtax usage, hard problems, 1,156 tests, 24 JSON evidence.
+  - Veteran engineer: **8/9/8 = 25/30**; high marks for recovery certification (86/315/884 ms, point_set certified) and session continuity.
+  - Skeptical engineer: **7/8/8.5 = 23.5/30**; recovery certification scored 8.5, fork/session continuity 8.
+  - Remaining flaws are all hardware/scope limits: single-worker real cluster (no multi-worker failover), independent captures losing orders without Fleet Cut, and fake-plane local demos. No new code defects found.
+- **Clarified a recurring judge misreading:** README and site scope panel now state explicitly that the capacity solver and `advice` block accept up to 128 points/workers and handle single- or multi-worker inventories (multi-worker fits/losses are covered by the exhaustive oracle and unit tests); only multi-worker validation on physical hardware is unavailable because the host has one worker. Recovery certification, continuity matrix, and real-vs-simulated demarcation remain in docs/site.
+- **Verified:** docs/site tests 21 pass; working tree clean after commit; site redeployed; prior full check at `ca51ca8` remains ALL CHECKS PASSED (1,156 passed, 2 skipped, 1 xfailed; verifier 24 JSON).
