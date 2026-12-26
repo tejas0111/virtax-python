@@ -3,14 +3,14 @@
   "simulated": false,
   "service": "virtax-flow",
   "writer_pids": {
-    "mch_2dc85265613733bc18fa": 2,
-    "mch_bfcb09e421c49bdf3221": 2
+    "mch_981af3924c364b3bc36f": 2,
+    "mch_9e52f7bad2ac2a17b79f": 2
   },
   "disks": [
-    "dsk_571968d7a2462e981c3a",
-    "dsk_c8077c835bea95e660c1"
+    "dsk_96e55c82594f08579f12",
+    "dsk_45d4a73ff9dcf721661a"
   ],
-  "unrelated_point": "pnt_7afa744a70a96bf1233d",
+  "unrelated_point": "pnt_32d64bfd409459f28953",
   "drills": [
     {
       "name": "preparing",
@@ -19,7 +19,7 @@
       "errors": [],
       "cleanup_errors": [],
       "guests": {
-        "mch_2dc85265613733bc18fa": {
+        "mch_981af3924c364b3bc36f": {
           "fence": 113,
           "before": 113,
           "cut": null,
@@ -27,51 +27,63 @@
           "pid": 2,
           "epoch": 115
         },
-        "mch_bfcb09e421c49bdf3221": {
+        "mch_9e52f7bad2ac2a17b79f": {
           "fence": null,
-          "before": 27,
+          "before": 24,
           "cut": null,
           "quiesced": false,
           "pid": 2,
-          "epoch": 30
+          "epoch": 27
         }
       },
       "child_returncode": -9,
       "journal_phase": "preparing",
-      "cut_id": "be5966704ce84c11bd51f18ec4f106ef",
+      "cut_id": "2174c4530e954aaa80043d785bd96ea1",
       "points": {},
       "prepared": [
-        "mch_2dc85265613733bc18fa"
+        "mch_981af3924c364b3bc36f"
       ],
       "resumed_before_kill": [],
       "recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [
-          "mch_2dc85265613733bc18fa"
+          "mch_981af3924c364b3bc36f"
         ],
         "released": [
-          "mch_bfcb09e421c49bdf3221"
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "removed": [],
-        "seconds": 0.0831
+        "point_set": {
+          "journaled": 0,
+          "verified": [],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0863
       },
       "second_recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [],
         "released": [
-          "mch_2dc85265613733bc18fa",
-          "mch_bfcb09e421c49bdf3221"
+          "mch_981af3924c364b3bc36f",
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "removed": [],
-        "seconds": 0.013
+        "point_set": {
+          "journaled": 0,
+          "verified": [],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0175
       },
       "writers_advanced": true,
       "guests_idle": true,
       "unrelated_point_preserved": true,
       "cleanup_ok": true,
-      "seconds": 0.6669
+      "seconds": 0.6307
     },
     {
       "name": "capturing",
@@ -80,65 +92,81 @@
       "errors": [],
       "cleanup_errors": [],
       "guests": {
-        "mch_2dc85265613733bc18fa": {
-          "fence": 120,
-          "before": 120,
+        "mch_981af3924c364b3bc36f": {
+          "fence": 121,
+          "before": 121,
           "cut": null,
           "quiesced": false,
           "pid": 2,
-          "epoch": 124
+          "epoch": 125
         },
-        "mch_bfcb09e421c49bdf3221": {
-          "fence": 37,
-          "before": 37,
+        "mch_9e52f7bad2ac2a17b79f": {
+          "fence": 35,
+          "before": 35,
           "cut": null,
           "quiesced": false,
           "pid": 2,
-          "epoch": 39
+          "epoch": 38
         }
       },
       "child_returncode": -9,
       "journal_phase": "capturing",
-      "cut_id": "1f52f25ec49442cc9255c8b5656d2a15",
+      "cut_id": "881ebe59911b4c74bc1ff371acf427d5",
       "points": {
-        "mch_2dc85265613733bc18fa": "pnt_f433bda5efe004c63035"
+        "mch_981af3924c364b3bc36f": "pnt_bd7afefb64d5658f1fcd"
       },
       "prepared": [
-        "mch_2dc85265613733bc18fa",
-        "mch_bfcb09e421c49bdf3221"
+        "mch_981af3924c364b3bc36f",
+        "mch_9e52f7bad2ac2a17b79f"
       ],
       "resumed_before_kill": [],
       "recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [
-          "mch_2dc85265613733bc18fa",
-          "mch_bfcb09e421c49bdf3221"
+          "mch_981af3924c364b3bc36f",
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "released": [],
         "removed": [
-          "pnt_f433bda5efe004c63035"
+          "pnt_bd7afefb64d5658f1fcd"
         ],
-        "seconds": 0.2585
+        "point_set": {
+          "journaled": 1,
+          "verified": [
+            "pnt_bd7afefb64d5658f1fcd"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.3148
       },
       "second_recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [],
         "released": [
-          "mch_2dc85265613733bc18fa",
-          "mch_bfcb09e421c49bdf3221"
+          "mch_981af3924c364b3bc36f",
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "removed": [
-          "pnt_f433bda5efe004c63035"
+          "pnt_bd7afefb64d5658f1fcd"
         ],
-        "seconds": 0.0227
+        "point_set": {
+          "journaled": 1,
+          "verified": [
+            "pnt_bd7afefb64d5658f1fcd"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0234
       },
       "writers_advanced": true,
       "guests_idle": true,
       "unrelated_point_preserved": true,
       "cleanup_ok": true,
-      "seconds": 0.8641
+      "seconds": 0.9355
     },
     {
       "name": "resuming",
@@ -147,76 +175,94 @@
       "errors": [],
       "cleanup_errors": [],
       "guests": {
-        "mch_2dc85265613733bc18fa": {
-          "fence": 128,
-          "before": 130,
+        "mch_981af3924c364b3bc36f": {
+          "fence": 130,
+          "before": 132,
           "cut": null,
           "quiesced": false,
           "pid": 2,
-          "epoch": 136
+          "epoch": 152
         },
-        "mch_bfcb09e421c49bdf3221": {
-          "fence": 46,
-          "before": 46,
+        "mch_9e52f7bad2ac2a17b79f": {
+          "fence": 45,
+          "before": 45,
           "cut": null,
           "quiesced": false,
           "pid": 2,
-          "epoch": 49
+          "epoch": 61
         }
       },
       "child_returncode": -9,
       "journal_phase": "resuming",
-      "cut_id": "9088015bc8934969be756e4c91d81426",
+      "cut_id": "f04edbe26c27494185243c30dd6f75cf",
       "points": {
-        "mch_2dc85265613733bc18fa": "pnt_4edca8556eb86e863bbf",
-        "mch_bfcb09e421c49bdf3221": "pnt_870b9ba3cbda60b9667c"
+        "mch_981af3924c364b3bc36f": "pnt_101e304bfe80604e7cee",
+        "mch_9e52f7bad2ac2a17b79f": "pnt_78a2421227ae879fb43f"
       },
       "prepared": [
-        "mch_2dc85265613733bc18fa",
-        "mch_bfcb09e421c49bdf3221"
+        "mch_981af3924c364b3bc36f",
+        "mch_9e52f7bad2ac2a17b79f"
       ],
       "resumed_before_kill": [
-        "mch_2dc85265613733bc18fa"
+        "mch_981af3924c364b3bc36f"
       ],
       "recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [
-          "mch_bfcb09e421c49bdf3221"
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "released": [
-          "mch_2dc85265613733bc18fa"
+          "mch_981af3924c364b3bc36f"
         ],
         "removed": [
-          "pnt_4edca8556eb86e863bbf",
-          "pnt_870b9ba3cbda60b9667c"
+          "pnt_101e304bfe80604e7cee",
+          "pnt_78a2421227ae879fb43f"
         ],
-        "seconds": 0.2044
+        "point_set": {
+          "journaled": 2,
+          "verified": [
+            "pnt_101e304bfe80604e7cee",
+            "pnt_78a2421227ae879fb43f"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.8842
       },
       "second_recovery": {
         "status": "recovered",
         "journal_phase": "recovered",
         "resumed": [],
         "released": [
-          "mch_2dc85265613733bc18fa",
-          "mch_bfcb09e421c49bdf3221"
+          "mch_981af3924c364b3bc36f",
+          "mch_9e52f7bad2ac2a17b79f"
         ],
         "removed": [
-          "pnt_4edca8556eb86e863bbf",
-          "pnt_870b9ba3cbda60b9667c"
+          "pnt_101e304bfe80604e7cee",
+          "pnt_78a2421227ae879fb43f"
         ],
-        "seconds": 0.0224
+        "point_set": {
+          "journaled": 2,
+          "verified": [
+            "pnt_101e304bfe80604e7cee",
+            "pnt_78a2421227ae879fb43f"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0163
       },
       "writers_advanced": true,
       "guests_idle": true,
       "unrelated_point_preserved": true,
       "cleanup_ok": true,
-      "seconds": 2.0296
+      "seconds": 2.6754
     }
   ],
   "errors": [],
   "cleanup_errors": [],
   "cleanup_ok": true,
-  "seconds": 35.5881,
+  "seconds": 36.2004,
   "status": "consistent"
 }

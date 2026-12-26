@@ -76,10 +76,12 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
         phase = data["phase"]
         if phase in _ACTIVE or phase not in _PHASES:
             raise ValueError("active journal; recover first")
-        if phase not in _REPLACEABLE or data.get("status") != "consistent" or data.get("cleanup_ok") is not True:
-            raise ValueError(
-                f"unresolved journal ({phase}); recover first or use a fresh path"
-            )
+        if (
+            phase not in _REPLACEABLE
+            or data.get("status") != "consistent"
+            or data.get("cleanup_ok") is not True
+        ):
+            raise ValueError(f"unresolved journal ({phase}); recover first or use a fresh path")
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("expected Fleet Cut journal version 1")
     validate_cut(data.get("cut_id"))
@@ -159,6 +161,9 @@ class FleetRecoveryReport:
     points: dict[str, str] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
     guest_states: dict[str, dict[str, Any]] = field(default_factory=dict)
+    point_set: dict[str, Any] = field(
+        default_factory=lambda: {"journaled": 0, "verified": [], "issues": [], "certified": False}
+    )
     errors: list[str] = field(default_factory=list)
     cleanup_errors: list[str] = field(default_factory=list)
     seconds: float = 0.0
@@ -185,6 +190,12 @@ class FleetRecoveryReport:
             )
             lines.append(f"  {mid}  {action}  retained={self.points.get(mid, '-')}")
         lines.extend(f"  removed: {pid}" for pid in self.removed)
+        if self.point_set.get("journaled"):
+            label = "certified" if self.point_set.get("certified") else "unverified"
+            lines.append(
+                f"  point-set: {label} "
+                f"({len(self.point_set.get('verified', []))}/{self.point_set['journaled']})"
+            )
         lines.extend(f"  error: {error}" for error in self.errors)
         lines.extend(f"  cleanup: {error}" for error in self.cleanup_errors)
         return "\n".join(lines)
@@ -307,8 +318,12 @@ def _run_cut(
             report.prepared.append(mid)
             save("preparing")
         counts = [reply.get("commands") for reply in prepare_replies.values()]
-        if counts and all(isinstance(count, int) and not isinstance(count, bool) for count in counts):
-            report.quiesce_commands_executed = all(isinstance(count, int) and count > 0 for count in counts)
+        if counts and all(
+            isinstance(count, int) and not isinstance(count, bool) for count in counts
+        ):
+            report.quiesce_commands_executed = all(
+                isinstance(count, int) and count > 0 for count in counts
+            )
         elif prepare_replies:
             # Older guest services do not report command counts; Hooks still
             # shows whether each guest has a non-empty quiesce command list.
@@ -435,6 +450,10 @@ def _recover_guest(
         report.errors.append(f"{action} {mid}: {error}")
 
 
+def _note_point(report: FleetRecoveryReport, pid: str, code: str) -> None:
+    report.point_set["issues"].append({"point": pid, "code": code})
+
+
 def _recover_point(
     client: Client, mid: str, pid: str, cleanup: bool, report: FleetRecoveryReport
 ) -> None:
@@ -442,6 +461,11 @@ def _recover_point(
         point = client.point.get(pid)
         if point.id != pid or point.of != mid:
             raise ValueError("point does not match journal machine")
+        labels = getattr(point, "labels", None)
+        if not isinstance(labels, dict) or labels.get("virtax_flow.fleet_cut") != report.cut_id:
+            _note_point(report, pid, "cut_label_mismatch")
+        else:
+            report.point_set["verified"].append(pid)
         report.points[mid] = pid
         if not cleanup:
             return
@@ -452,6 +476,11 @@ def _recover_point(
             client.point.get(pid)
             raise
     except MissingError:
+        if pid in report.removed:
+            report.point_set["verified"].append(pid)
+            report.points.pop(mid, None)
+            return
+        _note_point(report, pid, "missing")
         if not cleanup and pid not in report.removed:
             report.errors.append(f"point {pid}: missing")
             return
@@ -492,7 +521,9 @@ def recover_fleet_cut(
         def save(phase: str, pending: str | None = None) -> None:
             recovery = dict(report.as_dict(), timestamp=time.time(), cleanup_points=cleanup_points)
             try:
-                _write(path, data, phase, recovery=recovery, removed=report.removed, pending=pending)
+                _write(
+                    path, data, phase, recovery=recovery, removed=report.removed, pending=pending
+                )
             except OSError as error:
                 # The validated journal is in memory: a full disk must not block
                 # idempotent release of the guests it names.
@@ -506,6 +537,11 @@ def recover_fleet_cut(
         for mid, pid in data["points"].items():
             save("recovering", pid)
             _recover_point(bounded, mid, pid, cleanup_points, report)
+        report.point_set["journaled"] = len(data["points"])
+        report.point_set["verified"] = sorted(set(report.point_set["verified"]))
+        report.point_set["certified"] = not report.point_set["issues"] and len(
+            report.point_set["verified"]
+        ) == len(data["points"])
         if not report.errors and report.cleanup_ok:
             report.status = "recovered"
         report.seconds = time.monotonic() - started

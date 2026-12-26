@@ -38,11 +38,11 @@ SDK. Additional files after the twelve reports are explicitly labelled below.
 | `fork-continue-live.json` (additional) | Real forks created from all three Fleet Cut points: restored ledgers equal at 209, each fork kept cut ownership and was **stopped before Resume**, guest service Resume succeeded on all three, restored processes ran and the restored web fork durably accepted order **210** on all three tiers (equal ledgers, different SHA-256 from 209). Original fleet kept advancing (325 → 336); cleanup ok, 96.72 s |
 | `session-continue-live.json` (additional) | One real guest: web/db/cache tiers on ports 18201–18203 plus a persistent client holding ONE established TCP connection. Real Fleet Cut paused all four processes and captured a memory point (`ab56189803a24300ad9581674a90c0fe`); the real restored fork kept cut ownership and all four processes were confirmed `State: T` before Resume. After Resume the same connection continued (local port **53518**, contiguous acks **183 → 203**, no client errors) and all three fork ledgers were equal and advanced **183 → 203**; the original machine kept serving (**183 → 383**). Cleanup ok, 32.82 s |
 | `horizon-sqlite.json` (additional) | SQLite rollback window on 8 real memory points/forks: old reader misses acknowledged `order-42` at boundary 2 and recovers at 3; dual-write repair passes all four boundaries for both readers; cleanup ok |
-| `fleet-recovery-live.json` (additional) | Three Fleet Cut coordinator SIGKILL drills (first Quiesce ack, first journaled point, first Resume ack): recovery **83 / 259 / 204 ms**, all three recovered with writers advancing; cleanup ok |
+| `fleet-recovery-live.json` (additional) | Three Fleet Cut coordinator SIGKILL drills (first Quiesce ack, first journaled point, first Resume ack): recovery **86 / 315 / 884 ms**, all three recovered with writers advancing; every recovery and second-recovery pass certifies its journaled `point_set` (journaled/verified/issues/certified: 0/0, 1/1, 2/2, all certified); cleanup ok |
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **1,153 tests, 2 skipped** (the two
+Fleet Cut). The local hermetic suite passed **1,156 tests, 2 skipped** (the two
 cluster tests). Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

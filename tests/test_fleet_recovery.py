@@ -75,7 +75,7 @@ def test_durable_cut(fleet, monkeypatch):
         assert data["version"] == 1 and data["phase"] == "done"
         for key in ("cut_id", "points", "prepared", "removed", "status"):
             assert data[key] == getattr(report, key)
-        assert set(path.parent.iterdir()) == {path, path.with_name(path.name + '.lock')}
+        assert set(path.parent.iterdir()) == {path, path.with_name(path.name + ".lock")}
 
 
 def test_active_and_invalid(tmp_path):
@@ -112,8 +112,14 @@ def test_active_and_invalid(tmp_path):
         journal(path, machines, **fields)
         with pytest.raises(ValueError):
             recover_fleet_cut(client, path)
-    journal(path, machines, phase="done", status="consistent", cleanup_ok=True,
-            points={"mch_a": "not-a-point"})
+    journal(
+        path,
+        machines,
+        phase="done",
+        status="consistent",
+        cleanup_ok=True,
+        points={"mch_a": "not-a-point"},
+    )
     with pytest.raises(ValueError, match="invalid journal point id"):
         recover_fleet_cut(client, path)
     assert not client.mock_calls
@@ -139,7 +145,9 @@ def test_unacknowledged_partial_owner(fleet, monkeypatch):
 
     def partial(mid, service, method, *args, **kwargs):
         if method == HOOKS and mid == machines[0]:
-            return json.dumps({"machine": mid, "service": service, "cut": "mine", "quiesced": False}).encode()
+            return json.dumps(
+                {"machine": mid, "service": service, "cut": "mine", "quiesced": False}
+            ).encode()
         return call(mid, service, method, *args, **kwargs)
 
     monkeypatch.setattr(client.machine, "call", partial)
@@ -164,9 +172,7 @@ def test_recovery_reserves_idle_guest_against_delayed_quiesce(fleet):
 def test_recovery_releases_guest_while_quiesce_is_in_progress(fleet, monkeypatch):
     client, machines, path = fleet
     journal(path, machines)
-    entered, release, resume_started = (
-        threading.Event(), threading.Event(), threading.Event()
-    )
+    entered, release, resume_started = (threading.Event(), threading.Event(), threading.Event())
     original_commands = GuestServiceCore._commands
 
     def slow(self, commands, deadline, *, fail_fast=False):
@@ -220,7 +226,7 @@ def test_failed_journal_update_still_releases_guest(fleet, monkeypatch):
         patch.setattr(os, "replace", fail_after_prepare)
         with pytest.raises(OSError, match="disk full"):
             fleet_cut(client, machines, journal=path)
-    assert set(path.parent.iterdir()) == {path, path.with_name(path.name + '.lock')}
+    assert set(path.parent.iterdir()) == {path, path.with_name(path.name + ".lock")}
     assert json.loads(path.read_text())["phase"] == "preparing"
     assert json.loads(client.machine.call(machines[0], SERVICE, HOOKS))["cut"] is None
     assert recover_fleet_cut(client, path).status == "recovered"
@@ -380,3 +386,53 @@ def test_recovery_releases_guests_when_journal_write_fails(fleet, monkeypatch, t
     for mid in machines:
         hooks = json.loads(client.machine.call(mid, SERVICE, HOOKS))
         assert hooks["cut"] is None and hooks["quiesced"] is False
+
+
+def test_recovery_certifies_owned_point_set(fleet):
+    client, machines, path = fleet
+    prepare(client, machines)
+    point = client.machine.capture(
+        machines[0], labels={"virtax_flow.fleet_cut": "mine"}, wait=True
+    ).id
+    journal(path, machines, phase="capturing", prepared=machines, points={machines[0]: point})
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovered" and report.point_set == {
+        "journaled": 1,
+        "verified": [point],
+        "issues": [],
+        "certified": True,
+    }
+    assert "point-set: certified (1/1)" in report.format()
+    client.point.remove(point)
+
+
+def test_recovery_marks_unlabeled_point_uncertified(fleet):
+    client, machines, path = fleet
+    prepare(client, machines)
+    point = client.machine.capture(machines[0], wait=True).id
+    journal(path, machines, phase="capturing", prepared=machines, points={machines[0]: point})
+    report = recover_fleet_cut(client, path)
+    assert report.status == "recovered"
+    assert report.point_set["certified"] is False
+    assert report.point_set["verified"] == []
+    assert report.point_set["issues"] == [{"point": point, "code": "cut_label_mismatch"}]
+    assert "point-set: unverified (0/1)" in report.format()
+    client.point.remove(point)
+
+
+def test_recovery_certifies_removed_point_on_second_pass(fleet):
+    client, machines, path = fleet
+    prepare(client, machines)
+    point = client.machine.capture(
+        machines[0], labels={"virtax_flow.fleet_cut": "mine"}, wait=True
+    ).id
+    journal(path, machines, phase="capturing", prepared=machines, points={machines[0]: point})
+    first = recover_fleet_cut(client, path, cleanup_points=True)
+    assert first.point_set["certified"] is True and first.removed == [point]
+    second = recover_fleet_cut(client, path, cleanup_points=True)
+    assert second.point_set == {
+        "journaled": 1,
+        "verified": [point],
+        "issues": [],
+        "certified": True,
+    }

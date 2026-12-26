@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-26",
   "build": "8c7846ee18fee6db",
   "rules": 10,
-  "generated_at": "2026-12-26T22:08:37Z",
+  "generated_at": "2026-12-26T23:48:07Z",
   "guest_image": "ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -21,7 +21,7 @@
     "fleet-cut-fenced.json": "17a056268fd64be4d9a7a78adfbc96c99dc3f78e331a839603da9f408e287434",
     "fleet-cut.json": "d2d9fb105a81021ea8d89fc48c96e72e4c234207bd12ad2dd001586ed476c0cc",
     "fleet-paired-benchmark.json": "a6831fb56ca15aaf2e30147b50ee137e7ab0cc1344a07eb0c98d819f885c678b",
-    "fleet-recovery-live.json": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d",
+    "fleet-recovery-live.json": "f3bdd8dbd5a45850846a3b65f56e58edff5f149c5c2234e59046df22858d797e",
     "fork-continue-live.json": "5b8a3f5eac6914a05c41025dacca093d8a28a45f0275ee27c84ddb1aedf93692",
     "guest-hooks-commands.json": "1c5e49d81bafdd9ed0077b10591da11cab4355e2d23ac163bb03a6e86960bc40",
     "guest-hooks.json": "943e7e3343fd8558ac18cb918c5c8bbb3b85bcce9f18f77c954408a8584cc68f",
@@ -81,7 +81,7 @@
     },
     {
       "path": "fleet-recovery-live.json",
-      "sha256": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d"
+      "sha256": "f3bdd8dbd5a45850846a3b65f56e58edff5f149c5c2234e59046df22858d797e"
     },
     {
       "path": "fork-continue-live.json",
@@ -187,7 +187,7 @@
     },
     {
       "path": "fleet-recovery-live.json",
-      "sha256": "bf5ac574d637fc7c745962adfbd0d37452cc653848f072e282bf6f9ecbc7b67d"
+      "sha256": "f3bdd8dbd5a45850846a3b65f56e58edff5f149c5c2234e59046df22858d797e"
     },
     {
       "path": "fork-continue-live.json",

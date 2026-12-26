@@ -55,7 +55,7 @@ fork resumed the same established TCP connection (local port 53518, contiguous
 acks 183 → 203, no errors) with all three ledgers equal, while the original
 machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
-**[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+**[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 
 **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
@@ -106,7 +106,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1153 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1156 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -139,7 +139,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1153 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1156 passed, 2 skipped` without cluster credentials.
 - [ ] Run `./scripts/check.sh` on the final revision.
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

@@ -25,7 +25,7 @@ the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
-**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
@@ -258,7 +258,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1153 passed, 2 skipped**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1156 passed, 2 skipped**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

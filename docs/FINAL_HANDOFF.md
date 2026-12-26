@@ -20,10 +20,10 @@ machine kept serving (183 → 383). The restored process memory and its establis
   and recovered at 3. Eight forks inherited SQLite session markers from eight real points. Dual-write repaired all four boundaries. Run separately:
   `python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json`.
 
-- **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+- **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1153 passed, 2 skipped.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1156 passed, 2 skipped.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,

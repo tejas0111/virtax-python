@@ -327,11 +327,13 @@ On real cluster build `8c7846ee18fee6db`, two machines ran `guest/fleet_writer.p
 
 | Durable checkpoint | Action | First recovery call |
 | --- | --- | ---: |
-| First Quiesce acknowledged | Resumed the fenced writer; sent a compensating release to the idle guest | 83 ms |
-| First point recorded | Resumed both writers; removed one point | 259 ms |
-| Both points ready, first Resume acknowledged | Resumed the remaining writer; released the idle guest; removed both points | 204 ms |
+| First Quiesce acknowledged | Resumed the fenced writer; sent a compensating release to the idle guest | 86 ms |
+| First point recorded | Resumed both writers; removed one point | 315 ms |
+| Both points ready, first Resume acknowledged | Resumed the remaining writer; released the idle guest; removed both points | 884 ms |
 
-All six calls returned `recovered`. After each call, both guests reported `cut: null` and `quiesced: false`, and both original writers advanced. For example, at the capture crash the writers were stopped at epochs 120 and 37; by the second check they reached 124 and 39. Each replay found zero fenced guests. `removed` is cumulative journal history. A separate point on the same source survived all six calls. Teardown verified absence of all fixture points, machines, and boot disks. No errors were reported. Total run: 35.59 s, including provisioning and cleanup.
+All six calls returned `recovered`. After each call, both guests reported `cut: null` and `quiesced: false`, and both original writers advanced. For example, at the capture crash the writers were fenced at epochs 121 and 35; by the second check they reached 125 and 38. Each replay found zero fenced guests. `removed` is cumulative journal history. A separate point on the same source survived all six calls. Teardown verified absence of all fixture points, machines, and boot disks. No errors were reported. Total run: 36.20 s, including provisioning and cleanup.
+
+Every recovery result now also carries a `point_set` certificate: `journaled` count, `verified` point IDs, `issues`, and `certified`. A point verifies when it exists (or was already recorded as removed on an earlier pass), belongs to the journal machine, and carries the journal cut's `virtax_flow.fleet_cut` label. All six recovery calls certified their set: 0/0 at the prepare crash, 1/1 at the capture crash, and 2/2 at the resume crash, with `issues: []`; the live script and offline verifier require this certificate.
 
 [Live evidence](../evidence/cluster-2026-12-26/fleet-recovery-live.json) · [Drill script](../scripts/live_fleet_recovery.py)
 

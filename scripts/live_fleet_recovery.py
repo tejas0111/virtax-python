@@ -191,6 +191,7 @@ def drill(client, phase, path, pids, guard, timeout):
                 resumed=report.resumed,
                 released=report.released,
                 removed=report.removed,
+                point_set=report.point_set,
                 seconds=round(report.seconds, 4),
             )
             errors.extend(report.errors)
@@ -200,8 +201,11 @@ def drill(client, phase, path, pids, guard, timeout):
                 and report.resumed == expected
                 and report.released == [m for m in machines if m not in expected]
                 and not report.points
-                and report.removed == list(points.values()),
-                f"{key}: unexpected reconciliation",
+                and report.removed == list(points.values())
+                and report.point_set.get("certified") is True
+                and report.point_set.get("issues") == []
+                and report.point_set.get("journaled") == len(points),
+                f"{key}: unexpected reconciliation or uncertified point set",
             )
             for mid in machines:
                 state = report.guest_states[mid]

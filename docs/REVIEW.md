@@ -17,7 +17,7 @@
 2. [SQLite rollback](HORIZON.md): the old reader missed acknowledged `order-42`
    only at boundary 2. Backfill hid the problem at 3. Dual-write passed every
    boundary. Eight warm forks retained the parent SQLite session marker.
-3. **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+3. **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded; each recovery pass certifies its `point_set` (present/owned/cut-labeled).
 4. **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 5. From the repo root, run `python scripts/verify_evidence.py` without credentials
    or dependencies. Expect `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
@@ -84,7 +84,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 1153 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 1156 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.

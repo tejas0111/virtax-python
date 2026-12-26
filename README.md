@@ -57,7 +57,7 @@ the new reader passed throughout. The old reader missed acknowledged `order-42`
 at boundary 2 and recovered at 3. With a dual-write trigger, both readers passed all four boundaries.
 Eight real memory points produced eight warm forks, each inheriting its parent’s SQLite TEMP session marker.
 
-**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 83, 259 and 204 ms respectively. All three replays succeeded.
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
@@ -214,7 +214,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1153 passed, 2 cluster tests skipped
+pytest -q                        # 1156 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -541,7 +541,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1153 passed, 2 skipped
+1156 passed, 2 skipped
 ```
 
 | File | What it covers |

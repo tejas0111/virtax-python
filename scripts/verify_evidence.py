@@ -299,6 +299,15 @@ def recovery(d):
                 ("removed", points.values()),
             ):
                 require(sorted(result[field]) == sorted(expected), f"{phase} {key}: wrong {field}")
+            point_set = result.get("point_set")
+            require(
+                isinstance(point_set, dict)
+                and point_set.get("certified") is True
+                and point_set.get("issues") == []
+                and point_set.get("journaled") == len(points)
+                and sorted(point_set.get("verified", [])) == sorted(points.values()),
+                f"{phase} {key}: point set not certified",
+            )
     distinct(all_points, 4)
 
 
