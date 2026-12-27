@@ -673,6 +673,45 @@ def test_real_client_rules_eight(tmp_path: Path) -> None:
         assert code == 1 and "point_missing" in codes(r)
 
 
+@pytest.mark.parametrize(
+    ("forks", "decision", "missing", "drain", "additional"),
+    [
+        (4, "fit", 0, ["x", "y"], 0),
+        (5, "deficit", 1, [], 1),
+    ],
+)
+def test_real_client_rules_twelve_two_worker(
+    tmp_path: Path,
+    forks: int,
+    decision: str,
+    missing: int,
+    drain: list[str],
+    additional: int,
+) -> None:
+    # Full-stack check through the real Client and the fake control plane's
+    # socket/protobuf path, rules 12, two 4-slot workers: demand 4 fits with
+    # both drain-safe, demand 5 survives no worker loss and needs one more.
+    path = tmp_path / "manifest.json"
+    path.write_text(document(points=[entry(n=forks)]))
+    with Control(api_key="SECRET") as fake:
+        fake.seed_capacity(
+            version=control.VersionAnswer(build="build", rules=12),
+            members=[worker("x"), worker("y")],
+            points=[point("pnt_a")],
+            disks=[disk("dsk_b")],
+        )
+        code, r = capacity_gate(path, endpoint=fake.endpoint, api_key="SECRET", clock=clock)
+        assert code == (0 if decision == "fit" else 1)
+        assert r["rules"] == 12 and r["decision"] == decision
+        assert r["warm_status"] == r["pool_status"] == decision
+        assert r["issues"] == []
+        assert [w["slots_exact"] for w in r["workers"]] == [4, 4]
+        assert r["advice"]["slots_needed_min"] == {"warm": missing, "pool": missing}
+        assert r["advice"]["drain_safe_workers"] == drain
+        assert r["advice"]["additional_workers"] == additional
+        assert "SECRET" not in canonical_json(r)
+
+
 def test_preflight(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "virtax_flow.capacity.Client", lambda *a, **kw: pytest.fail("unexpected connection")

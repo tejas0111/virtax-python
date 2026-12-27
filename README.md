@@ -239,7 +239,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1203 passed, 2 cluster tests skipped
+pytest -q                        # 1205 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -568,7 +568,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1203 passed, 2 skipped
+1205 passed, 2 skipped
 ```
 
 | File | What it covers |
