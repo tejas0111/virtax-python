@@ -3983,3 +3983,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Doc edit:** README "Prior art" link now points to the 23 Dec survey plus the 26 Dec and 27 Dec field updates.
 - **No code/site change:** remaining judge asks require a second worker host or an irreversible rules-12 cluster recapture (documented in `UPGRADE_NOTES.md`); no fabricated evidence added.
 - **Verification:** docs/site tests 21 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 318 (judge round 40: 24/27/13; links re-verified; no feasible new code)
+
+- **Blind judges on `3290984`:**
+  - Sponsor engineer: **8/7/9 = 24/30** (scope 8, difficulty 7, build 9); flaws single-worker cluster, independent-capture loss, app-level admission fence; suggests multi-worker capacity scenarios (already oracle/property tested and documented as model checks in `BENCHMARKS.md`).
+  - Veteran engineer: **10/9/8 = 27/30**, rank **1/3** (backward-compat 10, evidence 9, Fleet Cut 8); flaws fake point bookkeeping in the local TCP demo (labelled), schedule failures (the 4 failing schedules are intentional violation fixtures in `schedules` evidence), capacity deficit (inherent to one worker).
+  - Skeptical engineer: **3/4/6 = 13/30**; the same rules-10 evidence lock, 110/111 and single-worker points.
+- **No feasible code change:** every finding is external hardware (second worker host), an intentional fixture/labelled demo, or the documented one-way rules-12 recapture decision.
+- **Re-verified:** direct video links HTTP 200 `video/mp4` (`assets/live-run.mp4`, `assets/winning-proof-82s.mp4`), repo 200; live site shows `1,170` (4×) and `virtax 0.1.23 (rules 12)` version scope banner; `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
+- **Unchanged:** code/tests/site identical to full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed); fresh-install quickstart is exercised by CI run 244 (`pip install -e ".[dev]"` with `virtax==0.1.23` + `./scripts/check.sh`).
