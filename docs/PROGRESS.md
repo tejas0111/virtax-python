@@ -4225,3 +4225,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).
 
 - **Correction (same cycle):** the top-tier sponsor report cited `JUDGE_SCORE.md` — a file that had been written into the repo root by a judge subagent at 11:41 and swept into commit `0d1476b` by `git add -A` (cycle 336), then carried through `81cb917`. It is not product documentation. Removed from the working tree/tip and added to `.gitignore`; note that it remains in the history of those earlier commits unless history is rewritten. Also verified the judge's report itself was a strong top-tier assessment (evidence 7, Fleet Cut 8, capacity 6 = 21/30) with the same known external asks.
+
+### 2026-12-27 - cycle 340 (judge round 62: 24/23/19; CHANGELOG records capacity/CLI hardening)
+
+- **Blind judges on `9fe3b1c` (read-only instruction; no stray files created):**
+  - Sponsor engineer: **9/8/7 = 24/30**, Silver (evidence 9, engineering 8, innovation 7); capture acks lost, "sw limits" (single worker), ledger-stack next-order rejection; asks Fleet Cut live-resume multi-worker validation (external).
+  - Veteran engineer: **9/6/8 = 23/30**, Excellent (correctness 9, capacity 6, recovery 8); 1 worker, 110/111 loss, rules-10 pin.
+  - Skeptical engineer: **6/8/5 = 19/30**, top tier; evidence pinned 0.1.21 rules, single worker, capture loss.
+- **Doc update — CHANGELOG records the cycle 314–338 hardening:** under Unreleased/Changed, bullets now cover rules-12 lost-disk blocking (`disk_lost`), discovery skipping failed/doubtful/lost points (`point_disk_lost`/`point_not_ready`), exclusion of blocked points from advice, `apply_warm_copies` target/poll validation, empty-target skipping in `--apply-warm-copies`, manifest-mode rejection of discovery-only CLI flags and pinned manifest error codes.
+- **No code/test change.** Verification: docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); full check last green on the unchanged code/site tree `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).

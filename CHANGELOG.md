@@ -154,6 +154,18 @@ follows [Semantic Versioning](https://semver.org/).
   copy target). Newer rule generations still fail closed.
 - `models.Disk.lost` and `models.Point.doubtful` expose the fields carried by
   the 0.1.23 official SDK models.
+- Capacity-gate discovery skips failed, doubtful and rules-12 lost-disk points
+  (`point_disk_lost` / `point_not_ready` when named explicitly), and actionable
+  advice excludes blocked points from copy targets, added-worker copies and
+  the added-worker sizing total.
+- `apply_warm_copies` validates its targets and timing: non-empty, duplicate-free
+  string worker lists (a bare string is rejected), finite positive `timeout` and
+  `poll`; `capacity-gate --apply-warm-copies` skips empty target lists instead of
+  failing the run.
+- `capacity-gate` with a manifest file rejects discovery-only flags
+  (`--forks`, `--points`, `--safety-margin-bytes`, `--write-manifest`,
+  `--apply-warm-copies`) as `invalid_invocation`; manifest parser error codes are
+  pinned by tests.
 
 ## [0.1.0] - 2026-12-21
 
