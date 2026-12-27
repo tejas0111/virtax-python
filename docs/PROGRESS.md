@@ -4267,3 +4267,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `docs/BENCHMARKS.md` model-check table names this full-stack auto-discovery check. Suite **1,206 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,206.
   - Fixed a ruff import-order failure in the new test file before committing (full check now green).
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,206 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c343b.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `be9a4b3` verified: `1,206` (4×), docs "1,206 passed".
+
+### 2026-12-27 - cycle 344 (judge round 66: 24/–/16; fake Pin state + full-stack remediation test; 1,207 tests)
+
+- **Blind judges on `cbb36ce` (read-only; no stray files):**
+  - Sponsor engineer: **8/9/7 = 24/30**, rank **1** (innovation 8, correctness 9, readiness 7); single worker, rules-10 pin, fake point bookkeeping (labelled local demo); asks multi-worker rules-12 evidence (external).
+  - Veteran engineer: stalled in model phase for several minutes without scores; stopped and recorded as no result.
+  - Skeptical engineer: **6/5/5 = 16/30**, rank 4; rules-10 locked, single worker, rules-11/12 contract features not on real hardware.
+- **Improvement — full-stack warm-copy remediation now testable end-to-end:**
+  - The fake control plane's `Point.Pin` / `Disk.Pin` now record pinned state (`pinned.on`, `workers`, `to` for partial pins) and `Unpin` clears it, matching the API shape instead of returning the point unchanged (`src/virtax_flow/testing/fake.py`); existing pin/unpin identity tests still pass.
+  - New `test_real_client_apply_warm_copies_rules_twelve_full_stack` (`tests/test_capacity_auto.py`): an unpinned point over the real `Client` + fake socket at rules 12 starts as a warm deficit, `capacity_gate_auto(..., apply_copies=True)` calls `Point.Pin`, re-evaluates, and reports `fit` with `whole_on ["x","y"]`, empty copy advice and both workers drain-safe.
+  - `docs/BENCHMARKS.md` model-check table names this test; `CHANGELOG.md` notes the fake pin behaviour. Suite **1,207 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,207.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,207 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c344.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `deeaa8b` verified: `1,207` (4×), docs "1,207 passed".
