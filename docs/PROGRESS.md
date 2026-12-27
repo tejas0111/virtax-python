@@ -3816,3 +3816,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **5/6/5 = 16/30**; asked for non-removable badges on **all** real-cluster evidence videos.
 - **Site change:** wrapped the 139.87 s live terminal run in the same `.player` container with a permanent `ACTUAL LIVE CAPTURE · REAL CLUSTER` overlay badge; all three site videos now carry unmistakable permanent labels (proof film: MOTION RECONSTRUCTION; live run: ACTUAL LIVE CAPTURE · REAL CLUSTER; 58 s overview: SIMULATION · FAKE PLANE).
 - **Verification:** site/docs tests + verifier; deployed gh-pages and verified live; no code/evidence changes.
+
+### 2026-12-27 - cycle 303 (judge round 25: 24/19/20; badges embedded in videos already)
+
+- **Blind judges on `69b3e05`:**
+  - Sponsor engineer: **8/9/7 = 24/30**, top-tier contender; remaining flaw single-worker hardware.
+  - Veteran engineer: **6/7/6 = 19/30**, top 3–5 entries; same single-worker / capture-loss / sim-boundary findings.
+  - Skeptical engineer: **8/6/6 = 20/30**; asked for badges embedded in video files rather than HTML overlays. Verified this is already true: the 87 s proof film carries the persistent burned-in `REAL CLUSTER EVIDENCE · MOTION RECONSTRUCTION` label, the 139.87 s live run carries `LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026`, and the site overlays add a third layer.
+- **No feasible code change:** multi-worker hardware unavailable; badge requirement already satisfied in-video + in-HTML; no fabricated simulation flag added.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence/site tree at `69b3e05` (1,167 passed, 2 skipped, 1 xfailed).
