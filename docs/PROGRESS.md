@@ -4194,3 +4194,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - New `test_capacity_unreadable_manifest_is_invalid`: `load_manifest()` on a missing file and on a directory path raises `ManifestError("manifest_unreadable")`; the CLI prints an `invalid` report with issue code `manifest_unreadable` and returns exit 2. Suite **1,185 passed, 2 skipped, 1 xfailed**.
   - Counts and screenshot gallery updated to 1,185.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,185 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c336.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `96cccdf` verified: `1,185` (4×), docs "1,185 passed".
+
+### 2026-12-27 - cycle 337 (judge round 59: 23/21/19; no feasible new code)
+
+- **Blind judges on `5116d18` (awaiting boxd reply):**
+  - Sponsor engineer: **8/8/7 = 23/30**, Silver; verified 24/24 JSON; evidence pinned 0.1.21, single-worker cluster, "form placeholders" (the submission packet's team name/email rows intentionally say "submitter fills at filing time"); asks 0.1.23 re-run (documented one-way).
+  - Veteran engineer: **7/8/6 = 21/30**, top (evidence 7, Fleet Cut 8, capacity 6); same three limits.
+  - Skeptical engineer: **6/7/6 = 19/30**, top-tier; same three limits.
+- **Audit note:** manifest parser rejection is already broadly covered by `test_strict_manifest` (invalid JSON, duplicate keys, versions, forks, margins, attestations, size) with `pytest.raises(ManifestError)`; only exact code literals aren't asserted in that table, which is not a behavior gap. No new actionable defect found.
+- **No code/doc change. Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `0d1476b` (ALL CHECKS PASSED, 1,185 passed, 2 skipped, 1 xfailed).
