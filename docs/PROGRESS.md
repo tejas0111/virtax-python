@@ -3672,3 +3672,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Docs updated across README, SUBMISSION, BENCHMARKS, CAPACITY, FINAL_HANDOFF, REVIEW, SUBMISSION_FORM, REPRODUCE_ALL, RUNNING_ON_A_CLUSTER, evidence README, site index/docs: old 1 GiB/2+4 forks/pool 4/6 numbers replaced with the new real 640 MiB/3+3 results (pool and warm 6/6 fit after pinning/copying both points to `worker-0`, loss 6 missing, advice 1 additional worker, no remaining warm copies).
 - **Blind judges on `ca72cda` (pre-pin discovery run, 0/6 warm):** Sponsor **8/7/8 = 23/30**; Veteran **6/8/7 = 21/30** (suggested pinning/copying points to worker-0, which this cycle then completed on the real cluster); Skeptical **9/8/8 = 25/30** (called capability alignment 9/10). The final evidence in this same cycle reflects the real pinned run (baseline warm 6/6) plus a clean verifier requiring the new values.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,158 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
+
+### 2026-12-27 - cycle 289 (judge round 11: 24/20/19; section-level real/simulation tags; stale capacity notes fixed)
+
+- **Blind judges on `a1cc37f` (pinned/copied real capacity run):**
+  - Sponsor engineer: **8/7/9 = 24/30**; praised Fleet Cut correctness, real capacity baseline pool+warm 6/6 fit, evidence verification 9/10; suggested automatic warm-copy distribution (not feasible on one worker for N−1).
+  - Veteran engineer: **6/8/6 = 20/30**; recovery 8/10; remaining flaws all single-worker hardware scope and the inherent independent-capture order loss Fleet Cut solves.
+  - Skeptical engineer: **6/8/5 = 19/30**; fork/session proofs 8/10; asked for consistent real/simulated labels across hero/metrics/sections and larger benchmark sample (n≥30 would require ~19 min cluster time; not rerun).
+- **Site section-level tags:** added explicit `REAL CLUSTER` to the verified-result kicker, `SIMULATION EXAMPLE` to the bisect section, and `LOCAL FAKE-PLANE DEMO` to the interactive Fleet Cut section, complementing the persistent scope banner and overview `SIMULATION` label.
+- **Stale capacity notes fixed:** `docs/CAPACITY.md` no longer says the saved report predates `advice` (the real report now includes it); `docs/FINAL_HANDOFF.md` manifest instructions now say fork demands 3 and 3 and mention `--forks 3 --write-manifest`.
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED (1,158 passed, 2 skipped, 1 xfailed; ruff/mypy, parity, 0 broken links, secret scan clean); verifier PASS 24 JSON.

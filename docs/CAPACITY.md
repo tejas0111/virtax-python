@@ -184,8 +184,8 @@ no forks and never relocates existing machines.
   or returned to a spare pool without creating a deficit.
 
 `advice` is `null` for invalid reports and when collection yields no scenarios.
-The saved 26 Dec real-cluster report predates this additive field; the current
-CLI emits it on every evaluated report.
+The current CLI emits it on every evaluated report, and the saved 26 Dec
+real-cluster `capacity-gate.json` includes its real `advice` block.
 
 ### Worked examples (model-checked)
 
