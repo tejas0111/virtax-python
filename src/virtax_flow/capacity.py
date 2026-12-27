@@ -1087,8 +1087,12 @@ def apply_warm_copies(
     for point, workers in targets.items():
         if not isinstance(point, str) or not point:
             raise ManifestError("invalid_point")
-        names = [str(worker) for worker in workers]
-        if not names or not all(_name(name) for name in names):
+        # A single string is a common mistake ("worker-0" would otherwise be
+        # read letter by letter as eight worker names).
+        if isinstance(workers, (str, bytes)) or not isinstance(workers, Iterable):
+            raise ManifestError("invalid_worker")
+        names = list(workers)
+        if not names or not all(isinstance(name, str) and _name(name) for name in names):
             raise ManifestError("invalid_worker")
         client.point.pin(point, on=names)
         applied[point] = names
