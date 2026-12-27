@@ -162,6 +162,9 @@ follows [Semantic Versioning](https://semver.org/).
   string worker lists (a bare string is rejected), finite positive `timeout` and
   `poll`; `capacity-gate --apply-warm-copies` skips empty target lists instead of
   failing the run.
+- The fake control plane's `Point.Pin`/`Disk.Pin` now record the pinned state
+  and `Unpin` clears it (matching the API shape), enabling full-stack advice and
+  `--apply-warm-copies` remediation tests.
 - `capacity-gate` with a manifest file rejects discovery-only flags
   (`--forks`, `--points`, `--safety-margin-bytes`, `--write-manifest`,
   `--apply-warm-copies`) as `invalid_invocation`; manifest parser error codes are

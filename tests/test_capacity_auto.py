@@ -352,3 +352,37 @@ def test_real_client_auto_discovery_rules_twelve(tmp_path) -> None:
         assert code == 2 and report["decision"] == "invalid"
         assert [issue["code"] for issue in report["issues"]] == ["no_ready_points"]
         assert not out.exists()
+
+
+def test_real_client_apply_warm_copies_rules_twelve_full_stack(tmp_path) -> None:
+    # Full-stack remediation: an unpinned point starts as a warm deficit and
+    # --apply-warm-copies pins it through the fake control plane's Point.Pin,
+    # then the re-evaluated report is fit with both workers drain-safe.
+    with Control(api_key="SECRET") as fake:
+        p = point("pnt_a")
+        p.ClearField("pinned")
+        d = disk("dsk_b")
+        d.ClearField("pinned")
+        fake.seed_capacity(
+            version=control.VersionAnswer(build="build", rules=12),
+            members=[worker("x"), worker("y")],
+            points=[p],
+            disks=[d],
+        )
+        out = tmp_path / "manifest.json"
+        code, report = capacity_gate_auto(
+            fake.endpoint,
+            forks=2,
+            api_key="SECRET",
+            timeout=5.0,
+            clock=clock,
+            manifest_out=out,
+            apply_copies=True,
+        )
+        assert code == 0 and report["decision"] == "fit" and report["rules"] == 12
+        assert report["issues"] == []
+        assert report["points"] == [{"point": "pnt_a", "forks": 2, "whole_on": ["x", "y"]}]
+        assert report["advice"]["copy_points_for_warm"] == []
+        assert report["advice"]["warm_copy_targets"] == {}
+        assert report["advice"]["drain_safe_workers"] == ["x", "y"]
+        assert "SECRET" not in capacity.canonical_json(report)

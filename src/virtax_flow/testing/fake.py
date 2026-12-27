@@ -1490,16 +1490,32 @@ class _DiskService(disk_pb2_grpc.DiskServicer):
         return disk_pb2.RemoveAnswer(removed=request.disk)
 
     def Pin(self, request: disk_pb2.PinRequest, context) -> model.Disk:
-        disk = self.c._disk_or_fail(context, request.disk)
-        answer = model.Disk()
-        answer.CopyFrom(disk)
-        return answer
+        with self.c._lock:
+            disk = self.c._disk_or_fail(context, request.disk)
+            arch = disk.architecture if disk.HasField("architecture") else 0
+            compatible = sorted(
+                name
+                for name, member in self.c._members.items()
+                if member.node.WhichOneof("kind") == "worker"
+                and (member.has.architecture if member.HasField("has") else 0) == arch
+            )
+            on = list(request.on) or compatible
+            answer = _copy_message(disk)
+            answer.ClearField("pinned")
+            answer.pinned.on.extend(on)
+            answer.pinned.workers = len(on)
+            if set(on) != set(compatible):
+                answer.pinned.to.extend(on)
+            self.c._disks[disk.id] = _copy_message(answer)
+            return answer
 
     def Unpin(self, request: disk_pb2.UnpinRequest, context) -> model.Disk:
-        disk = self.c._disk_or_fail(context, request.disk)
-        answer = model.Disk()
-        answer.CopyFrom(disk)
-        return answer
+        with self.c._lock:
+            disk = self.c._disk_or_fail(context, request.disk)
+            answer = _copy_message(disk)
+            answer.ClearField("pinned")
+            self.c._disks[disk.id] = _copy_message(answer)
+            return answer
 
 
 class _PointService(point_pb2_grpc.PointServicer):
@@ -1573,16 +1589,32 @@ class _PointService(point_pb2_grpc.PointServicer):
         return point_pb2.RemoveAnswer(removed=request.point)
 
     def Pin(self, request: point_pb2.PinRequest, context) -> model.Point:
-        point = self.c._point_or_fail(context, request.point)
-        answer = model.Point()
-        answer.CopyFrom(point)
-        return answer
+        with self.c._lock:
+            point = self.c._point_or_fail(context, request.point)
+            arch = point.needs.architecture if point.HasField("needs") else 0
+            compatible = sorted(
+                name
+                for name, member in self.c._members.items()
+                if member.node.WhichOneof("kind") == "worker"
+                and (member.has.architecture if member.HasField("has") else 0) == arch
+            )
+            on = list(request.on) or compatible
+            answer = _copy_message(point)
+            answer.ClearField("pinned")
+            answer.pinned.on.extend(on)
+            answer.pinned.workers = len(on)
+            if set(on) != set(compatible):
+                answer.pinned.to.extend(on)
+            self.c._points[point.id] = _copy_message(answer)
+            return answer
 
     def Unpin(self, request: point_pb2.UnpinRequest, context) -> model.Point:
-        point = self.c._point_or_fail(context, request.point)
-        answer = model.Point()
-        answer.CopyFrom(point)
-        return answer
+        with self.c._lock:
+            point = self.c._point_or_fail(context, request.point)
+            answer = _copy_message(point)
+            answer.ClearField("pinned")
+            self.c._points[point.id] = _copy_message(answer)
+            return answer
 
 
 class _NetworkService(network_pb2_grpc.NetworkServicer):
