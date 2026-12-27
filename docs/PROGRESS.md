@@ -4071,3 +4071,16 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Tests: `test_rules_twelve_lost_disk_blocks_its_point` checks the empty advice fields; new `test_advice_excludes_blocked_points_but_keeps_usable_ones` covers usable+blocked mixed demand (additional worker 1, not inflated) and baseline warm gap only naming the usable point. Suite **1,174 passed, 2 skipped, 1 xfailed**.
   - Docs: `CAPACITY.md` describes the exclusion; `UPGRADE_NOTES.md` notes it; counts and screenshot gallery updated to 1,174.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,174 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c325.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `0c1ac0f` verified: `1,174` (4×), docs "1,174 passed".
+
+### 2026-12-27 - cycle 326 (judge round 48: 24/24/18; --apply-warm-copies skips empty targets; 1,175 tests)
+
+- **User action:** reply sent to boxd co-founder Hidde (no meeting) asking for a 2-worker cluster and the recommended 0.1.23 upgrade path; awaiting a reply while the loop continues.
+- **Blind judges on `fb0ff35`:**
+  - Sponsor engineer: **8/7/9 = 24/30**, rank top; 1-worker limit, 0.1.21 pinned evidence, warm-copy cost.
+  - Veteran engineer: **8/9/7 = 24/30**, Gold / Tier 1; evidence pinned rules 10, single worker, 110/111 loss.
+  - Skeptical engineer: **7/6/5 = 18/30**, rank 3; 110 lost orders, rules-10-only evidence, "advice inflate" (the added-worker sizing assumption — added workers match max confirmed slots and hold whole copies — is documented in `CAPACITY.md`).
+- **Feasible bug fix shipped — `--apply-warm-copies` no longer fails on empty target lists** (`src/virtax_flow/capacity.py`):
+  - `advice["warm_copy_targets"]` can legitimately be `{point: []}` when a baseline warm gap has no confirmed compatible worker (documented example with zero workers). `capacity_gate_auto(..., apply_copies=True)` previously passed it straight to `apply_warm_copies`, which strictly rejects empty worker lists (`invalid_worker`, exit 2), discarding the gate report.
+  - `capacity_gate_auto` now filters out empty target lists and skips applying when nothing is actionable, leaving the evaluated report intact. The public `apply_warm_copies` API keeps its strict validation (`{"pnt_a": []}` still raises `invalid_worker`; existing test unchanged).
+  - New test `test_capacity_gate_auto_apply_copies_skips_empty_target_lists`; suite **1,175 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` documents discovery usability (failed/doubtful/lost) and the empty-target skip; counts and screenshot gallery updated to 1,175.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,175 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c326.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `b268542` verified: `1,175` (4×), docs "1,175 passed".
