@@ -14,7 +14,7 @@ current revision:
 | **Team name** | as registered | submitter fills at filing time |
 | **Your email** | email of any team member | submitter fills at filing time |
 | **Code** | `https://github.com/tejas0111/virtax-python` | public repo, README first screen has outcome, screenshot, quickstart |
-| **Video** | `https://tejas0111.github.io/virtax-python/assets/live-run.mp4` (139.87 s, actual screen recording) and `https://tejas0111.github.io/virtax-python/assets/winning-proof-82s.mp4` (87 s, Fleet Cut proof film, motion reconstruction) | both are direct `video/mp4` links (verified 200, Content-Type `video/mp4`), under the 3-minute limit. If the field accepts one link only, use `live-run.mp4` — the form says “showing it run. A screen recording is fine.” The 87 s proof film is linked from the README, live site and repo. |
+| **Video** | `https://tejas0111.github.io/virtax-python/assets/live-run.mp4` (139.87 s, actual screen recording) and `https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4` (87 s, Fleet Cut proof film, motion reconstruction) | both are direct `video/mp4` links (verified 200, Content-Type `video/mp4`), under the 3-minute limit. If the field accepts one link only, use `live-run.mp4` — the form says “showing it run. A screen recording is fine.” The 87 s proof film is linked from the README, live site and repo. |
 | **Demo optional** | `https://tejas0111.github.io/virtax-python/` | live site; interactive Fleet Cut step-through at `.../fleet.html`, 204-event replay at `.../replay.html` |
 | **What you built** | see below (4 sentences, what it does + how it uses virtax under the hood) | paste-ready |
 
