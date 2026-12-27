@@ -4289,3 +4289,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **External state checked:** remote cluster `10.40.14.123:7400` still build `8c7846ee18fee6db`, **rules 10**, leader ctl-0; GitHub search shows the same public entry list as the 27 Dec update; upstream still 0.1.23. No boxd reply yet.
 - **No feasible code/doc change:** no new actionable defect; remaining asks are the documented external hardware / one-way recapture limits.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 346 (judge round 68: 24/20/15; README first-screen screenshot)
+
+- **Blind judges on `a29a98b` (read-only; no stray files):**
+  - Sponsor engineer: **9/7/8 = 24/30**, rank **1** (correctness 9, cluster 7, innovation 8); single worker, 110/111 capture loss, app cooperation for certified drain (AdmissionFence provided); asks multi-worker Fleet Cut validation (external).
+  - Veteran engineer: **8/5/7 = 20/30**, rank **1**; 110/111/1,146 capture losses, single-worker capacity; notes Fleet Cut stops the loss.
+  - Skeptical engineer: **5/5/5 = 15/30**, rank 3; single worker, rules-11/12 claims unproven on real cluster (`Disk.lost` validated in fake/unit and against the live 0.1.21 protocol, not a 0.1.23 cluster), 110/111 loss.
+- **Doc improvement — README now shows a real screenshot on the first screen:**
+  - Embedded `docs/demo/screens/index.png` (current capture: Fleet Cut 4,663 vs independent 5/25/45, `24` JSON verifier pass, `1,207` tests) with alt text, right under the version-status table.
+- **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).

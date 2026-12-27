@@ -21,6 +21,8 @@ In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,
 
 Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
+![virtax-flow site: Fleet Cut restored 4,663 equal orders where independent captures restored 5/25/45; 24 JSON verifier pass and 1,207 tests](docs/demo/screens/index.png)
+
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
 [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests
