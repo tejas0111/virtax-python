@@ -3738,3 +3738,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Implemented `capacity-gate --apply-warm-copies`:** discovery mode now optionally applies `advice["warm_copy_targets"]` via `apply_warm_copies` (pin + wait for copy completion) and re-collects/re-evaluates once; it never adds workers or invents capacity, and if still short the final report keeps remaining advice. `capacity_gate_auto(..., apply_copies=True)` supports it programmatically; two orchestration tests added (applies+re-evaluates, no-op without targets). `docs/CAPACITY.md` documents the flag; README updated.
 - **Flaky test note:** first full run showed 2 failures in `tests/test_guest_service.py::test_failed_fence_can_be_compensated` (both passed immediately in isolation and in the rerun); rerun full check is green.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,167 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
+
+### 2026-12-27 - cycle 295 (judge round 17: 23/20/17; release frozen)
+
+- **Blind judges on `0bae81e`:**
+  - Sponsor engineer: **8/7/8 = 23/30**; ranked this entry ahead of Branchbox and virtax-py; remaining flaw single-worker hardware.
+  - Veteran engineer: **8/5/7 = 20/30** (Fleet Cut 8, capacity 5, continuity 7); top item requires provisioning a two-worker KVM config (external hardware).
+  - Skeptical engineer: **5/7/5 = 17/30**; noted capacity deficit persists on single worker, paired benchmark sample n=10, and `--apply-warm-copies` cannot change capacity without adding a worker.
+  - All three highest-leverage suggestions require a second real worker host; current remote host exposes one `virtax-worker` and root-only cluster config. `--apply-warm-copies` is implemented/tested and documented; it makes no difference on the real snapshot because `warm_copy_targets` is empty (baseline warm already covered) and adding workers is external hardware provisioning.
+  - **Strategy decision:** after 17 judge rounds with fluctuating scores driven by judge interpretation (14–27/30) and identical hardware/scope residuals, further presentational churn has diminishing value. Freeze release at `0bae81e`, keep full verification evidence, and leave only external multi-worker validation + manual submission.
+- **Verification:** full `./scripts/check.sh` rerun and `verify_evidence.py` checked below; no source changes this cycle.
