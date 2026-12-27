@@ -20,6 +20,8 @@ SCENARIOS = {
     (["--api", "external"], "invalid_json"),
     (["--timeout", "bad"], "invalid_invocation"),
     (["--simulate"], "invalid_invocation"),
+    (["--api", "external", "--apply-warm-copies"], "invalid_invocation"),
+    (["--api", "external", "--safety-margin-bytes", "5"], "invalid_invocation"),
 ])
 def test_capacity_invalid_json(options, issue, tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("VIRTAX_API", raising=False)
@@ -31,6 +33,56 @@ def test_capacity_invalid_json(options, issue, tmp_path, monkeypatch, capsys):
     assert report["decision"] == "invalid"
     assert report["issues"][0]["code"] == issue
     assert output == canonical_json(report)
+
+
+def test_capacity_auto_cli_forwards_discovery_options(monkeypatch, capsys) -> None:
+    monkeypatch.setenv("VIRTAX_API", "configured")
+    calls: list[dict[str, object]] = []
+
+    def gate(endpoint: str, **kwargs: object) -> tuple[int, dict[str, object]]:
+        calls.append({"endpoint": endpoint, **kwargs})
+        return 0, {"decision": "fit"}
+
+    monkeypatch.setattr(cli.capacity, "capacity_gate_auto", gate)
+    assert cli.main(["capacity-gate", "--forks", "3"]) == 0
+    assert calls[-1] == {
+        "endpoint": "configured",
+        "forks": 3,
+        "points": None,
+        "safety_margin_bytes": 0,
+        "timeout": 5.0,
+        "manifest_out": None,
+        "apply_copies": False,
+    }
+    assert (
+        cli.main(
+            [
+                "capacity-gate",
+                "--forks",
+                "2",
+                "--points",
+                "pnt_a,pnt_b",
+                "--points",
+                "pnt_c",
+                "--safety-margin-bytes",
+                "7",
+                "--write-manifest",
+                "out.json",
+                "--apply-warm-copies",
+            ]
+        )
+        == 0
+    )
+    assert calls[-1] == {
+        "endpoint": "configured",
+        "forks": 2,
+        "points": ["pnt_a", "pnt_b", "pnt_c"],
+        "safety_margin_bytes": 7,
+        "timeout": 5.0,
+        "manifest_out": "out.json",
+        "apply_copies": True,
+    }
+    assert capsys.readouterr().out.count('"decision"') == 2
 
 
 def test_capacity_uses_env_and_forwards_verdict(monkeypatch, capsys):

@@ -881,7 +881,7 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument(
         "--safety-margin-bytes",
         type=int,
-        default=0,
+        default=None,
         help="bytes kept free per worker in a discovered manifest (default 0)",
     )
     gate.add_argument(
@@ -1021,7 +1021,13 @@ def main(argv: list[str] | None = None) -> int:
             if not args.api or not args.api.strip():
                 raise capacity.ManifestError("invalid_endpoint")
             if args.manifest:
-                if args.forks is not None or args.points or args.write_manifest:
+                if (
+                    args.forks is not None
+                    or args.points
+                    or args.write_manifest
+                    or args.apply_warm_copies
+                    or args.safety_margin_bytes is not None
+                ):
                     raise capacity.ManifestError("invalid_invocation")
                 code, report = capacity.capacity_gate(
                     args.manifest, endpoint=args.api, timeout=args.timeout
@@ -1036,7 +1042,9 @@ def main(argv: list[str] | None = None) -> int:
                     args.api,
                     forks=args.forks,
                     points=names or None,
-                    safety_margin_bytes=args.safety_margin_bytes,
+                    safety_margin_bytes=(
+                        0 if args.safety_margin_bytes is None else args.safety_margin_bytes
+                    ),
                     timeout=args.timeout,
                     manifest_out=args.write_manifest,
                     apply_copies=args.apply_warm_copies,

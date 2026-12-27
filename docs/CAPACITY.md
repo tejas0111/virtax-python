@@ -267,6 +267,10 @@ does this automatically). Worker lists must be non-empty, duplicate-free lists
 of strings; a bare string such as `"worker-0"` is rejected. `timeout` and `poll`
 must be finite positive numbers.
 
+With a manifest file only `--api` and `--timeout` apply; discovery-only flags
+(`--forks`, `--points`, `--safety-margin-bytes`, `--write-manifest`,
+`--apply-warm-copies`) are rejected as `invalid_invocation` rather than ignored.
+
 Then add the recommended workers (each matching the confirmed slot count; once
 they exist, call `apply_warm_copies(client, {point: new_workers for point in
 advice["warm_copies_for_added_workers"]})` to copy/pin the listed points onto
