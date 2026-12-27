@@ -106,7 +106,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1156 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1157 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -139,7 +139,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1156 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1157 passed, 2 skipped` without cluster credentials.
 - [ ] Run `./scripts/check.sh` on the final revision.
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

@@ -3650,3 +3650,14 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **New `docs/BENCHMARKS.md`:** compiled honest measured numbers from committed evidence (3-round primitive medians; 10-pair independent vs Fleet Cut medians/p95 and divergence 5/10 vs 0/10; transaction-fleet arms; fork/session/recovery/horizon/fleet-cut/bisect/capacity results; reproduce commands and single-worker caveats). Linked from README verified section.
 - **Capacity advice clarity:** `docs/CAPACITY.md` now has model-checked worked examples for 1/2/3-worker inventories (deficit → advice, fit → all drain-safe) and the exact current advice block computed for the saved 26 Dec snapshot (`slots_needed_min {warm:6, pool:6}`, additional_workers 2, both points copy to `worker-0`, drain_safe []), plus concrete application steps (copy + `pinned.on`, add workers or reduce margin, re-run gate). No fabricated re-run; saved report predates the additive field and docs state that.
 - **Verification:** docs/site tests pass; full `./scripts/check.sh` and `verify_evidence.py` rerun below.
+
+### 2026-12-27 - cycle 287 (judge round 9: 25/23/19; advice resolution property test; persistent scope banner)
+
+- **Blind judges on `7ca4902`:**
+  - Sponsor engineer: **8/9/8 = 25/30**, ranked **1st**; asked to validate that `additional_workers` advice actually resolves deficits on multi-worker inventories.
+  - Veteran engineer: **8/8/7 = 23/30**; noted single-worker scope, simulation demarcation, and recovery edge cases; highest-leverage suggestion (capacity discovery) was already implemented.
+  - Skeptical engineer: **6/7/6 = 19/30**; asked for a persistent single-worker callout banner near the headline/metrics and clearer motion-reconstruction distinction.
+- **Validated advice mathematically:** added `test_additional_workers_recommendation_actually_resolves_deficits` to `tests/test_capacity_advice.py`: enumerates 1–3 workers × 1–4 slots × demand 1–8. For every deficit case, adding exactly `additional_workers` synthetic workers with `max_confirmed_slots_per_worker` slots and whole copies on all workers turns the gate to `fit` with `additional_workers == 0` (and fit cases already report 0). This closes the sponsor's highest-leverage request with an exhaustive model check.
+- **Corrected `docs/BENCHMARKS.md` bisect row:** committed `bisect.json` uses cost-planned `segmented` strategy (6 checks / 3 points, 95.8 s); the docs' 9-point example is `checkpointed` on the same scenario. Row now states the evidence exactly.
+- **Site persistent scope banner:** added a visible banner above the metrics: real-cluster numbers come from a **single-node, one-worker** host; 87 s proof film = motion reconstruction; 139.87 s live run = actual capture; 58 s/89 s overviews and replay are fake-plane simulations.
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,157 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.

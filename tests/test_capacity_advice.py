@@ -121,3 +121,58 @@ def test_three_worker_fit_survives_each_loss_and_lists_all_drain_safe() -> None:
     assert advice["slots_needed_min"] == {"warm": 0, "pool": 0}
     assert advice["additional_workers"] == 0
     assert advice["drain_safe_workers"] == ["x", "y", "z"]
+
+
+def _pooled_stub(worker_count: int, slots: int, demand: int):
+    s = Stub()
+    s.members = []
+    names = []
+    for i in range(worker_count):
+        member = worker(f"w{i}")
+        member.memory_total = slots * 10
+        s.members.append(member)
+        names.append(f"w{i}")
+    p = point("pnt_a")
+    p.pinned.on[:] = names
+    p.pinned.workers = len(names)
+    s.points = {"pnt_a": p}
+    return s, names, [{"point": "pnt_a", "forks": demand}]
+
+
+def test_additional_workers_recommendation_actually_resolves_deficits() -> None:
+    """Adding the recommended workers (with max confirmed slots and copies) fits."""
+    checked = 0
+    for worker_count in range(1, 4):
+        for slots in range(1, 5):
+            for demand in range(1, 9):
+                s, names, entries = _pooled_stub(worker_count, slots, demand)
+                first = s.run(points=entries)
+                advice = first["advice"]
+                assert advice is not None
+                extra = advice["additional_workers"]
+                assert extra is not None
+                if first["decision"] == "deficit":
+                    assert extra > 0
+                    confirmed = advice["max_confirmed_slots_per_worker"]
+                    assert confirmed is not None and confirmed > 0
+                    for j in range(extra):
+                        member = worker(f"added{j}")
+                        member.memory_total = confirmed * 10
+                        s.members.append(member)
+                        names.append(f"added{j}")
+                    s.points["pnt_a"].pinned.on[:] = names
+                    s.points["pnt_a"].pinned.workers = len(names)
+                    second = s.run(points=entries)
+                    assert second["decision"] == "fit", (
+                        worker_count,
+                        slots,
+                        demand,
+                        extra,
+                        second["decision"],
+                        second["advice"],
+                    )
+                    assert second["advice"]["additional_workers"] == 0
+                    checked += 1
+                else:
+                    assert extra == 0
+    assert checked > 0

@@ -401,3 +401,11 @@ footer p { margin: 0; }
   .scope-panel { grid-template-columns: 1fr; }
   .scope-panel > div + div { border-left: 0; border-top: 1px solid var(--rule); }
 }
+
+/* persistent real-cluster scope banner ---------------------------------- */
+.scope-banner {
+  margin: 0 0 28px; padding: 12px 16px; border-left: 4px solid var(--signal);
+  background: color-mix(in srgb, var(--signal) 8%, var(--paper));
+  font-family: var(--sans); font-size: 13.5px; line-height: 1.5; color: #2c2823;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}

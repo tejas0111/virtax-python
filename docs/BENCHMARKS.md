@@ -47,7 +47,7 @@ the first-read disagreement.
 | `fleet-recovery-live.json` | SIGKILL coordinator after first Quiesce ack / first journaled point / first Resume ack | Recovery **86 / 315 / 884 ms**; all recoveries and second passes certified their journaled `point_set` (0/0, 1/1, 2/2); writers advanced | 36.20 s |
 | `horizon-sqlite.json` | SQLite migration rollback across 8 real memory points/8 warm forks | Old reader missed acknowledged `order-42` at boundary 2, recovered at boundary 3; dual-write repair passed all four boundaries for both readers | 112.95 s |
 | `fleet-cut.json` | Three real guests running fenced writers | Restored epochs equal fence epochs 168 / 88 / 9; restored writers advanced to 169 / 89 / 10 after Resume; originals to 176 / 93 / 11 | 83.41 s |
-| `bisect.json` | 8-step migration, checkpointed strategy | First bad step 6 with 6 health checks / 9 points vs 36 prefix replays (cost-bounded planner; see [BISECT.md](BISECT.md)) | 95.8 s |
+| `bisect.json` | 8-step migration, cost-planned `segmented` strategy | First bad step 6 with **6 health checks / 3 points** vs 36 prefix replays (the docs’ 9-point example is the `checkpointed` strategy on the same scenario; see [BISECT.md](BISECT.md)) | 95.8 s |
 | `capacity-gate.json` | Read-only N−1 gate on two real 1 GiB points, 6 requested forks, 512 MiB margin | `deficit`: pool 4/6 slots (cut deficit 2), warm 0/6 (`whole_on=[]`), min-cut explanation; **one worker** cannot survive its own loss | read-only |
 
 ## Reproduce
