@@ -4096,3 +4096,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Now a string/bytes or non-iterable value raises `ManifestError("invalid_worker")`, and every entry must be a `str` passing `_name`. Existing semantics (`[]` → invalid_worker in the direct API; `{}` no-op) unchanged.
   - Three new parametrized rejection cases (bare string, `[123]`, `None`); suite **1,178 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,178.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,178 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c327.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `cc04542` verified: `1,178` (4×), docs "1,178 passed".
+
+### 2026-12-27 - cycle 328 (judge round 50: 23/23/–; apply_warm_copies duplicate-name check; 1,179 tests)
+
+- **Blind judges on `689112a`:**
+  - Sponsor engineer: **8/7/8 = 23/30**, rank high (tech 8, difficulty 7, verification 8); 1 worker, orders lost by independent captures, no 0.1.23 run; asks live 0.1.23 re-run (documented one-way).
+  - Veteran engineer: **9/8/6 = 23/30**, rank silver (order preservation 9, evidence 8, applicability 6); same three known limits; asks multi-worker capacity failover suite (oracle/property tests exist; hardware external).
+  - Skeptical engineer: stalled in model phase for several minutes without scores; stopped and recorded as no result rather than reporting a guess.
+- **Feasible hardening shipped — duplicate worker names rejected in `apply_warm_copies`** (`src/virtax_flow/capacity.py`):
+  - `{"pnt_a": ["worker-0", "worker-0"]}` previously sent duplicate worker names to `Point.Pin`; now raises `ManifestError("invalid_worker")` (list must be non-empty, duplicate-free strings).
+  - New parametrized rejection case; suite **1,179 passed, 2 skipped, 1 xfailed**.
+  - `CAPACITY.md` helper section now states empty target entries must be filtered (auto `--apply-warm-copies` does it) and worker lists must be non-empty, duplicate-free lists of strings (a bare string is rejected).
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,179 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c328.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `931f055` verified: `1,179` (4×), docs "1,179 passed". Counts and screenshots updated to 1,179.
