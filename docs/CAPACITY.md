@@ -264,7 +264,8 @@ with connect() as client:
 Entries with an empty worker list mean no confirmed compatible worker; filter
 them out before calling the helper (the built-in `--apply-warm-copies` flow
 does this automatically). Worker lists must be non-empty, duplicate-free lists
-of strings; a bare string such as `"worker-0"` is rejected.
+of strings; a bare string such as `"worker-0"` is rejected. `timeout` and `poll`
+must be finite positive numbers.
 
 Then add the recommended workers (each matching the confirmed slot count; once
 they exist, call `apply_warm_copies(client, {point: new_workers for point in

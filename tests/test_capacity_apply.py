@@ -79,3 +79,9 @@ def test_apply_warm_copies_empty_targets_is_noop() -> None:
 def test_apply_warm_copies_rejects_bad_inputs(targets, timeout, code) -> None:
     with pytest.raises(ManifestError, match=code):
         apply_warm_copies(Client([False]), targets, timeout=timeout)
+
+
+def test_apply_warm_copies_rejects_bad_poll() -> None:
+    for poll in (0, -0.1, float("nan"), float("inf"), True):
+        with pytest.raises(ManifestError, match="invalid_poll"):
+            apply_warm_copies(Client([False]), {"pnt_a": ["worker-0"]}, poll=poll)

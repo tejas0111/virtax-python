@@ -1083,6 +1083,8 @@ def apply_warm_copies(
         raise ManifestError("invalid_targets")
     if not _valid_timeout(timeout):
         raise ManifestError("invalid_timeout")
+    if not _valid_timeout(poll):
+        raise ManifestError("invalid_poll")
     applied: dict[str, list[str]] = {}
     for point, workers in targets.items():
         if not isinstance(point, str) or not point:
