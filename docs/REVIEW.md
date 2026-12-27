@@ -2,6 +2,8 @@
 
 ## 1. Check two real restores before watching the demos
 
+All measured numbers with sources and reproduce commands are collected in [BENCHMARKS.md](BENCHMARKS.md).
+
 1. [Fleet Cut](TRANSACTION.md): three networked guests on one worker, with a fourth
    client outside the cut. Back-to-back independent points (~4.1 s apart)
    restored **5 / 25 / 45** and lost 110 of 111 capture-window orders from the

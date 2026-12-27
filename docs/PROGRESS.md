@@ -3718,3 +3718,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **7/7/6 = 20/30**; pointed out `warm_copy_targets: {}` could look contradictory when `points[*].whole_on` is populated, and second_recovery journaled=0 at preparing is correct but easy to misread.
 - **Docs clarification (no solver change):** `docs/CAPACITY.md` now explains reading warm fields together — `whole_on` = existing copies; `copy_points_for_warm` / `warm_copy_targets` = remaining baseline gaps (`{}` means baseline warm already covered); `warm_copies_for_added_workers` = points to copy onto each added worker. Added the explicit remediation sequence: `apply_warm_copies`, add workers externally, apply copies to new workers with the same helper, re-run discovery capacity gate and expect `fit` with non-empty `drain_safe_workers`.
 - **Verification (below):** full `./scripts/check.sh` and `verify_evidence.py` rerun; all green.
+
+### 2026-12-27 - cycle 293 (judge round 15: 21/21/23.5; benchmark index in judge path)
+
+- **Blind judges on `cabb2b7`:**
+  - Sponsor engineer: **8/6/7 = 21/30**; ranked #1 among visible entries; remaining flaw single-worker hardware.
+  - Veteran engineer: **8/4/9 = 21/30** (Fleet Cut 8, capacity resilience 4, evidence verification 9); highest-leverage suggestion requires adding a real second worker host (unavailable).
+  - Skeptical engineer: **8/8.5/7 = 23.5/30** (fair arms 8, fork/session 8.5, capacity 7); said apply_warm_copies is implemented but full gate→pin→re-discover loop is manual because adding workers is external infrastructure.
+  - Strategy note: scores have plateaued across recent rounds with identical hardware/scope findings; no new code defects. Release is frozen except documentation pointers and verified evidence.
+- **Judge-path pointer:** `docs/REVIEW.md` section 1 now links directly to `docs/BENCHMARKS.md` (all measured numbers, sources, caveats and reproduce commands) so a judge sees verified figures in one place.
+- **Verification:** docs/site tests and `verify_evidence.py` rerun (below); working tree clean after commit.
