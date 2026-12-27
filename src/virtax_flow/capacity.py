@@ -763,6 +763,7 @@ def _advice(
         additional_workers=additional,
         copy_points_for_warm=copy_points,
         warm_copy_targets=copy_targets,
+        warm_copies_for_added_workers=sorted(demand) if additional else [],
         drain_safe_workers=drain_safe,
     )
 

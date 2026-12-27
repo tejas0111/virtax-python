@@ -3682,3 +3682,18 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Site section-level tags:** added explicit `REAL CLUSTER` to the verified-result kicker, `SIMULATION EXAMPLE` to the bisect section, and `LOCAL FAKE-PLANE DEMO` to the interactive Fleet Cut section, complementing the persistent scope banner and overview `SIMULATION` label.
 - **Stale capacity notes fixed:** `docs/CAPACITY.md` no longer says the saved report predates `advice` (the real report now includes it); `docs/FINAL_HANDOFF.md` manifest instructions now say fork demands 3 and 3 and mention `--forks 3 --write-manifest`.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED (1,158 passed, 2 skipped, 1 xfailed; ruff/mypy, parity, 0 broken links, secret scan clean); verifier PASS 24 JSON.
+
+### 2026-12-27 - cycle 290 (judge round 12: 23/25/21; added-worker warm-copy advice + real re-run; fresh clone PASS)
+
+- **Strategy note:** over the last ten cycles judge averages fluctuated (roughly 19–27/30) with the same residual hardware/scope findings and no new code defects. Strategy shifted from adding presentational layers to hardening the two remaining actionable model/evidence gaps (N−1 advice completeness and reproducibility) and freezing a verified release.
+- **Blind judges on `8f6c379`:**
+  - Sponsor engineer: **8/9/6 = 23/30** (correctness 8, Fleet Cut 9, capacity resilience 6); asked for warm-copy distribution guidance when `additional_workers > 0`.
+  - Veteran engineer: **8/9/8 = 25/30** (technical 8, real-cluster correctness 9, offline reproducibility 8).
+  - Skeptical engineer: **6/8/7 = 21/30**; fork/session proofs 8; asked for more prominent single-worker measurement context in capacity docs.
+- **Implemented the actionable capacity advice gap:**
+  - `advice.warm_copies_for_added_workers`: sorted point IDs to copy onto every added worker whenever `additional_workers > 0` (empty for fit / no estimate). This makes the N−1 recommendation complete: for the real single-worker snapshot it lists both point IDs, since the added 6-slot worker needs whole copies for loss-safe warm placement.
+  - Tests updated/added; `tests/test_capacity_advice.py` property test remains green; verifier requires the new field in real `capacity-gate.json`.
+  - Re-ran the real one-command discovery + pin/copy flow on two fresh 640 MiB points (cluster left clean: 0 machines / 0 points / 0 networks): baseline pool and warm both 6/6 fit, worker-0 loss leaves 6 missing, `advice`: `additional_workers 1`, `max_confirmed_slots_per_worker 6`, `copy_points_for_warm []`, `warm_copy_targets {}`, `warm_copies_for_added_workers` both IDs, `drain_safe_workers []`. `capacity-gate.json`, `capacity-manifest.json`, MANIFEST regenerated.
+  - `docs/CAPACITY.md` now has a prominent **Measurement context** block at the top (single-node, one-worker; solver supports 128 workers; multi-worker real-hardware failover untested) and documents the new advice field; BENCHMARKS/evidence README synced.
+- **Fresh-clone verifier PASS 6/6 on `8f6c379`:** clone, 24 JSON + MANIFEST 26 hashes, README links, BENCHMARKS/CAPACITY consistency, film metadata 87 s/139.87 s h264+aac, demo/fleet_cut offline runs, secret grep clean. Live internal links 41 checked, 0 bad; mobile screenshot verified.
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,158 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.

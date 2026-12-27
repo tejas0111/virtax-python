@@ -706,6 +706,7 @@ def check(name, d, build):
             additional_workers=1,
             copy_points_for_warm=[],
             warm_copy_targets={},
+            warm_copies_for_added_workers=sorted(points),
             drain_safe_workers=[],
         )
         for bound in ("known", "possible"):

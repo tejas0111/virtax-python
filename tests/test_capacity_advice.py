@@ -16,6 +16,7 @@ def test_default_fit_lists_drain_safe_workers() -> None:
     assert advice["additional_workers"] == 0
     assert advice["copy_points_for_warm"] == []
     assert advice["warm_copy_targets"] == {}
+    assert advice["warm_copies_for_added_workers"] == []
     assert advice["drain_safe_workers"] == ["x", "y"]
 
 
@@ -28,6 +29,7 @@ def test_loss_deficit_recommends_one_more_worker() -> None:
     assert advice["slots_needed_min"]["warm"] == 1
     assert advice["max_confirmed_slots_per_worker"] == 4
     assert advice["additional_workers"] == 1
+    assert advice["warm_copies_for_added_workers"] == ["pnt_a"]
     assert advice["drain_safe_workers"] == []
 
 

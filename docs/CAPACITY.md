@@ -1,5 +1,11 @@
 # Capacity gate: N-1 warm fleet
 
+> **Measurement context:** the real-cluster numbers below come from a
+> **single-node, one-worker** KVM cluster (build `8c7846ee18fee6db`, rules 10).
+> The solver and `advice` block accept up to 128 points/workers and multi-worker
+> fits/losses are covered by the exhaustive oracle and unit tests, but
+> multi-worker placement/failover is **untested on real hardware**.
+
 > **Real-cluster note (26 Dec 2026):** rules 10 was reviewed against virtax
 > 0.1.21 — it adds capture-layer reporting, not placement inputs — and the gate
 > now accepts rules 1–10 (newer generations still fail closed). On the real
@@ -150,7 +156,8 @@ proof    = {flow, assignment:[{point,worker,forks}], cut:cut|null}
 cut      = {points, workers, required, available, cut_capacity, deficit}
 advice   = {slots_needed_min:{warm,pool}, max_confirmed_slots_per_worker:count|null,
             additional_workers:count|null, copy_points_for_warm:[point],
-            warm_copy_targets:{point:[worker]}, drain_safe_workers:[worker]}
+            warm_copy_targets:{point:[worker]}, warm_copies_for_added_workers:[point],
+            drain_safe_workers:[worker]}
 ```
 
 `lost: null` is the baseline, followed by each candidate name in sorted order.
@@ -179,6 +186,10 @@ no forks and never relocates existing machines.
   deficit, the cut points lacking whole-copy coverage and the confirmed
   compatible workers to copy each point to. Copying alone leaves pool capacity
   unchanged, so `additional_workers` may still be non-zero.
+- **`warm_copies_for_added_workers`** — when `additional_workers > 0`, every
+  requested point ID whose whole copy should exist on each added worker so warm
+  placement survives a loss under the same assumptions; empty when no workers
+  are recommended (or the estimate is unavailable).
 - **`drain_safe_workers`** — candidate workers whose loss scenario still fits
   both warm and pool placement; under this model they can be drained, removed
   or returned to a spare pool without creating a deficit.
@@ -204,7 +215,8 @@ two 640 MiB points, demand 6, both pinned/copied on `worker-0` so
 `slots_needed_min {warm: 6, pool: 6}` (baseline pool and warm are both 6/6 fit;
 the worst case is losing the only worker), `max_confirmed_slots_per_worker: 6`,
 `additional_workers: 1`, `copy_points_for_warm: []`,
-`warm_copy_targets: {}`, and `drain_safe_workers: []`.
+`warm_copy_targets: {}`, `warm_copies_for_added_workers` = both point IDs, and
+`drain_safe_workers: []`.
 
 To apply the warm-copy remedy: copy each listed point to the target workers and
 include those workers in the point's `pinned.on` so rules 9+ confirm
