@@ -194,6 +194,13 @@ no forks and never relocates existing machines.
   both warm and pool placement; under this model they can be drained, removed
   or returned to a spare pool without creating a deficit.
 
+Reading the warm fields together: `points[*].whole_on` lists the workers that
+already hold a whole copy for each point; `copy_points_for_warm` and
+`warm_copy_targets` list only the **remaining baseline gaps** (so `{}` means the
+baseline warm scenario is already covered, not that copies are unnecessary);
+and `warm_copies_for_added_workers` lists the points to copy onto every newly
+added worker when `additional_workers > 0`.
+
 `advice` is `null` for invalid reports and when collection yields no scenarios.
 The current CLI emits it on every evaluated report, and the saved 26 Dec
 real-cluster `capacity-gate.json` includes its real `advice` block.
@@ -233,11 +240,14 @@ with connect() as client:
     assert result["complete"], result["pending"]
 ```
 
-Then add the recommended workers (each matching the confirmed slot count; copy
-the points in `warm_copies_for_added_workers` to each new worker) or lower
-`safety_margin_bytes` if the real cluster has free RAM to recover pool slots.
-Re-run the gate to verify the new inventory. The gate itself never applies these
-changes automatically.
+Then add the recommended workers (each matching the confirmed slot count; once
+they exist, call `apply_warm_copies(client, {point: new_workers for point in
+advice["warm_copies_for_added_workers"]})` to copy/pin the listed points onto
+them) or lower `safety_margin_bytes` if the real cluster has free RAM to recover
+pool slots. Re-run
+`python -m virtax_flow capacity-gate --api … --forks N --write-manifest …` to
+verify the new inventory (expect `fit` and non-empty `drain_safe_workers`). The
+gate itself never adds workers or changes pins automatically.
 
 ## Evidence and limits
 

@@ -3709,3 +3709,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Never adds workers or modifies a manifest; validates mapping/point/worker/timeout inputs with stable ManifestError codes.
   - New `tests/test_capacity_apply.py` (7 tests) covers pin calls, waiting/poll completion, timeout pending reporting, empty no-op, and bad inputs (empty/bad workers, empty point, zero timeout). Docs/CAPACITY.md shows the usage; README question row mentions it.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,165 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
+
+### 2026-12-27 - cycle 292 (judge round 14: 25/19/20; warm-field semantics + remediation sequence clarified)
+
+- **Blind judges on `29f7e12`:**
+  - Sponsor engineer: **8/9/8 = 25/30**; real-cluster evidence/verification 9/10; highest-leverage: fake-plane multi-worker capacity test scenarios (already covered by property/exhaustive tests and docs; no new real hardware).
+  - Veteran engineer: **6/6/7 = 19/30**; asked for full `capacity-remediate` CLI (adding workers is external hardware provisioning; not automatable against virtax API).
+  - Skeptical engineer: **7/7/6 = 20/30**; pointed out `warm_copy_targets: {}` could look contradictory when `points[*].whole_on` is populated, and second_recovery journaled=0 at preparing is correct but easy to misread.
+- **Docs clarification (no solver change):** `docs/CAPACITY.md` now explains reading warm fields together — `whole_on` = existing copies; `copy_points_for_warm` / `warm_copy_targets` = remaining baseline gaps (`{}` means baseline warm already covered); `warm_copies_for_added_workers` = points to copy onto each added worker. Added the explicit remediation sequence: `apply_warm_copies`, add workers externally, apply copies to new workers with the same helper, re-run discovery capacity gate and expect `fit` with non-empty `drain_safe_workers`.
+- **Verification (below):** full `./scripts/check.sh` and `verify_evidence.py` rerun; all green.
