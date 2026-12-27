@@ -171,8 +171,9 @@ two deliberate failure scenarios. They also validate the fresh reports:
 
 Neither `live.yml` nor `scripts/prove-live.sh` runs this check. It was run on
 the real cluster with two equal-640 MiB points discovered from the cluster and
-returned `deficit` (exit 1; baseline pool 6/6 fit, warm 0/6, loss scenario 6
-missing; advice: 1 additional worker, copy both points to `worker-0`;
+returned `deficit` (exit 1; baseline pool and warm both 6/6 fit with both points
+pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
+worker, no remaining warm copies;
 `evidence/cluster-2026-12-26/capacity-gate.json`). On a target cluster run the
 one-command discovery flow (`capacity-gate --api … --forks 3
 --write-manifest capacity-manifest.json`) or replace both placeholder point IDs

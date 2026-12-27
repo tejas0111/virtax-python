@@ -78,7 +78,7 @@ recovery at 3; guest hooks verified; Fleet Cut consistent with three real
 writers restored at fence epochs 168/88/9 whose restored forks kept cut
 ownership and advanced to 169/89/10 after Resume (original writers advanced to
 176/93/11), cleanup ok; real rules-10 capacity gate returned `deficit` (exit 1,
-baseline pool 6/6 fit with warm 0/6 and loss scenario 6 missing, advice: 1 additional worker, min-cut explanation); a real single-guest three-tier
+baseline pool and warm both 6/6 fit after pinning/copying both points to `worker-0`, loss scenario 6 missing, advice: 1 additional worker, min-cut explanation); a real single-guest three-tier
 order run restored identical 1..69 ledgers preserving all 68 pre-cut acks and a
 fresh stack durably accepted order 70; a real restored-fork test resumed stopped
 tier processes via the guest service and accepted order 210 over TCP equally on

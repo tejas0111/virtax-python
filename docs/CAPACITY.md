@@ -6,10 +6,11 @@
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`
-> reported 6 exact slots, so the baseline pool fits 6/6, but warm has 0/6
-> because both points have `whole_on=[]`, and the `worker-0` loss scenario has
-> 6 missing. `advice` recommends 1 additional worker (6 confirmed slots), with
-> both points copied to `worker-0` and `drain_safe_workers=[]`. The
+> reported 6 exact slots, so the baseline pool and warm both fit 6/6 after
+> both points were pinned/copied to `worker-0` (`whole_on=["worker-0"]`,
+> `issues=[]`); the `worker-0` loss scenario still has 6 missing. `advice`
+> recommends 1 additional worker (6 confirmed slots), with
+> `copy_points_for_warm=[]` and `drain_safe_workers=[]`. The
 > manifest and report are in
 > [`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/capacity-gate.json).
 
@@ -198,11 +199,12 @@ oracle; they use synthetic inventories, not extra hardware.
 | 3 workers × 4 slots, whole copies on all three | 5 forks | `fit` | `slots_needed_min {warm:0, pool:0}`, `additional_workers 0`, `drain_safe_workers ["x","y","z"]` |
 
 For the real 26 Dec snapshot (`capacity-gate.json`: one `worker-0` with 6 slots,
-two 640 MiB points, demand 6, `whole_on=[]`) the report's own `advice` block is:
-`slots_needed_min {warm: 6, pool: 6}` (baseline pool is 6/6 fit; the worst case
-is losing the only worker), `max_confirmed_slots_per_worker: 6`,
-`additional_workers: 1`, both point ids in `copy_points_for_warm` with
-`warm_copy_targets` to `worker-0`, and `drain_safe_workers: []`.
+two 640 MiB points, demand 6, both pinned/copied on `worker-0` so
+`whole_on=["worker-0"]`) the report's own `advice` block is:
+`slots_needed_min {warm: 6, pool: 6}` (baseline pool and warm are both 6/6 fit;
+the worst case is losing the only worker), `max_confirmed_slots_per_worker: 6`,
+`additional_workers: 1`, `copy_points_for_warm: []`,
+`warm_copy_targets: {}`, and `drain_safe_workers: []`.
 
 To apply the warm-copy remedy: copy each listed point to the target workers and
 include those workers in the point's `pinned.on` so rules 9+ confirm
@@ -222,9 +224,10 @@ Warm deficit means insufficient pinned coverage under this model. Cached copies
 or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
 choice, pool survival, launch latency or successful resume. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
-found a baseline warm deficit: one worker with 6 slots (baseline pool fits
-6/6), warm 0/6 because `whole_on=[]`, and a loss scenario missing 6;
-`advice` recommends 1 additional worker plus copying both points to `worker-0`.
+found baseline pool and warm both fit 6/6 (both points pinned/copied to
+`worker-0`), but its loss scenario is missing 6 because there is only one
+worker; `advice` recommends 1 additional 6-slot worker and no remaining warm
+copies.
 The solver and advice logic are not limited to one worker: a manifest may name
 up to 128 points, collection accepts up to 128 workers, and the exhaustive
 oracle tests cover multi-worker fits and worker-loss certificates (a property

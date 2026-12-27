@@ -115,8 +115,9 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   resources. It does not prove application-level fencing on its own.
 - The [N−1 capacity gate](CAPACITY.md) ran on the real cluster against two
   equal-640 MiB points discovered by the one-command flow and returned
-  `deficit` on rules 10 (baseline pool 6/6 fit, warm 0/6, loss scenario 6
-  missing; advice: 1 additional worker, copy both points to `worker-0`);
+  `deficit` on rules 10 (baseline pool and warm both 6/6 fit with both points
+  pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
+  worker, no remaining warm copies);
   the [memory-only demo](LIVE_STATE.md) remains local. See
   `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is

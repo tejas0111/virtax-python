@@ -278,7 +278,7 @@ The hermetic suite recorded **1158 passed, 2 skipped**. The local examples use f
   executed real `true` hook commands); Fleet Cut consistent with real writers
   restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10
   after Resume; cleanup ok. The real rules-10 capacity gate returned `deficit`
-  (exit 1: one worker has 6 slots, baseline pool fits 6/6, warm 0/6 because `whole_on=[]`, losing the only worker leaves 6 missing; `advice` recommends 1 additional worker plus copying both points to `worker-0`) with a min-cut explanation; the manifest and report were produced by the one-command `--forks 3 --write-manifest` discovery flow.
+  (exit 1: one worker has 6 slots, baseline pool and warm both fit 6/6 with both points copied/pinned on `worker-0`, losing the only worker leaves 6 missing; `advice` recommends 1 additional worker, `copy_points_for_warm=[]`) with a min-cut explanation; the manifest and report were produced by the one-command `--forks 3 --write-manifest` discovery flow.
   `pytest -q -m cluster` passed 2 tests on the same cluster. A 158 s 1080p
   terminal film, [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4),
   replays the captured commands and output (typeset replay, labelled in the
@@ -293,9 +293,10 @@ The hermetic suite recorded **1158 passed, 2 skipped**. The local examples use f
   layer reporting, not placement inputs) and run on the real cluster against
   two real equal-640 MiB points discovered by `capacity-gate --forks 3
   --write-manifest`: `decision=deficit`, exit 1, `issues=[]`; one worker has 6
-  slots, baseline pool fits 6/6, warm is 0/6 because `whole_on=[]` for both
-  points, and losing the only worker leaves 6 missing; `advice` recommends 1
-  additional worker (6 confirmed slots) and copying both points to `worker-0`.
+  slots, baseline pool and warm both fit 6/6 (both points pinned/copied to
+  `worker-0`, `whole_on=["worker-0"]`, `issues=[]`), and losing the only worker
+  leaves 6 missing; `advice` recommends 1 additional worker (6 confirmed slots),
+  with `copy_points_for_warm=[]` because warm baseline is already covered.
   The local TCP three-tier demo uses fake point bookkeeping; `transaction-live.json`
   adds a real single-guest run (three loopback tiers, real point and barrier,
   fresh stack from restored ledger bytes). `transaction-fleet.json` captures

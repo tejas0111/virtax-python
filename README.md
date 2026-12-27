@@ -85,7 +85,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
 2/2, a real listening Python server + seeded file state-fidelity run
 (identical, socket/file preserved), and a [capacity deficit](docs/CAPACITY.md)
-(baseline pool 6/6 fits, warm 0/6 because `whole_on=[]`, losing the only worker leaves all 6 missing; rules 10; one-command discovery generated the manifest and report advice). The capacity solver and `advice` block accept up to
+(baseline pool **and** warm both fit 6/6 after copying/pinning both points on `worker-0`, losing the only worker leaves all 6 missing; rules 10; one-command discovery generated the manifest and report advice with `additional_workers: 1` and no remaining warm-copy work). The capacity solver and `advice` block accept up to
 128 points/workers and handle single- or multi-worker inventories; multi-worker
 fits and loss scenarios are covered by the exhaustive placement oracle and unit
 tests. Positive multi-worker placement and failover remain **untested on real

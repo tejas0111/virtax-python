@@ -696,30 +696,26 @@ def check(name, d, build):
         expect(worker, slots_exact=6, slots_known=6, slots_possible=6)
         if "advice" not in d:
             raise ValueError("capacity advice missing")
-        points = sorted(row["point"] for row in d["points"])
+        points = {row["point"]: row["whole_on"] for row in d["points"]}
         require(len(points) == 2, "expected two points")
+        require(all(whole == ["worker-0"] for whole in points.values()), "expected warm copies")
         expect(
             d["advice"],
             slots_needed_min={"warm": 6, "pool": 6},
             max_confirmed_slots_per_worker=6,
             additional_workers=1,
-            copy_points_for_warm=points,
-            warm_copy_targets={pid: ["worker-0"] for pid in points},
+            copy_points_for_warm=[],
+            warm_copy_targets={},
             drain_safe_workers=[],
         )
         for bound in ("known", "possible"):
-            row = baseline["pool"][bound]
-            expect(row, flow=6)
-            require(row["cut"] is None, "pool baseline should fit")
-            row = baseline["warm"][bound]
-            expect(row, flow=0)
-            expect(
-                row["cut"],
-                available=0,
-                required=6,
-                deficit=6,
-                cut_capacity=0,
-            )
+            for kind in ("pool", "warm"):
+                row = baseline[kind][bound]
+                expect(row, flow=6)
+                require(row["cut"] is None, f"{kind} baseline should fit")
+        (lost,) = [s for s in d["scenarios"] if s["lost"] == "worker-0"]
+        expect(lost["warm"], status="deficit", missing_min=6)
+        expect(lost["pool"], status="deficit", missing_min=6)
     elif name.startswith("transaction-"):
         expect(d, status="consistent", errors=[], cleanup_errors=[])
         ind, fleet = d["independent"], d["fleet"]
