@@ -4,7 +4,44 @@
 > copy, links, assets and disclosures in one place so every surface describes
 > the same tested version. Verify the published revision before filing.
 
-## Core fields
+## Official form fields (https://virtax.dev/hackathon/submit) — paste values
+
+The live form (checked 27 Dec 2026) has six fields. Values verified against the
+current revision:
+
+| Form field | Paste value | Notes |
+| --- | --- | --- |
+| **Team name** | as registered | submitter fills at filing time |
+| **Your email** | email of any team member | submitter fills at filing time |
+| **Code** | `https://github.com/tejas0111/virtax-python` | public repo, README first screen has outcome, screenshot, quickstart |
+| **Video** | `https://tejas0111.github.io/virtax-python/assets/live-run.mp4` (139.87 s, actual screen recording) and `https://tejas0111.github.io/virtax-python/assets/winning-proof-82s.mp4` (87 s, Fleet Cut proof film, motion reconstruction) | both are direct `video/mp4` links (verified 200, Content-Type `video/mp4`), under the 3-minute limit. If the field accepts one link only, use `live-run.mp4` — the form says “showing it run. A screen recording is fine.” The 87 s proof film is linked from the README, live site and repo. |
+| **Demo optional** | `https://tejas0111.github.io/virtax-python/` | live site; interactive Fleet Cut step-through at `.../fleet.html`, 204-event replay at `.../replay.html` |
+| **What you built** | see below (4 sentences, what it does + how it uses virtax under the hood) | paste-ready |
+
+**What you built (paste-ready):**
+
+> virtax-flow is a release-safety lab for stateful apps on virtax: it captures a
+> fleet of networked guests at one consistent boundary (Fleet Cut), restores
+> forks that keep running and serving, and verifies offline that no acknowledged
+> order was lost. On a real single-node virtax 0.1.21 cluster, fair back-to-back
+> independent checkpoints ~4.1 s apart restored three guests at 5/25/45 and lost
+> 110 of 111 capture-window acknowledgments, while Fleet Cut preserved all 4,649
+> pre-cut acknowledgments, persisted order 4,664 on every tier, and restored
+> forks resumed their stopped processes and accepted order 210 over TCP. Under
+> the hood it drives `Machine/Capture`, `Point/Ready`, `Disk/Copy`,
+> `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
+> `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
+> `Configure`/`Hook` over Unix-socket gRPC through a vendored official Python SDK
+> adapter (30/30 proto descriptor parity). It adds an N−1 capacity gate with
+> min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
+> fixtures, and a 24-report offline verifier (`python scripts/verify_evidence.py`
+> → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`).
+
+Submission links are direct-playable `video/mp4` on the GitHub Pages host, so
+“a file link we can open” works without a GitHub login or download step. The
+GitHub blob pages remain available as a fallback.
+
+## Assets and links
 
 - **Title:** virtax-flow — checkpoint-native correctness and operations for virtax
 - **Repository:** https://github.com/tejas0111/virtax-python
@@ -140,12 +177,13 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
 - [x] `pytest -q` → `1167 passed, 2 skipped` without cluster credentials.
-- [ ] Run `./scripts/check.sh` on the final revision.
+- [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
+- [x] Live screen recording: `docs/demo/live-run.mp4`, 139.87 s raw terminal execution on the real cluster (served as direct `video/mp4` at `https://tejas0111.github.io/virtax-python/assets/live-run.mp4`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [ ] Check form links and deployed site against the final revision.
+- [x] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,167 tests, 24 JSON, all three video badges; checked 27 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

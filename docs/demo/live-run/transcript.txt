@@ -58,7 +58,7 @@ T01:54 - Recording stopped via ffmpeg kill -INT.
 Format: mp4, 1920x1080, 30 fps
 Video: libx264, High profile, CRF 18, pix_fmt yuv420p
 Audio: AAC, 22050 Hz, stereo
-Duration: 139.87s (raw-capture.mp4) / 122.83s (live-run.mp4)
+Duration: 139.87s (raw-capture.mp4 and processed live-run.mp4; no timeline cut)
 Total: within 180s limit
 
 === Label ===
@@ -82,4 +82,5 @@ capture.sh, run-doctor.sh, run-verify-evidence.sh, run-live-transaction.sh,
 run-live-recovery.sh — all kept in docs/demo/live-run/
 
 [Capture-time note: this recording shows the then-22-artifact bundle. The
- current bundle adds fork-continue-live.json and verifies 23 JSON reports.]
+ current bundle has 24 JSON reports (it also adds session-continue-live.json after
+fork-continue-live.json); `python3 scripts/verify_evidence.py` reports PASS: 24.]

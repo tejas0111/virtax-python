@@ -3906,3 +3906,16 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **3/5/3 = 11/30** (harsh outlier); repeated the same external single-worker and capture-loss findings.
 - **No feasible code change:** all remaining top findings require a second worker host or are inherent/documented; no new defect identified. Release remains frozen at the verified `69b3e05` code/site/evidence tree; log-only docs change.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 313 (judge round 35: 23/24/13; submission-packet precision + transcript drift fix)
+
+Strategy change after 10 cycles without a score move: stop treating the judges' repeated hardware asks as a product backlog and instead verify the **filing path** against the live form (`https://virtax.dev/hackathon/submit`, fetched 27 Dec 2026) and the host serving the files. The form has six fields: Team name, Your email, Code, Video, Demo optional, What you built; its Video hint is "Three minutes or less, showing it run. A screen recording is fine. YouTube, Loom or a file link we can open." HackList's listing says "Submit with a screen-recorded demo of up to 3 minutes."
+
+- **Blind judges on `e899a8e`:** sponsor **8/9/6 = 23/30** (rank 2); veteran **8/9/7 = 24/30** (top quartile); skeptical **6/4/3 = 13/30** (same single-worker / capture-loss / motion-reconstruction findings).
+- **Verified filing path:**
+  - `https://tejas0111.github.io/virtax-python/assets/live-run.mp4` → HTTP 200, `Content-Type: video/mp4` (139.87 s actual screen recording).
+  - `https://tejas0111.github.io/virtax-python/assets/winning-proof-82s.mp4` → HTTP 200, `Content-Type: video/mp4` (87 s proof film, labeled motion reconstruction).
+  - GitHub raw/blob links return `application/octet-stream`/HTML, so the GitHub Pages direct MP4 URLs are the ones to paste for "a file link we can open".
+- **`docs/SUBMISSION_FORM.md`:** added an **Official form fields — paste values** table mapping each of the six live form fields to a verified value, with both direct-playable MP4 URLs (primary `live-run.mp4` when one link is allowed, per the form's "screen recording is fine"), the live site for Demo optional, and a paste-ready four-sentence **What you built** paragraph covering what it does and how it uses virtax under the hood. Ticked the two verification boxes (check.sh re-run; form links and live site checked).
+- **Doc drift fixed:** `docs/demo/live-run/transcript.txt` said `122.83s (live-run.mp4)` and "verifies 23 JSON reports"; `ffprobe` shows both raw and processed files are 139.866667 s and the bundle has 24 JSON reports. Corrected the packaging note and the capture-time note (verbatim terminal output "PASS: 22" kept as captured and explained).
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,167 passed, 2 skipped, 1 xfailed; ruff/mypy clean; 30/30 proto parity; 0 broken links; secret scan clean (`/tmp/check_c313.log`). `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Docs/site tests 21 passed.
