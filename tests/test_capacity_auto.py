@@ -275,6 +275,36 @@ def test_capacity_gate_auto_apply_copies_skips_empty_target_lists(
     assert code == 1 and report is report_data
 
 
+def test_capacity_gate_auto_apply_copies_incomplete_keeps_pre_apply_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proto = point("pnt_a")
+    stub = Stub()
+    stub.point = SimpleNamespace(
+        get=lambda p: stub.get(p, stub.points, "point"),
+        list=lambda: [PointModel.from_proto(proto)],
+    )
+
+    class Context:
+        def __enter__(self):
+            return stub
+
+        def __exit__(self, *exc):
+            return False
+
+    report_data = {"decision": "deficit", "advice": {"warm_copy_targets": {"pnt_a": ["x"]}}}
+    monkeypatch.setattr(capacity, "Client", lambda *a, **kw: Context())
+    monkeypatch.setattr(capacity, "collect", lambda *a, **kw: object())
+    monkeypatch.setattr(capacity, "evaluate", lambda *a, **kw: report_data)
+    monkeypatch.setattr(
+        capacity,
+        "apply_warm_copies",
+        lambda *a, **kw: {"applied": {"pnt_a": ["x"]}, "pending": ["pnt_a"], "complete": False},
+    )
+    code, report = capacity_gate_auto("https://cluster.example", forks=1, apply_copies=True)
+    assert code == 1 and report is report_data
+
+
 def test_capacity_gate_auto_apply_copies_noop_without_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

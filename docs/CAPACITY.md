@@ -58,7 +58,9 @@ Add `--apply-warm-copies` to the discovery command to apply
 same run (it never adds workers; if capacity is still short the final report
 keeps the remaining advice). Entries with an empty target list (no confirmed
 compatible worker) are skipped instead of failing the run; call
-`apply_warm_copies` directly only with non-empty lists. You can still supply a manifest file, for example the
+`apply_warm_copies` directly only with non-empty lists. If a pin is still
+waiting when the wait timeout expires, the run keeps the pre-apply report
+without re-evaluating; inspect the pending pin and re-run once it completes. You can still supply a manifest file, for example the
 [example manifest](../examples/capacity-fleet.json) after replacing its
 placeholder IDs (four forks of one point, two of another, 512 MiB margin):
 
