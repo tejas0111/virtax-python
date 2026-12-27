@@ -76,7 +76,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 | Question | How to answer it |
 | --- | --- |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the [real counter run](evidence/cluster-2026-12-26/schedules.json), 2 pass and 4 fail. One adjacent swap explains the difference. |
-| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) discovers ready same-memory points with one command (`capacity-gate --forks 4 --write-manifest …`), uses max-flow to find placements, a minimum cut to explain shared shortages, and an `advice` block: slots missing, additional workers needed to survive one loss, points needing warm copies plus target workers, and workers safe to drain. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
+| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) discovers ready same-memory points with one command (`capacity-gate --forks 4 --write-manifest …`), uses max-flow to find placements, a minimum cut to explain shared shortages, and an `advice` block: slots missing, additional workers needed to survive one loss, points needing warm copies plus target workers, and workers safe to drain; `apply_warm_copies()` applies `warm_copy_targets` (pin + wait for copies). An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
 **Verified on a real single-node virtax 0.1.21 cluster** (build `8c7846ee18fee6db`, 2 members, 1 worker):
@@ -220,7 +220,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1158 passed, 2 cluster tests skipped
+pytest -q                        # 1165 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -547,7 +547,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1158 passed, 2 skipped
+1165 passed, 2 skipped
 ```
 
 | File | What it covers |

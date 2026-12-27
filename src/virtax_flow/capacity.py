@@ -12,8 +12,9 @@ import json
 import math
 import struct
 import sys
+import time
 import unicodedata
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import IntEnum
@@ -1003,6 +1004,46 @@ def capacity_gate_auto(
         return 3, _empty("unknown", issues)
     report = evaluate(manifest, snapshot)
     return EXIT_CODES[report["decision"]], report
+
+
+def apply_warm_copies(
+    client: Client,
+    targets: Mapping[str, Iterable[str]],
+    *,
+    timeout: float = 60.0,
+    poll: float = 0.05,
+) -> dict[str, Any]:
+    """Apply ``advice.warm_copy_targets`` by pinning points to those workers.
+
+    Calls ``Point.Pin`` for each point/worker list and waits until every pin's
+    ``waiting`` field clears. This mutates point pins (and triggers the copies
+    the cluster performs for them); it never adds workers or changes a manifest.
+    """
+    if not isinstance(targets, Mapping):
+        raise ManifestError("invalid_targets")
+    if not _valid_timeout(timeout):
+        raise ManifestError("invalid_timeout")
+    applied: dict[str, list[str]] = {}
+    for point, workers in targets.items():
+        if not isinstance(point, str) or not point:
+            raise ManifestError("invalid_point")
+        names = [str(worker) for worker in workers]
+        if not names or not all(_name(name) for name in names):
+            raise ManifestError("invalid_worker")
+        client.point.pin(point, on=names)
+        applied[point] = names
+    remaining = set(applied)
+    deadline = time.monotonic() + timeout
+    while remaining and time.monotonic() < deadline:
+        for point in sorted(remaining):
+            current = client.point.get(point)
+            pinned = getattr(getattr(current, "raw", None), "pinned", None)
+            waiting = bool(pinned.HasField("waiting")) if pinned is not None else False
+            if not waiting:
+                remaining.discard(point)
+        if remaining:
+            time.sleep(min(poll, max(0.0, deadline - time.monotonic())))
+    return {"applied": applied, "pending": sorted(remaining), "complete": not remaining}
 
 
 def capacity_gate(

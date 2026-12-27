@@ -220,10 +220,24 @@ the worst case is losing the only worker), `max_confirmed_slots_per_worker: 6`,
 
 To apply the warm-copy remedy: copy each listed point to the target workers and
 include those workers in the point's `pinned.on` so rules 9+ confirm
-`whole_on`; then add the recommended workers (each matching the confirmed slot
-count) or lower `safety_margin_bytes` if the real cluster has free RAM to
-recover pool slots. Re-run the gate to verify the new inventory. The gate never
-applies these changes itself.
+`whole_on`. The helper below performs the pin/copy call for every entry in
+`advice["warm_copy_targets"]` and waits for each pin fetch to finish (it does not
+add workers or change the manifest):
+
+```python
+from virtax_flow import connect
+from virtax_flow.capacity import apply_warm_copies
+
+with connect() as client:
+    result = apply_warm_copies(client, report["advice"]["warm_copy_targets"])
+    assert result["complete"], result["pending"]
+```
+
+Then add the recommended workers (each matching the confirmed slot count; copy
+the points in `warm_copies_for_added_workers` to each new worker) or lower
+`safety_margin_bytes` if the real cluster has free RAM to recover pool slots.
+Re-run the gate to verify the new inventory. The gate itself never applies these
+changes automatically.
 
 ## Evidence and limits
 

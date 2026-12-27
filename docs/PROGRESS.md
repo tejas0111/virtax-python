@@ -3697,3 +3697,15 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - `docs/CAPACITY.md` now has a prominent **Measurement context** block at the top (single-node, one-worker; solver supports 128 workers; multi-worker real-hardware failover untested) and documents the new advice field; BENCHMARKS/evidence README synced.
 - **Fresh-clone verifier PASS 6/6 on `8f6c379`:** clone, 24 JSON + MANIFEST 26 hashes, README links, BENCHMARKS/CAPACITY consistency, film metadata 87 s/139.87 s h264+aac, demo/fleet_cut offline runs, secret grep clean. Live internal links 41 checked, 0 bad; mobile screenshot verified.
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,158 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
+
+### 2026-12-27 - cycle 291 (judge round 13: 23/25/19; automated warm-copy application)
+
+- **Blind judges on `dda842a`:**
+  - Sponsor engineer: **7/8/8 = 23/30**; praised real capacity evidence, Fleet Cut/evidence docs; top limit single-worker hardware.
+  - Veteran engineer: **8/8/9 = 25/30** (capacity decision 8, advice 8, evidence verifiability 9).
+  - Skeptical engineer: **5/8/6 = 19/30**; highest-leverage feasible suggestion: automate the advice-named warm-copy/pin workflow so it is not manual prose.
+- **Implemented `apply_warm_copies(client, targets)`** in `src/virtax_flow/capacity.py`:
+  - Applies `advice["warm_copy_targets"]` via `Point.Pin(point, on=workers)` and polls each pin until its `waiting` field clears, returning `{applied, pending, complete}`.
+  - Never adds workers or modifies a manifest; validates mapping/point/worker/timeout inputs with stable ManifestError codes.
+  - New `tests/test_capacity_apply.py` (7 tests) covers pin calls, waiting/poll completion, timeout pending reporting, empty no-op, and bad inputs (empty/bad workers, empty point, zero timeout). Docs/CAPACITY.md shows the usage; README question row mentions it.
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,165 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
