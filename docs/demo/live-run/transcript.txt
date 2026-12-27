@@ -5,7 +5,7 @@ Live Terminal Run — REAL CLUSTER
 Recorded via capture.sh using Xvfb virtual display, tmux, and ffmpeg x11grab
 at 1920x1080, 30 fps, libx264 CRF 18, AAC audio. Terminal: xfce4-terminal
 fullscreen inside Xvfb session "virtax-live". No motion reconstruction; all
-output is real terminal output from a live virtax 0.1.21 cluster cluster.
+output is real terminal output from a live virtax 0.1.21 cluster.
 
 === Run Sequence (via capture.sh) ===
 Total duration: ~140s (139.87s per ffprobe)

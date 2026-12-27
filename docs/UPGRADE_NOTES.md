@@ -98,7 +98,10 @@ existing 0.1.21 SDK environment with `PYTHONPATH` pointing at the new source:
   machine create/exec/fs, machine.until, point and fork, port lifecycle, typed
   failure, secret store).
 - `capacity-gate --forks 3` on the empty cluster returned `invalid` /
-  `no_ready_points` (exit 2) cleanly.
+  `no_ready_points` (exit 2) cleanly. Re-run on 27 Dec with the rules-12
+  discovery code (which also calls `Disk.List` to skip lost/doubtful points)
+  from commit `a6d43d6`: same clean `no_ready_points` against the live 0.1.21
+  server, so the new read path works on rules 10 too.
 - After the run the cluster was clean: **0 machines, 0 points, 0 networks**.
 
 This shows the updated 0.1.23 client still speaks the 0.1.21 protocol on real

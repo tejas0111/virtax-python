@@ -4048,3 +4048,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `discover_manifest()` now skips points with `failed` OR `doubtful` set (rules 5+: a point whose disk cannot be vouched for) in auto discovery and raises `point_not_ready` when one is named explicitly. Rules-12 lost-disk handling from cycle 322 stays (`disk_lost` / `point_disk_lost`); gate-level blocking already handled both.
   - New test `test_discovery_skips_doubtful_points_and_refuses_named_one`; suite is **1,173 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` notes both; all current counts and the screenshot gallery updated to 1,173.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,173 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c323.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `a1ee05b` verified: `1,173` (4×), docs "1,173 passed".
+
+### 2026-12-27 - cycle 324 (judge round 46: 21/22/16; discovery Disk.List path verified on live 0.1.21 cluster)
+
+- **Blind judges on `a6d43d6`:**
+  - Sponsor engineer: **8/7/6 = 21/30**, top-tier; confirmed 24/24 verifier + 13/13 conformance; single worker, fake-plane reliance, prior-art overlap; asks multi-worker capacity tests (oracle/property tests exist; hardware external).
+  - Veteran engineer: **7/8/7 = 22/30**, rank 5/15; no 0.1.23 cluster, 1 worker, 110/111 lost; suggests upgrade evidence or multi-worker capacity (both external/documented).
+  - Skeptical engineer: **7/4/5 = 16/30**, mid; same rules-10 evidence lock, 110 lost orders, sim/real blur.
+- **Verification of the new discovery read path on the real cluster:** checked out `a6d43d6` in the box worktree and ran `capacity-gate --forks 3` from the 0.1.23-synced client against the live **0.1.21 / rules 10** server → clean `invalid` / `no_ready_points` (exit 2) on the empty cluster, proving the newly added `Disk.List` call (used to skip lost/doubtful points) works against the live older protocol. Recorded in `UPGRADE_NOTES.md`. Cluster left clean.
+- **Doc fixes:** `docs/demo/live-run/transcript.txt` typo ("cluster cluster" → "cluster"); `UPGRADE_NOTES.md` backward-compat section notes the new read-path check.
+- **Verification:** `pytest -q tests/test_docs.py` 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on cycle 323 (`f8718d6`/`a6d43d6`: ALL CHECKS PASSED, 1,173 passed, 2 skipped, 1 xfailed).
