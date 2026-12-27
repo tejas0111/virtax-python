@@ -4139,3 +4139,16 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: stalled in model phase for several minutes without scores; stopped and recorded as no result.
 - **Doc improvement — rules-12 `Disk.lost` made visible in README:** a sentence under the version-status table now states that under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named), linking `UPGRADE_NOTES.md`. This addresses the recurring "Disk.lost hidden" judge comment.
 - **No code/site change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on cycle 330 (`f3e3507`: ALL CHECKS PASSED, 1,181 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 332 (judge round 54: 26/21/24; CLI manifest-mode flag validation; 1,184 tests)
+
+- **Blind judges on `537dfe0` (awaiting boxd reply):**
+  - Sponsor engineer: **8/9/9 = 26/30**, top 3; single worker, 110/111 capture loss, sim/real split; suggests multi-worker capacity-gate fixture (oracle/property tests + model-check table exist; hardware external).
+  - Veteran engineer: **7/7/7 = 21/30**, outside prizes; rules-10/12 evidence gap, worker blocks capacity, "SDK name collision" (package imports as `virtax_flow`, alongside official `virtax`; not reproducible as a defect).
+  - Skeptical engineer: **8/9/7 = 24/30**, Excellent (rules-12 handling 8, backward compat 9, capacity 7); stale rules evidence, capture loss, single-worker blind spot; asks real 0.1.23 recapture (documented one-way).
+- **Feasible CLI bug fixed — discovery-only flags were silently ignored in manifest mode** (`src/virtax_flow/__main__.py`):
+  - `capacity-gate manifest.json --apply-warm-copies` and `capacity-gate manifest.json --safety-margin-bytes 5` previously ran the manifest gate and ignored the flags. Both are now rejected as `invalid_invocation`, matching `--forks`/`--points`/`--write-manifest`.
+  - `--safety-margin-bytes` now defaults to `None` internally (documented default 0 applied in discovery mode) so an explicit value can be distinguished and validated.
+  - Tests: two new manifest-conflict cases; new `test_capacity_auto_cli_forwards_discovery_options` verifies default margin 0, repeated `--points` splitting, margin/write-manifest/apply-warm-copies forwarding in discovery mode. Suite **1,184 passed, 2 skipped, 1 xfailed**.
+  - `CAPACITY.md` documents which flags apply in manifest mode. Counts and screenshot gallery updated to 1,184.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,184 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c332.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `d956593` verified: `1,184` (4×), docs "1,184 passed".
