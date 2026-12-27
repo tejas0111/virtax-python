@@ -3953,3 +3953,18 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - **`tests/test_models.py`** exercises `Disk.lost`, `Disk.doubtful` and `Point.doubtful` parsing (same 1,170 test count).
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,170 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c315.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 - **Next target:** cycle 316 is the 50-cycle checkpoint — write `docs/checkpoint-9.md`, then continue judge/fix rounds. Remaining external: second worker host; manual submission at https://virtax.dev/hackathon/submit.
+
+### 2026-12-27 - cycle 316 (checkpoint 9; judge round 38: 24/19/16; 0.1.23 client real-cluster compatibility check)
+
+- **50-cycle checkpoint written:** `docs/archive/checkpoint-9.md` (cycle 316; last checkpoint-8 at cycle 266).
+- **Blind judges on `b84e651`:**
+  - Sponsor engineer: **8/9/7 = 24/30**, rank 1/3; confirmed `verify_evidence.py` PASS 24 and proto parity 30/30. Flaws: 0.1.21/rules-10 pin, single worker, Fleet Cut needs app fence.
+  - Veteran engineer: **7/7/5 = 19/30**, rank 3. Asked for sim/real badges on site and all demo videos; checked the 58 s overview film frame and it already has a burned-in `FAKE CONTROL PLANE` label and narration ("On a fake control plane..."), and the site already carries the scope banner, section tags and permanent HTML badges. External single-worker and evidence-pin limits remain.
+  - Skeptical engineer: **4/5/7 = 16/30**, rank 3; same pinned-evidence / single-worker / "Disk.lost hidden" complaints (Disk.lost is documented in `UPGRADE_NOTES.md`, `CAPACITY.md` and tested).
+- **Feasible improvement shipped — backward-compatibility check on the real cluster:** ran the `b84e651` (0.1.23-synced) client from a worktree on the cluster host against the live **0.1.21 / rules 10** cluster:
+  - `python -m virtax_flow doctor` → api ok, build `8c7846ee18fee6db` (rules 10), leader `ctl-0`.
+  - `python -m virtax_flow conformance --api ...` → **13/13 checks passed**.
+  - `capacity-gate --forks 3` on the empty cluster → clean `no_ready_points` (exit 2).
+  - After run: **0 machines, 0 points, 0 networks**. Recorded in `docs/UPGRADE_NOTES.md` ("Backward-compatibility check on the live 0.1.21 cluster").
+- **Still not done (documented):** real-cluster evidence remains pinned to 0.1.21/rules 10 (rules raise one-way, 0.1.22 swaps the host module; no rollback); no real 0.1.23 server run; single worker.
+- **Verification:** docs/site tests 21 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); no code/test/site changes since the green full check on `b84e651` (cycle 315: ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).

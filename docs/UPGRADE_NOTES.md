@@ -82,6 +82,27 @@ official Python SDK wheels:
   and rules number to change and `verify_evidence.py` to reject the old build
   until the verifier's pinned build is updated with fresh reports.
 
+## Backward-compatibility check on the live 0.1.21 cluster (27 Dec 2026)
+
+The 0.1.23-synced client (commit `b84e651`: vendored protos, generated stubs,
+SDK adapter) was run read-only/cleanly against the live **virtax 0.1.21**
+(rules 10) cluster from a worktree on the cluster host, using the cluster's
+existing 0.1.21 SDK environment with `PYTHONPATH` pointing at the new source:
+
+- `python -m virtax_flow doctor` → api `10.40.14.123:7400` ok, build
+  `8c7846ee18fee6db` (rules 10), leader `ctl-0` at `10.255.255.251`.
+- `python -m virtax_flow conformance --api ...` → **13/13 checks passed**
+  (version, leader, nodes, events, network lifecycle, image.oci, disk lifecycle,
+  machine create/exec/fs, machine.until, point and fork, port lifecycle, typed
+  failure, secret store).
+- `capacity-gate --forks 3` on the empty cluster returned `invalid` /
+  `no_ready_points` (exit 2) cleanly.
+- After the run the cluster was clean: **0 machines, 0 points, 0 networks**.
+
+This shows the updated 0.1.23 client still speaks the 0.1.21 protocol on real
+hardware. It is not a real-cluster run against a 0.1.23 server; that remains
+untested (see above).
+
 ## Remaining upstream limitations relevant to this project
 
 - `vx disk get` and the console do not show `lost` yet.
