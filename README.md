@@ -13,6 +13,12 @@ In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
 
+| Component | Version |
+| --- | --- |
+| Source, vendored protos and SDK adapter | **virtax 0.1.23** (rules 12) — 30/30 descriptors, 27/27 dual-SDK checks ([upgrade notes](docs/UPGRADE_NOTES.md)) |
+| Real-cluster evidence bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
+| Fake control plane, local demos, 58 s / 89 s films | simulated and labelled |
+
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
 [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests

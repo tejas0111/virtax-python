@@ -3938,3 +3938,18 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - New tests: `test_rules_ten_eleven_twelve_are_reviewed[10/11/12]` and `test_rules_twelve_lost_disk_blocks_its_point` (asserts `disk_lost` issue with point+disk, demand all missing); malformed-rules case moved to 13.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — ruff/mypy clean; **1,170 passed, 2 skipped, 1 xfailed**; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken local links; secret scan clean (`/tmp/check_c314.log`). `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db` (evidence untouched).
 - **Next target:** deploy site with 1,170 / 0.1.23 claims; fresh judges on the upgraded tree. Remaining external: second worker host; manual submission.
+
+### 2026-12-27 - cycle 315 (judge round 37: 21/26/8; version-status clarity + rules-12 docs/tests)
+
+- **Blind judges on `f9fa14a` (post-0.1.23 sync, live site 1,170/0.1.23 verified):**
+  - Sponsor engineer: **7/8/6 = 21/30**, rank 3; "24/24 verify + 30/30 proto + real-cluster proof"; flaws single worker, fake bookkeeping, multi-worker untested.
+  - Veteran engineer: **9/9/8 = 26/30**, Tier 1; asked for rules-12 real-cluster proof.
+  - Skeptical engineer: **2/3/3 = 8/30**; read the pinned rules-10 evidence as "stale" next to the 0.1.23 code and called `Disk.lost` "hidden" (it is in `UPGRADE_NOTES.md` and the capacity docs).
+- **Feasibility check for a rules-12 real-cluster re-capture:** the only cluster host is `dry-hill.boxd.sh` running 0.1.21 (rules 10). `~/virtax-live/up2.log` shows the 0.1.21 install needed a DKMS build of `virtax-host-dkms_0.1.21` for the custom `6.18.0-boxd6` kernel and the one-host layout; upstream 0.1.22 rebuilds/swaps the worker host module and raises rules irreversibly (no going back to 0.1.21), and the committed 24-report bundle is pinned to build `8c7846ee18fee6db`. Re-capturing would invalidate the verifier pin, films, evidence MANIFEST and all version-labelled claims with no rollback. Decision: keep the honest 0.1.21 evidence bundle, fix the presentation gap instead.
+- **Changes:**
+  - **README version-status table** right below the badges: source/protos/SDK adapter = **virtax 0.1.23 (rules 12)**, 30/30 descriptors, 27/27 dual-SDK; evidence bundle = **virtax 0.1.21 / build `8c7846ee18fee6db` / rules 10** (pinned for reproducibility); fake-plane demos/films = simulated.
+  - **Site scope banner** now states the same version split inline with a link to `docs/UPGRADE_NOTES.md`; capacity line updated to "rules 10 at capture; gate now accepts 1–12".
+  - **`SUBMISSION.md`** capacity paragraph updated for rules 1–12 (`disk_lost` blocker).
+  - **`tests/test_models.py`** exercises `Disk.lost`, `Disk.doubtful` and `Point.doubtful` parsing (same 1,170 test count).
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,170 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c315.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
+- **Next target:** cycle 316 is the 50-cycle checkpoint — write `docs/checkpoint-9.md`, then continue judge/fix rounds. Remaining external: second worker host; manual submission at https://virtax.dev/hackathon/submit.

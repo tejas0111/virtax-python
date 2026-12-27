@@ -289,8 +289,10 @@ The hermetic suite recorded **1170 passed, 2 skipped**. The local examples use f
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
   variables set (and `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` to require verified hooks
   and a consistent Fleet Cut).
-- The read-only capacity gate was reviewed for rules 10 (which adds capture
-  layer reporting, not placement inputs) and run on the real cluster against
+- The read-only capacity gate accepts rules 1–12 (rules 10 adds capture-layer
+  reporting, 11 hold/record rules and 12 `Disk.lost`, which blocks its point
+  with `disk_lost`; newer rules fail closed) and was run on the real rules-10
+  cluster against
   two real equal-640 MiB points discovered by `capacity-gate --forks 3
   --write-manifest`: `decision=deficit`, exit 1, `issues=[]`; one worker has 6
   slots, baseline pool and warm both fit 6/6 (both points pinned/copied to

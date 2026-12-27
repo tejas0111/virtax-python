@@ -42,18 +42,24 @@ def test_a_machine_that_runs():
 def test_a_disk_with_architecture_and_failure():
     disk = model_pb.Disk(id="dsk_1", ready=False, failed="no room", waiting="copying")
     disk.architecture = machine_pb.Architecture.ARCHITECTURE_ARM64
+    disk.doubtful = "layer shares a place"  # rules 5
+    disk.lost = "worker-7"  # rules 12
     seen = models.Disk.from_proto(disk)
     assert seen.architecture == "arm64"
     assert seen.failed == "no room"
     assert seen.waiting == "copying"
+    assert seen.doubtful == "layer shares a place"
+    assert seen.lost == "worker-7"
     assert not seen.ready
 
 
 def test_a_point_that_can_never_be_ready():
     point = model_pb.Point(id="pnt_1", of="mch_1", failed="no room in the pool")
+    point.doubtful = "a disk holds what cannot be vouched for"
     point.disks.add(name="boot", disk="dsk_1")
     seen = models.Point.from_proto(point)
     assert seen.failed == "no room in the pool"
+    assert seen.doubtful == "a disk holds what cannot be vouched for"
     assert seen.disks == {"boot": "dsk_1"}
 
 

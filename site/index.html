@@ -94,7 +94,7 @@
     </section>
   </section>
 
-  <p class="scope-banner" role="note"><strong>Scope:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (24 verified JSON reports); multi-worker placement/failover is untested on real hardware. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</p>
+  <p class="scope-banner" role="note"><strong>Scope:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (24 verified JSON reports); multi-worker placement/failover is untested on real hardware. Source, vendored protos and the SDK adapter track <strong>virtax 0.1.23 (rules&nbsp;12)</strong>; the 24 reports were captured on <strong>virtax 0.1.21</strong> (build <code>8c7846ee18fee6db</code>, rules&nbsp;10) before 0.1.22/0.1.23 were released and stay pinned to that build for reproducibility — see the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">upgrade notes</a>. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</p>
 
   <section id="result" class="metrics-section" style="padding: 24px 0 64px; border-top: 1px solid var(--rule);">
     <p class="kicker">Verified result &middot; artifact-backed &middot; REAL CLUSTER</p>
@@ -464,7 +464,7 @@ with control() as cluster:
       <code>true</code> hook commands), Fleet Cut consistent (3 points, real writers
       restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10 after
       Resume, cleanup ok). <code>pytest -m cluster</code> passed 2/2. The read-only
-      N&minus;1 capacity gate (rules 10 reviewed) ran on two real equal-640 MiB points
+      N&minus;1 capacity gate (rules 10 at capture; gate now accepts 1&ndash;12) ran on two real equal-640 MiB points
       discovered by the one-command flow and returned <code>deficit</code> (exit 1,
       issues none): one worker has 6 slots so baseline pool and warm both fit 6/6
       after both points are pinned/copied to <code>worker-0</code>
