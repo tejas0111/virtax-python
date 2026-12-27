@@ -4183,3 +4183,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Research/upstream:** still virtax **0.1.23** (PyPI + GitHub releases); no new public competitor entries; hackathon page unchanged.
 - **No feasible code/doc change:** no new actionable defect found; no evidenced drift to fix. Release remains at the verified cycle-332/333 tree (1,184 passed).
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `569117f` (ALL CHECKS PASSED, 1,184 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 336 (judge round 58: 23/22/19; unreadable-manifest tests; 1,185 tests)
+
+- **Blind judges on `09cc25f` (awaiting boxd reply):**
+  - Sponsor engineer: **7/9/7 = 23/30**, rank **#1**; single worker, 110/111 capture loss, app cooperation for certified drain; asks multi-worker Fleet Cut validation (external).
+  - Veteran engineer: **8/8/6 = 22/30**, top (evidence 8, Fleet Cut 8, capacity 6); 0.1.21 pin, 1 worker, 110/111 loss.
+  - Skeptical engineer: **7/6/6 = 19/30**, mid-upper; rules-10 pin, 1 worker, upgrade chain; suggests a `--rules` flag (unsafe — the gate must trust the cluster's own reported rules generation rather than an operator override, and unknown generations fail closed).
+- **Feasible coverage gap closed — `manifest_unreadable` was untested** (`tests/test_cli_review.py`):
+  - New `test_capacity_unreadable_manifest_is_invalid`: `load_manifest()` on a missing file and on a directory path raises `ManifestError("manifest_unreadable")`; the CLI prints an `invalid` report with issue code `manifest_unreadable` and returns exit 2. Suite **1,185 passed, 2 skipped, 1 xfailed**.
+  - Counts and screenshot gallery updated to 1,185.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,185 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c336.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `96cccdf` verified: `1,185` (4×), docs "1,185 passed".
