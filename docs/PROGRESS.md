@@ -3825,3 +3825,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **8/6/6 = 20/30**; asked for badges embedded in video files rather than HTML overlays. Verified this is already true: the 87 s proof film carries the persistent burned-in `REAL CLUSTER EVIDENCE · MOTION RECONSTRUCTION` label, the 139.87 s live run carries `LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026`, and the site overlays add a third layer.
 - **No feasible code change:** multi-worker hardware unavailable; badge requirement already satisfied in-video + in-HTML; no fabricated simulation flag added.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence/site tree at `69b3e05` (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 304 (judge round 26: 18/21/23; no feasible new code)
+
+- **Blind judges on `d7de78e`:**
+  - Sponsor engineer: **7/6/5 = 18/30**; flaws single-worker hardware, capture loss, capacity deficit.
+  - Veteran engineer: **8/7/6 = 21/30** (engineering 8, evidence 7, innovation 6); top-quartile; best improvement multi-worker real-cluster validation.
+  - Skeptical engineer: **7/8/8 = 23/30**; incorrectly claimed no public repo/real-cluster run (repo is public and 24 real JSON reports verify; public verification is in the transcript).
+- **No feasible change:** all top findings require a second worker host or are already addressed (AdmissionFence adapter, capture policy, badges, real-cluster evidence). No source/evidence changes this cycle.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact code/evidence/site tree at `69b3e05` (1,167 passed, 2 skipped, 1 xfailed).
