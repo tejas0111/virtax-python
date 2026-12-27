@@ -4359,3 +4359,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream 0.1.23; GitHub field list unchanged (10 repos, same entries); no boxd reply yet.
 - **No feasible code/doc change:** every finding is external/documented or already addressed/checked.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 353 (judge round 75: 22.5/23/20; site proof-film asset renamed to 87s)
+
+- **Blind judges on `0a8fdfd` (inferdex-dsv4-eco for all three; read-only; no stray files):**
+  - Sponsor engineer: **8/7/7.5 ≈ 22.5/30**, rank 1–2 (eng 8, virtax-fit 7, utility 7.5); 0.1.23 live-untested, one worker, self-attested evidence; asks 0.1.23 recapture (documented).
+  - Veteran engineer: **8/8/7 = 23/30**, top-tier not first; stale evidence vs 0.1.23 headline, capacity-gate `deficit` not proof, README/site inconsistency "82s vs 87s film".
+  - Skeptical engineer: **7/7/6 = 20/30**, rank #2; same, plus "apply_warm_copies trusts user targets, no lost-disk recheck" (pin would fail `DiskLost` server-side; direct API intentionally validates inputs only).
+- **Concrete fix — stale site asset name removed:** the site served the 87 s proof film as `assets/winning-proof-82s.mp4` (old duration). Renamed to **`site/assets/winning-proof-87s.mp4`**; updated `site/index.html`, `site/docs.html` and `docs/SUBMISSION_FORM.md` links. Live gh-pages `60c4d28` verified: new URL HTTP 200 `video/mp4`, old 82s URL 404, homepage references 87s ×3.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,212 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c353.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
