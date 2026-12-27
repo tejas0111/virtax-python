@@ -44,7 +44,10 @@ ready same-memory group wins (ties: smaller memory, then sorted point id); the
 chosen points are sorted by id so the manifest is deterministic. Discovery never
 mutates the cluster.
 
-You can still supply a manifest file, for example the
+Add `--apply-warm-copies` to the discovery command to apply
+`advice["warm_copy_targets"]`, wait for the copies, and re-evaluate once in the
+same run (it never adds workers; if capacity is still short the final report
+keeps the remaining advice). You can still supply a manifest file, for example the
 [example manifest](../examples/capacity-fleet.json) after replacing its
 placeholder IDs (four forks of one point, two of another, 512 MiB margin):
 

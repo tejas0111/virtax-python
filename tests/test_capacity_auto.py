@@ -127,3 +127,77 @@ def test_capacity_gate_auto_rejects_bad_endpoint_and_empty_endpoint() -> None:
     assert code == 2 and report["decision"] == "invalid"
     code, report = capacity_gate_auto("http://", forks=1)
     assert code == 2 and report["decision"] == "invalid"
+
+
+def test_capacity_gate_auto_apply_copies_re_evaluates(monkeypatch: pytest.MonkeyPatch) -> None:
+    proto = point("pnt_a")
+    stub = Stub()
+    stub.point = SimpleNamespace(
+        get=lambda p: stub.get(p, stub.points, "point"),
+        list=lambda: [PointModel.from_proto(proto)],
+    )
+
+    class Context:
+        def __enter__(self):
+            return stub
+
+        def __exit__(self, *exc):
+            return False
+
+    first = {
+        "decision": "deficit",
+        "advice": {"warm_copy_targets": {"pnt_a": ["worker-0"]}},
+    }
+    final = {
+        "decision": "fit",
+        "advice": {"warm_copy_targets": {}, "additional_workers": 0},
+    }
+    reports = iter([first, final])
+    snapshots = iter([object(), object()])
+    calls: list[tuple[object, object]] = []
+
+    def fake_collect(client, manifest, **kwargs):
+        return next(snapshots)
+
+    def fake_evaluate(manifest, snapshot):
+        return next(reports)
+
+    def fake_apply(client, targets, **kwargs):
+        calls.append((client, targets))
+        return {"applied": targets, "pending": [], "complete": True}
+
+    monkeypatch.setattr(capacity, "Client", lambda *a, **kw: Context())
+    monkeypatch.setattr(capacity, "collect", fake_collect)
+    monkeypatch.setattr(capacity, "evaluate", fake_evaluate)
+    monkeypatch.setattr(capacity, "apply_warm_copies", fake_apply)
+    code, report = capacity_gate_auto("https://cluster.example", forks=1, apply_copies=True)
+    assert code == 0 and report["decision"] == "fit"
+    assert calls == [(stub, {"pnt_a": ["worker-0"]})]
+
+
+def test_capacity_gate_auto_apply_copies_noop_without_targets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proto = point("pnt_a")
+    stub = Stub()
+    stub.point = SimpleNamespace(
+        get=lambda p: stub.get(p, stub.points, "point"),
+        list=lambda: [PointModel.from_proto(proto)],
+    )
+
+    class Context:
+        def __enter__(self):
+            return stub
+
+        def __exit__(self, *exc):
+            return False
+
+    report_data = {"decision": "deficit", "advice": {"warm_copy_targets": {}}}
+    monkeypatch.setattr(capacity, "Client", lambda *a, **kw: Context())
+    monkeypatch.setattr(capacity, "collect", lambda *a, **kw: object())
+    monkeypatch.setattr(capacity, "evaluate", lambda *a, **kw: report_data)
+    monkeypatch.setattr(
+        capacity, "apply_warm_copies", lambda *a, **kw: pytest.fail("must not apply")
+    )
+    code, report = capacity_gate_auto("https://cluster.example", forks=1, apply_copies=True)
+    assert code == 1 and report is report_data

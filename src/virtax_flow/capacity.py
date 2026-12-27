@@ -973,8 +973,9 @@ def capacity_gate_auto(
     timeout: float = 5.0,
     clock: Callable[[], datetime] = _now,
     manifest_out: str | Path | None = None,
+    apply_copies: bool = False,
 ) -> tuple[int, Report]:
-    """Discover a manifest from the cluster and evaluate it in one read-only pass."""
+    """Discover a manifest, evaluate it and optionally apply warm-copy advice once."""
     try:
         if not _valid_timeout(timeout):
             raise ManifestError("invalid_timeout")
@@ -992,6 +993,14 @@ def capacity_gate_auto(
             if manifest_out is not None:
                 Path(manifest_out).write_text(json.dumps(spec, indent=2) + "\n")
             snapshot = collect(client, manifest, timeout=timeout, clock=clock)
+            report = evaluate(manifest, snapshot)
+            advice = report.get("advice") or {}
+            targets = advice.get("warm_copy_targets") or {}
+            if apply_copies and targets:
+                applied = apply_warm_copies(client, targets, timeout=max(timeout, 60.0))
+                if applied["complete"]:
+                    snapshot = collect(client, manifest, timeout=timeout, clock=clock)
+                    report = evaluate(manifest, snapshot)
     except ManifestError as exc:
         return 2, invalid_report(str(exc))
     except (BadEndpoint, ValueError):
@@ -1002,7 +1011,6 @@ def capacity_gate_auto(
         issues = _Issues()
         issues.add("client_error")
         return 3, _empty("unknown", issues)
-    report = evaluate(manifest, snapshot)
     return EXIT_CODES[report["decision"]], report
 
 

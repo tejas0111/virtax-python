@@ -42,7 +42,7 @@ SDK. Additional files after the twelve reports are explicitly labelled below.
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **1,165 tests, 2 skipped** (the two
+Fleet Cut). The local hermetic suite passed **1,167 tests, 2 skipped** (the two
 cluster tests). Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

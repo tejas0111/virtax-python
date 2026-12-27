@@ -890,6 +890,11 @@ def main(argv: list[str] | None = None) -> int:
         help="save the discovered manifest JSON for reproducibility",
     )
     gate.add_argument(
+        "--apply-warm-copies",
+        action="store_true",
+        help="pin points to advice warm_copy_targets, wait for copies, then re-evaluate",
+    )
+    gate.add_argument(
         "--api", default=os.environ.get("VIRTAX_API"), help="API address or VIRTAX_API"
     )
     gate.add_argument("--timeout", type=float, default=5.0, help="seconds per call")
@@ -1034,6 +1039,7 @@ def main(argv: list[str] | None = None) -> int:
                     safety_margin_bytes=args.safety_margin_bytes,
                     timeout=args.timeout,
                     manifest_out=args.write_manifest,
+                    apply_copies=args.apply_warm_copies,
                 )
         except capacity.ManifestError as exc:
             code, report = 2, capacity.invalid_report(str(exc))

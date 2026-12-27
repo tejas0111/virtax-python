@@ -3728,3 +3728,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Strategy note: scores have plateaued across recent rounds with identical hardware/scope findings; no new code defects. Release is frozen except documentation pointers and verified evidence.
 - **Judge-path pointer:** `docs/REVIEW.md` section 1 now links directly to `docs/BENCHMARKS.md` (all measured numbers, sources, caveats and reproduce commands) so a judge sees verified figures in one place.
 - **Verification:** docs/site tests and `verify_evidence.py` rerun (below); working tree clean after commit.
+
+### 2026-12-27 - cycle 294 (judge round 16: 21/21/14; one-flag apply-warm-copies remediation)
+
+- **Blind judges on `7d2ca20`:**
+  - Sponsor engineer: **8/6/7 = 21/30**, ranked #1; asked to automate `apply_warm_copies` after gate advice and re-verify.
+  - Veteran engineer: **8/5/8 = 21/30**; same automation ask plus external second-worker hardware gap.
+  - Skeptical engineer: **2/7/5 = 14/30** (very harsh on independent-capture loss); same manual-pipeline ask.
+- **Implemented `capacity-gate --apply-warm-copies`:** discovery mode now optionally applies `advice["warm_copy_targets"]` via `apply_warm_copies` (pin + wait for copy completion) and re-collects/re-evaluates once; it never adds workers or invents capacity, and if still short the final report keeps remaining advice. `capacity_gate_auto(..., apply_copies=True)` supports it programmatically; two orchestration tests added (applies+re-evaluates, no-op without targets). `docs/CAPACITY.md` documents the flag; README updated.
+- **Flaky test note:** first full run showed 2 failures in `tests/test_guest_service.py::test_failed_fence_can_be_compensated` (both passed immediately in isolation and in the rerun); rerun full check is green.
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED, **1,167 passed, 2 skipped, 1 xfailed**; verifier PASS 24 JSON; 0 broken links; secret scan clean.
