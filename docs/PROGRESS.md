@@ -3843,3 +3843,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: claimed zero real-cluster validation and gave 3/10, which is factually wrong: 24 real-cluster JSON reports verify offline and the 139.87 s live terminal run is an actual cluster capture. Judged as an invalid/hallucinated report; no changes made for it.
 - **No feasible code change:** multi-worker real hardware remains external; simulation/real labels are present on the scope banner, section kickers, all three videos' permanent badges and burned-in film labels, and docs/BENCHMARKS/CAPACITY notes.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence/site tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 306 (judge round 28: 24/21/18; no feasible new code)
+
+- **Blind judges on `d7b4f61`:**
+  - Sponsor engineer: **8/9/7 = 24/30** (innovation 8, correctness 9, application 7); top 3; top gap multi-worker hardware.
+  - Veteran engineer: **7/8/6 = 21/30** (implementation 7, verification 8, robustness 6); silver-ranked; same hardware gap.
+  - Skeptical engineer: **6/7/5 = 18/30**; same single-worker/capture-loss/sim-mix findings.
+- **No feasible code change:** multi-worker real hardware unavailable; simulation/real labels, capture policy, Limitations & prior art, AdmissionFence adapter, capacity advice/remediation and video badges are already implemented and documented. Release remains frozen at the verified source/evidence/site tree (`69b3e05` / gh-pages `fda276f`); only log commits follow.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
