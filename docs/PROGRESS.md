@@ -3897,3 +3897,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **7/6/5 = 18/30**; ranked #1; remaining flaw multi-worker hardware.
 - **No feasible code change:** remaining findings are the same external hardware/design limits; fresh-stack vs live-process/TCP distinction is already documented and proven in `fork-continue-live.json` and `session-continue-live.json`.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 312 (judge round 34: 24/23/11; no feasible new code)
+
+- **Blind judges on `c9a7918`:**
+  - Sponsor engineer: **9/8/7 = 24/30** (correctness 9, engineering 8, viability 7); Tier 1; single-worker hardware gap.
+  - Veteran engineer: **7/9/7 = 23/30**; incorrectly assumed no KVM real-cluster boot existed despite 24 verified real-cluster reports and live run.
+  - Skeptical engineer: **3/5/3 = 11/30** (harsh outlier); repeated the same external single-worker and capture-loss findings.
+- **No feasible code change:** all remaining top findings require a second worker host or are inherent/documented; no new defect identified. Release remains frozen at the verified `69b3e05` code/site/evidence tree; log-only docs change.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
