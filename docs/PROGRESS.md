@@ -4164,3 +4164,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Research check:** upstream still virtax **0.1.23** (PyPI + GitHub releases); hackathon page unchanged; GitHub repo search sorted by recent update shows the same public entries as the 27 Dec field update — no new entrants.
 - **No feasible code/doc change:** no new actionable defect found; release remains at verified cycle-332 tree (1,184 passed).
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `569117f` (ALL CHECKS PASSED, 1,184 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 334 (judge round 56: 21/21/22; no feasible new code)
+
+- **Blind judges on `5d8f7ed` (awaiting boxd reply):**
+  - Sponsor engineer: **8/7/6 = 21/30** (correctness 8, completeness 7, verifiability 6); rules-10 pinned evidence, single worker, Fleet Cut hooks; asks 0.1.23 recapture (documented one-way).
+  - Veteran engineer: **8/6/7 = 21/30** (correctness 8, capacity 6, recovery 7); rules-10 lock, single-worker gate, no rules-12 real-cluster claim; same upgrade ask.
+  - Skeptical engineer: **9/7/6 = 22/30** (version-status honesty 9, capacity advice 7, Disk.lost 6); single worker, pinned evidence, "films mislead" (films are labelled in-file and on-site: 87 s film `MOTION RECONSTRUCTION` + burned-in label, 139.87 s live run `ACTUAL LIVE CAPTURE · REAL CLUSTER`, overview films `FAKE CONTROL PLANE`).
+- **No feasible code change:** every finding is the known external hardware / one-way rules-12 recapture limit or already addressed.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `569117f` (ALL CHECKS PASSED, 1,184 passed, 2 skipped, 1 xfailed); upstream still 0.1.23, no new public entries.
