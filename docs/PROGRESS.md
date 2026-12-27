@@ -4379,3 +4379,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `capacity_gate_auto(..., apply_copies=True)` keeps the pre-apply report when `apply_warm_copies` returns `complete=False`; there is no silent re-evaluation.
   - New `test_capacity_gate_auto_apply_copies_incomplete_keeps_pre_apply_report` pins that behaviour; `CAPACITY.md` now states that if a pin is still waiting when the wait timeout expires, the run keeps the pre-apply report without re-evaluating and the operator should inspect the pending pin and re-run. Suite **1,213 passed, 2 skipped, 1 xfailed**. Counts and screenshots updated to 1,213.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,213 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c354.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `ea510d4` verified: `1,213` (4×), docs "1,213 passed".
+
+### 2026-12-27 - cycle 355 (judge round 77: 20/20/23; suite summaries include 1 xfailed)
+
+- **Blind judges on `1e00aae` (all inferdex-dsv4-eco; read-only; no stray files):**
+  - Sponsor engineer: **7/6/7 = 20/30**, provisional top-tier; self-generated verifier, 0.1.21 single-worker only, multi-worker/demos fake-plane; asks independent multi-worker 0.1.23 replication (external).
+  - Veteran engineer: **7/7/6 = 20/30**, top-3 likely 2nd; 0.1.21/rules-10 pin, DiskLost fake-tested only, single-worker/app-cooperative fence.
+  - Skeptical engineer: **8/8/7 = 23/30**, strong finalist not winner; verifier PASS, digests match, rules-12 untested live, and "xfail/badge drift" — checked: docs/site said "1,213 passed, 2 skipped" while pytest reports "1,213 passed, 2 skipped, 1 xfailed".
+- **Concrete doc/site fix — xfailed shown in suite summaries:** updated README, SUBMISSION, site index/docs, REVIEW, FINAL_HANDOFF and SUBMISSION_FORM to read `1,213 passed, 2 skipped, 1 xfailed` (matches pytest output). Live gh-pages `38b7e7d` verified on homepage and docs page; screenshots refreshed.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,213 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c355.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
