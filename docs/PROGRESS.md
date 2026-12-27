@@ -3852,3 +3852,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **6/7/5 = 18/30**; same single-worker/capture-loss/sim-mix findings.
 - **No feasible code change:** multi-worker real hardware unavailable; simulation/real labels, capture policy, Limitations & prior art, AdmissionFence adapter, capacity advice/remediation and video badges are already implemented and documented. Release remains frozen at the verified source/evidence/site tree (`69b3e05` / gh-pages `fda276f`); only log commits follow.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 307 (judge round 29: 24/22/23; no feasible new code)
+
+- **Blind judges on `966d43f`:**
+  - Sponsor engineer: **9/8/7 = 24/30** (correctness 9, evidence 8, applicability 7); top quartile.
+  - Veteran engineer: **8/8/6 = 22/30** (evidence 8, correctness 8, robustness 6); top 3/12.
+  - Skeptical engineer: **8/8/7 = 23/30**; silver/top third.
+- **No feasible code change:** identical external hardware limits (single worker) and already-implemented docs/UI/fence/capacity remedies. Release remains frozen at the verified `69b3e05` code/site/evidence tree; only log docs change.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
