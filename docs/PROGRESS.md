@@ -4108,3 +4108,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - New parametrized rejection case; suite **1,179 passed, 2 skipped, 1 xfailed**.
   - `CAPACITY.md` helper section now states empty target entries must be filtered (auto `--apply-warm-copies` does it) and worker lists must be non-empty, duplicate-free lists of strings (a bare string is rejected).
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,179 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c328.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `931f055` verified: `1,179` (4×), docs "1,179 passed". Counts and screenshots updated to 1,179.
+
+### 2026-12-27 - cycle 329 (judge round 51: 26/22/20; apply_warm_copies poll validation; 1,180 tests)
+
+- **Blind judges on `7b1bfc1` (awaiting boxd reply on the 2-worker box / 0.1.23 path):**
+  - Sponsor engineer: **8/9/9 = 26/30**, High / top-tier; single worker, independent-capture loss, one-worker capacity deficit; asks synthetic multi-worker scenarios (already in `BENCHMARKS.md` model-check table and oracle tests).
+  - Veteran engineer: **7/9/6 = 22/30**, rank 2/3; 0.1.21-pinned cluster, single worker, "Disk.lost hidden" (it is documented in `UPGRADE_NOTES.md` / `CAPACITY.md` and tested).
+  - Skeptical engineer: **7/6/7 = 20/30**, rank High; evidence pin, single worker, labelled sim films vs real footage.
+- **Feasible hardening shipped — `apply_warm_copies` validates `poll`** (`src/virtax_flow/capacity.py`):
+  - A zero/negative/NaN/infinite/boolean `poll` previously reached `time.sleep` and raised an uncaught `ValueError` (or, for `inf`, waited forever); now raises `ManifestError("invalid_poll")` via the same finite-positive check as `timeout`.
+  - New test `test_apply_warm_copies_rejects_bad_poll` (0, -0.1, NaN, inf, True); suite **1,180 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` notes `timeout`/`poll` must be finite positive numbers; counts and screenshot gallery updated to 1,180.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,180 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c329.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `80df539` verified: `1,180` (4×), docs "1,180 passed".
