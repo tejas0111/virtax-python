@@ -100,6 +100,8 @@ from the live workflow:
 
 ```bash
 python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
+# or let the gate discover ready same-memory points (no manifest editing):
+python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json
 ```
 
 The [N-1 gate](CAPACITY.md) checks the full batch after each candidate worker

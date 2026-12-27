@@ -2,7 +2,7 @@
 
 **Even back-to-back checkpoints ~4.1 s apart lost 110 confirmed orders from the earliest restored tier (web 5 / db 25 / cache 45). Fleet Cut restored all three tiers at 4,663, preserved all 4,649 pre-cut acknowledgments, and durably accepted order 4,664 on every tier.**
 
-In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged orders (IDs 2315–3460). Fleet Cut exists so a restore cannot choose between two acknowledged histories.
+In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged orders (IDs 2315–3460). Fleet Cut exists so a restore cannot choose between two acknowledged histories. The two headline numbers come from the same real run: the independent back-to-back checkpoints restored only 5 / 25 / 45, while the coordinated Fleet Cut later restored 4,663 containing every pre-cut acknowledgment.
 
 **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
@@ -134,6 +134,9 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 ```
 
 ### On a real cluster
+
+**Capacity gate without editing a manifest:** `python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json` discovers ready same-memory points (read-only `Point.List`), runs the N−1 proof and saves the generated manifest; use `--points pnt_a,pnt_b` to choose explicitly.
+
 
 **Actions → "live cluster proof" → Run workflow** defaults to `mode=remote`:
 set `VIRTAX_API` and `VIRTAX_API_KEY` secrets for your cluster. The runner

@@ -3626,3 +3626,16 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Remaining flaws are all hardware/scope limits: single-worker real cluster (no multi-worker failover), independent captures losing orders without Fleet Cut, and fake-plane local demos. No new code defects found.
 - **Clarified a recurring judge misreading:** README and site scope panel now state explicitly that the capacity solver and `advice` block accept up to 128 points/workers and handle single- or multi-worker inventories (multi-worker fits/losses are covered by the exhaustive oracle and unit tests); only multi-worker validation on physical hardware is unavailable because the host has one worker. Recovery certification, continuity matrix, and real-vs-simulated demarcation remain in docs/site.
 - **Verified:** docs/site tests 21 pass; working tree clean after commit; site redeployed; prior full check at `ca51ca8` remains ALL CHECKS PASSED (1,156 passed, 2 skipped, 1 xfailed; verifier 24 JSON).
+
+### 2026-12-27 - cycle 285 (judge round 7: 21/23/23; rules unchanged; discovery + scope clarity)
+
+- **Research check:** hackathon page/rules/submission form unchanged (deadline 2 Jan 2027 23:59 CET; prizes $10k/$3k/$2k; criteria what it does with virtax, how hard, how well built; public repo + README + video <=3 min via form; teams 1-4; earlier code allowed if README says what was built). New public entries (stack-point, blackout, splitbrain, ramify, labfork, virtax-sentry) noted; Branchbox remains the closest Python-SDK rival.
+- **Blind judges on `baae50b`:**
+  - Sponsor engineer: **7/7/7 = 21/30** (varied reading; flagged fake-bookkeeping/simulation confusion, metric juxtaposition, and fork/session evidence not being "core" reports).
+  - Veteran engineer: **8/7/8 = 23/30**; praised recovery certification, session continuity, verifier; still believed capacity gate required manual point-ID replacement despite `--forks` discovery.
+  - Skeptical engineer: **9/8/6 = 23/30**; correctness 9, recovery 8, scope 6; top flaw single-worker real cluster.
+- **Clarity fixes:**
+  - README headline explains the two numbers come from the same real run (independent back-to-back restored 5/25/45; Fleet Cut later restored 4,663 containing all 4,649 pre-cut acks).
+  - README "On a real cluster" and REVIEW judge path now show the one-command capacity gate (`--forks 4 --write-manifest …`) without manifest editing; RUNNING_ON_A_CLUSTER mentions discovery alongside the existing example manifest.
+  - Site scope panel clarifies the 24 real-cluster JSON reports are 12 core + 12 additional including `transaction-fleet`, `fork-continue-live`, `session-continue-live`.
+- **Verification:** docs/site tests 21 passed; full `check.sh` and `verify_evidence.py` rerun (below); no code changes this cycle; single-worker hardware remains the only hard external gap.

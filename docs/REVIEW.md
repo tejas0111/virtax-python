@@ -19,7 +19,8 @@
    boundary. Eight warm forks retained the parent SQLite session marker.
 3. **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded; each recovery pass certifies its `point_set` (present/owned/cut-labeled).
 4. **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
-5. From the repo root, run `python scripts/verify_evidence.py` without credentials
+5. Capacity gate one command (no manifest editing): `python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json` — discovers ready same-memory points and emits the `advice` block; or use `--points` / an existing manifest. See [CAPACITY.md](CAPACITY.md).
+6. From the repo root, run `python scripts/verify_evidence.py` without credentials
    or dependencies. Expect `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
    [Coverage](../evidence/README.md) · [Tamper tests](../tests/test_verify_evidence.py).
 
