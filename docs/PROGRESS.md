@@ -3748,3 +3748,16 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - All three highest-leverage suggestions require a second real worker host; current remote host exposes one `virtax-worker` and root-only cluster config. `--apply-warm-copies` is implemented/tested and documented; it makes no difference on the real snapshot because `warm_copy_targets` is empty (baseline warm already covered) and adding workers is external hardware provisioning.
   - **Strategy decision:** after 17 judge rounds with fluctuating scores driven by judge interpretation (14–27/30) and identical hardware/scope residuals, further presentational churn has diminishing value. Freeze release at `0bae81e`, keep full verification evidence, and leave only external multi-worker validation + manual submission.
 - **Verification:** full `./scripts/check.sh` rerun and `verify_evidence.py` checked below; no source changes this cycle.
+
+### 2026-12-27 - cycle 296 (judge round 18: 26/23/21; capture-strategy policy documented)
+
+- **Blind judges on `2ded19f`:**
+  - Sponsor engineer: **9/8/9 = 26/30** (full SDK, 1,167 tests, parity, real-cluster proof); note: judge incorrectly assumed no KVM artifact existed despite 24 committed real-cluster reports.
+  - Veteran engineer: **7/9/7 = 23/30** (depth 9/10); top flaw single-worker hardware; asked for multi-worker capacity scenarios.
+  - Skeptical engineer: **8/9/4 = 21/30** (order preservation 8, recovery certification 9, multi-worker operability 4); asked for a documented **capture-arm selection policy**.
+- **Added capture policy** to README and `docs/FLEET_CUT.md`:
+  - Fleet Cut for production/stateful restores where every confirmed order must survive (0 of 4,649 lost).
+  - Back-to-back independent points only for disposable/dev snapshots (110/111 capture-window acks missing at ~4.1 s span).
+  - Spaced independent points only as a diagnostic baseline (1,146 missing), not a restore strategy.
+  - Fresh stack from ledger bytes rejects order 6; use restored forks + guest-service Resume for live processes/established TCP sessions (order 210; TCP 183 → 203).
+- **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED (1,167 passed, 2 skipped, 1 xfailed); verifier PASS 24; docs/site tests pass.

@@ -34,6 +34,16 @@ fork resumed the same established TCP connection (local port 53518, contiguous
 acks 183 → 203, no errors) with all three ledgers equal, while the original
 machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 
+## Capture policy
+
+| Capture strategy | Use it when | Measured cost on acknowledged orders |
+| --- | --- | --- |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
+| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
+| **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
+| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
+| **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 210 equally on all three restored forks; same TCP connection continues 183 → 203 |
+
 ## Quiesce commands: execution vs. drain
 
 `quiesce_commands_executed` records whether every configured quiesce command ran.
