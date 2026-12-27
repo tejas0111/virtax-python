@@ -4424,3 +4424,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - `78d925b` / Pages `ac8d977`: lead with rejected 6 vs accepted 4,664. Both strategies retained every pre-capture acknowledgment; no equivalent Fleet Cut window count. Updated packet, evidence explanation, screenshots and field notes. Live browser after deployment: 390/768/1440 homepage, 390/1440 docs, no overflow or observed runtime exceptions, Tab reaches links. Both video URLs HTTP 200 video/mp4. Six official fields unchanged.
 - First gate hit a 300 ms guest-service RPC deadline under concurrent work; isolated test passed. Full rerun passed (1,217 passed, 2 skipped, 1 xfailed, 30/30 proto parity, no broken local links). Final focused run after review: 129 passed in isolated checkout; offline verifier PASS 24. No irreversible cluster changes.
 - Next: distinguish coordinated point readiness from application-level fencing in the operator path. Keep separate fresh two-worker rules-12 capture and manual filing as external tasks. Next checkpoint at cycle 366.
+
+### Cycle 360 (27 Dec 2026)
+- Added `points_ready` and `application_consistency` to Fleet Cut reports.
+- Live Fleet Cut now refuses capture without positive quiesce command counts unless `--checkpoint-only` is used.
+- `fleet_cut()` remains permissive by default for tests/examples/legacy journals; use `require_quiesce_commands=True` for strict live runs.
+- Live proof path now uses the strict gate.
+- Journal readiness is now persisted as `consistent`, preventing a crash boundary from appearing as `ready` while `points_ready=false`.
+- Regenerated fleet demo recording and updated documentation.
+- Full gate: 1217 passed, 2 skipped, 1 xfailed; ruff/mypy clean.
