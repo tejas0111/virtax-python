@@ -3770,3 +3770,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **8/7/6 = 21/30**; noted small sample sizes and asked for bridging capacity advice into Fleet Cut configuration.
 - **Docs clarification:** `docs/CAPACITY.md` now has "Pairing the advice with Fleet Cut" — gate decides placement/copies/add workers read-only; use `apply_warm_copies`/pins until `fit`; then configure Fleet Cut guest-service hooks on the hosting machines. The gate never writes guest-service config or adds workers itself.
 - **Verification:** docs/site tests + `verify_evidence.py`; no cluster or evidence changes.
+
+### 2026-12-27 - cycle 298 (judge round 20: 23/23/16; no feasible code gap)
+
+- **Blind judges on `b0bf39d`:**
+  - Sponsor engineer: **8/8/7 = 23/30**, ranked top; asked to integrate AdmissionFence into guest-service quiesce commands so admission gates prevent ack loss without Fleet Cut.
+  - Veteran engineer: **8/7/8 = 23/30**; remaining limits single-worker hardware, simulated/real separation, explicit application fence.
+  - Skeptical engineer: **5/4/7 = 16/30**; suggested `--simulate-loss N` synthetic loss certificates.
+- **Assessment:** AdmissionFence is already a first-class Python class + CLI reference adapter (`src/virtax_flow/fence.py`, `examples/transaction_fence.py`, `docs/FENCE_ADAPTER.md`); the real transaction workload already applies admission refusal (`/run/tx.fence`, `busy`, `/run/tx.refused`, hook waits for refusal) before SIGSTOP. Wiring arbitrary guest services to a default fence cannot be done generically without application cooperation by design. Synthetic loss certificates would be simulations, not real evidence; the solver/advice/oracle already covers synthetic multi-worker scenarios in tests, so no fabricated flag was added.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green at this exact source tree (1,167 passed, 2 skipped, 1 xfailed); no source/evidence changes this cycle.
