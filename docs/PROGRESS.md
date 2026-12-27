@@ -4025,3 +4025,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Fleet Cut demo question rechecked:** a raw screen recording of `live_transaction_fleet.py` is ~233 s (over the 3-minute hand-in limit) and would need cuts/sped labels; the packet already carries the 139.87 s live screen recording (doctor, verifier, live transaction, 3 SIGKILL recovery drills), the labelled 158 s real-cluster terminal replay that includes the three-machine Fleet Cut line, and the labelled 87 s proof film. No new recording added.
 - **Research:** upstream still 0.1.23; hackathon page unchanged; no new public entries since the 27 Dec field update.
 - **No code/site change. Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); docs tests; code/site unchanged from full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 322 (judge round 44: 21/23/18; rules-12 lost-disk discovery + 1,172 tests)
+
+- **Blind judges on `513bc0a`:**
+  - Sponsor engineer: **7/7/7 = 21/30**, rank 2; confirmed 24/24 verifier; asks multi-KVM proof + rules 11/12 validation (external / documented).
+  - Veteran engineer: **9/8/6 = 23/30** ("strong hackentry"); correctness 9, backward-compat 8, capacity 6; multi-worker hardware is the gap.
+  - Skeptical engineer: **6/5/7 = 18/30**; 1-worker capacity, 110/111 loss, version gap; suggests 2-worker rules-12 run (external).
+- **Feasible improvement shipped — rules-12 `Disk.lost` in one-command discovery** (`src/virtax_flow/capacity.py`):
+  - `discover_manifest()` now also reads `client.disk.list()`; points whose disks carry `lost` (rules 12 `DiskLost` — cannot be copied or started from) are **skipped** in auto discovery, and naming one explicitly raises `ManifestError("point_disk_lost")`. The gate itself already blocked such points with `disk_lost` (cycle 314); discovery no longer proposes them.
+  - Tests: `test_discovery_skips_points_over_lost_disks` (largest group's disk lost → next usable group chosen; all lost → `no_ready_points`) and `test_discovery_named_point_over_lost_disk_is_refused` (usable named point passes, lost one raises `point_disk_lost`); `Stub` disk namespace gained `.list()`. Suite now **1,172 passed, 2 skipped, 1 xfailed**.
+  - Docs: `CAPACITY.md` and `UPGRADE_NOTES.md` describe the discovery behavior and `point_disk_lost`; all current counts/site/docs updated to **1,172**; screenshot gallery re-captured from the updated live site.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,172 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c322.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `f2aea43` verified: `1,172` (4×), docs "1,172 passed", version banner, all three video badges.
