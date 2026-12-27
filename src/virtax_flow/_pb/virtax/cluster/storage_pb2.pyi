@@ -31,7 +31,7 @@ class ChainLayer(_message.Message):
     def __init__(self, layer: _Optional[str] = ..., **kwargs) -> None: ...
 
 class Volume(_message.Message):
-    __slots__ = ("name", "size", "chain", "open", "held", "left", "captures")
+    __slots__ = ("name", "size", "chain", "open", "held", "left", "captures", "lost")
     NAME_FIELD_NUMBER: _ClassVar[int]
     SIZE_FIELD_NUMBER: _ClassVar[int]
     CHAIN_FIELD_NUMBER: _ClassVar[int]
@@ -39,6 +39,7 @@ class Volume(_message.Message):
     HELD_FIELD_NUMBER: _ClassVar[int]
     LEFT_FIELD_NUMBER: _ClassVar[int]
     CAPTURES_FIELD_NUMBER: _ClassVar[int]
+    LOST_FIELD_NUMBER: _ClassVar[int]
     name: str
     size: int
     chain: _containers.RepeatedCompositeFieldContainer[ChainLayer]
@@ -46,7 +47,8 @@ class Volume(_message.Message):
     held: str
     left: LiveLeft
     captures: _containers.RepeatedCompositeFieldContainer[HeldCapture]
-    def __init__(self, name: _Optional[str] = ..., size: _Optional[int] = ..., chain: _Optional[_Iterable[_Union[ChainLayer, _Mapping]]] = ..., open: _Optional[str] = ..., held: _Optional[str] = ..., left: _Optional[_Union[LiveLeft, _Mapping]] = ..., captures: _Optional[_Iterable[_Union[HeldCapture, _Mapping]]] = ...) -> None: ...
+    lost: str
+    def __init__(self, name: _Optional[str] = ..., size: _Optional[int] = ..., chain: _Optional[_Iterable[_Union[ChainLayer, _Mapping]]] = ..., open: _Optional[str] = ..., held: _Optional[str] = ..., left: _Optional[_Union[LiveLeft, _Mapping]] = ..., captures: _Optional[_Iterable[_Union[HeldCapture, _Mapping]]] = ..., lost: _Optional[str] = ...) -> None: ...
 
 class HeldCapture(_message.Message):
     __slots__ = ("disk", "asked", "left")

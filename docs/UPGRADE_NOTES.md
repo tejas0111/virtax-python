@@ -1,0 +1,91 @@
+# Upstream virtax 0.1.22 / 0.1.23 and compatibility notes
+
+Reviewed 27 Dec 2026 against the upstream release notes and the published
+official Python SDK wheels:
+
+- `v0.1.22` (26 Dec 2026, rules 10 → 11): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.22>
+- `v0.1.23` (27 Dec 2026, rules 11 → 12): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.23>
+
+## What changed upstream that matters here
+
+- **Rules 11 (0.1.22):**
+  - A disk a worker still holds goes to no other machine and cannot be removed
+    until the worker lets it go (`DiskNotLetGo`); `machine create --point`
+    accepts only the point's own disks or a copy of them (#2110, #2088).
+  - Guest service answers `ConfigureAnswer.configured=false` and
+    `HookAnswer.done=false` are no longer treated as success (#2198). Our
+    [guest service](GUEST_SERVICE.md) always returned those flags and its tests
+    already treat `False` as failure, so 0.1.22+ matches that contract.
+  - A machine started from a point configures its guest services with its own
+    machine id **before** the `after-start-from-point` hook (#2352). This is the
+    rule our restored-fork proof relied on when a fork of a Fleet Cut point kept
+    cut ownership (`fork-continue-live.json`, on 0.1.21).
+  - `vx machine create --wait` no longer waits forever on a non-leader first
+    node (#2370); event following no longer skips events sharing one timestamp
+    (#2176); an `exec` timeout counts from the call (#2210).
+  - Rules 11's other changes are hold/record/access/ingress rules. Capacity
+    placement inputs are unchanged.
+- **Rules 12 (0.1.23):**
+  - A disk whose worker's local store lost its newest writes carries `lost`
+    (the worker's name) in the API and SDKs and is refused with `DiskLost` for
+    plugging, creating a machine over it, copying, growing, starting, waking and
+    capturing. A worker's store coming back lifts the mark. `ls`/console do not
+    show it yet (upstream known limit).
+  - Capture layer chains no longer stick at 64 layers (#2398); storage cleaning
+    handles partial 4096-byte runs (#2407); x86-64 machines use one package
+    with all cores (#2357); ingress wake holds connections while waking (#2366).
+  - Wire additions without renumbering any existing field: `Disk.lost`,
+    `DiskLost`, cluster `Reported.Found/Lost/Reached`, `Volume.lost`,
+    `TooManyWaiting`, `CertificateJudged`, `JudgeCertificates`, `judged` fields,
+    ingress `AliasAlone/ShownPair`, control `IssuerNotHttps`, guest `inside`
+    (`Chunk.ended/cut`, `Written.joined/missed`, `JoinStart.had`,
+    `TunnelStart.halves`, `Joined`), guest `files` `Open/Browse/Set` and guest
+    init `Ended`. No control API RPC was added or renamed since 0.1.21.
+
+## What this repository now does about it
+
+- **Vendored protos synced to `v0.1.23`** (`proto/`; see
+  [`proto/README.md`](../proto/README.md)), regenerated with
+  `scripts/generate.sh`; `scripts/check_proto_parity.py` reports **30/30**
+  shared descriptors byte-identical to the official `virtax` 0.1.23 wheel.
+- **SDK dependency pinned to `virtax==0.1.23`** in the `dev` extra;
+  `scripts/differential.py` runs against the official 0.1.23 SDK and reports
+  **27/27** semantic checks agree on the fake.
+- **Capacity gate accepts rules 1–12.** Rules 11 leaves placement inputs
+  unchanged. Under rules 12 a disk with `lost` set blocks its point with issue
+  `disk_lost` (so the point supplies no pool or warm slots and is never named
+  in `warm_copy_targets`). Newer rule generations still fail closed as
+  `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md) and the rules-12 test
+  in `tests/test_capacity_gate.py`.
+- **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
+  official 0.1.23 SDK model has (capacity already handled point `doubtful`
+  blockers from the raw proto).
+- **Test suite:** `pytest -q` → **1,170 passed, 2 skipped, 1 xfailed** with
+  `virtax==0.1.23` installed.
+
+## What is **not** verified on 0.1.22 / 0.1.23
+
+- The committed real-cluster evidence in `evidence/cluster-2026-12-26/` was
+  captured on **virtax 0.1.21 (build `8c7846ee18fee6db`, rules 10)** and stays
+  labelled that way. It is not re-captured on 0.1.23: `virtax-install up`
+  raises rules irreversibly (10 → 11 → 12), rebuilds/swaps the worker host
+  module for 0.1.22 and replaces the guest init/kernel, and the single-worker
+  remote host is the source of that pinned evidence.
+- Consequently, `scripts/verify_evidence.py` still requires build
+  `8c7846ee18fee6db`, the `.github/workflows/live.yml` cluster-proof job keeps
+  its default `0.1.21` so the saved reports reproduce, and no real-cluster
+  claim is made for 0.1.22/0.1.23 features (for example, real rules-12
+  `DiskLost` handling is unit/fake-tested only).
+- If you upgrade a cluster to 0.1.23 and want to re-baseline evidence: run
+  `python scripts/verify_evidence.py` for the old bundle, then re-run
+  `docs/REPRODUCE_ALL.md` against the upgraded cluster. Expect the build hash
+  and rules number to change and `verify_evidence.py` to reject the old build
+  until the verifier's pinned build is updated with fresh reports.
+
+## Remaining upstream limitations relevant to this project
+
+- `vx disk get` and the console do not show `lost` yet.
+- A machine moved off a rebooting worker can still lose an in-flight
+  connection (#2172); a follower of events starting "from now" that breaks
+  before its first event can miss what happened in between (#2176). Our SDK's
+  waits read beside events and reopen from the last seen position.

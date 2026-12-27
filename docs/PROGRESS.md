@@ -3919,3 +3919,22 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **`docs/SUBMISSION_FORM.md`:** added an **Official form fields — paste values** table mapping each of the six live form fields to a verified value, with both direct-playable MP4 URLs (primary `live-run.mp4` when one link is allowed, per the form's "screen recording is fine"), the live site for Demo optional, and a paste-ready four-sentence **What you built** paragraph covering what it does and how it uses virtax under the hood. Ticked the two verification boxes (check.sh re-run; form links and live site checked).
 - **Doc drift fixed:** `docs/demo/live-run/transcript.txt` said `122.83s (live-run.mp4)` and "verifies 23 JSON reports"; `ffprobe` shows both raw and processed files are 139.866667 s and the bundle has 24 JSON reports. Corrected the packaging note and the capture-time note (verbatim terminal output "PASS: 22" kept as captured and explained).
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,167 passed, 2 skipped, 1 xfailed; ruff/mypy clean; 30/30 proto parity; 0 broken links; secret scan clean (`/tmp/check_c313.log`). `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Docs/site tests 21 passed.
+
+### 2026-12-27 - cycle 314 (judge round 36: 26/23/19; upstream virtax 0.1.23 sync + rules 11/12 capacity support)
+
+**Research finding:** upstream released `v0.1.22` (26 Dec, rules 11) and `v0.1.23` (27 Dec 07:54 UTC, rules 12) — after our evidence run on 0.1.21/build `8c7846ee18fee6db`/rules 10. The official Python SDK on PyPI is 0.1.23; the vendored protos and `dev` pin were two releases behind.
+
+- **Blind judges on `ad95545`:**
+  - Sponsor engineer: **9/8/9 = 26/30** (first 26 — flaws listed as "no cluster run", missed the 24 real reports and live capture).
+  - Veteran engineer: **8/9/6 = 23/30**; top 3; same single-worker hardware gap.
+  - Skeptical engineer: **7/7/5 = 19/30**; same external hardware and fake-plane findings.
+- **Upgrade shipped (built on the newly released 0.1.23):**
+  - Vendored `proto/` synced to upstream `boxd-sh/virtax` tag `v0.1.23` (`cluster/proto`, `control/api/proto`, `guest/init/proto`, `machine/proto`; 11 files changed; only our `files.proto` `stream Read` return-type fix remains as a deviation). Regenerated `_pb` with `scripts/generate.sh` (this also corrected `.pyi` import roots to `virtax_flow._pb`).
+  - `pyproject.toml` dev pin `virtax==0.1.23`; venv upgraded to the official 0.1.23 wheel.
+  - `scripts/check_proto_parity.py` → **30/30** shared descriptors byte-identical to official 0.1.23; `scripts/differential.py` updated to `OFFICIAL_VERSION = "0.1.23"` → **27/27** semantic checks agree on the fake.
+  - **Capacity gate accepts rules 1–12** (was 1–10): rules 11 leaves placement inputs unchanged; rules 12 adds `Disk.lost` — `_disk()` now emits blocker `disk_lost`, so a point over a lost disk supplies no pool/warm slots (`DiskLost`). Newer rules still fail closed (`unsupported_version`; malformed test now uses rules 13).
+  - `models.Disk.lost` and `models.Point.doubtful` added to match official 0.1.23 SDK model fields.
+  - New `docs/UPGRADE_NOTES.md` (sources, what changed in 0.1.22/0.1.23, what is verified vs not — real-cluster evidence stays 0.1.21/rules 10 and `live.yml` keeps 0.1.21 to reproduce it); README, SUBMISSION, API_COVERAGE, REVIEW, CAPACITY, CAPACITY_GATE_DESIGN, COEXISTENCE, differential report, CHANGELOG, `proto/README.md` and site updated; test count **1,170** everywhere current.
+  - New tests: `test_rules_ten_eleven_twelve_are_reviewed[10/11/12]` and `test_rules_twelve_lost_disk_blocks_its_point` (asserts `disk_lost` issue with point+disk, demand all missing); malformed-rules case moved to 13.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — ruff/mypy clean; **1,170 passed, 2 skipped, 1 xfailed**; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken local links; secret scan clean (`/tmp/check_c314.log`). `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db` (evidence untouched).
+- **Next target:** deploy site with 1,170 / 0.1.23 claims; fresh judges on the upgraded tree. Remaining external: second worker host; manual submission.

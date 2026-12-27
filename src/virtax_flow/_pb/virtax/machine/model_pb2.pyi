@@ -1,7 +1,7 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.machine import machine_pb2 as _machine_pb2
+from virtax_flow._pb.virtax.machine import machine_pb2 as _machine_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -93,6 +93,7 @@ class OverLimit(_message.Message):
         WHAT_FROM: _ClassVar[OverLimit.What]
         WHAT_NAMES: _ClassVar[OverLimit.What]
         WHAT_TARGETS: _ClassVar[OverLimit.What]
+        WHAT_WHAT: _ClassVar[OverLimit.What]
     WHAT_NAME: OverLimit.What
     WHAT_LABELS: OverLimit.What
     WHAT_KEY: OverLimit.What
@@ -103,6 +104,7 @@ class OverLimit(_message.Message):
     WHAT_FROM: OverLimit.What
     WHAT_NAMES: OverLimit.What
     WHAT_TARGETS: OverLimit.What
+    WHAT_WHAT: OverLimit.What
     WHAT_FIELD_NUMBER: _ClassVar[int]
     what: OverLimit.What
     def __init__(self, what: _Optional[_Union[OverLimit.What, str]] = ...) -> None: ...
@@ -345,7 +347,7 @@ class ImageSays(_message.Message):
     def __init__(self, image: _Optional[str] = ..., command: _Optional[_Iterable[str]] = ..., args: _Optional[_Iterable[str]] = ..., env: _Optional[_Mapping[str, str]] = ..., workdir: _Optional[str] = ..., user: _Optional[str] = ..., stop_signal: _Optional[str] = ...) -> None: ...
 
 class Disk(_message.Message):
-    __slots__ = ("id", "size", "ready", "frozen", "says", "failed", "name", "labels", "tags", "made", "waiting", "doubtful", "architecture", "pinned")
+    __slots__ = ("id", "size", "ready", "frozen", "says", "failed", "name", "labels", "tags", "made", "waiting", "doubtful", "architecture", "pinned", "lost")
     class LabelsEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -367,6 +369,7 @@ class Disk(_message.Message):
     DOUBTFUL_FIELD_NUMBER: _ClassVar[int]
     ARCHITECTURE_FIELD_NUMBER: _ClassVar[int]
     PINNED_FIELD_NUMBER: _ClassVar[int]
+    LOST_FIELD_NUMBER: _ClassVar[int]
     id: str
     size: int
     ready: bool
@@ -381,7 +384,8 @@ class Disk(_message.Message):
     doubtful: str
     architecture: _machine_pb2.Architecture
     pinned: Pinned
-    def __init__(self, id: _Optional[str] = ..., size: _Optional[int] = ..., ready: _Optional[bool] = ..., frozen: _Optional[bool] = ..., says: _Optional[_Union[ImageSays, _Mapping]] = ..., failed: _Optional[str] = ..., name: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., tags: _Optional[_Iterable[str]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., waiting: _Optional[str] = ..., doubtful: _Optional[str] = ..., architecture: _Optional[_Union[_machine_pb2.Architecture, str]] = ..., pinned: _Optional[_Union[Pinned, _Mapping]] = ...) -> None: ...
+    lost: str
+    def __init__(self, id: _Optional[str] = ..., size: _Optional[int] = ..., ready: _Optional[bool] = ..., frozen: _Optional[bool] = ..., says: _Optional[_Union[ImageSays, _Mapping]] = ..., failed: _Optional[str] = ..., name: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., tags: _Optional[_Iterable[str]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., waiting: _Optional[str] = ..., doubtful: _Optional[str] = ..., architecture: _Optional[_Union[_machine_pb2.Architecture, str]] = ..., pinned: _Optional[_Union[Pinned, _Mapping]] = ..., lost: _Optional[str] = ...) -> None: ...
 
 class Pinned(_message.Message):
     __slots__ = ("on", "workers", "waiting", "to")
@@ -753,6 +757,14 @@ class DiskHeld(_message.Message):
     def __init__(self, disk: _Optional[str] = ..., point: _Optional[str] = ...) -> None: ...
 
 class DiskNotLetGo(_message.Message):
+    __slots__ = ("disk", "worker")
+    DISK_FIELD_NUMBER: _ClassVar[int]
+    WORKER_FIELD_NUMBER: _ClassVar[int]
+    disk: str
+    worker: str
+    def __init__(self, disk: _Optional[str] = ..., worker: _Optional[str] = ...) -> None: ...
+
+class DiskLost(_message.Message):
     __slots__ = ("disk", "worker")
     DISK_FIELD_NUMBER: _ClassVar[int]
     WORKER_FIELD_NUMBER: _ClassVar[int]

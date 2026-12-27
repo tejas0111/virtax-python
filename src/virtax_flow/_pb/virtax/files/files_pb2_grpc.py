@@ -74,6 +74,21 @@ class FilesStub:
                 request_serializer=virtax_dot_files_dot_files__pb2.RealpathRequest.SerializeToString,
                 response_deserializer=virtax_dot_files_dot_files__pb2.RealpathAnswer.FromString,
                 _registered_method=True)
+        self.Open = channel.stream_stream(
+                '/virtax.files.Files/Open',
+                request_serializer=virtax_dot_files_dot_files__pb2.OpenRequest.SerializeToString,
+                response_deserializer=virtax_dot_files_dot_files__pb2.Opened.FromString,
+                _registered_method=True)
+        self.Browse = channel.stream_stream(
+                '/virtax.files.Files/Browse',
+                request_serializer=virtax_dot_files_dot_files__pb2.BrowseRequest.SerializeToString,
+                response_deserializer=virtax_dot_files_dot_files__pb2.Browsed.FromString,
+                _registered_method=True)
+        self.Set = channel.unary_unary(
+                '/virtax.files.Files/Set',
+                request_serializer=virtax_dot_files_dot_files__pb2.SetRequest.SerializeToString,
+                response_deserializer=virtax_dot_files_dot_files__pb2.Entry.FromString,
+                _registered_method=True)
 
 
 class FilesServicer:
@@ -127,6 +142,43 @@ class FilesServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Open(self, request_iterator, context):
+        """A regular file opened once and read at the offsets asked, in any order,
+        for as long as the call lasts: first its entry, then the bytes of each
+        piece asked, in the order asked. It is the file that was at the path at
+        the opening, whatever is renamed over the path or removed from it
+        meanwhile; it is let go when the caller ends what it asks or the call
+        ends any other way.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Browse(self, request_iterator, context):
+        """A directory opened once and listed a page at a time, as the caller asks
+        for one: first the directory's entry, then for each page asked at most
+        as many of its entries as asked (and at most 100), none given twice; an
+        empty page is its end. Nothing is sent but what is asked, so a caller
+        that waits holds nothing in the way. The directory is held, and counted
+        with the files Open holds, until the caller ends what it asks, the call
+        ends any other way, or no page is asked for so long; a page asked after
+        that fails.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Set(self, request, context):
+        """Changes what is said of what is at the path, a symlink followed, as the
+        user asking may: each field given is changed and nothing else, in the
+        order size, mode, owner, times, and the entry is answered as it then is.
+        What the user may not change is Denied; a size is for a regular file
+        only (NotRegular, IsDirectory).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_FilesServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -169,6 +221,21 @@ def add_FilesServicer_to_server(servicer, server):
                     servicer.Realpath,
                     request_deserializer=virtax_dot_files_dot_files__pb2.RealpathRequest.FromString,
                     response_serializer=virtax_dot_files_dot_files__pb2.RealpathAnswer.SerializeToString,
+            ),
+            'Open': grpc.stream_stream_rpc_method_handler(
+                    servicer.Open,
+                    request_deserializer=virtax_dot_files_dot_files__pb2.OpenRequest.FromString,
+                    response_serializer=virtax_dot_files_dot_files__pb2.Opened.SerializeToString,
+            ),
+            'Browse': grpc.stream_stream_rpc_method_handler(
+                    servicer.Browse,
+                    request_deserializer=virtax_dot_files_dot_files__pb2.BrowseRequest.FromString,
+                    response_serializer=virtax_dot_files_dot_files__pb2.Browsed.SerializeToString,
+            ),
+            'Set': grpc.unary_unary_rpc_method_handler(
+                    servicer.Set,
+                    request_deserializer=virtax_dot_files_dot_files__pb2.SetRequest.FromString,
+                    response_serializer=virtax_dot_files_dot_files__pb2.Entry.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -387,6 +454,87 @@ class Files:
             '/virtax.files.Files/Realpath',
             virtax_dot_files_dot_files__pb2.RealpathRequest.SerializeToString,
             virtax_dot_files_dot_files__pb2.RealpathAnswer.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Open(request_iterator,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.stream_stream(
+            request_iterator,
+            target,
+            '/virtax.files.Files/Open',
+            virtax_dot_files_dot_files__pb2.OpenRequest.SerializeToString,
+            virtax_dot_files_dot_files__pb2.Opened.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Browse(request_iterator,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.stream_stream(
+            request_iterator,
+            target,
+            '/virtax.files.Files/Browse',
+            virtax_dot_files_dot_files__pb2.BrowseRequest.SerializeToString,
+            virtax_dot_files_dot_files__pb2.Browsed.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Set(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/virtax.files.Files/Set',
+            virtax_dot_files_dot_files__pb2.SetRequest.SerializeToString,
+            virtax_dot_files_dot_files__pb2.Entry.FromString,
             options,
             channel_credentials,
             insecure,

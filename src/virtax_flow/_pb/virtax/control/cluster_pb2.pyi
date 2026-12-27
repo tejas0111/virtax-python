@@ -1,9 +1,9 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.cluster import changes_pb2 as _changes_pb2
-from virtax._pb.virtax.cluster import cluster_pb2 as _cluster_pb2
-from virtax._pb.virtax.machine import machine_pb2 as _machine_pb2
+from virtax_flow._pb.virtax.cluster import changes_pb2 as _changes_pb2
+from virtax_flow._pb.virtax.cluster import cluster_pb2 as _cluster_pb2
+from virtax_flow._pb.virtax.machine import machine_pb2 as _machine_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -246,9 +246,11 @@ class MachineCalledOff(_message.Message):
         DOING_MOVE: _ClassVar[MachineCalledOff.Doing]
         DOING_HIBERNATION: _ClassVar[MachineCalledOff.Doing]
         DOING_START: _ClassVar[MachineCalledOff.Doing]
+        DOING_RUN: _ClassVar[MachineCalledOff.Doing]
     DOING_MOVE: MachineCalledOff.Doing
     DOING_HIBERNATION: MachineCalledOff.Doing
     DOING_START: MachineCalledOff.Doing
+    DOING_RUN: MachineCalledOff.Doing
     MACHINE_FIELD_NUMBER: _ClassVar[int]
     DOING_FIELD_NUMBER: _ClassVar[int]
     WHY_FIELD_NUMBER: _ClassVar[int]

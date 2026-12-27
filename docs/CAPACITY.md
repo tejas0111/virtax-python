@@ -7,8 +7,12 @@
 > multi-worker placement/failover is **untested on real hardware**.
 
 > **Real-cluster note (26 Dec 2026):** rules 10 was reviewed against virtax
-> 0.1.21 — it adds capture-layer reporting, not placement inputs — and the gate
-> now accepts rules 1–10 (newer generations still fail closed). On the real
+> 0.1.21; rules 11 (0.1.22) and 12 (0.1.23) were reviewed on 27 Dec 2026.
+> Rules 10 adds capture-layer reporting, 11 changes hold/record rules, and 12
+> adds `Disk.lost`: a point over a disk whose worker lost its newest writes is
+> blocked with issue `disk_lost` (`DiskLost`), because such a disk cannot be
+> copied or start a machine. The gate accepts rules 1–12 (newer generations
+> still fail closed). On the real
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`

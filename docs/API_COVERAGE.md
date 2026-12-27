@@ -89,8 +89,12 @@ Every service of the control API has a client path, sync and async, and
 `certificate.update` and `registry.update` are wrapped too. Nothing the SDK
 wraps is unimplemented or unexercised: the only indirect row is `range get`,
 which another tested operation drives. Shared protobuf descriptors are
-byte-identical to official `virtax` 0.1.21 (`scripts/check_proto_parity.py`);
-what is left is any method added to the API after 0.1.21.
+byte-identical to official `virtax` 0.1.23 (`scripts/check_proto_parity.py`);
+the control API's RPC names did not change from 0.1.21 to 0.1.23, so what is
+left is any method added after 0.1.23. The 0.1.22/0.1.23 wire additions are
+fields and messages (for example `Disk.lost`, `DiskLost`, `TooManyWaiting`,
+`CertificateJudged`), present in the vendored stubs and documented in
+[`UPGRADE_NOTES.md`](UPGRADE_NOTES.md).
 
 ## What this table means
 

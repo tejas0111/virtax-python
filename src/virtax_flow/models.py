@@ -88,6 +88,8 @@ class Disk:
     frozen: bool
     waiting: str | None = None
     failed: str | None = None
+    doubtful: str | None = None
+    lost: str | None = None
     architecture: str | None = None
     raw: model.Disk = field(repr=False, default=None)  # type: ignore[assignment]
 
@@ -101,6 +103,8 @@ class Disk:
             frozen=disk.frozen,
             waiting=disk.waiting or None,
             failed=disk.failed or None,
+            doubtful=disk.doubtful or None,
+            lost=disk.lost or None,
             architecture=(
                 _enum(disk.architecture, machine_model.Architecture, "ARCHITECTURE_")
                 if disk.HasField("architecture")
@@ -120,6 +124,7 @@ class Point:
     ready: bool
     disks: dict[str, str]
     failed: str | None = None
+    doubtful: str | None = None
     labels: dict[str, str] = field(default_factory=dict)
     raw: model.Point = field(repr=False, default=None)  # type: ignore[assignment]
 
@@ -132,6 +137,7 @@ class Point:
             ready=point.ready,
             disks={each.name: each.disk for each in point.disks},
             failed=point.failed or None,
+            doubtful=point.doubtful or None,
             labels=dict(point.labels),
             raw=point,
         )

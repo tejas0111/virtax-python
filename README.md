@@ -72,7 +72,7 @@ python scripts/verify_evidence.py
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
 
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev)
-0.1.21 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
+0.1.23 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
 and audits hooks. A durable journal supports `fleet-cut --recover`.
 
 | Question | How to answer it |
@@ -188,7 +188,7 @@ point and a warm fork. See [state fidelity](docs/GUEST_STATE.md) and the
   `python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
 
 A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
-official `virtax` 0.1.21 SDK against the same fake: 27/27 semantic checks agree
+official `virtax` 0.1.23 SDK against the same fake: 27/27 semantic checks agree
 ([report](docs/research/competition/differential-report.md)). It validates
 agreement between the two clients on the fake, **not** fidelity to a real
 cluster; it caught a real bidi-stream initial-metadata interop defect.
@@ -231,7 +231,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1167 passed, 2 cluster tests skipped
+pytest -q                        # 1170 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -544,11 +544,13 @@ Everything in this repository was written during the hackathon:
   labels and complete `PointCaptured.of` / `PointReady.of` events.
 - The workflow layer: `speculate`, `compare`, `canary`, `promote`, and
   `bisect` (storage-bounded checkpoint planning + binary search over memory points, `--max-points`), and `virtax_flow.state` (deployable in-guest observer measuring real `/proc` state across capture/fork).
-- The vendored proto tree, taken from `virtax@0.1.16` on npm and updated to
-  `v0.1.21` for `cluster.proto` and `storage.proto` (rules 10 capture fields),
-  with the three rpc/return name collisions `protoc` cannot read fixed
-  (documented in `proto/README.md`); `scripts/check_proto_parity.py` verifies
-  30/30 shared descriptors byte-identical to official `virtax` 0.1.21.
+- The vendored proto tree, synced to upstream `boxd-sh/virtax` tag `v0.1.23`
+  (27 Dec 2026; rules 12), with the one remaining rpc/return name collision
+  `protoc` cannot read fixed (documented in `proto/README.md`);
+  `scripts/check_proto_parity.py` verifies 30/30 shared descriptors
+  byte-identical to official `virtax` 0.1.23. Real-cluster evidence was
+  captured on 0.1.21/build `8c7846ee18fee6db`/rules 10 and is labelled as such;
+  see [`docs/UPGRADE_NOTES.md`](docs/UPGRADE_NOTES.md).
 - The docs, the interactive replay (204 verifiable events), the launch film
   with SRT/VTT captions, and self-hosted typography on the landing page.
 
@@ -558,7 +560,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1167 passed, 2 skipped
+1170 passed, 2 skipped
 ```
 
 | File | What it covers |

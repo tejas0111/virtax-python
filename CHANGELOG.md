@@ -144,6 +144,17 @@ follows [Semantic Versioning](https://semver.org/).
   the current one is closed or unavailable, and logs fallback failures.
 - `Promotion.rollback()` no longer hides a failed port repoint.
 
+### Changed
+
+- Vendored protos and the `dev` SDK pin synced to official virtax `0.1.23`
+  (rules 12): 30/30 shared descriptors byte-identical, 27/27 dual-SDK checks
+  against the 0.1.23 wheel; see `docs/UPGRADE_NOTES.md`.
+- Capacity gate accepts rules 11 and 12; under rules 12 a disk carrying `lost`
+  blocks its point with issue `disk_lost` (no pool or warm slots, never a warm
+  copy target). Newer rule generations still fail closed.
+- `models.Disk.lost` and `models.Point.doubtful` expose the fields carried by
+  the 0.1.23 official SDK models.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

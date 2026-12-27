@@ -1,8 +1,8 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.machine import model_pb2 as _model_pb2
-from virtax._pb.virtax.cluster import cluster_pb2 as _cluster_pb2
+from virtax_flow._pb.virtax.machine import model_pb2 as _model_pb2
+from virtax_flow._pb.virtax.cluster import cluster_pb2 as _cluster_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -24,10 +24,14 @@ SIGNAL_KILL: Signal
 SIGNAL_HUP: Signal
 
 class Chunk(_message.Message):
-    __slots__ = ("bytes",)
+    __slots__ = ("bytes", "ended", "cut")
     BYTES_FIELD_NUMBER: _ClassVar[int]
+    ENDED_FIELD_NUMBER: _ClassVar[int]
+    CUT_FIELD_NUMBER: _ClassVar[int]
     bytes: bytes
-    def __init__(self, bytes: _Optional[bytes] = ...) -> None: ...
+    ended: bool
+    cut: bool
+    def __init__(self, bytes: _Optional[bytes] = ..., ended: _Optional[bool] = ..., cut: _Optional[bool] = ...) -> None: ...
 
 class Terminal(_message.Message):
     __slots__ = ("columns", "rows")
@@ -92,20 +96,30 @@ class Exited(_message.Message):
     def __init__(self, code: _Optional[int] = ..., signal: _Optional[str] = ...) -> None: ...
 
 class Written(_message.Message):
-    __slots__ = ("output", "errors", "exited", "taken")
+    __slots__ = ("output", "errors", "exited", "taken", "joined", "missed")
     OUTPUT_FIELD_NUMBER: _ClassVar[int]
     ERRORS_FIELD_NUMBER: _ClassVar[int]
     EXITED_FIELD_NUMBER: _ClassVar[int]
     TAKEN_FIELD_NUMBER: _ClassVar[int]
+    JOINED_FIELD_NUMBER: _ClassVar[int]
+    MISSED_FIELD_NUMBER: _ClassVar[int]
     output: bytes
     errors: bytes
     exited: Exited
     taken: Taken
-    def __init__(self, output: _Optional[bytes] = ..., errors: _Optional[bytes] = ..., exited: _Optional[_Union[Exited, _Mapping]] = ..., taken: _Optional[_Union[Taken, _Mapping]] = ...) -> None: ...
+    joined: Joined
+    missed: int
+    def __init__(self, output: _Optional[bytes] = ..., errors: _Optional[bytes] = ..., exited: _Optional[_Union[Exited, _Mapping]] = ..., taken: _Optional[_Union[Taken, _Mapping]] = ..., joined: _Optional[_Union[Joined, _Mapping]] = ..., missed: _Optional[int] = ...) -> None: ...
 
 class Taken(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class Joined(_message.Message):
+    __slots__ = ("read",)
+    READ_FIELD_NUMBER: _ClassVar[int]
+    read: int
+    def __init__(self, read: _Optional[int] = ...) -> None: ...
 
 class Line(_message.Message):
     __slots__ = ("at", "stream", "line")
@@ -140,12 +154,14 @@ class ExecRequest(_message.Message):
     def __init__(self, start: _Optional[_Union[ExecStart, _Mapping]] = ..., typed: _Optional[_Union[Typed, _Mapping]] = ...) -> None: ...
 
 class JoinStart(_message.Message):
-    __slots__ = ("machine", "exec")
+    __slots__ = ("machine", "exec", "had")
     MACHINE_FIELD_NUMBER: _ClassVar[int]
     EXEC_FIELD_NUMBER: _ClassVar[int]
+    HAD_FIELD_NUMBER: _ClassVar[int]
     machine: str
     exec: str
-    def __init__(self, machine: _Optional[str] = ..., exec: _Optional[str] = ...) -> None: ...
+    had: int
+    def __init__(self, machine: _Optional[str] = ..., exec: _Optional[str] = ..., had: _Optional[int] = ...) -> None: ...
 
 class JoinRequest(_message.Message):
     __slots__ = ("start", "typed")
@@ -176,14 +192,16 @@ class Port(_message.Message):
     def __init__(self, port: _Optional[int] = ..., address: _Optional[str] = ...) -> None: ...
 
 class TunnelStart(_message.Message):
-    __slots__ = ("machine", "port", "socket")
+    __slots__ = ("machine", "port", "socket", "halves")
     MACHINE_FIELD_NUMBER: _ClassVar[int]
     PORT_FIELD_NUMBER: _ClassVar[int]
     SOCKET_FIELD_NUMBER: _ClassVar[int]
+    HALVES_FIELD_NUMBER: _ClassVar[int]
     machine: str
     port: Port
     socket: str
-    def __init__(self, machine: _Optional[str] = ..., port: _Optional[_Union[Port, _Mapping]] = ..., socket: _Optional[str] = ...) -> None: ...
+    halves: bool
+    def __init__(self, machine: _Optional[str] = ..., port: _Optional[_Union[Port, _Mapping]] = ..., socket: _Optional[str] = ..., halves: _Optional[bool] = ...) -> None: ...
 
 class TunnelRequest(_message.Message):
     __slots__ = ("start", "chunk")

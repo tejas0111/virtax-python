@@ -1,11 +1,11 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.machine import machine_pb2 as _machine_pb2
-from virtax._pb.virtax.machine import model_pb2 as _model_pb2
-from virtax._pb.virtax.cluster import access_pb2 as _access_pb2
-from virtax._pb.virtax.cluster import ingress_pb2 as _ingress_pb2
-from virtax._pb.virtax.cluster import storage_pb2 as _storage_pb2
+from virtax_flow._pb.virtax.machine import machine_pb2 as _machine_pb2
+from virtax_flow._pb.virtax.machine import model_pb2 as _model_pb2
+from virtax_flow._pb.virtax.cluster import access_pb2 as _access_pb2
+from virtax_flow._pb.virtax.cluster import ingress_pb2 as _ingress_pb2
+from virtax_flow._pb.virtax.cluster import storage_pb2 as _storage_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -528,17 +528,19 @@ class UpdateStore(_message.Message):
     def __init__(self, store: _Optional[str] = ..., described: _Optional[_Union[_model_pb2.Described, _Mapping]] = ...) -> None: ...
 
 class SetSecret(_message.Message):
-    __slots__ = ("secret", "sealed", "made")
+    __slots__ = ("secret", "sealed", "made", "judged")
     SECRET_FIELD_NUMBER: _ClassVar[int]
     SEALED_FIELD_NUMBER: _ClassVar[int]
     MADE_FIELD_NUMBER: _ClassVar[int]
+    JUDGED_FIELD_NUMBER: _ClassVar[int]
     secret: _model_pb2.SecretRef
     sealed: bytes
     made: _timestamp_pb2.Timestamp
-    def __init__(self, secret: _Optional[_Union[_model_pb2.SecretRef, _Mapping]] = ..., sealed: _Optional[bytes] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+    judged: _containers.RepeatedCompositeFieldContainer[CertificateJudged]
+    def __init__(self, secret: _Optional[_Union[_model_pb2.SecretRef, _Mapping]] = ..., sealed: _Optional[bytes] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ...) -> None: ...
 
 class SetAllSecrets(_message.Message):
-    __slots__ = ("store", "sealed", "made")
+    __slots__ = ("store", "sealed", "made", "judged")
     class SealedEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -549,10 +551,32 @@ class SetAllSecrets(_message.Message):
     STORE_FIELD_NUMBER: _ClassVar[int]
     SEALED_FIELD_NUMBER: _ClassVar[int]
     MADE_FIELD_NUMBER: _ClassVar[int]
+    JUDGED_FIELD_NUMBER: _ClassVar[int]
     store: str
     sealed: _containers.ScalarMap[str, bytes]
     made: _timestamp_pb2.Timestamp
-    def __init__(self, store: _Optional[str] = ..., sealed: _Optional[_Mapping[str, bytes]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+    judged: _containers.RepeatedCompositeFieldContainer[CertificateJudged]
+    def __init__(self, store: _Optional[str] = ..., sealed: _Optional[_Mapping[str, bytes]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ...) -> None: ...
+
+class JudgeCertificates(_message.Message):
+    __slots__ = ("judged",)
+    JUDGED_FIELD_NUMBER: _ClassVar[int]
+    judged: _containers.RepeatedCompositeFieldContainer[CertificateJudged]
+    def __init__(self, judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ...) -> None: ...
+
+class CertificateJudged(_message.Message):
+    __slots__ = ("certificate", "certificate_read", "key_read", "chain", "why")
+    CERTIFICATE_FIELD_NUMBER: _ClassVar[int]
+    CERTIFICATE_READ_FIELD_NUMBER: _ClassVar[int]
+    KEY_READ_FIELD_NUMBER: _ClassVar[int]
+    CHAIN_FIELD_NUMBER: _ClassVar[int]
+    WHY_FIELD_NUMBER: _ClassVar[int]
+    certificate: str
+    certificate_read: bytes
+    key_read: bytes
+    chain: str
+    why: str
+    def __init__(self, certificate: _Optional[str] = ..., certificate_read: _Optional[bytes] = ..., key_read: _Optional[bytes] = ..., chain: _Optional[str] = ..., why: _Optional[str] = ...) -> None: ...
 
 class RemoveSecret(_message.Message):
     __slots__ = ("secret",)
@@ -1202,10 +1226,12 @@ class BringBack(_message.Message):
     def __init__(self, machine: _Optional[str] = ..., to: _Optional[str] = ..., **kwargs) -> None: ...
 
 class RaiseRules(_message.Message):
-    __slots__ = ("to",)
+    __slots__ = ("to", "judged")
     TO_FIELD_NUMBER: _ClassVar[int]
+    JUDGED_FIELD_NUMBER: _ClassVar[int]
     to: int
-    def __init__(self, to: _Optional[int] = ...) -> None: ...
+    judged: _containers.RepeatedCompositeFieldContainer[CertificateJudged]
+    def __init__(self, to: _Optional[int] = ..., judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ...) -> None: ...
 
 class Built(_message.Message):
     __slots__ = ("node", "build", "applies", "size")

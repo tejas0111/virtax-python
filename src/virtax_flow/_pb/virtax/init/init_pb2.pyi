@@ -47,10 +47,14 @@ HOOK_AFTER_START_FROM_POINT: Hook
 HOOK_AFTER_WAKE: Hook
 
 class Chunk(_message.Message):
-    __slots__ = ("bytes",)
+    __slots__ = ("bytes", "ended", "cut")
     BYTES_FIELD_NUMBER: _ClassVar[int]
+    ENDED_FIELD_NUMBER: _ClassVar[int]
+    CUT_FIELD_NUMBER: _ClassVar[int]
     bytes: bytes
-    def __init__(self, bytes: _Optional[bytes] = ...) -> None: ...
+    ended: bool
+    cut: bool
+    def __init__(self, bytes: _Optional[bytes] = ..., ended: _Optional[bool] = ..., cut: _Optional[bool] = ...) -> None: ...
 
 class Run(_message.Message):
     __slots__ = ("command", "args", "workdir", "user", "when_it_ends", "stop_signal")
@@ -205,12 +209,14 @@ class ExecRequest(_message.Message):
     def __init__(self, command: _Optional[_Iterable[str]] = ..., cwd: _Optional[str] = ..., env: _Optional[_Mapping[str, str]] = ..., user: _Optional[str] = ..., terminal: _Optional[_Union[Terminal, _Mapping]] = ..., timeout: _Optional[float] = ..., typed: _Optional[_Union[Typed, _Mapping]] = ..., keep: _Optional[bool] = ..., name: _Optional[str] = ...) -> None: ...
 
 class JoinRequest(_message.Message):
-    __slots__ = ("exec", "typed")
+    __slots__ = ("exec", "typed", "had")
     EXEC_FIELD_NUMBER: _ClassVar[int]
     TYPED_FIELD_NUMBER: _ClassVar[int]
+    HAD_FIELD_NUMBER: _ClassVar[int]
     exec: str
     typed: Typed
-    def __init__(self, exec: _Optional[str] = ..., typed: _Optional[_Union[Typed, _Mapping]] = ...) -> None: ...
+    had: int
+    def __init__(self, exec: _Optional[str] = ..., typed: _Optional[_Union[Typed, _Mapping]] = ..., had: _Optional[int] = ...) -> None: ...
 
 class ExecNameTaken(_message.Message):
     __slots__ = ("exec",)
@@ -228,6 +234,12 @@ class Taken(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
 
+class Joined(_message.Message):
+    __slots__ = ("read",)
+    READ_FIELD_NUMBER: _ClassVar[int]
+    read: int
+    def __init__(self, read: _Optional[int] = ...) -> None: ...
+
 class Exited(_message.Message):
     __slots__ = ("code", "signal")
     CODE_FIELD_NUMBER: _ClassVar[int]
@@ -237,16 +249,20 @@ class Exited(_message.Message):
     def __init__(self, code: _Optional[int] = ..., signal: _Optional[str] = ...) -> None: ...
 
 class Written(_message.Message):
-    __slots__ = ("output", "errors", "exited", "taken")
+    __slots__ = ("output", "errors", "exited", "taken", "joined", "missed")
     OUTPUT_FIELD_NUMBER: _ClassVar[int]
     ERRORS_FIELD_NUMBER: _ClassVar[int]
     EXITED_FIELD_NUMBER: _ClassVar[int]
     TAKEN_FIELD_NUMBER: _ClassVar[int]
+    JOINED_FIELD_NUMBER: _ClassVar[int]
+    MISSED_FIELD_NUMBER: _ClassVar[int]
     output: bytes
     errors: bytes
     exited: Exited
     taken: Taken
-    def __init__(self, output: _Optional[bytes] = ..., errors: _Optional[bytes] = ..., exited: _Optional[_Union[Exited, _Mapping]] = ..., taken: _Optional[_Union[Taken, _Mapping]] = ...) -> None: ...
+    joined: Joined
+    missed: int
+    def __init__(self, output: _Optional[bytes] = ..., errors: _Optional[bytes] = ..., exited: _Optional[_Union[Exited, _Mapping]] = ..., taken: _Optional[_Union[Taken, _Mapping]] = ..., joined: _Optional[_Union[Joined, _Mapping]] = ..., missed: _Optional[int] = ...) -> None: ...
 
 class Port(_message.Message):
     __slots__ = ("port", "address")
@@ -265,13 +281,15 @@ class Place(_message.Message):
     def __init__(self, port: _Optional[_Union[Port, _Mapping]] = ..., socket: _Optional[str] = ...) -> None: ...
 
 class TunnelRequest(_message.Message):
-    __slots__ = ("to", "sent")
+    __slots__ = ("to", "sent", "halves")
     TO_FIELD_NUMBER: _ClassVar[int]
     SENT_FIELD_NUMBER: _ClassVar[int]
     AS_FIELD_NUMBER: _ClassVar[int]
+    HALVES_FIELD_NUMBER: _ClassVar[int]
     to: Place
     sent: Chunk
-    def __init__(self, to: _Optional[_Union[Place, _Mapping]] = ..., sent: _Optional[_Union[Chunk, _Mapping]] = ..., **kwargs) -> None: ...
+    halves: bool
+    def __init__(self, to: _Optional[_Union[Place, _Mapping]] = ..., sent: _Optional[_Union[Chunk, _Mapping]] = ..., halves: _Optional[bool] = ..., **kwargs) -> None: ...
 
 class ListenRequest(_message.Message):
     __slots__ = ("at",)
@@ -289,12 +307,14 @@ class ListenAnswer(_message.Message):
     def __init__(self, connection: _Optional[str] = ..., **kwargs) -> None: ...
 
 class AcceptRequest(_message.Message):
-    __slots__ = ("connection", "sent")
+    __slots__ = ("connection", "sent", "halves")
     CONNECTION_FIELD_NUMBER: _ClassVar[int]
     SENT_FIELD_NUMBER: _ClassVar[int]
+    HALVES_FIELD_NUMBER: _ClassVar[int]
     connection: str
     sent: Chunk
-    def __init__(self, connection: _Optional[str] = ..., sent: _Optional[_Union[Chunk, _Mapping]] = ...) -> None: ...
+    halves: bool
+    def __init__(self, connection: _Optional[str] = ..., sent: _Optional[_Union[Chunk, _Mapping]] = ..., halves: _Optional[bool] = ...) -> None: ...
 
 class LogsRequest(_message.Message):
     __slots__ = ("follow", "tail")
@@ -335,6 +355,30 @@ class ToldAnswer(_message.Message):
     ANSWERED_FIELD_NUMBER: _ClassVar[int]
     answered: _containers.RepeatedScalarFieldContainer[str]
     def __init__(self, answered: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class EndedRequest(_message.Message):
+    __slots__ = ("after",)
+    AFTER_FIELD_NUMBER: _ClassVar[int]
+    after: int
+    def __init__(self, after: _Optional[int] = ...) -> None: ...
+
+class EndedAnswer(_message.Message):
+    __slots__ = ("end",)
+    END_FIELD_NUMBER: _ClassVar[int]
+    end: End
+    def __init__(self, end: _Optional[_Union[End, _Mapping]] = ...) -> None: ...
+
+class End(_message.Message):
+    __slots__ = ("number", "code", "signal", "goes_off")
+    NUMBER_FIELD_NUMBER: _ClassVar[int]
+    CODE_FIELD_NUMBER: _ClassVar[int]
+    SIGNAL_FIELD_NUMBER: _ClassVar[int]
+    GOES_OFF_FIELD_NUMBER: _ClassVar[int]
+    number: int
+    code: int
+    signal: str
+    goes_off: bool
+    def __init__(self, number: _Optional[int] = ..., code: _Optional[int] = ..., signal: _Optional[str] = ..., goes_off: _Optional[bool] = ...) -> None: ...
 
 class StopRequest(_message.Message):
     __slots__ = ("grace",)

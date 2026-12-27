@@ -1,10 +1,11 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
+from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from collections.abc import Mapping as _Mapping
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
 from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
@@ -117,6 +118,26 @@ class MkdirRequest(_message.Message):
     mode: int
     user: str
     def __init__(self, path: _Optional[bytes] = ..., mode: _Optional[int] = ..., user: _Optional[str] = ...) -> None: ...
+
+class SetRequest(_message.Message):
+    __slots__ = ("path", "mode", "size", "accessed", "modified", "uid", "gid", "user")
+    PATH_FIELD_NUMBER: _ClassVar[int]
+    MODE_FIELD_NUMBER: _ClassVar[int]
+    SIZE_FIELD_NUMBER: _ClassVar[int]
+    ACCESSED_FIELD_NUMBER: _ClassVar[int]
+    MODIFIED_FIELD_NUMBER: _ClassVar[int]
+    UID_FIELD_NUMBER: _ClassVar[int]
+    GID_FIELD_NUMBER: _ClassVar[int]
+    USER_FIELD_NUMBER: _ClassVar[int]
+    path: bytes
+    mode: int
+    size: int
+    accessed: _timestamp_pb2.Timestamp
+    modified: _timestamp_pb2.Timestamp
+    uid: int
+    gid: int
+    user: str
+    def __init__(self, path: _Optional[bytes] = ..., mode: _Optional[int] = ..., size: _Optional[int] = ..., accessed: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., modified: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., uid: _Optional[int] = ..., gid: _Optional[int] = ..., user: _Optional[str] = ...) -> None: ...
 
 class RemoveRequest(_message.Message):
     __slots__ = ("path", "recursive", "user")
@@ -260,3 +281,79 @@ class IoError(_message.Message):
     PATH_FIELD_NUMBER: _ClassVar[int]
     path: bytes
     def __init__(self, path: _Optional[bytes] = ...) -> None: ...
+
+class OpenStart(_message.Message):
+    __slots__ = ("path", "user")
+    PATH_FIELD_NUMBER: _ClassVar[int]
+    USER_FIELD_NUMBER: _ClassVar[int]
+    path: bytes
+    user: str
+    def __init__(self, path: _Optional[bytes] = ..., user: _Optional[str] = ...) -> None: ...
+
+class Piece(_message.Message):
+    __slots__ = ("offset", "length")
+    OFFSET_FIELD_NUMBER: _ClassVar[int]
+    LENGTH_FIELD_NUMBER: _ClassVar[int]
+    offset: int
+    length: int
+    def __init__(self, offset: _Optional[int] = ..., length: _Optional[int] = ...) -> None: ...
+
+class OpenRequest(_message.Message):
+    __slots__ = ("start", "piece")
+    START_FIELD_NUMBER: _ClassVar[int]
+    PIECE_FIELD_NUMBER: _ClassVar[int]
+    start: OpenStart
+    piece: Piece
+    def __init__(self, start: _Optional[_Union[OpenStart, _Mapping]] = ..., piece: _Optional[_Union[Piece, _Mapping]] = ...) -> None: ...
+
+class PieceRead(_message.Message):
+    __slots__ = ("offset", "bytes")
+    OFFSET_FIELD_NUMBER: _ClassVar[int]
+    BYTES_FIELD_NUMBER: _ClassVar[int]
+    offset: int
+    bytes: bytes
+    def __init__(self, offset: _Optional[int] = ..., bytes: _Optional[bytes] = ...) -> None: ...
+
+class Opened(_message.Message):
+    __slots__ = ("entry", "piece")
+    ENTRY_FIELD_NUMBER: _ClassVar[int]
+    PIECE_FIELD_NUMBER: _ClassVar[int]
+    entry: Entry
+    piece: PieceRead
+    def __init__(self, entry: _Optional[_Union[Entry, _Mapping]] = ..., piece: _Optional[_Union[PieceRead, _Mapping]] = ...) -> None: ...
+
+class BrowseStart(_message.Message):
+    __slots__ = ("path", "user")
+    PATH_FIELD_NUMBER: _ClassVar[int]
+    USER_FIELD_NUMBER: _ClassVar[int]
+    path: bytes
+    user: str
+    def __init__(self, path: _Optional[bytes] = ..., user: _Optional[str] = ...) -> None: ...
+
+class PageAsk(_message.Message):
+    __slots__ = ("most",)
+    MOST_FIELD_NUMBER: _ClassVar[int]
+    most: int
+    def __init__(self, most: _Optional[int] = ...) -> None: ...
+
+class BrowseRequest(_message.Message):
+    __slots__ = ("start", "page")
+    START_FIELD_NUMBER: _ClassVar[int]
+    PAGE_FIELD_NUMBER: _ClassVar[int]
+    start: BrowseStart
+    page: PageAsk
+    def __init__(self, start: _Optional[_Union[BrowseStart, _Mapping]] = ..., page: _Optional[_Union[PageAsk, _Mapping]] = ...) -> None: ...
+
+class Page(_message.Message):
+    __slots__ = ("entries",)
+    ENTRIES_FIELD_NUMBER: _ClassVar[int]
+    entries: _containers.RepeatedCompositeFieldContainer[Entry]
+    def __init__(self, entries: _Optional[_Iterable[_Union[Entry, _Mapping]]] = ...) -> None: ...
+
+class Browsed(_message.Message):
+    __slots__ = ("directory", "page")
+    DIRECTORY_FIELD_NUMBER: _ClassVar[int]
+    PAGE_FIELD_NUMBER: _ClassVar[int]
+    directory: Entry
+    page: Page
+    def __init__(self, directory: _Optional[_Union[Entry, _Mapping]] = ..., page: _Optional[_Union[Page, _Mapping]] = ...) -> None: ...

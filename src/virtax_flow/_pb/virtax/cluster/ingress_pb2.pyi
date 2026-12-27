@@ -1,7 +1,7 @@
 import datetime
 
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
-from virtax._pb.virtax.machine import model_pb2 as _model_pb2
+from virtax_flow._pb.virtax.machine import model_pb2 as _model_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
@@ -356,6 +356,12 @@ class MadeByCluster(_message.Message):
     kind: RecordKind
     def __init__(self, name: _Optional[str] = ..., kind: _Optional[_Union[RecordKind, str]] = ...) -> None: ...
 
+class AliasAlone(_message.Message):
+    __slots__ = ("name",)
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    def __init__(self, name: _Optional[str] = ...) -> None: ...
+
 class ZoneInUse(_message.Message):
     __slots__ = ("zone",)
     ZONE_FIELD_NUMBER: _ClassVar[int]
@@ -604,20 +610,34 @@ class Certificate(_message.Message):
     def __init__(self, id: _Optional[str] = ..., hostnames: _Optional[_Iterable[str]] = ..., secrets: _Optional[_Union[Certificate.FromSecrets, _Mapping]] = ..., issuer: _Optional[_Union[Certificate.FromIssuer, _Mapping]] = ..., state: _Optional[_Union[Certificate.State, str]] = ..., why: _Optional[str] = ..., expires: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., name: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., tags: _Optional[_Iterable[str]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class KeptCertificate(_message.Message):
-    __slots__ = ("certificate", "key", "chain", "alone", "renewing", "ordered")
+    __slots__ = ("certificate", "key", "chain", "alone", "renewing", "ordered", "shown", "judged_certificate", "judged_key")
     CERTIFICATE_FIELD_NUMBER: _ClassVar[int]
     KEY_FIELD_NUMBER: _ClassVar[int]
     CHAIN_FIELD_NUMBER: _ClassVar[int]
     ALONE_FIELD_NUMBER: _ClassVar[int]
     RENEWING_FIELD_NUMBER: _ClassVar[int]
     ORDERED_FIELD_NUMBER: _ClassVar[int]
+    SHOWN_FIELD_NUMBER: _ClassVar[int]
+    JUDGED_CERTIFICATE_FIELD_NUMBER: _ClassVar[int]
+    JUDGED_KEY_FIELD_NUMBER: _ClassVar[int]
     certificate: Certificate
     key: bytes
     chain: str
     alone: str
     renewing: bool
     ordered: Ordered
-    def __init__(self, certificate: _Optional[_Union[Certificate, _Mapping]] = ..., key: _Optional[bytes] = ..., chain: _Optional[str] = ..., alone: _Optional[str] = ..., renewing: _Optional[bool] = ..., ordered: _Optional[_Union[Ordered, _Mapping]] = ...) -> None: ...
+    shown: ShownPair
+    judged_certificate: bytes
+    judged_key: bytes
+    def __init__(self, certificate: _Optional[_Union[Certificate, _Mapping]] = ..., key: _Optional[bytes] = ..., chain: _Optional[str] = ..., alone: _Optional[str] = ..., renewing: _Optional[bool] = ..., ordered: _Optional[_Union[Ordered, _Mapping]] = ..., shown: _Optional[_Union[ShownPair, _Mapping]] = ..., judged_certificate: _Optional[bytes] = ..., judged_key: _Optional[bytes] = ...) -> None: ...
+
+class ShownPair(_message.Message):
+    __slots__ = ("chain", "key")
+    CHAIN_FIELD_NUMBER: _ClassVar[int]
+    KEY_FIELD_NUMBER: _ClassVar[int]
+    chain: str
+    key: bytes
+    def __init__(self, chain: _Optional[str] = ..., key: _Optional[bytes] = ...) -> None: ...
 
 class Ordered(_message.Message):
     __slots__ = ("url", "key", "at")

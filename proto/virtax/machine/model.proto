@@ -41,6 +41,7 @@ message OverLimit {
     WHAT_FROM = 7;
     WHAT_NAMES = 8;
     WHAT_TARGETS = 9;
+    WHAT_WHAT = 10;
   }
   What what = 1;
 }
@@ -238,6 +239,10 @@ message Disk {
   // There when the disk is pinned: how far the cluster has got with keeping
   // it on every worker of its architecture.
   Pinned pinned = 14;
+  // From rules 12: the worker whose local store lost the disk's newest
+  // writes, until it finds them: meanwhile the disk can be removed and is
+  // used by nothing.
+  optional string lost = 15;
 }
 
 // How far the cluster has got with keeping a pinned disk or point on every
@@ -515,6 +520,11 @@ message DiskHeld {
 // machine it had it for. The caller asks again once it has, which it does on
 // its own.
 message DiskNotLetGo {
+  string disk = 1;
+  string worker = 2;
+}
+
+message DiskLost {
   string disk = 1;
   string worker = 2;
 }

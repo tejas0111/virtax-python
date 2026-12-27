@@ -358,6 +358,10 @@ def _disk(raw: model.Disk) -> Disk:
         blocked.append("disk_unfrozen")
     if raw.HasField("waiting"):
         blocked.append("disk_waiting")
+    # Rules 12: a disk whose worker lost its newest writes is refused for copies,
+    # captures and starts from a point (DiskLost) until that worker finds it.
+    if raw.HasField("lost"):
+        blocked.append("disk_lost")
     return Disk(raw.id, _optional(raw, "architecture"), _pin(raw), tuple(blocked))
 
 
@@ -771,7 +775,10 @@ def _advice(
 
 def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report: Report) -> None:
     version = inventory.version
-    if not version.build.strip() or not 1 <= version.rules <= 10:
+    # Rules 10 (capture-layer reporting), 11 (hold/record rules) and 12
+    # (Disk.lost blocks its point) leave the placement inputs reviewed here; a
+    # newer generation still fails closed as unsupported_version.
+    if not version.build.strip() or not 1 <= version.rules <= 12:
         raise _Malformed("unsupported_version")
     if version.rules < 8 and (
         any(p.arch not in (None, X86) for p in inventory.points)

@@ -435,13 +435,29 @@ def test_blockers(case: str) -> None:
         assert r["demand"] == 4 and r["scenarios"][0]["warm"]["known"]["flow"] == 2
 
 
-def test_rules_ten_is_reviewed() -> None:
-    # Rules 10 adds capture-layer reporting; capacity inputs are unchanged.
+@pytest.mark.parametrize("rules", [10, 11, 12])
+def test_rules_ten_eleven_twelve_are_reviewed(rules: int) -> None:
+    # Rules 10 adds capture-layer reporting, 11 changes hold/record rules and
+    # 12 adds Disk.lost (tested below); the placement inputs are unchanged.
     s = Stub()
-    s.v.rules = 10
+    s.v.rules = rules
     r = s.run()
-    assert r["rules"] == 10 and "unsupported_version" not in codes(r)
+    assert r["rules"] == rules and "unsupported_version" not in codes(r)
     assert r["decision"] == "fit"
+
+
+def test_rules_twelve_lost_disk_blocks_its_point() -> None:
+    # A disk whose worker lost its newest writes carries `lost`; a point over
+    # it cannot be copied or started from, so it supplies no slots (DiskLost).
+    s = Stub()
+    s.v.rules = 12
+    assert s.run()["decision"] == "fit"
+    s.disks["dsk_b"].lost = "x"
+    r = s.run()
+    assert r["decision"] == "deficit"
+    assert r["scenarios"][0]["warm"]["missing_min"] == r["demand"]
+    lost = [i for i in r["issues"] if i["code"] == "disk_lost"]
+    assert lost == [{"code": "disk_lost", "point": "pnt_a", "disk": "dsk_b", "worker": None, "field": None}]
 
 
 def test_pin_rules_and_warnings() -> None:
@@ -500,7 +516,7 @@ def test_snapshot_drift(change: Callable[[Stub], Any]) -> None:
         lambda s: s.points["pnt_a"].ClearField("shape"),
         lambda s: setattr(s.points["pnt_a"].shape, "memory", 0),
         lambda s: setattr(s.points["pnt_a"].shape, "cpus", 0),
-        lambda s: setattr(s.v, "rules", 11),
+        lambda s: setattr(s.v, "rules", 13),
         lambda s: s.members.extend(worker(str(i)) for i in range(127)),
         lambda s: s.points["pnt_a"].disks.extend(
             model.PointDisk(name=str(i), disk=f"dsk_{i}") for i in range(512)

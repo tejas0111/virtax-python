@@ -98,6 +98,10 @@ class NotWaiting(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
 
+class TooManyWaiting(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
 class NoAddressFree(_message.Message):
     __slots__ = ("block",)
     BLOCK_FIELD_NUMBER: _ClassVar[int]
