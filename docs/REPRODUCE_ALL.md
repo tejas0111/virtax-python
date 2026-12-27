@@ -158,9 +158,11 @@ Expected final line:
 PASS: 24 JSON files passed, build <cluster-build>
 ```
 
-Verification checks the report contents and manifest digests locally; it does
-not contact the cluster and does not provide an external signature or
-attestation. For a saved evidence directory, point `--dir` at that directory.
+Verification checks the report contents locally; when `MANIFEST.json` is
+present it also checks the manifest schema (`virtax-flow-evidence-manifest-v1`),
+that its build and rules match `cluster-info.txt`, and the SHA-256 digest of
+every listed file (an absent manifest is allowed). It does not contact the
+cluster and does not provide an external signature or attestation. For a saved evidence directory, point `--dir` at that directory.
 
 ## Honest limitations
 

@@ -4330,3 +4330,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `REPRODUCE_ALL.md` already claimed verification checks "manifest digests locally", but `verify()` only skipped `MANIFEST.json`. Now, when `MANIFEST.json` is present, the verifier requires schema `virtax-flow-evidence-manifest-v1`, matching build and rules generation, and checks the SHA-256 of every listed file (rejecting path-traversal names); an absent manifest is still allowed so bundle copies without one keep working.
   - Tests: tampering now also reports `MANIFEST.json`; new parametrized `test_manifest_integrity` covers bad digest, wrong build, wrong rules, missing listed file and path-traversal entry. Suite **1,212 passed, 2 skipped, 1 xfailed**. `CHANGELOG.md` updated; counts and screenshots updated to 1,212.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,212 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c349.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db` (manifest digests all match the committed bundle). Live gh-pages `edddd69` verified: `1,212` (4×), docs "1,212 passed".
+
+### 2026-12-27 - cycle 350 (judge round 72: 24/–/15; REPRODUCE_ALL clarifies manifest verification)
+
+- **Blind judges on `380fb02` (read-only; no stray files):**
+  - Sponsor engineer: **9/8/7 = 24/30**, Silver (verification 9, fit 8, capacity 7); single-worker capacity, 110/111 capture loss, fake-plane/real ambiguity; asks multi-worker capacity demo resolving deficit (external).
+  - Veteran engineer: stalled in model phase without scores; stopped and recorded as no result.
+  - Skeptical engineer: **5/4/6 = 15/30**, rank 3/4; 110/111 loss without Fleet Cut, single worker, rules-12 Disk.lost not seen on a real 0.1.23 cluster; asks 0.1.23/rules-12 capture (documented procedure).
+- **Doc refinement — `REPRODUCE_ALL.md` matches the new verifier:** the verification paragraph now says `verify_evidence.py` checks report contents and, when `MANIFEST.json` is present, its schema (`virtax-flow-evidence-manifest-v1`), build/rules match with `cluster-info.txt`, and SHA-256 of every listed file (absent manifest allowed). No claim beyond what the code does.
+- **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).
