@@ -3861,3 +3861,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **8/8/7 = 23/30**; silver/top third.
 - **No feasible code change:** identical external hardware limits (single worker) and already-implemented docs/UI/fence/capacity remedies. Release remains frozen at the verified `69b3e05` code/site/evidence tree; only log docs change.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 308 (judge round 30: 24/25/19; no feasible new code)
+
+- **Blind judges on `ad9a098`:**
+  - Sponsor engineer: **8/9/7 = 24/30** (innovation 8, evidence 9, robustness 7); rank ~1–3.
+  - Veteran engineer: **9/7/9 = 25/30** (innovation 9, reliability 7, completeness 9); Tier 1.
+  - Skeptical engineer: **7/6/6 = 19/30**; same single-worker / capture-loss / capacity-loss findings.
+- **No feasible code change:** all suggestions (multi-worker real-cluster failover, multi-worker capacity-loss simulation) are either external hardware or already covered by exhaustive oracle/property tests. Release remains frozen at verified `69b3e05` code/site/evidence tree; only log docs after.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
