@@ -12,8 +12,10 @@
 > adds `Disk.lost`: a point over a disk whose worker lost its newest writes is
 > blocked with issue `disk_lost` (`DiskLost`), because such a disk cannot be
 > copied or start a machine. One-command discovery skips such points and an
-> explicitly named one is refused with `point_disk_lost`. The gate accepts
-> rules 1–12 (newer generations still fail closed). On the real
+> explicitly named one is refused with `point_disk_lost`. Discovery also skips
+> failed or doubtful points (rules 5+: a disk that cannot be vouched for);
+> naming one raises `point_not_ready`. The gate accepts rules 1–12 (newer
+> generations still fail closed). On the real
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`

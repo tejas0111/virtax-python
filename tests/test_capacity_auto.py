@@ -25,12 +25,14 @@ def model_point(
     memory: int = 10,
     ready: bool = True,
     failed: str = "",
+    doubtful: str = "",
     disk_id: str = "dsk_b",
 ) -> PointModel:
     proto = point(name)
     proto.shape.memory = memory
     proto.ready = ready
     proto.failed = failed
+    proto.doubtful = doubtful
     proto.disks[0].disk = disk_id
     return PointModel.from_proto(proto)
 
@@ -98,6 +100,19 @@ def test_discovery_named_point_over_lost_disk_is_refused() -> None:
     assert manifest.points == (("pnt_ok", 1),)
     with pytest.raises(ManifestError, match="point_disk_lost"):
         discover_manifest(Listing(points, disks), forks=1, points=["pnt_lost_one"])
+
+
+def test_discovery_skips_doubtful_points_and_refuses_named_one() -> None:
+    # Rules 5+: a doubtful point's disk cannot be vouched for, so it is not
+    # proposed by discovery and naming it raises point_not_ready.
+    points = [
+        model_point("pnt_doubtful", memory=20, doubtful="layer shares a place"),
+        model_point("pnt_ok", memory=10),
+    ]
+    manifest, _ = discover_manifest(Listing(points), forks=1)
+    assert manifest.points == (("pnt_ok", 1),)
+    with pytest.raises(ManifestError, match="point_not_ready"):
+        discover_manifest(Listing(points), forks=1, points=["pnt_doubtful"])
 
 
 def test_discovery_tie_breaks_on_smaller_memory_then_id_order() -> None:

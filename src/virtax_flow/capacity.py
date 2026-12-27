@@ -921,7 +921,8 @@ def discover_manifest(
     one positive memory size. Without it, the largest group of ready usable
     points sharing the same positive memory size is selected (ties: smaller
     memory, then point id), sorted by id so the generated manifest is
-    deterministic.
+    deterministic. Failed and doubtful points (rules 5: a disk that cannot be
+    vouched for) are unusable and skipped; naming one raises ``point_not_ready``.
 
     Under rules 12 a disk whose worker lost its newest writes carries ``lost``
     and its point cannot be copied or started from (``DiskLost``). Discovery
@@ -935,6 +936,13 @@ def discover_manifest(
     lost_disks = {
         str(disk.id) for disk in client.disk.list() if getattr(disk, "lost", None)
     }
+
+    def unusable(model: Any) -> bool:
+        return (
+            not bool(getattr(model, "ready", False))
+            or bool(getattr(model, "failed", None))
+            or bool(getattr(model, "doubtful", None))
+        )
 
     def has_lost_disk(model: Any) -> bool:
         refs = getattr(model, "disks", None)
@@ -954,7 +962,7 @@ def discover_manifest(
             model = by_id.get(name)
             if model is None:
                 raise ManifestError("point_missing")
-            if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
+            if unusable(model):
                 raise ManifestError("point_not_ready")
             if has_lost_disk(model):
                 raise ManifestError("point_disk_lost")
@@ -969,7 +977,7 @@ def discover_manifest(
     else:
         groups: dict[int, list[str]] = {}
         for model in listed:
-            if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
+            if unusable(model):
                 continue
             if has_lost_disk(model):
                 continue
