@@ -4058,3 +4058,16 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Verification of the new discovery read path on the real cluster:** checked out `a6d43d6` in the box worktree and ran `capacity-gate --forks 3` from the 0.1.23-synced client against the live **0.1.21 / rules 10** server → clean `invalid` / `no_ready_points` (exit 2) on the empty cluster, proving the newly added `Disk.List` call (used to skip lost/doubtful points) works against the live older protocol. Recorded in `UPGRADE_NOTES.md`. Cluster left clean.
 - **Doc fixes:** `docs/demo/live-run/transcript.txt` typo ("cluster cluster" → "cluster"); `UPGRADE_NOTES.md` backward-compat section notes the new read-path check.
 - **Verification:** `pytest -q tests/test_docs.py` 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on cycle 323 (`f8718d6`/`a6d43d6`: ALL CHECKS PASSED, 1,173 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 325 (judge round 47: 26/24/17; blocked points excluded from actionable advice; 1,174 tests)
+
+- **Blind judges on `564dec2`:**
+  - Sponsor engineer: **9/9/8 = 26/30**, rank top (tech 9, hard 9, build 8); single-worker cluster, 110/111 loss, 0.1.21 evidence pin; asks multi-worker KVM cluster on 0.1.23 (external).
+  - Veteran engineer: **8/9/7 = 24/30** (checkpoint, evidence, capacity); same three known limits.
+  - Skeptical engineer: **2/8/7 = 17/30**, rank 6/10; capacity 2 due to 110/111 loss, Fleet Cut 8, capacity gate/advice 7 ("AdvOK").
+- **Feasible bug fix shipped — actionable advice excluded blocked points** (`src/virtax_flow/capacity.py`):
+  - A point blocked by `disk_lost` (rules 12), `point_doubtful` (rules 5+) or `point_failed` was skipped by the solver but still appeared in `advice.copy_points_for_warm` (with an empty target list, which made `apply_warm_copies` raise `invalid_worker`) and in `warm_copies_for_added_workers`, and its demand inflated `additional_workers`.
+  - `_advice()` now takes the blocked set: `copy_points_for_warm` / `warm_copy_targets` / `warm_copies_for_added_workers` exclude blocked points, and `additional_workers` sizes only usable demand. `slots_needed_min` still reports the true missing slots and `issues` names the blocker.
+  - Tests: `test_rules_twelve_lost_disk_blocks_its_point` checks the empty advice fields; new `test_advice_excludes_blocked_points_but_keeps_usable_ones` covers usable+blocked mixed demand (additional worker 1, not inflated) and baseline warm gap only naming the usable point. Suite **1,174 passed, 2 skipped, 1 xfailed**.
+  - Docs: `CAPACITY.md` describes the exclusion; `UPGRADE_NOTES.md` notes it; counts and screenshot gallery updated to 1,174.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,174 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c325.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `0c1ac0f` verified: `1,174` (4×), docs "1,174 passed".
