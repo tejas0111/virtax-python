@@ -186,7 +186,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1213 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1213 passed, 2 skipped, 1 xfailed` without cluster credentials.
 - [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Live screen recording: `docs/demo/live-run.mp4`, 139.87 s raw terminal execution on the real cluster (served as direct `video/mp4` at `https://tejas0111.github.io/virtax-python/assets/live-run.mp4`).

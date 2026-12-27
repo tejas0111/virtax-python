@@ -288,7 +288,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker),
         and cleanup.
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the twelve core reports, additional runs and transcript</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,213</span> passed, 2 skipped &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,213</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -409,7 +409,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,213 passed, 2 skipped</strong>
+        <strong>1,213 passed, 2 skipped, 1 xfailed</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
