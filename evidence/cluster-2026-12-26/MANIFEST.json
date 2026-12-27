@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-26",
   "build": "8c7846ee18fee6db",
   "rules": 10,
-  "generated_at": "2026-12-26T23:48:07Z",
+  "generated_at": "2026-12-27T00:26:48Z",
   "guest_image": "ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -13,8 +13,8 @@
   "files": {
     "benchmark.json": "05ebd238144ed6fd944135c421ce4cdaeaadc2a64942ecd83e7873fc5ad719cb",
     "bisect.json": "d4acad358d747443ce5062e8b494de12c275224c9dbb5ff60f6738aa63c77415",
-    "capacity-gate.json": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1",
-    "capacity-manifest.json": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a",
+    "capacity-gate.json": "aa3cf910d86e2537c049c444718123b9a3d5ff2a53c68b5f615acd0115bf29b8",
+    "capacity-manifest.json": "1ec9f4b21b2c6646d08a19d6effc0b5459b23fb8112cccb85da243b858804610",
     "cluster-info.txt": "05e879f317d38556ca1c8d535d7281033901a6fcd98b86abef7f72403066e9f8",
     "conformance.json": "1e2eae105aa883009580ea2002c96da0c462bd7ca4203300f3b951df1054d52a",
     "differential.json": "f8bcb321163fab70316855c31949669417ff4d18b586ae9addfcfafb95a8e558",
@@ -49,11 +49,11 @@
     },
     {
       "path": "capacity-gate.json",
-      "sha256": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1"
+      "sha256": "aa3cf910d86e2537c049c444718123b9a3d5ff2a53c68b5f615acd0115bf29b8"
     },
     {
       "path": "capacity-manifest.json",
-      "sha256": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a"
+      "sha256": "1ec9f4b21b2c6646d08a19d6effc0b5459b23fb8112cccb85da243b858804610"
     },
     {
       "path": "cluster-info.txt",
@@ -155,11 +155,11 @@
     },
     {
       "path": "capacity-gate.json",
-      "sha256": "c4d411cc9ce0f73137ae789c4d33b74b847aa6c5c03504da319ace6e7b43a5c1"
+      "sha256": "aa3cf910d86e2537c049c444718123b9a3d5ff2a53c68b5f615acd0115bf29b8"
     },
     {
       "path": "capacity-manifest.json",
-      "sha256": "ef550579b068a3a8ad46684ca5b458697fd1bfe5d965b2eec40a6aadae7b005a"
+      "sha256": "1ec9f4b21b2c6646d08a19d6effc0b5459b23fb8112cccb85da243b858804610"
     },
     {
       "path": "cluster-info.txt",

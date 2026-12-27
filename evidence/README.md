@@ -33,7 +33,7 @@ SDK. Additional files after the twelve reports are explicitly labelled below.
 | `state-fidelity-server.json` (additional) | Follow-up real run with the new `--workload server`: the guest runs a real listening Python server on TCP **18123** and seeds `/var/lib/virtax-flow-fidelity/state`. Fork diff: **identical**, 2 user processes (`sleep` pid 1, `python3` pid 2) with no pid changes, one LISTEN socket, unchanged file sha256, 0 KiB RSS delta, `cleanup_ok=true` |
 | `guest-hooks-commands.json` (additional) | A later `guest-hooks` run using the updated verifier defaults (`true` for all three hook moments): all four audit entries executed a non-empty command with return code 0 (9–31 ms), `status=verified`, cleanup ok |
 | `schedules-replay-fail.json` / `schedules-replay-pass.json` (additional) | Uncached fresh-root replays on the real cluster: witness order `A.read B.read A.commit B.commit` → fail (`/count='1'` expected `'2'`), passing neighbor → pass (`/count='2'`), both `cleanup_ok=true`, exit 1 / 0 |
-| `capacity-gate.json` (additional) | Read-only N−1 gate on two real equal-1 GiB points (manifest `capacity-manifest.json`, demand 6 forks, 512 MiB margin): `decision=deficit`, exit 1, rules **10**, `warm_status=deficit`, `pool_status=deficit`, `issues=[]`. Pool: single worker `worker-0` has **4** exact slots vs 6 demand (deficit **2**, cut 4/6); warm: both points have `whole_on=[]`, so **0/6** warm placements (deficit **6**); losing `worker-0` gives 6 missing. No resources leaked. |
+| `capacity-gate.json` (additional) | One-command discovery (`--forks 3 --safety-margin-bytes 536870912 --write-manifest`) on two real equal-640 MiB points (manifest `capacity-manifest.json`, demand 6 = 3 + 3, 512 MiB margin): `decision=deficit`, exit 1, rules **10**, `warm_status=deficit`, `pool_status=deficit`, `issues=[]`. Single worker `worker-0` has **6** exact slots, so the **baseline pool fits 6/6**; warm is **0/6** because both points have `whole_on=[]`, and the `worker-0` loss scenario leaves **6 missing**. The report includes `advice`: `slots_needed_min {warm:6, pool:6}`, `max_confirmed_slots_per_worker 6`, `additional_workers 1`, both points in `copy_points_for_warm` targeting `worker-0`, `drain_safe_workers []`. No resources leaked. |
 | `transaction-fleet.json` (additional) | Real web/db/cache guests + outside client on one worker. **Fair back-to-back control** (~4.1 s span): ledgers 5 / 25 / 45; 111 capture-window acks, **110 missing from earliest tier**, 0 of 4 pre-capture acks lost; fresh stack rejected order 6 unchanged. **Separate spaced arm**: ledgers 2,314 / 2,885 / 3,464, **1,146 missing** (IDs 2315–3460), fresh stack rejected 2,315. **Fleet Cut** (`714325b322cb4e52ad4dfe9051de6b64`): restored all three equal at **4,663** (same SHA-256), covered all **4,649** pre-cut acks, strict prefix of **6,257** post-Resume orders, 1 `busy` reply, fresh stack persisted **4,664** on all tiers; cleanup ok, 232.74 s |
 | `fork-continue-live.json` (additional) | Real forks created from all three Fleet Cut points: restored ledgers equal at 209, each fork kept cut ownership and was **stopped before Resume**, guest service Resume succeeded on all three, restored processes ran and the restored web fork durably accepted order **210** on all three tiers (equal ledgers, different SHA-256 from 209). Original fleet kept advancing (325 → 336); cleanup ok, 96.72 s |
 | `session-continue-live.json` (additional) | One real guest: web/db/cache tiers on ports 18201–18203 plus a persistent client holding ONE established TCP connection. Real Fleet Cut paused all four processes and captured a memory point (`ab56189803a24300ad9581674a90c0fe`); the real restored fork kept cut ownership and all four processes were confirmed `State: T` before Resume. After Resume the same connection continued (local port **53518**, contiguous acks **183 → 203**, no client errors) and all three fork ledgers were equal and advanced **183 → 203**; the original machine kept serving (**183 → 383**). Cleanup ok, 32.82 s |
@@ -42,7 +42,7 @@ SDK. Additional files after the twelve reports are explicitly labelled below.
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **1,157 tests, 2 skipped** (the two
+Fleet Cut). The local hermetic suite passed **1,158 tests, 2 skipped** (the two
 cluster tests). Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
@@ -70,7 +70,7 @@ accepted the next order on all tiers. Both runs use one real guest (three
 tiers are loopback processes, not three network hosts), and the fresh stack
 reads restored ledger bytes rather than resuming live TCP sessions. Only one
 worker was available for capacity, so the N−1 result is dominated by the
-baseline shortage (pool 4/6, warm `whole_on=[]` 0/6); multi-worker failure
+baseline warm shortage (`whole_on=[]` 0/6; loss of the one worker misses 6; advice: 1 more worker) on a single worker; multi-worker failure
 injection was not possible on this single-node cluster. `state-fidelity.json`
 in the proof3 bundle uses an idle `sleep` guest; `state-fidelity-server.json`
 adds a real listening Python server and seeded file hash (identical, socket
@@ -111,7 +111,7 @@ equal positive `shape.memory`. Replace the placeholder point IDs in
 python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
 ```
 
-and record the two points as `capacity-manifest.json`. Do not fabricate point
+and record the two points with fork demands 3 and 3 as `capacity-manifest.json` (or generate it with `capacity-gate --api … --forks 3 --write-manifest capacity-manifest.json`). Do not fabricate point
 IDs or RAM values.
 
 Final verification:

@@ -192,7 +192,7 @@ python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_
 ```
 
 Record the two points as `capacity-manifest.json` (version 1,
-`safety_margin_bytes=536870912`, two points with fork demands 2 and 4).
+`safety_margin_bytes=536870912`, two points with fork demands 3 and 3).
 
 Final verification:
 

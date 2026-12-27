@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "safety_margin_bytes": 536870912,
   "points": [
     {
-      "point": "pnt_885f98ee9366a47e36ab",
-      "forks": 4
+      "point": "pnt_310953e680d8db07af6b",
+      "forks": 3
     },
     {
-      "point": "pnt_5779878588a0afb9bb87",
-      "forks": 2
+      "point": "pnt_e3831afdccd57d2f9589",
+      "forks": 3
     }
-  ]
+  ],
+  "safety_margin_bytes": 536870912
 }

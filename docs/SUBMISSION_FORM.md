@@ -78,7 +78,7 @@ recovery at 3; guest hooks verified; Fleet Cut consistent with three real
 writers restored at fence epochs 168/88/9 whose restored forks kept cut
 ownership and advanced to 169/89/10 after Resume (original writers advanced to
 176/93/11), cleanup ok; real rules-10 capacity gate returned `deficit` (exit 1,
-pool 4/6 and warm 0/6, min-cut explanation); a real single-guest three-tier
+baseline pool 6/6 fit with warm 0/6 and loss scenario 6 missing, advice: 1 additional worker, min-cut explanation); a real single-guest three-tier
 order run restored identical 1..69 ledgers preserving all 68 pre-cut acks and a
 fresh stack durably accepted order 70; a real restored-fork test resumed stopped
 tier processes via the guest service and accepted order 210 over TCP equally on
@@ -106,7 +106,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1157 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1158 passed, 2 real-cluster skipped; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -139,7 +139,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1157 passed, 2 skipped` without cluster credentials.
+- [x] `pytest -q` → `1158 passed, 2 skipped` without cluster credentials.
 - [ ] Run `./scripts/check.sh` on the final revision.
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

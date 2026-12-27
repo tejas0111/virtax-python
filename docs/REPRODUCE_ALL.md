@@ -78,15 +78,15 @@ python -m virtax_flow capacity-gate examples/capacity-fleet.json \
 
 Write `capacity-manifest.json` using those same two IDs. Its required shape is
 version 1, `safety_margin_bytes` 536870912, and two points whose `forks` values
-are 2 and 4. Example (replace both IDs with the actual points):
+are 3 and 3. Example (replace both IDs with the actual points):
 
 ```json
 {
   "version": 1,
   "safety_margin_bytes": 536870912,
   "points": [
-    {"point": "<real-point-for-2-forks>", "forks": 2},
-    {"point": "<real-point-for-4-forks>", "forks": 4}
+    {"point": "<real-point-a>", "forks": 3},
+    {"point": "<real-point-b>", "forks": 3}
   ]
 }
 ```

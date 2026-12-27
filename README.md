@@ -85,7 +85,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
 2/2, a real listening Python server + seeded file state-fidelity run
 (identical, socket/file preserved), and a [capacity deficit](docs/CAPACITY.md)
-(pool 4/6, warm 0/6; rules 10). The capacity solver and `advice` block accept up to
+(baseline pool 6/6 fits, warm 0/6 because `whole_on=[]`, losing the only worker leaves all 6 missing; rules 10; one-command discovery generated the manifest and report advice). The capacity solver and `advice` block accept up to
 128 points/workers and handle single- or multi-worker inventories; multi-worker
 fits and loss scenarios are covered by the exhaustive placement oracle and unit
 tests. Positive multi-worker placement and failover remain **untested on real
@@ -220,7 +220,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1157 passed, 2 cluster tests skipped
+pytest -q                        # 1158 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -547,7 +547,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1157 passed, 2 skipped
+1158 passed, 2 skipped
 ```
 
 | File | What it covers |

@@ -85,7 +85,7 @@ not covered).
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#every-claim-has-a-test). The suite is
-hermetic: 1157 passed, 2 skipped without a cluster, root or KVM. See
+hermetic: 1158 passed, 2 skipped without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace verifier and
 film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
 `VIRTAX_API_KEY` and `VIRTAX_CA` for hermetic runs.
@@ -114,7 +114,9 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   cleanup; when the service is absent it records `unavailable` without creating
   resources. It does not prove application-level fencing on its own.
 - The [N−1 capacity gate](CAPACITY.md) ran on the real cluster against two
-  equal-1 GiB points and returned `deficit` on rules 10 (pool 4/6, warm 0/6);
+  equal-640 MiB points discovered by the one-command flow and returned
+  `deficit` on rules 10 (baseline pool 6/6 fit, warm 0/6, loss scenario 6
+  missing; advice: 1 additional worker, copy both points to `worker-0`);
   the [memory-only demo](LIVE_STATE.md) remains local. See
   `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is

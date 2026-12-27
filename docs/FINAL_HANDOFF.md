@@ -23,7 +23,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1157 passed, 2 skipped.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1158 passed, 2 skipped.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
@@ -170,10 +170,14 @@ two deliberate failure scenarios. They also validate the fresh reports:
 ### Separate operator check: read-only capacity gate
 
 Neither `live.yml` nor `scripts/prove-live.sh` runs this check. It was run on
-the real cluster with two equal-1 GiB points and returned `deficit` (exit 1;
-pool 4/6, warm 0/6; `evidence/cluster-2026-12-26/capacity-gate.json`). Replace both
-placeholder point IDs in `examples/capacity-fleet.json` with distinct points
-on the target cluster that have the same positive `shape.memory`, then run:
+the real cluster with two equal-640 MiB points discovered from the cluster and
+returned `deficit` (exit 1; baseline pool 6/6 fit, warm 0/6, loss scenario 6
+missing; advice: 1 additional worker, copy both points to `worker-0`;
+`evidence/cluster-2026-12-26/capacity-gate.json`). On a target cluster run the
+one-command discovery flow (`capacity-gate --api … --forks 3
+--write-manifest capacity-manifest.json`) or replace both placeholder point IDs
+in `examples/capacity-fleet.json` with distinct points that have the same
+positive `shape.memory`, then run:
 
 ```bash
 python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
