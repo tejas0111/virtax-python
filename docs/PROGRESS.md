@@ -4119,3 +4119,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - A zero/negative/NaN/infinite/boolean `poll` previously reached `time.sleep` and raised an uncaught `ValueError` (or, for `inf`, waited forever); now raises `ManifestError("invalid_poll")` via the same finite-positive check as `timeout`.
   - New test `test_apply_warm_copies_rejects_bad_poll` (0, -0.1, NaN, inf, True); suite **1,180 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` notes `timeout`/`poll` must be finite positive numbers; counts and screenshot gallery updated to 1,180.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,180 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c329.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `80df539` verified: `1,180` (4×), docs "1,180 passed".
+
+### 2026-12-27 - cycle 330 (judge round 52: 25/21/21; discover_manifest rejects bare-string points; 1,181 tests)
+
+- **Blind judges on `ed88517` (awaiting boxd reply):**
+  - Sponsor engineer: **9/8/8 = 25/30**, rank **1**; single worker, fence dependency, 0.1.21 lock; asks 0.1.23 upgrade (documented).
+  - Veteran engineer: **7/8/6 = 21/30**, upper-mid; single worker, multi-worker unverified, rules 11/12 not on real hardware; asks second worker (external).
+  - Skeptical engineer: **6/7/8 = 21/30**, rank 7/10; flags rules-10 evidence next to 0.1.23 code (documented split); asks rules-12 capacity recapture (one-way, documented).
+- **Feasible hardening shipped — `discover_manifest` rejects a bare-string `points` iterable** (`src/virtax_flow/capacity.py`):
+  - `discover_manifest(client, forks=3, points="pnt_a")` previously iterated the string character by character (`"p"`, `"n"`, …) as point names; now raises `ManifestError("invalid_points")` like an empty list.
+  - New parametrized rejection case; suite **1,181 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,181.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,181 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c330.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `3c42875` verified: `1,181` (4×), docs "1,181 passed".
