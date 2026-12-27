@@ -89,7 +89,7 @@ kept cut ownership and advanced to 169/89/10 after Resume, `pytest -m cluster`
 128 points/workers and handle single- or multi-worker inventories; multi-worker
 fits and loss scenarios are covered by the exhaustive placement oracle and unit
 tests. Positive multi-worker placement and failover remain **untested on real
-hardware** because the available host had one worker. [Reports and transcript](evidence/cluster-2026-12-26/).
+hardware** because the available host had one worker. [Reports and transcript](evidence/cluster-2026-12-26/) · [Measured numbers table](docs/BENCHMARKS.md).
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>

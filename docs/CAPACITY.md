@@ -182,10 +182,32 @@ no forks and never relocates existing machines.
 
 `advice` is `null` for invalid reports and when collection yields no scenarios.
 The saved 26 Dec real-cluster report predates this additive field; the current
-CLI emits it on every evaluated report. For that cluster run the advice would
-show a pool shortfall of 2 slots, a warm shortfall of 6 with both points needing
-whole copies, a confirmed slot count of 4, and 2 additional workers required to
-survive losing one.
+CLI emits it on every evaluated report.
+
+### Worked examples (model-checked)
+
+These examples are verified by `tests/test_capacity_advice.py` and the exhaustive
+oracle; they use synthetic inventories, not extra hardware.
+
+| Inventory | Demand | Decision | `advice` |
+| --- | ---: | --- | --- |
+| 1 worker × 4 slots, points with `whole_on=[]` | 6 forks (2 + 4) | `deficit` (pool 4/6, warm 0/6) | `slots_needed_min {warm:6, pool:6}`, `max_confirmed_slots_per_worker 4`, `additional_workers 2`, both points in `copy_points_for_warm` with target `["worker-0"]`, `drain_safe_workers []` |
+| 2 workers × 4 slots, whole copies on both | 5 forks | `deficit` (losing either worker leaves 4 slots) | `slots_needed_min {warm:1, pool:1}`, `additional_workers 1`, `drain_safe_workers []` |
+| 3 workers × 4 slots, whole copies on all three | 5 forks | `fit` | `slots_needed_min {warm:0, pool:0}`, `additional_workers 0`, `drain_safe_workers ["x","y","z"]` |
+
+For the real 26 Dec snapshot (`capacity-gate.json`: one `worker-0` with 4 slots,
+two 1 GiB points, demand 6, `whole_on=[]`) the current advice logic gives:
+`slots_needed_min {warm: 6, pool: 6}` (baseline pool shortfall is 2; the worst
+case is losing the only worker), `max_confirmed_slots_per_worker: 4`,
+`additional_workers: 2`, both point ids in `copy_points_for_warm` with
+`warm_copy_targets` to `worker-0`, and `drain_safe_workers: []`.
+
+To apply the warm-copy remedy: copy each listed point to the target workers and
+include those workers in the point's `pinned.on` so rules 9+ confirm
+`whole_on`; then add the recommended workers (each matching the confirmed slot
+count) or lower `safety_margin_bytes` if the real cluster has free RAM to
+recover pool slots. Re-run the gate to verify the new inventory. The gate never
+applies these changes itself.
 
 ## Evidence and limits
 

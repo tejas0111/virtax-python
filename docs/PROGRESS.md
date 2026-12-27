@@ -3639,3 +3639,14 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - README "On a real cluster" and REVIEW judge path now show the one-command capacity gate (`--forks 4 --write-manifest …`) without manifest editing; RUNNING_ON_A_CLUSTER mentions discovery alongside the existing example manifest.
   - Site scope panel clarifies the 24 real-cluster JSON reports are 12 core + 12 additional including `transaction-fleet`, `fork-continue-live`, `session-continue-live`.
 - **Verification:** docs/site tests 21 passed; full `check.sh` and `verify_evidence.py` rerun (below); no code changes this cycle; single-worker hardware remains the only hard external gap.
+
+### 2026-12-27 - cycle 286 (judge round 8: 25/21/18; measured-numbers table + capacity worked examples)
+
+- **Blind judges on `07de331`:**
+  - Sponsor engineer: **9/8/8 = 25/30**, ranked #1 by a substantial margin; asked for concrete capacity-deficit remedies in `advice`.
+  - Veteran engineer: **7/6/8 = 21/30**; asked for a simulated multi-worker capacity oracle/worked examples (already partly in tests) and flagged single-worker hardware scope.
+  - Skeptical engineer: **6/5/7 = 18/30** (unusually harsh/odd rubric); pointed to single-worker scope, motion-reconstruction film labeling, and API credentials for capacity gate.
+  - Product-gap research recommended exposing AdmissionFence as Python API; review showed `AdmissionFence` is already a first-class Python class + CLI; no code gap, skipped.
+- **New `docs/BENCHMARKS.md`:** compiled honest measured numbers from committed evidence (3-round primitive medians; 10-pair independent vs Fleet Cut medians/p95 and divergence 5/10 vs 0/10; transaction-fleet arms; fork/session/recovery/horizon/fleet-cut/bisect/capacity results; reproduce commands and single-worker caveats). Linked from README verified section.
+- **Capacity advice clarity:** `docs/CAPACITY.md` now has model-checked worked examples for 1/2/3-worker inventories (deficit → advice, fit → all drain-safe) and the exact current advice block computed for the saved 26 Dec snapshot (`slots_needed_min {warm:6, pool:6}`, additional_workers 2, both points copy to `worker-0`, drain_safe []), plus concrete application steps (copy + `pinned.on`, add workers or reduce margin, re-run gate). No fabricated re-run; saved report predates the additive field and docs state that.
+- **Verification:** docs/site tests pass; full `./scripts/check.sh` and `verify_evidence.py` rerun below.
