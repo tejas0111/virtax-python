@@ -4299,3 +4299,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Doc improvement — README now shows a real screenshot on the first screen:**
   - Embedded `docs/demo/screens/index.png` (current capture: Fleet Cut 4,663 vs independent 5/25/45, `24` JSON verifier pass, `1,207` tests) with alt text, right under the version-status table.
 - **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 347 (judge round 69: 25/21/16; no feasible new code; state unchanged)
+
+- **Blind judges on `fa32743` (read-only; no stray files):**
+  - Sponsor engineer: **9/9/7 = 25/30**, rank **#1** (correctness 9, completeness 9, reproducibility 7); single worker, 110/111 capture loss, guest-service fence requirement; asks multi-worker capacity/Fleet Cut validation (external).
+  - Veteran engineer: **7/6/8 = 21/30**, rank 1 (correctness 7, cluster 6, innovation 8); single-worker loss, capture loss, rules-10 pin.
+  - Skeptical engineer: **4/5/7 = 16/30**, rank 6/10 (evidence 4, compat 5, usability 7); rules-11/12/Disk.lost not on a real 0.1.23 cluster, single worker, film ambiguity (labelled in-file and on-site).
+- **External state:** upstream still 0.1.23; hackathon page unchanged; no new public entries; remote cluster unchanged (rules 10, build `8c7846ee18fee6db`); no boxd reply yet.
+- **No feasible code/doc change:** remaining asks are the documented external hardware / one-way recapture limits.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
