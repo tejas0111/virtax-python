@@ -4244,3 +4244,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **External state checked:** remote cluster `10.40.14.123:7400` still reports build `8c7846ee18fee6db`, **rules 10**, leader ctl-0 via `doctor` — no boxd reply / upgrade / second worker yet.
 - **No feasible code/doc change:** remaining asks are the documented external hardware / one-way recapture limits.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 342 (judge round 64: 26/24/19; rules-12 two-worker full-stack capacity test; 1,205 tests)
+
+- **Blind judges on `2f4481b` (read-only; no stray files):**
+  - Sponsor engineer: **9/9/8 = 26/30**, top 3 (ambition 9, verification 9, design 8); single worker, fake bookkeeping (labelled local demo), multi-worker untested; asks multi-worker Fleet Cut + capacity N−1 validation (external).
+  - Veteran engineer: **8/9/7 = 24/30**, rank 3/15 (code 8, evidence 9, platform 7); single worker, rules-10 evidence only, no rules-12 live run.
+  - Skeptical engineer: **7/6/6 = 19/30**, Silver; same limits.
+- **Test/verification improvement — rules-12 two-worker capacity check goes full stack** (`tests/test_capacity_gate.py`):
+  - New parametrized `test_real_client_rules_twelve_two_worker` runs `capacity_gate` through the real `Client` over the fake control plane's socket/protobuf path at **rules 12** with two 4-slot workers: demand 4 → `fit`, both workers drain-safe, `additional_workers 0`; demand 5 → `deficit`, `slots_needed_min {warm:1, pool:1}`, `additional_workers 1`, `issues []`, and no `SECRET` in output.
+  - `docs/BENCHMARKS.md` model-check table now names this full-stack check. Suite **1,205 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,205.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,205 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c342.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `042e769` verified: `1,205` (4×), docs "1,205 passed".
