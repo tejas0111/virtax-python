@@ -4433,3 +4433,7 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - Journal readiness is now persisted as `consistent`, preventing a crash boundary from appearing as `ready` while `points_ready=false`.
 - Regenerated fleet demo recording and updated documentation.
 - Full gate: 1217 passed, 2 skipped, 1 xfailed; ruff/mypy clean.
+
+### Cycle 361 (27 Dec 2026)
+- Registered `astra3-judge` subagent using XingchiAPI `gpt-6.3-astra`.
+- Ready for three fresh blind judges.
