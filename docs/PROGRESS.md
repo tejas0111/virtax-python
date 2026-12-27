@@ -4203,3 +4203,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **6/7/6 = 19/30**, top-tier; same three limits.
 - **Audit note:** manifest parser rejection is already broadly covered by `test_strict_manifest` (invalid JSON, duplicate keys, versions, forks, margins, attestations, size) with `pytest.raises(ManifestError)`; only exact code literals aren't asserted in that table, which is not a behavior gap. No new actionable defect found.
 - **No code/doc change. Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `0d1476b` (ALL CHECKS PASSED, 1,185 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 338 (judge round 60: 22/22/18; exact manifest error-code tests; 1,203 tests)
+
+- **Blind judges on `17e0cdb` (awaiting boxd reply):**
+  - Sponsor engineer: **8/8/6 = 22/30**, top tier (evidence 8, Fleet Cut 8, capacity 6); 0.1.21 pin, single worker, 110/111 loss.
+  - Veteran engineer: **8/8/6 = 22/30**, top (evidence 8, Fleet Cut 8, capacity 6); same.
+  - Skeptical engineer: **5/8/5 = 18/30**, top quartile; same, asks 0.1.23 recapture (documented one-way).
+- **Test rigor improvement — exact manifest error codes asserted** (`tests/test_capacity_gate.py`):
+  - New parametrized `test_manifest_error_codes` (18 cases) pins the exact `ManifestError` code for invalid JSON, duplicate keys, non-finite numbers, unknown fields, wrong version, bad margin, empty points, malformed entry, bad point id, duplicate point, bad forks, total forks over the limit, bad attestation list/entry, duplicate attestation and oversized manifest (`manifest_too_large`).
+  - The earlier `test_strict_manifest` only asserted that parsing raised `ManifestError`; now the codes are fixed too. Suite **1,203 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,203.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,203 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c338.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `078c38a` verified: `1,203` (4×), docs "1,203 passed".
