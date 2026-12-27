@@ -4255,3 +4255,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - New parametrized `test_real_client_rules_twelve_two_worker` runs `capacity_gate` through the real `Client` over the fake control plane's socket/protobuf path at **rules 12** with two 4-slot workers: demand 4 → `fit`, both workers drain-safe, `additional_workers 0`; demand 5 → `deficit`, `slots_needed_min {warm:1, pool:1}`, `additional_workers 1`, `issues []`, and no `SECRET` in output.
   - `docs/BENCHMARKS.md` model-check table now names this full-stack check. Suite **1,205 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,205.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,205 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c342.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `042e769` verified: `1,205` (4×), docs "1,205 passed".
+
+### 2026-12-27 - cycle 343 (judge round 65: 27/24/15; full-stack rules-12 auto-discovery tests; 1,206 tests)
+
+- **Blind judges on `2a8d766` (read-only; no stray files):**
+  - Sponsor engineer: **9/10/8 = 27/30**, **Gold** (aim 9, verification 10, design 8); 0.1.21 pin, single worker, 110/111 loss; asks 0.1.23 multi-worker repro (external).
+  - Veteran engineer: **8/9/7 = 24/30**, rank 1–3 (tech 8, evidence 9, impact 7); same three limits.
+  - Skeptical engineer: **6/5/4 = 15/30**, upper-middle; rules-10 lock, single worker, sim/real blur (labelled).
+- **Test improvement — rules-12 auto discovery now covered end-to-end** (`tests/test_capacity_auto.py`):
+  - New `test_real_client_auto_discovery_rules_twelve` runs `capacity_gate_auto` through the real `Client` + fake control plane socket at rules 12: normal disk → `Point.List` + `Disk.List`, manifest written, `fit` with `drain_safe_workers ["x","y"]`; lost disk (`Disk.lost="x"`) → point skipped, exit 2 `invalid` with `no_ready_points`, no manifest written.
+  - `docs/BENCHMARKS.md` model-check table names this full-stack auto-discovery check. Suite **1,206 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,206.
+  - Fixed a ruff import-order failure in the new test file before committing (full check now green).
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,206 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c343b.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `be9a4b3` verified: `1,206` (4×), docs "1,206 passed".
