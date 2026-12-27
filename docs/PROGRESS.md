@@ -4005,3 +4005,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - **Longer description** gains a **Current upstream status** paragraph: source/protos/adapter on official 0.1.23 (rules 12; 30/30 descriptors, 27/27 dual-SDK, 13/13 conformance against the live 0.1.21 cluster), capacity gate accepts rules 1–12 and blocks `lost` disks (`disk_lost`), while the 24-report bundle remains the pinned 0.1.21/rules-10 capture (link to `UPGRADE_NOTES.md`). A judge reading only the submission packet now sees the version split.
 - **No code/site change.**
 - **Verification:** `pytest -q tests/test_docs.py` → 14 passed; `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`; code/tests/site unchanged from the full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 320 (judge round 42: 23/22/19; screenshot gallery refreshed; research steady)
+
+- **Blind judges on `eab6161`:**
+  - Sponsor engineer: **8/9/6 = 23/30**, rank Silver; single worker, 110-ack loss, app drain cooperation; asks multi-worker real-hardware capacity benchmarks (external).
+  - Veteran engineer: **8/7/7 = 22/30**, rank constrained; 0.1.21/rules-10 pin, capture loss, hardware; suggests 0.1.23 recapture (documented one-way decision).
+  - Skeptical engineer: **6/8/5 = 19/30**; version gap, single worker, "demo ≠ Fleet Cut" (the 139.87 s live capture shows doctor + verifier + single-guest transaction + recovery; the Fleet Cut numbers are in the labelled 87 s proof film, and both are labelled on the site).
+- **Research check:** upstream still virtax **0.1.23** (PyPI + GitHub releases); hackathon page unchanged (2 Jan 23:59 CET); GitHub repo search sorted by recent update shows the same entry list as the 27 Dec field update — no new entries.
+- **Improvement — stale screenshot gallery refreshed:** `docs/demo/screens/index.png` (1440×900), `index-mobile.png` (390×844) and `docs.png` (1440×900) re-captured from the live site with headless Chromium; they now show `1,170` tests, the version-status scope banner (code 0.1.23/rules 12, evidence pinned 0.1.21/rules 10, UPGRADE_NOTES link) and the docs "What is real vs simulated" block. Mobile layout inspected at 390 px: nav wraps cleanly, no overflow, badges render.
+- **Verification:** docs/site tests 21 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/site HTML unchanged from the full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
