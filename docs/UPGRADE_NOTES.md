@@ -89,7 +89,7 @@ official Python SDK wheels:
 ## Backward-compatibility check on the live 0.1.21 cluster (27 Dec 2026)
 
 The 0.1.23-synced client (commit `b84e651`: vendored protos, generated stubs,
-SDK adapter) was run read-only/cleanly against the live **virtax 0.1.21**
+SDK adapter) was run against the live **virtax 0.1.21**
 (rules 10) cluster from a worktree on the cluster host, using the cluster's
 existing 0.1.21 SDK environment with `PYTHONPATH` pointing at the new source:
 
@@ -106,9 +106,19 @@ existing 0.1.21 SDK environment with `PYTHONPATH` pointing at the new source:
   server, so the new read path works on rules 10 too.
 - After the run the cluster was clean: **0 machines, 0 points, 0 networks**.
 
-This shows the updated 0.1.23 client still speaks the 0.1.21 protocol on real
-hardware. It is not a real-cluster run against a 0.1.23 server; that remains
-untested (see above).
+Compare the [27 Dec report](../evidence/client-2026-12-27/conformance.json)
+with the [26 Dec baseline](../evidence/cluster-2026-12-26/conformance.json):
+`pytest -q tests/test_verify_evidence.py::test_real_bundle` checks the same
+server build, all 13 check names and passing outcomes. This offline check
+does not create resources. Live conformance **does** create and remove
+temporary resources, including a machine and a fork.
+
+The 27 Dec file is separate from the 24-report manifest. Its SHA-256 at
+retrieval from the cluster host was
+`4d1246914116a755291238fe6342f812f654a2add7788dac2a169ab37f75c30f`.
+It records the server build and check results, not the client revision,
+cleanup inventory or capacity probe. Those are operator observations, not
+independent attestations. Neither run tested a rules-12 server.
 
 ## Re-baselining the evidence on a newer virtax release
 

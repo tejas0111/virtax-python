@@ -1,3 +1,4 @@
+import hashlib
 import json
 import runpy
 import shutil
@@ -26,6 +27,18 @@ def test_real_bundle(tmp_path):
     result = run("--json", report)
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(report.read_text())["ok"] is True
+
+    # A separate client compatibility run, not a replacement server baseline.
+    original = json.loads((EVIDENCE / "conformance.json").read_text())
+    raw = (ROOT / "evidence/client-2026-12-27/conformance.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == (
+        "4d1246914116a755291238fe6342f812f654a2add7788dac2a169ab37f75c30f"
+    )
+    compat = json.loads(raw)
+    runpy.run_path(str(CLI))["check"]("conformance", compat, original["build"])
+    assert compat["at"].startswith("2026-12-27T")
+    assert {c["name"] for c in compat["checks"]} == {c["name"] for c in original["checks"]}
+    assert all(c["error"] is None for c in compat["checks"])
 
 
 verify = runpy.run_path(str(CLI))["verify"]

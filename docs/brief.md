@@ -13,6 +13,20 @@ Read 2026-12-22. The stored page text is `docs/research/hackathon-page.txt`
 - Control API: <https://docs.virtax.dev/reference/api.md>
 - Source: <https://github.com/boxd-sh/virtax>
 
+### Field check — 27 Dec 2026, cycle 358
+
+The [official rules](https://virtax.dev/hackathon/) still judge use of virtax,
+difficulty and build quality. [PyPI](https://pypi.org/project/virtax/) lists
+0.1.23. Three public [topic](https://github.com/topics/virtax) projects,
+README evidence only, not confirmed submissions or head-to-head tests:
+[Forkline](https://github.com/boothlord/forkline) promotes a winning live
+agent branch; [Holdfast](https://github.com/GGGODLIN/holdfast) keeps TCP
+connections alive while idle machines sleep; [vxpg](https://github.com/gifarz/vxpg)
+targets PostgreSQL branching. Holdfast is the closest substitute for the
+session demo. Lead instead with a release engineer's harder question: after
+restoring three tiers, which acknowledged orders survive, and does the next
+write stick on all three? Use the independent capture as the measured control.
+
 ## What the page says (as of today)
 
 - **Dates**: 21 Dec 2026 - 2 Jan 2027, submissions close **2 Jan 2027 23:59 CET**.
