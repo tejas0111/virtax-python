@@ -4368,3 +4368,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **7/7/6 = 20/30**, rank #2; same, plus "apply_warm_copies trusts user targets, no lost-disk recheck" (pin would fail `DiskLost` server-side; direct API intentionally validates inputs only).
 - **Concrete fix — stale site asset name removed:** the site served the 87 s proof film as `assets/winning-proof-82s.mp4` (old duration). Renamed to **`site/assets/winning-proof-87s.mp4`**; updated `site/index.html`, `site/docs.html` and `docs/SUBMISSION_FORM.md` links. Live gh-pages `60c4d28` verified: new URL HTTP 200 `video/mp4`, old 82s URL 404, homepage references 87s ×3.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,212 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c353.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
+
+### 2026-12-27 - cycle 354 (judge round 76: 24/20/21; incomplete apply-warm-copies path covered)
+
+- **Blind judges on `87e796f` (all inferdex-dsv4-eco; read-only; no stray files):**
+  - Sponsor engineer: **8/8/8 = 24/30**, rank **#1** (virtax use 8, difficulty 8, build 8); self-attested verifier, 0.1.21/one worker, single-guest tiers; asks 0.1.23 recapture (documented).
+  - Veteran engineer: **6/7/7 = 20/30**, mid-pack (build 6, engineering 7, proof 7); same limits plus reconstructed film label.
+  - Skeptical engineer: **7/8/6 = 21/30**, upper-mid; real-cluster/multi-worker/rules-12 fake-only, Fleet Cut slower n=10, and "stalled `--apply-warm-copies` silently skips re-evaluation".
+- **Transparency fix — incomplete warm-copy wait is now documented and tested:**
+  - `capacity_gate_auto(..., apply_copies=True)` keeps the pre-apply report when `apply_warm_copies` returns `complete=False`; there is no silent re-evaluation.
+  - New `test_capacity_gate_auto_apply_copies_incomplete_keeps_pre_apply_report` pins that behaviour; `CAPACITY.md` now states that if a pin is still waiting when the wait timeout expires, the run keeps the pre-apply report without re-evaluating and the operator should inspect the pending pin and re-run. Suite **1,213 passed, 2 skipped, 1 xfailed**. Counts and screenshots updated to 1,213.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,213 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c354.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `ea510d4` verified: `1,213` (4×), docs "1,213 passed".
