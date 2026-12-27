@@ -91,6 +91,34 @@ def test_strict_manifest(data: str | bytes) -> None:
         parse_manifest(data)
 
 
+@pytest.mark.parametrize(
+    ("data", "code"),
+    [
+        (b"{", "invalid_json"),
+        ("null", "invalid_manifest"),
+        ('{"version":1,"version":1,"points":[{"point":"pnt_a","forks":1}]}', "duplicate_key"),
+        ('{"version":1,"points":[{"point":"pnt_a","forks":NaN}]}', "invalid_number"),
+        ('{"version":1,"points":[{"point":"pnt_a","forks":Infinity}]}', "invalid_number"),
+        (document(extra=0), "invalid_manifest"),
+        (document(version=2), "invalid_version"),
+        (document(safety_margin_bytes=-1), "invalid_margin"),
+        (document(points=[]), "invalid_points"),
+        (document(points=[{"point": "pnt_a"}]), "invalid_point_entry"),
+        (document(points=[entry("dsk_x")]), "invalid_point"),
+        (document(points=[entry(), entry()]), "duplicate_point"),
+        (document(points=[entry(n=0)]), "invalid_forks"),
+        (document(points=[entry(n=2**31 - 1), entry("pnt_b")]), "too_many_forks"),
+        (document(arm_compatible={"worker": "x"}), "invalid_arm_compatible"),
+        (document(arm_compatible=[attest("x y")]), "invalid_attestation"),
+        (document(arm_compatible=[attest(), attest()]), "duplicate_attestation"),
+        (b" " * (1 << 20) + b"{}", "manifest_too_large"),
+    ],
+)
+def test_manifest_error_codes(data: str | bytes, code: str) -> None:
+    with pytest.raises(ManifestError, match=f"^{code}$"):
+        parse_manifest(data)
+
+
 def test_defaults_and_maxima() -> None:
     assert parse_manifest(document()) == Manifest((("pnt_a", 2),))
     parsed = parse_manifest(document(points=[entry(n=2**31 - 1)], safety_margin_bytes=2**64 - 1))
