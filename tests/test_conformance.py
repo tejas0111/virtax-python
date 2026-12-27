@@ -67,8 +67,67 @@ def test_the_conformance_cli_saves_json(client, capsys, tmp_path):
     assert cli.conformance(endpoint=client.endpoint.target, api_key="test", json_path=str(path)) == 0
     data = json.loads(path.read_text())
     assert data["build"] == "virtax-fake"
+    assert data["server_rules"] == client.cluster.version().rules
+    assert data["client_version"] == virtax_flow.__version__
+    assert len(bytes.fromhex(data["client_source_sha256"])) == 32
     assert all(each["ok"] for each in data["checks"])
     assert "conformance" in capsys.readouterr().out
+
+
+def test_version_failure_is_not_replaced_by_a_later_observation(client, monkeypatch):
+    original = client.cluster.version
+    calls = []
+
+    def transient():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("version unavailable")
+        return original()
+
+    monkeypatch.setattr(client.cluster, "version", transient)
+    report = run(client)
+    assert not report.ok
+    assert report.build == "unknown"
+    assert report.server_rules is None
+    assert report.client_source_sha256
+    assert len(calls) == 1
+    assert "version unavailable" in (report.checks[0].error or "")
+
+
+def test_source_fingerprint_tracks_python_content_not_location(tmp_path, monkeypatch):
+    import hashlib
+    import os
+    from importlib import import_module
+
+    conformance = import_module("virtax_flow.conformance")
+    source = tmp_path / "a" / "client.py"
+    source.parent.mkdir()
+    monkeypatch.setattr(conformance, "__file__", str(source))
+    assert conformance._source_digest() is None
+    source.write_text("version = 1")
+    first = conformance._source_digest()
+    assert first == hashlib.sha256(b"client.py\0" + hashlib.sha256(b"version = 1").digest()).hexdigest()
+    (tmp_path / "notes.txt").write_text("ignored")
+    assert conformance._source_digest() == first
+    source.write_text("version = 2")
+    assert conformance._source_digest() != first
+    source.write_text("version = 1")
+    moved = source.parent.rename(tmp_path / "b")
+    monkeypatch.setattr(conformance, "__file__", str(moved / "client.py"))
+    assert conformance._source_digest() == first
+    (moved / "client.py").rename(moved / "other.py")
+    assert conformance._source_digest() != first
+    blocked = moved / "nested"
+    blocked.mkdir()
+    scandir = os.scandir
+
+    def deny(path):
+        if str(path) == str(blocked):
+            raise PermissionError("unreadable subtree")
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", deny)
+    assert conformance._source_digest() is None
 
 
 def test_benchmark_refuses_to_report_fake_timings(client, capsys, tmp_path):

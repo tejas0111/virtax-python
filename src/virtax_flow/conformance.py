@@ -13,15 +13,42 @@ rather than only with each other.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import time
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 
+from ._version import __version__
 from .errors import MissingError, VirtaxError
 
 DEFAULT_IMAGE = "docker.io/library/busybox:1.37"
+
+
+def _source_digest() -> str | None:
+    """Fingerprint package sources without relying on a Git checkout or cwd."""
+    root = Path(__file__).parent
+    digest = hashlib.sha256()
+    def fail(error: OSError) -> None:
+        raise error
+
+    try:
+        files = sorted(
+            (Path(directory) / name for directory, _, names in os.walk(root, onerror=fail)
+             for name in names if name.endswith(".py")),
+            key=lambda p: p.relative_to(root).as_posix(),
+        )
+        if not files:
+            return None
+        for path in files:
+            digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    except (OSError, UnicodeError):
+        return None
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -43,6 +70,9 @@ class Report:
     endpoint: str
     at: str
     checks: tuple[Check, ...] = field(default_factory=tuple)
+    server_rules: int | None = None
+    client_version: str | None = None
+    client_source_sha256: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -65,6 +95,8 @@ class Report:
     def format(self) -> str:
         lines = [
             f"conformance  {self.endpoint}  build {self.build}",
+            f"server rules {self.server_rules if self.server_rules is not None else 'unknown'}",
+            f"virtax-flow  {self.client_version or 'unknown'}  source {self.client_source_sha256 or 'unknown'}",
             f"at           {self.at}",
         ]
         for each in self.checks:
@@ -87,6 +119,9 @@ def run(
 ) -> Report:
     """Run every conformance check against ``client`` and return the report."""
     checks: list[Check] = []
+    source_digest = _source_digest()
+    build = "unknown"
+    rules: int | None = None
     machine = None
     boot = None
     network = None
@@ -110,8 +145,10 @@ def run(
 
     try:
         def version():
+            nonlocal build, rules
             answer = client.cluster.version()
-            return answer.build
+            build, rules = answer.build, answer.rules
+            return build
 
         def leader():
             return client.cluster.leader(timeout=5).leader.name
@@ -273,15 +310,14 @@ def run(
                 client.network.remove(network.id)
 
     try:
-        build = client.cluster.version().build
-    except Exception:
-        build = "unknown"
-    try:
         endpoint = client.endpoint.target
     except Exception:
         endpoint = "unknown"
     return Report(
         build=build,
+        server_rules=rules,
+        client_version=__version__,
+        client_source_sha256=source_digest,
         endpoint=endpoint,
         at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         checks=tuple(checks),
