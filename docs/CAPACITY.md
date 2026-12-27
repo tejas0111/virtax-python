@@ -252,6 +252,17 @@ pool slots. Re-run
 verify the new inventory (expect `fit` and non-empty `drain_safe_workers`). The
 gate itself never adds workers or changes pins automatically.
 
+### Pairing the advice with Fleet Cut
+
+The capacity gate is read-only; Fleet Cut is the runtime barrier that uses the
+guest service's quiesce/resume hooks (see [FLEET_CUT.md](FLEET_CUT.md)). Use the
+gate first to decide whether the fleet can place all forks and survive one
+worker loss: if `advice.additional_workers > 0` or `copy_points_for_warm` is
+non-empty, add the recommended workers and call `apply_warm_copies` (or pin the
+points) until the gate reports `fit`. Then configure Fleet Cut on the machines
+that host those points; the gate never writes guest-service configuration or
+adds workers itself.
+
 ## Evidence and limits
 
 The local capacity tests cover [parsing, collection and eligibility](../tests/test_capacity_gate.py)

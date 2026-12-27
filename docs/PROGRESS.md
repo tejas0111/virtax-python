@@ -3761,3 +3761,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Spaced independent points only as a diagnostic baseline (1,146 missing), not a restore strategy.
   - Fresh stack from ledger bytes rejects order 6; use restored forks + guest-service Resume for live processes/established TCP sessions (order 210; TCP 183 → 203).
 - **Verification:** full `./scripts/check.sh` ALL CHECKS PASSED (1,167 passed, 2 skipped, 1 xfailed); verifier PASS 24; docs/site tests pass.
+
+### 2026-12-27 - cycle 297 (judge round 19: 21/25/21; capacity→Fleet Cut pairing note)
+
+- **Blind judges on `90a7b37`:**
+  - Sponsor engineer: **7/8/6 = 21/30**; remaining gap is independent-capture loss and single-worker hardware.
+  - Veteran engineer: **9/8/8 = 25/30** (data preservation 9, epoch consistency 8, live recovery 8); top ask auto in-flight drain detection in guest service (requires application admission integration by design; `AdmissionFence` reference adapter exists).
+  - Skeptical engineer: **8/7/6 = 21/30**; noted small sample sizes and asked for bridging capacity advice into Fleet Cut configuration.
+- **Docs clarification:** `docs/CAPACITY.md` now has "Pairing the advice with Fleet Cut" — gate decides placement/copies/add workers read-only; use `apply_warm_copies`/pins until `fit`; then configure Fleet Cut guest-service hooks on the hosting machines. The gate never writes guest-service config or adds workers itself.
+- **Verification:** docs/site tests + `verify_evidence.py`; no cluster or evidence changes.
