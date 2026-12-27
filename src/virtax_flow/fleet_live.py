@@ -342,7 +342,7 @@ def run_fleet_cut_proof(
                 evidence["machines"][mid] = record
                 record["writer_pid"] = _start_writer(client, mid, timeout, writers)
 
-        cut = fleet_cut(client, machines, service=service, timeout=timeout)
+        cut = fleet_cut(client, machines, service=service, timeout=timeout, require_quiesce_commands=True)
         result.update(cut_id=cut.cut_id, points=cut.points, report=cut.as_dict())
         errors.extend(cut.errors)
         cleanup.extend(cut.cleanup_errors)

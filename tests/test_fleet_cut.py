@@ -77,6 +77,7 @@ def test_resume_failure_preserves_points_and_continues(fleet, monkeypatch):
     monkeypatch.setattr(client.machine, "call", fail)
     report = fleet_cut(client, machines)
     assert report.status == "resume-incomplete" and report.resumed == machines[1:]
+    assert report.points_ready and report.application_consistency == "unverified"
     assert "locked" in str(report.errors)
     points = client.point.list()
     assert len(points) == 3
@@ -132,12 +133,30 @@ def test_validation_before_network(machines, fleet):
         fleet_cut(client, machines)
 
 
-def test_cli_target_and_json(tmp_path):
+def test_cli_target_and_json(tmp_path, fleet, monkeypatch, capsys):
     path = tmp_path / "fleet.json"
     assert main(["fleet-cut", "--api", "localhost"]) == 2
     assert main(["fleet-cut", "--simulate", "--json", str(path)]) == 0
     data = json.loads(path.read_text())
     assert data["backend"]["simulated"] and len(data["points"]) == 3
+    assert data["points_ready"] and data["application_consistency"] == "unverified"
+    assert "application consistency: unverified" in capsys.readouterr().out
+
+    # Exercise the live CLI policy over an isolated fake transport.
+    cluster, client, machines = fleet
+    monkeypatch.setattr("virtax_flow.__main__._target_mismatch", lambda *args: False)
+    monkeypatch.setenv("VIRTAX_API_KEY", "test")
+    args = ["fleet-cut", "--api", cluster.endpoint, "--machines", ",".join(machines), "--json", str(path)]
+    assert main(args) == 1
+    refused = json.loads(path.read_text())
+    assert refused["status"] == "prepare-failed" and not refused["points_ready"]
+    assert refused["resumed"] == machines and not client.point.list()
+    assert "--checkpoint-only" in capsys.readouterr().out
+    assert main([*args, "--checkpoint-only"]) == 0
+    opted = json.loads(path.read_text())
+    assert opted["points_ready"] and opted["application_consistency"] == "unverified"
+    assert opted["quiesce_commands_executed"] is False
+    assert main(["fleet-cut", "--simulate", "--checkpoint-only"]) == 2
 
 
 def test_quiesce_commands_executed_distinguishes_empty_commands(fleet):
@@ -146,8 +165,10 @@ def test_quiesce_commands_executed_distinguishes_empty_commands(fleet):
     assert report.status == "consistent" and report.quiesce_commands_executed is False
     for mid in machines:
         client.machine.services(mid, [("virtax-flow", {"quiesce": ["true"], "resume": ["true"]})])
-    fenced = fleet_cut(client, machines)
+    fenced = fleet_cut(client, machines, require_quiesce_commands=True)
     assert fenced.status == "consistent" and fenced.quiesce_commands_executed is True
+    assert fenced.points_ready and fenced.application_consistency == "unverified"
+    assert "application consistency: unverified" in fenced.format()
 
 
 def test_legacy_reply_without_commands_keeps_journal_valid(fleet, tmp_path, monkeypatch):
@@ -167,8 +188,11 @@ def test_legacy_reply_without_commands_keeps_journal_valid(fleet, tmp_path, monk
 
     monkeypatch.setattr(client.machine, "call", legacy)
     path = tmp_path / "cut.json"
+    blocked = fleet_cut(client, machines, require_quiesce_commands=True)
+    assert blocked.status == "prepare-failed" and blocked.resumed == machines
+    assert not client.point.list()
     report = fleet_cut(client, machines, journal=path)
-    assert report.status == "consistent" and report.quiesce_commands_executed is True
+    assert report.status == "consistent" and report.quiesce_commands_executed is None
     journal = json.loads(path.read_text())
     assert journal["version"] == 1 and journal["phase"] == "done"
     recovered = recover_fleet_cut(client, path)

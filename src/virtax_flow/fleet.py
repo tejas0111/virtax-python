@@ -128,6 +128,16 @@ class FleetCutReport:
     journal: str | None = None
 
     @property
+    def points_ready(self) -> bool:
+        """All Point.Ready calls succeeded, independent of application release."""
+        return self.status in {"consistent", "resume-incomplete"}
+
+    @property
+    def application_consistency(self) -> str:
+        """A generic barrier cannot verify application-specific invariants."""
+        return "unverified"
+
+    @property
     def cleanup_ok(self) -> bool:
         return not self.cleanup_errors
 
@@ -135,10 +145,20 @@ class FleetCutReport:
         data = asdict(self)
         if self.journal is None:
             del data["journal"]
-        return {**data, "cleanup_ok": self.cleanup_ok}
+        return {
+            **data, "cleanup_ok": self.cleanup_ok, "points_ready": self.points_ready,
+            "application_consistency": self.application_consistency,
+        }
 
     def format(self) -> str:
-        lines = [f"fleet-cut {self.cut_id}  {self.status}  {self.seconds:.3f}s"]
+        evidence = {True: "reported on all guests", False: "missing", None: "unknown"}
+        lines = [
+            f"fleet-cut {self.cut_id}  protocol: {self.status}  {self.seconds:.3f}s",
+            f"  points ready: {'yes' if self.points_ready else 'no'}; "
+            f"application consistency: {self.application_consistency}",
+            f"  quiesce commands: {evidence[self.quiesce_commands_executed]}; "
+            "verify the workload before promotion",
+        ]
         for mid in self.machines:
             point = self.points.get(mid, "-")
             disposition = " (removed)" if point in self.removed else ""
@@ -260,11 +280,14 @@ def fleet_cut(
     poll: float = 0.05,
     cut_id: str | None = None,
     journal: str | os.PathLike[str] | None = None,
+    require_quiesce_commands: bool = False,
 ) -> FleetCutReport:
     """Fence all writers before capturing. Each RPC gets its own timeout in seconds.
 
     Point.Ready blocks server-side, so ``poll`` is reserved for polling backends.
     A cut ID must never be reused for a different attempt.
+    With require_quiesce_commands, abort before capture unless every guest
+    reports running commands. Even then, verify application invariants separately.
     """
     participants = validate_participants(list(machines))
     cut = validate_cut(uuid4().hex if cut_id is None else cut_id)
@@ -275,7 +298,7 @@ def fleet_cut(
     with _locked(path):
         if path is not None and path.exists():
             _read(path, replacing=True)
-        return _run_cut(client, report, service, budget, keep_on_failure, path)
+        return _run_cut(client, report, service, budget, keep_on_failure, path, require_quiesce_commands)
 
 
 def _run_cut(
@@ -285,6 +308,7 @@ def _run_cut(
     budget: float,
     keep_on_failure: bool,
     path: Path | None,
+    require_quiesce_commands: bool,
 ) -> FleetCutReport:
     bounded = _bounded(client, budget)
     participants, cut = report.machines, report.cut_id
@@ -297,8 +321,10 @@ def _run_cut(
             return
         try:
             snapshot = report.as_dict()
-            if stage in {"preparing", "capturing", "ready"}:
+            if stage in {"preparing", "capturing"}:
                 snapshot["status"] = "in-progress"
+            elif stage == "ready":
+                snapshot["status"] = "consistent"
             _write(path, data, stage, pending=pending, **snapshot)
         except OSError as error:
             # Stop taking new fences, but a broken disk must never block release.
@@ -317,46 +343,22 @@ def _run_cut(
             prepare_replies[mid] = _barrier(client, mid, service, QUIESCE, report, budget)
             report.prepared.append(mid)
             save("preparing")
-        counts = [reply.get("commands") for reply in prepare_replies.values()]
-        if counts and all(
-            isinstance(count, int) and not isinstance(count, bool) for count in counts
-        ):
-            report.quiesce_commands_executed = all(
-                isinstance(count, int) and count > 0 for count in counts
-            )
-        elif prepare_replies:
-            # Older guest services do not report command counts; Hooks still
-            # shows whether each guest has a non-empty quiesce command list.
-            # Treat None per-guest as "cannot determine"; if every guest that
-            # responded confirmed quiesce commands, set True. If any guest
-            # explicitly reported False, set None (cannot determine). If all
-            # guests failed to respond, also None.
-            configured: list[bool | None] = []
-            for mid in participants:
-                try:
-                    raw = client.machine.call(
-                        mid, service, "/virtax.flow.State/Hooks", timeout=budget
-                    )
-                    hooks_data = json.loads(raw)
-                    commands = (hooks_data.get("config") or {}).get("quiesce")
-                    configured.append(isinstance(commands, list) and len(commands) > 0)
-                except Exception:
-                    configured.append(None)
-            true_count = sum(1 for v in configured if v is True)
-            false_count = sum(1 for v in configured if v is False)
-            none_count = sum(1 for v in configured if v is None)
-            if none_count == 0 and true_count == len(configured):
-                report.quiesce_commands_executed = True
-            elif false_count > 0:
-                report.quiesce_commands_executed = None
-            elif none_count > 0 and true_count + false_count == 0:
-                # All guests failed to respond.
-                report.quiesce_commands_executed = None
-            else:
-                # Some guests confirmed, some didn't; cannot determine overall.
-                report.quiesce_commands_executed = None
-        else:
+        # Only a reply from this cut is execution evidence. Hooks describes
+        # configuration, which may have changed or never have run.
+        counts = [prepare_replies[mid].get("commands") for mid in participants]
+        if any(type(n) is int and n == 0 for n in counts):
             report.quiesce_commands_executed = False
+        elif all(type(n) is int and n > 0 for n in counts):
+            report.quiesce_commands_executed = True
+        if require_quiesce_commands and report.quiesce_commands_executed is not True:
+            missing = [mid for mid, n in zip(participants, counts, strict=True)
+                       if type(n) is not int or n <= 0]
+            phase = "quiesce evidence"
+            mid = ", ".join(missing)
+            raise ValueError(
+                "no positive command count; configure quiesce hooks or use "
+                "--checkpoint-only for unverified points"
+            )
         report.status = "capture-failed"
         phase = "capture"
         for mid in participants:
@@ -369,8 +371,9 @@ def _run_cut(
         phase = "ready"
         for mid in participants:
             client.point.ready(report.points[mid], timeout=budget, strict=True)
-        save("ready")
         report.status = "consistent"
+        save("ready")
+        save("done")
     except Exception as error:
         report.errors.append(f"{phase} {mid}: {error}")
         if phase == "capture" and isinstance(error, (TimeoutError, UnavailableError)):

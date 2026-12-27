@@ -784,6 +784,8 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
             raise ValueError("--recover excludes --journal, --machines and --simulate")
         if args.cleanup_points and args.recover is None:
             raise ValueError("--cleanup-points requires --recover")
+        if args.checkpoint_only and (args.recover is not None or args.simulate):
+            raise ValueError("--checkpoint-only is for a new live cut only")
         journal = args.recover if args.recover is not None else args.journal
         if (
             journal is not None
@@ -824,7 +826,8 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
                     failure = _finish_result(recovery, backend, args.json_path, "")
                     return failure or (0 if recovery.status == "recovered" else 1)
                 report = fleet_cut(
-                    client, machines, service=service, timeout=args.timeout, journal=args.journal
+                    client, machines, service=service, timeout=args.timeout, journal=args.journal,
+                    require_quiesce_commands=not args.checkpoint_only,
                 )
         print(report.format())
         failure = _finish_result(report, backend, args.json_path, "")
@@ -846,7 +849,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="print the SDK version")
-    fleet = commands.add_parser("fleet-cut", help="checkpoint a fleet behind an application fence")
+    fleet = commands.add_parser("fleet-cut", help="coordinate checkpoints; verify the workload separately")
+    fleet.add_argument(
+        "--checkpoint-only", action="store_true",
+        help="permit live capture without positive quiesce command counts; barriers still run",
+    )
     fleet.add_argument("--machines", help="comma-separated machine ids in fence order")
     fleet.add_argument("--simulate", action="store_true")
     fleet.add_argument(

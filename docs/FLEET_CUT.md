@@ -277,10 +277,19 @@ python -m virtax_flow fleet-cut --api "$VIRTAX_API" \
 Replace the example IDs with distinct running machine IDs. The CLI also reads
 `VIRTAX_API` and `VIRTAX_API_KEY`. Simulation creates its own target and machines.
 The JSON includes `backend`, `cut_id`, `machines`, `prepared`, `points`, `removed`,
-`resumed`, `quiesce_commands_executed`, `status`, `errors`, `cleanup_ok`,
-`cleanup_errors` and `seconds`, plus `journal` when `--journal` is used. Recovery JSON adds `guest_states`,
-`retained`/`points` and `removed`; `guest_states` records the observed ownership
-before release and the outcome for each original machine.
+`resumed`, `quiesce_commands_executed`, `points_ready`, `application_consistency`,
+`status`, `errors`, `cleanup_ok`, `cleanup_errors` and `seconds`, plus `journal`
+when `--journal` is used. Recovery JSON adds `guest_states`, `retained`/`points`
+and `removed`; `guest_states` records the observed ownership before release and
+the outcome for each original machine.
+
+The CLI defaults to refusing a live cut unless every guest confirms at least one
+configured quiesce command; use `--checkpoint-only` for an infrastructure-only
+barrier. `fleet_cut()` itself remains permissive by default so tests, examples and
+older journal readers can reproduce protocol behavior; pass
+`require_quiesce_commands=True` when the run must fail before capture without
+that evidence. `application_consistency` is always `unverified` because a generic
+barrier cannot inspect application invariants.
 
 ```python
 import virtax_flow
