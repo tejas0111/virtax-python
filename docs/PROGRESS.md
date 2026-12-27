@@ -4223,3 +4223,5 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **7/7/5 = 19/30**, top; same limits (capacity 5 due to single worker/rules 11/12 not on real hardware).
 - **No feasible code/doc change:** no new actionable defect; remaining asks are the documented external hardware/one-way recapture limits.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).
+
+- **Correction (same cycle):** the top-tier sponsor report cited `JUDGE_SCORE.md` — a file that had been written into the repo root by a judge subagent at 11:41 and swept into commit `0d1476b` by `git add -A` (cycle 336), then carried through `81cb917`. It is not product documentation. Removed from the working tree/tip and added to `.gitignore`; note that it remains in the history of those earlier commits unless history is rewritten. Also verified the judge's report itself was a strong top-tier assessment (evidence 7, Fleet Cut 8, capacity 6 = 21/30) with the same known external asks.

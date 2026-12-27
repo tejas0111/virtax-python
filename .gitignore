@@ -21,3 +21,6 @@ docs/demo/film/*-audio.m4a
 docs/demo/film/voice/
 
 docs/demo/winning-proof/work/
+
+# Judge subagent output must never enter the release
+JUDGE_SCORE.md
