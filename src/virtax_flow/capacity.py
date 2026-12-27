@@ -962,6 +962,10 @@ def discover_manifest(
 
     by_id = {str(p.id): p for p in listed}
     if points is not None:
+        if isinstance(points, (str, bytes)):
+            # A single point id is a common mistake: iterating it would treat
+            # each character as a point name.
+            raise ManifestError("invalid_points")
         names = list(points)
         if not names:
             raise ManifestError("invalid_points")

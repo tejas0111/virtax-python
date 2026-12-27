@@ -140,6 +140,7 @@ def test_discovery_explicit_points_sorted_and_validated() -> None:
             "mixed_memory",
         ),
         ([model_point("pnt_a")], {"points": []}, "invalid_points"),
+        ([model_point("pnt_a")], {"points": "pnt_a"}, "invalid_points"),
         ([model_point("pnt_a")], {"forks": 0}, "invalid_forks"),
         ([model_point("pnt_a")], {"forks": True}, "invalid_forks"),
         ([model_point("pnt_a")], {"safety_margin_bytes": -1}, "invalid_margin"),
