@@ -279,8 +279,9 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         writers restored and advancing after Resume, a <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/transaction-fleet.json">three-guest order proof</a>
         (identical ledgers through 4,663, all 4,649 pre-cut acknowledgments preserved,
         fresh stack persisted order 4,664 on all tiers), a real capacity result with
-        one-command discovery (baseline pool fits 6/6, warm 0/6, loss scenario 6 missing,
-        advice: 1 additional worker), and cleanup.
+        one-command discovery (baseline pool and warm both fit 6/6 after pinning/copying
+        both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker),
+        and cleanup.
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the twelve core reports, additional runs and transcript</a>.</p>
       <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,158</span> passed, 2 skipped &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
@@ -460,10 +461,11 @@ with control() as cluster:
       Resume, cleanup ok). <code>pytest -m cluster</code> passed 2/2. The read-only
       N&minus;1 capacity gate (rules 10 reviewed) ran on two real equal-640 MiB points
       discovered by the one-command flow and returned <code>deficit</code> (exit 1,
-      issues none): one worker has 6 slots so baseline pool fits 6/6, warm is 0/6
-      because both points have <code>whole_on=[]</code>, and losing that worker leaves
-      6 missing; the report's <code>advice</code> block recommends 1 additional worker
-      and copying both points to <code>worker-0</code>. Positive multi-worker placement
+      issues none): one worker has 6 slots so baseline pool and warm both fit 6/6
+      after both points are pinned/copied to <code>worker-0</code>
+      (<code>whole_on=["worker-0"]</code>), and losing that worker leaves 6 missing; the
+      report's <code>advice</code> block recommends 1 additional 6-slot worker with no
+      remaining warm copies. Positive multi-worker placement
       and failover remain untested on real hardware.
       The 58 s / 89 s films and 204-event replay use the fake plane. The proof film and the earlier 158 s terminal replay typeset captured real output.
       <code>python -m virtax_flow conformance --json report.json</code> and
