@@ -3779,3 +3779,13 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **5/4/7 = 16/30**; suggested `--simulate-loss N` synthetic loss certificates.
 - **Assessment:** AdmissionFence is already a first-class Python class + CLI reference adapter (`src/virtax_flow/fence.py`, `examples/transaction_fence.py`, `docs/FENCE_ADAPTER.md`); the real transaction workload already applies admission refusal (`/run/tx.fence`, `busy`, `/run/tx.refused`, hook waits for refusal) before SIGSTOP. Wiring arbitrary guest services to a default fence cannot be done generically without application cooperation by design. Synthetic loss certificates would be simulations, not real evidence; the solver/advice/oracle already covers synthetic multi-worker scenarios in tests, so no fabricated flag was added.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green at this exact source tree (1,167 passed, 2 skipped, 1 xfailed); no source/evidence changes this cycle.
+
+### 2026-12-27 - cycle 299 (judge round 21: 24.5/7/10-veteran/16; site verified in sync)
+
+- **Blind judges on `58ce3af`:**
+  - Sponsor engineer: **8/8/8.5 = 24.5/30**; ranked high; noted multi-worker hardware gap and claimed site/repo sync concern.
+  - Veteran engineer: **7/10** (custom rubric); asked again for automated gate→pin→re-discover (already implemented as `capacity-gate --apply-warm-copies` + `apply_warm_copies`).
+  - Skeptical engineer: **5/7/4 = 16/30**; single-worker scope and independent-capture loss remain.
+- **Site sync verified:** local `site/index.html` and `site/docs.html` SHA-256 prefixes match `gh-pages` raw contents exactly (see verification output); live site also serves the same content (1,167 tests, 24 JSON, capacity/scope labels). No site change needed.
+- **No feasible code change:** multi-worker hardware is external; remediation loop automation already exists and is tested; AdmissionFence adapter exists; synthetic loss certificates would be fabricated evidence and were not added.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence tree (1,167 passed, 2 skipped, 1 xfailed).
