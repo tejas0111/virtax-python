@@ -4319,3 +4319,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Doc improvement — concrete re-baseline procedure** (`docs/UPGRADE_NOTES.md`, new section "Re-baselining the evidence on a newer virtax release"):
   - 6 steps: fresh target-release cluster (rules one-way, 0.1.22 host module swap); re-run `REPRODUCE_ALL.md` into a new directory keeping old bundle + commit; regenerate `MANIFEST.json` with the new rules generation; update the verifier's pinned rules/measured expectations (named explicitly: `RULES: 10`, `rules=10` capacity check, bundle values); update public build/rules strings, film labels, `live.yml` default version and test counts; verify with `verify_evidence.py --dir`, `./scripts/check.sh`, CI and live site.
 - **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 349 (judge round 71: 24/25/18; verifier checks MANIFEST digests; 1,212 tests)
+
+- **Blind judges on `138cbb3` (read-only; no stray files):**
+  - Sponsor engineer: **9/8/7 = 24/30**, rank **#1** (correctness 9, completeness 8, verifiability 7); single worker, 0.1.21 lock, no multi-worker hardware; asks 0.1.23 recapture + verifier update (procedure documented cycle 348).
+  - Veteran engineer: **8/9/8 = 25/30**, rank #2; capture loss, single worker, manual 0.1.23 recapture; suggests an auto re-baseline script.
+  - Skeptical engineer: **7/5/6 = 18/30**, rank #2; rules-10 pin, single worker, capture loss; asks rules-11/12 shim or re-baseline docs (documented).
+- **Verifier improvement — `verify_evidence.py` now checks the manifest** (`scripts/verify_evidence.py`):
+  - `REPRODUCE_ALL.md` already claimed verification checks "manifest digests locally", but `verify()` only skipped `MANIFEST.json`. Now, when `MANIFEST.json` is present, the verifier requires schema `virtax-flow-evidence-manifest-v1`, matching build and rules generation, and checks the SHA-256 of every listed file (rejecting path-traversal names); an absent manifest is still allowed so bundle copies without one keep working.
+  - Tests: tampering now also reports `MANIFEST.json`; new parametrized `test_manifest_integrity` covers bad digest, wrong build, wrong rules, missing listed file and path-traversal entry. Suite **1,212 passed, 2 skipped, 1 xfailed**. `CHANGELOG.md` updated; counts and screenshots updated to 1,212.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,212 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c349.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db` (manifest digests all match the committed bundle). Live gh-pages `edddd69` verified: `1,212` (4×), docs "1,212 passed".
