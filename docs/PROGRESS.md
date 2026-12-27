@@ -3888,3 +3888,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **7/3/6 = 16/30**; same independent-capture loss and single-worker findings.
 - **No feasible code change:** all top findings require a second real worker host (or are inherent independent-capture tradeoffs documented in capture policy). Release stays frozen at verified `69b3e05` code/site/evidence tree; log-only docs change.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 311 (judge round 33: 24/24/18; no feasible new code)
+
+- **Blind judges on `59579c5`:**
+  - Sponsor engineer: **9/7/8 = 24/30** (correctness 9, real-cluster robustness 7, completeness 8); single-worker hardware gap.
+  - Veteran engineer: **8/9/7 = 24/30** (product 8, evidence 9, capacity 7); strong caveats.
+  - Skeptical engineer: **7/6/5 = 18/30**; ranked #1; remaining flaw multi-worker hardware.
+- **No feasible code change:** remaining findings are the same external hardware/design limits; fresh-stack vs live-process/TCP distinction is already documented and proven in `fork-continue-live.json` and `session-continue-live.json`.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
