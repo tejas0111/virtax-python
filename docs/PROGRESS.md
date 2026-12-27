@@ -4339,3 +4339,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **5/4/6 = 15/30**, rank 3/4; 110/111 loss without Fleet Cut, single worker, rules-12 Disk.lost not seen on a real 0.1.23 cluster; asks 0.1.23/rules-12 capture (documented procedure).
 - **Doc refinement — `REPRODUCE_ALL.md` matches the new verifier:** the verification paragraph now says `verify_evidence.py` checks report contents and, when `MANIFEST.json` is present, its schema (`virtax-flow-evidence-manifest-v1`), build/rules match with `cluster-info.txt`, and SHA-256 of every listed file (absent manifest allowed). No claim beyond what the code does.
 - **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 351 (judge round 73: –/–/21; re-baseline manifest snippet reads rules from cluster-info)
+
+- **Blind judges on `8d8fd09` (read-only; no stray files):**
+  - Sponsor engineer: stalled in model phase without scores; stopped and recorded as no result.
+  - Veteran engineer: stalled in model phase without scores; stopped and recorded as no result.
+  - Skeptical engineer: **8/5/8 = 21/30**, middle (evidence 8, rules 5, fairness 8); rules-10 base, "manual warm-copy loop" (the one-command `capacity-gate --forks N --apply-warm-copies` path already pins, waits and re-evaluates; `apply_warm_copies` also exists), Disk.lost unproven on real 0.1.23.
+- **Doc refinement — re-baseline manifest snippet is release-agnostic:** `REPRODUCE_ALL.md` manifest generator now reads `rules` from `cluster-info.txt` (`RULES: N`) instead of hardcoding `10`; `UPGRADE_NOTES.md` step 3 updated to match.
+- **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream still 0.1.23; no boxd reply yet.
+- **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24; code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).

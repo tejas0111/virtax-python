@@ -132,11 +132,12 @@ files = {
 }
 info = (directory / "cluster-info.txt").read_text().splitlines()
 build = next(line.removeprefix("CLUSTER BUILD: ") for line in info if line.startswith("CLUSTER BUILD: "))
+rules = int(next(line.removeprefix("RULES: ") for line in info if line.startswith("RULES: ")))
 manifest = {
     "schema": "virtax-flow-evidence-manifest-v1",
     "directory": ".",
     "build": build,
-    "rules": 10,
+    "rules": rules,
     "files": files,
 }
 (directory / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")

@@ -122,9 +122,9 @@ later) once a target cluster is available:
    [`REPRODUCE_ALL.md`](REPRODUCE_ALL.md) — all 24 reports,
    `cluster-info.txt` and `proof3.log`. Keep the old directory and its commit
    until the new bundle verifies.
-3. **Regenerate `MANIFEST.json`** with the snippet in `REPRODUCE_ALL.md`,
-   setting its `"rules"` field to the new cluster's rules generation (currently
-   `10`) and recording the new build from `cluster-info.txt`.
+3. **Regenerate `MANIFEST.json`** with the snippet in `REPRODUCE_ALL.md`; it
+   reads the new build and rules generation from `cluster-info.txt` (currently
+   build `8c7846ee18fee6db`, rules `10`).
 4. **Update the verifier's pinned expectations** in
    `scripts/verify_evidence.py` for the new bundle: the rules literals
    (`require("RULES: 10" ...)`, `rules=10` in the capacity-gate check) and any
