@@ -4234,3 +4234,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **6/8/5 = 19/30**, top tier; evidence pinned 0.1.21 rules, single worker, capture loss.
 - **Doc update — CHANGELOG records the cycle 314–338 hardening:** under Unreleased/Changed, bullets now cover rules-12 lost-disk blocking (`disk_lost`), discovery skipping failed/doubtful/lost points (`point_disk_lost`/`point_not_ready`), exclusion of blocked points from advice, `apply_warm_copies` target/poll validation, empty-target skipping in `--apply-warm-copies`, manifest-mode rejection of discovery-only CLI flags and pinned manifest error codes.
 - **No code/test change.** Verification: docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); full check last green on the unchanged code/site tree `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 341 (judge round 63: 24/23/18; no feasible new code; live cluster unchanged)
+
+- **Blind judges on `349afc1` (read-only; no stray files):**
+  - Sponsor engineer: **8/9/7 = 24/30**, Silver (correctness 8, evidence 9, novelty 7); single-worker cap, fake bookkeeping (labelled local demo), rules-10 evidence; asks 0.1.23 rules-12 multi-worker replication (external).
+  - Veteran engineer: **9/6/8 = 23/30**, Silver (evidence 9, engineering 6, recovery 8); 1-worker cluster, capture loss, rules 11/12 untested on real hardware.
+  - Skeptical engineer: **6/5/7 = 18/30**, rank 6 (evidence 6, compat 5, Fleet Cut 7); same external limits; notes the 0.1.23 client works cleanly against the 0.1.21 cluster (13/13 conformance).
+- **External state checked:** remote cluster `10.40.14.123:7400` still reports build `8c7846ee18fee6db`, **rules 10**, leader ctl-0 via `doctor` — no boxd reply / upgrade / second worker yet.
+- **No feasible code/doc change:** remaining asks are the documented external hardware / one-way recapture limits.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `6a8aa71` (ALL CHECKS PASSED, 1,203 passed, 2 skipped, 1 xfailed).
