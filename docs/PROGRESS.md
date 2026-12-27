@@ -3993,3 +3993,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **No feasible code change:** every finding is external hardware (second worker host), an intentional fixture/labelled demo, or the documented one-way rules-12 recapture decision.
 - **Re-verified:** direct video links HTTP 200 `video/mp4` (`assets/live-run.mp4`, `assets/winning-proof-82s.mp4`), repo 200; live site shows `1,170` (4×) and `virtax 0.1.23 (rules 12)` version scope banner; `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 - **Unchanged:** code/tests/site identical to full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed); fresh-install quickstart is exercised by CI run 244 (`pip install -e ".[dev]"` with `virtax==0.1.23` + `./scripts/check.sh`).
+
+### 2026-12-27 - cycle 319 (judge round 41: 25/27/18; submission packet states upstream status)
+
+- **Blind judges on `f17289e`:**
+  - Sponsor engineer: **8/8/9 = 25/30** (innovation 8, evidence 8, completeness 9); confirmed 24/24 verifier + 13/13 conformance; rank High; same single-worker / capture-loss / hook findings.
+  - Veteran engineer: **9/10/8 = 27/30**, rank **Gold** (#1); correctness 9, verifiability 10, compatibility 8; asks for multi-worker capacity infrastructure (external hardware).
+  - Skeptical engineer: **6/7/5 = 18/30**, rank 2/3; asked for clearer simulation/real and version labels — already on the site banner, section tags, video badges and version-status table.
+- **Feasible improvement shipped — submission packet freshness:**
+  - **What you built (paste-ready)** now says the vendored official Python SDK adapter is *synced to virtax 0.1.23 (30/30 proto descriptor parity; 13/13 conformance against the live 0.1.21 cluster)*.
+  - **Longer description** gains a **Current upstream status** paragraph: source/protos/adapter on official 0.1.23 (rules 12; 30/30 descriptors, 27/27 dual-SDK, 13/13 conformance against the live 0.1.21 cluster), capacity gate accepts rules 1–12 and blocks `lost` disks (`disk_lost`), while the 24-report bundle remains the pinned 0.1.21/rules-10 capture (link to `UPGRADE_NOTES.md`). A judge reading only the submission packet now sees the version split.
+- **No code/site change.**
+- **Verification:** `pytest -q tests/test_docs.py` → 14 passed; `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`; code/tests/site unchanged from the full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).

@@ -32,7 +32,8 @@ current revision:
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
 > `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
 > `Configure`/`Hook` over Unix-socket gRPC through a vendored official Python SDK
-> adapter (30/30 proto descriptor parity). It adds an N−1 capacity gate with
+> adapter synced to virtax 0.1.23 (30/30 proto descriptor parity; 13/13
+> conformance against the live 0.1.21 cluster). It adds an N−1 capacity gate with
 > min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and a 24-report offline verifier (`python scripts/verify_evidence.py`
 > → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`).
@@ -103,6 +104,15 @@ The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow ca
 gate, cost-bounded checkpointed bisect, speculative execution/canary, warm-VM
 pytest fixtures, a typed sync+async client, vendored official protos (30/30
 descriptor parity with 0.1.23) and a 204-event verified replay.
+
+**Current upstream status:** source, vendored protos and the SDK adapter are
+synced to official virtax **0.1.23** (rules 12; 30/30 descriptors, 27/27
+dual-SDK checks on the fake, 13/13 conformance against the live 0.1.21
+cluster); the capacity gate accepts rules 1–12 and blocks a point over a `lost`
+disk (`disk_lost`). The 24-report real-cluster bundle below remains the
+**virtax 0.1.21 / rules 10** capture from 26 Dec 2026 and is pinned to build
+`8c7846ee18fee6db` for reproducibility — see
+[UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
 **Real-cluster evidence (26 Dec 2026):** the 24-report evidence bundle passed on a real
 single-node virtax 0.1.21 cluster (KVM-hosted Linux 6.18, build
