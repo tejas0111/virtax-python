@@ -4388,3 +4388,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Skeptical engineer: **8/8/7 = 23/30**, strong finalist not winner; verifier PASS, digests match, rules-12 untested live, and "xfail/badge drift" — checked: docs/site said "1,213 passed, 2 skipped" while pytest reports "1,213 passed, 2 skipped, 1 xfailed".
 - **Concrete doc/site fix — xfailed shown in suite summaries:** updated README, SUBMISSION, site index/docs, REVIEW, FINAL_HANDOFF and SUBMISSION_FORM to read `1,213 passed, 2 skipped, 1 xfailed` (matches pytest output). Live gh-pages `38b7e7d` verified on homepage and docs page; screenshots refreshed.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,213 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c355.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
+
+### 2026-12-27 - cycle 356 (judge round 78: 24/18/–; no feasible new code)
+
+- **Blind judges on `813cd6b` (all inferdex-dsv4-eco; read-only; no stray files):**
+  - Sponsor engineer: **9/8/7 = 24/30**, likely #1–2 (virtax use 9, difficulty 8, craft 7); 0.1.21 evidence vs 0.1.23 claims, one worker, verifier self-attested; asks 0.1.23 re-run (documented procedure).
+  - Veteran engineer: **7/6/5 = 18/30**, rank 2 (virtax use 7, engineering 6, demo 5); stale build, single worker, "bloat"; "13/13 prose-only" checked — `conformance.json` is in the verified 24-report bundle with 13/13 checks passing in the offline verifier.
+  - Skeptical engineer: stalled without scores; stopped and recorded as no result.
+- **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream 0.1.23; no boxd reply yet.
+- **No feasible code/doc change:** every finding is external/documented or already verified in the evidence bundle.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `c1899e5` (ALL CHECKS PASSED, 1,213 passed, 2 skipped, 1 xfailed).
