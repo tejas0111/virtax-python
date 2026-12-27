@@ -35,6 +35,18 @@ def test_capacity_invalid_json(options, issue, tmp_path, monkeypatch, capsys):
     assert output == canonical_json(report)
 
 
+def test_capacity_unreadable_manifest_is_invalid(tmp_path, monkeypatch, capsys) -> None:
+    missing = tmp_path / "missing.json"
+    for path in (missing, tmp_path):
+        with pytest.raises(cli.capacity.ManifestError, match="manifest_unreadable"):
+            cli.capacity.load_manifest(path)
+    monkeypatch.setenv("VIRTAX_API", "configured")
+    assert cli.main(["capacity-gate", str(missing)]) == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report["decision"] == "invalid"
+    assert report["issues"][0]["code"] == "manifest_unreadable"
+
+
 def test_capacity_auto_cli_forwards_discovery_options(monkeypatch, capsys) -> None:
     monkeypatch.setenv("VIRTAX_API", "configured")
     calls: list[dict[str, object]] = []
