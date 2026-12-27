@@ -4154,3 +4154,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,184 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c332.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `d956593` verified: `1,184` (4×), docs "1,184 passed".
 
 - **Branch note:** after cycle 331 the worktree was on a detached HEAD, so the first `git push origin main` calls reported "Everything up-to-date" while commits `569117f`/`182f2b5` sat off-branch. Reattached `main` to `182f2b5` and pushed (`537dfe0..182f2b5`); remote raw README shows 1,184 and `__main__.py` carries the fix; **CI run 267 on `182f2b5`: SUCCESS**. gh-pages `d956593` had deployed correctly from the same working tree. Always verify `git status -sb` and `git ls-remote origin refs/heads/main` after pushes.
+
+### 2026-12-27 - cycle 333 (judge round 55: 23/24/–; research steady; no feasible new code)
+
+- **Blind judges on `919afac` (awaiting boxd reply):**
+  - Sponsor engineer: **8/7/8 = 23/30**, top quartile; 24/24 JSON verified; rules-10 evidence, single worker, fake oracle; asks multi-worker capacity checks (oracle/property tests + model-check table exist; hardware external).
+  - Veteran engineer: **9/7/8 = 24/30**, High (correctness 9, capacity 7, recovery 8); 0.1.21 evidence lock, single-worker limit, version-dependent fork continuity; asks 0.1.23 recapture (documented one-way).
+  - Skeptical engineer: stalled in model phase for several minutes without scores; stopped and recorded as no result.
+- **Research check:** upstream still virtax **0.1.23** (PyPI + GitHub releases); hackathon page unchanged; GitHub repo search sorted by recent update shows the same public entries as the 27 Dec field update — no new entrants.
+- **No feasible code/doc change:** no new actionable defect found; release remains at verified cycle-332 tree (1,184 passed).
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `569117f` (ALL CHECKS PASSED, 1,184 passed, 2 skipped, 1 xfailed).
