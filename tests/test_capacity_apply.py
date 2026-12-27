@@ -71,6 +71,7 @@ def test_apply_warm_copies_empty_targets_is_noop() -> None:
         ({"pnt_a": "worker-0"}, 1.0, "invalid_worker"),
         ({"pnt_a": [123]}, 1.0, "invalid_worker"),
         ({"pnt_a": None}, 1.0, "invalid_worker"),
+        ({"pnt_a": ["worker-0", "worker-0"]}, 1.0, "invalid_worker"),
         ({"": ["worker-0"]}, 1.0, "invalid_point"),
         ({}, 0.0, "invalid_timeout"),
     ],
