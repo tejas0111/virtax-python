@@ -3968,3 +3968,18 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - After run: **0 machines, 0 points, 0 networks**. Recorded in `docs/UPGRADE_NOTES.md` ("Backward-compatibility check on the live 0.1.21 cluster").
 - **Still not done (documented):** real-cluster evidence remains pinned to 0.1.21/rules 10 (rules raise one-way, 0.1.22 swaps the host module; no rollback); no real 0.1.23 server run; single worker.
 - **Verification:** docs/site tests 21 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); no code/test/site changes since the green full check on `b84e651` (cycle 315: ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 317 (judge round 39: 23/–/24; field research updated with new entries)
+
+- **Blind judges on `cac0343`:**
+  - Sponsor engineer: **8/7/8 = 23/30** ("upper tier ~7.7/10 avg", outside-prize claim); its top flaw "no KVM cluster run" contradicts the 24 real-cluster KVM reports and the 139.87 s live capture; remaining points are the known single-worker, capacity deficit and 0.1.21 evidence pin.
+  - Skeptical engineer: **7/8/9 = 24/30**, rank ~#2–3; flaws 0.1.21 lock, 1 worker, sim/real blur; suggests 0.1.23/rules-12 recapture.
+  - Veteran engineer: report stalled in model phase after its conclusion text ("1-worker limits multi-worker validation, independent captures lose 110/111 and 1,146 acks without Fleet Cut. Rank top. Improvement: re-capture evidence on 0.1.23 cluster.") — no numeric criterion scores returned; stopped rather than wait indefinitely.
+- **Research updated (sources read 27 Dec 2026):** new `docs/research/competition/2026-12-27-field-update.md`:
+  - Official page and hand-in form unchanged (21 Dec–2 Jan, submit before 2 Jan 23:59 CET, video ≤3 min "showing it run", judging on engineering); PyPI/upstream latest is still virtax 0.1.23.
+  - New public entries found since 26 Dec: **Early Riser** (`edycutjong/earlyriser`) — 17 patches to virtax's host module/storage/worker, 20k+ random module schedules with 0 wrong bytes, live CI on vitax 0.1.21 comparing 524,288 pages after real wakes (0 wrong), own browser replay and 2:43 video, honest that speed gain is unmeasured; **virtax-sentry** (eBPF egress by name + byte budget); **nine-lives** (machine survives `kill -9` of its monitor); **checkpoint-agent**; **cubiczan-virtax-sandbox**; **virtax-go** (Go SDK); **LOWTIDE** network leases; **virtex-agent/Lazarus**.
+  - Moved entries: **Undo for AI agents** now 251 commits (121 on 26 Dec) with real AI-agent money/e-mail jobs (nothing wrong left in 10 runs) and 100,000 random histories / 525,454 crashes with 0 broken promises; **Understudy** remains the power-loss continuity reference (52 power cuts, 52/52 connections, median 4.3 s pause); **Branchbox** adds eBPF egress / Postgres branches / transactional attestation.
+  - Comparison notes what our entry does not claim: host-module depth (Early Riser patches virtax itself), distributed rollback continuity (Undo/Understudy), SDK/agent-safety novelty (crowded lanes); our distinct mechanism stays consistent multi-tier capture boundary + fair independent arms + offline-verifiable 24-report evidence + N−1 capacity gate.
+- **Doc edit:** README "Prior art" link now points to the 23 Dec survey plus the 26 Dec and 27 Dec field updates.
+- **No code/site change:** remaining judge asks require a second worker host or an irreversible rules-12 cluster recapture (documented in `UPGRADE_NOTES.md`); no fabricated evidence added.
+- **Verification:** docs/site tests 21 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `b84e651` (ALL CHECKS PASSED, 1,170 passed, 2 skipped, 1 xfailed).
