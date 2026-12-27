@@ -79,11 +79,14 @@
       <div class="live-terminal-run-card" style="margin-top: 24px; padding: 16px; background: var(--panel); border-radius: 8px; border: 1px solid var(--rule);">
         <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--mint); margin-bottom: 8px;">ACTUAL LIVE TERMINAL CAPTURE &middot; REAL CLUSTER</p>
         <p style="font-size: 14px; margin: 4px 0 8px;">Raw terminal execution captured from the cluster; not a motion reconstruction.</p>
-        <video controls style="width: 100%; max-width: 640px; margin: 8px 0;" playsinline>
-          <source src="assets/live-run.mp4" type="video/mp4">
-          Your browser does not support the video tag.
-          <a href="assets/live-run.mp4">Download the live run video</a>.
-        </video>
+        <div class="player" style="margin: 8px 0; max-width: 640px;">
+          <span class="overlay-badge">ACTUAL LIVE CAPTURE &middot; REAL CLUSTER</span>
+          <video controls style="width: 100%; margin: 0;" playsinline>
+            <source src="assets/live-run.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+            <a href="assets/live-run.mp4">Download the live run video</a>.
+          </video>
+        </div>
         <p style="font-size: 11px; color: var(--muted);">
           139 s · 1920×1080 · H.264 + AAC · LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026
         </p>

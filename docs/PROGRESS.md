@@ -3807,3 +3807,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **2/3/5 = 10/30** (harsh outlier); asked for non-removable SIMULATION labels on fake-plane overview content.
 - **Site video badges:** added permanent overlay badges directly on videos — `MOTION RECONSTRUCTION` on the 87 s proof film and `SIMULATION · FAKE PLANE` on the 58 s overview film — alongside the existing scope banner, section tags and film notes.
 - **Verification:** docs/site tests 21 pass; verifier PASS 24; full `./scripts/check.sh` rerun below; site deployed to gh-pages.
+
+### 2026-12-27 - cycle 302 (judge round 24: 22/24/16; permanent badge on live-run video)
+
+- **Blind judges on `f464d64`:**
+  - Sponsor engineer: **8/8/6 = 22/30**; verification 8, real-cluster resilience 8, improvement 6.
+  - Veteran engineer: **8/9/7 = 24/30** (innovation 8, evidence 9, impact 7); ranked #1.
+  - Skeptical engineer: **5/6/5 = 16/30**; asked for non-removable badges on **all** real-cluster evidence videos.
+- **Site change:** wrapped the 139.87 s live terminal run in the same `.player` container with a permanent `ACTUAL LIVE CAPTURE · REAL CLUSTER` overlay badge; all three site videos now carry unmistakable permanent labels (proof film: MOTION RECONSTRUCTION; live run: ACTUAL LIVE CAPTURE · REAL CLUSTER; 58 s overview: SIMULATION · FAKE PLANE).
+- **Verification:** site/docs tests + verifier; deployed gh-pages and verified live; no code/evidence changes.
