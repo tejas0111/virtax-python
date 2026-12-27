@@ -3834,3 +3834,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **7/8/8 = 23/30**; incorrectly claimed no public repo/real-cluster run (repo is public and 24 real JSON reports verify; public verification is in the transcript).
 - **No feasible change:** all top findings require a second worker host or are already addressed (AdmissionFence adapter, capture policy, badges, real-cluster evidence). No source/evidence changes this cycle.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact code/evidence/site tree at `69b3e05` (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 305 (judge round 27: 20/23/invalid; no feasible new code)
+
+- **Blind judges on `69063e8`:**
+  - Sponsor engineer: **6/7/7 = 20/30**; flaws capture loss, single-worker hardware, sim/real labeling (already added permanent badges/scope panel/docs).
+  - Veteran engineer: **8/8/7 = 23/30** (tech 8, evidence 8, polish 7); top improvement multi-worker capacity oracle without KVM (already covered by property/exhaustive oracle tests and documented).
+  - Skeptical engineer: claimed zero real-cluster validation and gave 3/10, which is factually wrong: 24 real-cluster JSON reports verify offline and the 139.87 s live terminal run is an actual cluster capture. Judged as an invalid/hallucinated report; no changes made for it.
+- **No feasible code change:** multi-worker real hardware remains external; simulation/real labels are present on the scope banner, section kickers, all three videos' permanent badges and burned-in film labels, and docs/BENCHMARKS/CAPACITY notes.
+- **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence/site tree (1,167 passed, 2 skipped, 1 xfailed).
