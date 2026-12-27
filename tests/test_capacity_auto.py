@@ -241,6 +241,37 @@ def test_capacity_gate_auto_apply_copies_re_evaluates(monkeypatch: pytest.Monkey
     assert calls == [(stub, {"pnt_a": ["worker-0"]})]
 
 
+def test_capacity_gate_auto_apply_copies_skips_empty_target_lists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proto = point("pnt_a")
+    stub = Stub()
+    stub.point = SimpleNamespace(
+        get=lambda p: stub.get(p, stub.points, "point"),
+        list=lambda: [PointModel.from_proto(proto)],
+    )
+
+    class Context:
+        def __enter__(self):
+            return stub
+
+        def __exit__(self, *exc):
+            return False
+
+    # No confirmed compatible worker: advice names the point with an empty
+    # target list, so --apply-warm-copies must leave the report intact rather
+    # than fail with invalid_worker.
+    report_data = {"decision": "deficit", "advice": {"warm_copy_targets": {"pnt_a": []}}}
+    monkeypatch.setattr(capacity, "Client", lambda *a, **kw: Context())
+    monkeypatch.setattr(capacity, "collect", lambda *a, **kw: object())
+    monkeypatch.setattr(capacity, "evaluate", lambda *a, **kw: report_data)
+    monkeypatch.setattr(
+        capacity, "apply_warm_copies", lambda *a, **kw: pytest.fail("must not apply empty targets")
+    )
+    code, report = capacity_gate_auto("https://cluster.example", forks=1, apply_copies=True)
+    assert code == 1 and report is report_data
+
+
 def test_capacity_gate_auto_apply_copies_noop_without_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

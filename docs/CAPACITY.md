@@ -46,15 +46,19 @@ python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 \
 ```
 
 Use `--points pnt_a,pnt_b` (or repeat `--points`) to choose points explicitly;
-all must be ready and share one memory size. With no `--points`, the largest
-ready same-memory group wins (ties: smaller memory, then sorted point id); the
-chosen points are sorted by id so the manifest is deterministic. Discovery never
-mutates the cluster.
+all must be ready, usable and share one memory size. With no `--points`, the
+largest ready usable same-memory group wins (ties: smaller memory, then sorted
+point id); the chosen points are sorted by id so the manifest is deterministic.
+Discovery never mutates the cluster. Points with `failed` or `doubtful` set are
+treated as not ready (`point_not_ready` when named); under rules 12 a point over
+a `lost` disk is skipped and naming it raises `point_disk_lost`.
 
 Add `--apply-warm-copies` to the discovery command to apply
 `advice["warm_copy_targets"]`, wait for the copies, and re-evaluate once in the
 same run (it never adds workers; if capacity is still short the final report
-keeps the remaining advice). You can still supply a manifest file, for example the
+keeps the remaining advice). Entries with an empty target list (no confirmed
+compatible worker) are skipped instead of failing the run; call
+`apply_warm_copies` directly only with non-empty lists. You can still supply a manifest file, for example the
 [example manifest](../examples/capacity-fleet.json) after replacing its
 placeholder IDs (four forks of one point, two of another, 512 MiB margin):
 

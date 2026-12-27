@@ -1041,10 +1041,18 @@ def capacity_gate_auto(
             advice = report.get("advice") or {}
             targets = advice.get("warm_copy_targets") or {}
             if apply_copies and targets:
-                applied = apply_warm_copies(client, targets, timeout=max(timeout, 60.0))
-                if applied["complete"]:
-                    snapshot = collect(client, manifest, timeout=timeout, clock=clock)
-                    report = evaluate(manifest, snapshot)
+                # An entry with no confirmed compatible worker ({point: []}) is
+                # not actionable; skip it instead of failing the whole run.
+                actionable = {
+                    point: list(workers)
+                    for point, workers in targets.items()
+                    if list(workers)
+                }
+                if actionable:
+                    applied = apply_warm_copies(client, actionable, timeout=max(timeout, 60.0))
+                    if applied["complete"]:
+                        snapshot = collect(client, manifest, timeout=timeout, clock=clock)
+                        report = evaluate(manifest, snapshot)
     except ManifestError as exc:
         return 2, invalid_report(str(exc))
     except (BadEndpoint, ValueError):
