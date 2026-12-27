@@ -3798,3 +3798,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **6/5/4 = 15/30**; single-worker scope, capture loss, real/sim labels.
 - **Added README `Limitations and prior art` section:** single-worker hardware scope and oracle-tested multi-worker support; independent-capture loss and capture policy; application cooperation/AdmissionFence requirement; fresh-stack vs live-fork/TCP distinction; exact simulated-vs-real artifact list; explicit prior-art acknowledgement (combination claim, not per-component novelty).
 - **Verification:** docs/site tests + verifier; no code/evidence changes this cycle. Live site labels were already verified (scope banner, MOTION RECONSTRUCTION, ACTUAL LIVE TERMINAL CAPTURE, SIMULATION tags).
+
+### 2026-12-27 - cycle 301 (judge round 23: 24/22/10; permanent video badges)
+
+- **Blind judges on `d5044b2`:**
+  - Sponsor engineer: **9/8/7 = 24/30** (Fleet Cut correctness 9, SDK 8, real-cluster evidence 7); ranked 1st-tier; top gap single-worker hardware.
+  - Veteran engineer: **7/8/7 = 22/30**; top-tier/#1; asked for fake-plane automated 2-worker capacity scenario test.
+  - Skeptical engineer: **2/3/5 = 10/30** (harsh outlier); asked for non-removable SIMULATION labels on fake-plane overview content.
+- **Site video badges:** added permanent overlay badges directly on videos — `MOTION RECONSTRUCTION` on the 87 s proof film and `SIMULATION · FAKE PLANE` on the 58 s overview film — alongside the existing scope banner, section tags and film notes.
+- **Verification:** docs/site tests 21 pass; verifier PASS 24; full `./scripts/check.sh` rerun below; site deployed to gh-pages.
