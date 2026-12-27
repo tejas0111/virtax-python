@@ -18,6 +18,46 @@ def test_parse_or_none():
     assert _parse_or_none("1\n3\n") is None
 
 
+def test_back_to_back_defers_restores_and_separates_windows(monkeypatch):
+    from types import SimpleNamespace
+
+    from scripts import live_transaction_fleet as tx
+
+    events = []
+    counts = iter([2, 8])
+
+    def capture(mid, **kwargs):
+        events.append(mid)
+        return SimpleNamespace(id="point-" + mid)
+
+    def status(*args):
+        events.append("sample")
+        return {"orders": list(range(1, next(counts) + 1))}
+
+    def restore(client, point, tier, *args):
+        events.append("restore")
+        return "".join(f"{i}\n" for i in range(1, {"web": 3, "db": 5, "cache": 6}[tier] + 1))
+
+    monkeypatch.setattr(tx, "_client_status", status)
+    monkeypatch.setattr(tx, "_restore_ledger", restore)
+    monkeypatch.setattr(tx, "_fresh_next", lambda c, raw, *a: {
+        "ledgers": raw, "order": 4, "reply": "out-of-sequence 4", "result": "rejected", "exit_code": 3,
+    })
+    ids = []
+    client = SimpleNamespace(machine=SimpleNamespace(capture=capture))
+    row = tx._back_to_back(client, {k: k for k in (*tx.TIERS, "client")}, ids, 10, [])
+    assert events == ["sample", "web", "db", "cache", "sample", *["restore"] * 3]
+    assert ids == ["point-web", "point-db", "point-cache"]
+    assert row["pre_ack_missing_any"] == 0
+    assert row["capture_window_acks"] == 6
+    assert row["capture_window_missing_from_earliest"] == 5
+    assert row["next"]["unchanged"]
+    assert tx._reproduced_control(row)
+    assert not tx._reproduced_control({**row, "pre_ack_missing_any": 1})
+    assert not tx._reproduced_control({**row, "lengths": {"web": 3, "db": 5, "cache": 5}})
+    assert not tx._reproduced_control({**row, "end_capture_acks": 4})
+
+
 def test_summary_lengths_and_divergence():
     ledgers = {"web": "1\n2\n", "db": "1\n2\n3\n", "cache": "1\n2\n"}
     summary = _summary(ledgers)

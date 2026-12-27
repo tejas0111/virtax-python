@@ -160,14 +160,30 @@ def live(ind, fleet):
     )
 
 
-def transaction_fleet(ind, fleet):
+def transaction_fleet(ind, fleet, fast):
     def digest(n):
         require(type(n) is int and 0 < n <= 1_000_000, "invalid ledger length")
         return hashlib.sha256("".join(f"{i}\n" for i in range(1, n + 1)).encode()).hexdigest()
 
-    for path in (ind, fleet):
+    arms = (ind, fleet, fast)
+    for path in arms:
         require(set(path["points"]) == set(TIERS), "invalid point tiers")
-    distinct([*ind["points"].values(), *fleet["points"].values()], 6)
+    distinct([p for arm in arms for p in arm["points"].values()], 9)
+    pre, end = fast["pre_capture_acks"], fast["end_capture_acks"]
+    span = fast["capture_span_ms"]
+    require(type(span) in (int, float) and math.isfinite(span) and span > 0, "invalid span")
+    require(positive(pre) and positive(end) and end > pre, "invalid capture window")
+    sizes = fast["lengths"]
+    require(set(sizes) == set(TIERS), "invalid back-to-back tiers")
+    hashes = {tier: digest(sizes[tier]) for tier in TIERS}
+    web = sizes["web"]
+    require(pre <= web < sizes["db"] < sizes["cache"] <= end, "invalid back-to-back bounds")
+    expect(fast, mode="back_to_back", ledger_divergent=True, end_ids=sizes, sha256=hashes,
+           pre_ack_missing_any=0, capture_window_acks=end - pre,
+           capture_window_missing_from_earliest=end - web,
+           capture_window_missing_from_any=end - min(sizes.values()))
+    expect(fast["next"], order=web + 1, result="rejected", unchanged=True, exit_code=3,
+           reply=f"out-of-sequence {web + 1}")
     boundaries = ind["boundary_orders"]
     require(set(boundaries) == set(TIERS), "invalid boundary tiers")
     lengths = [ind[f"ledger_{t}"][0] for t in TIERS]
@@ -730,7 +746,7 @@ def check(name, d, build):
         else:
             require(set(d["machines"]) == {*TIERS, "client"}, "invalid machines")
             distinct(d["machines"].values(), 4)
-            transaction_fleet(ind, fleet)
+            transaction_fleet(ind, fleet, d["back_to_back"])
     else:
         raise ValueError("missing evidence validator")
 

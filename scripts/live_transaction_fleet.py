@@ -238,6 +238,56 @@ def _summary(ledgers: dict[str, str]) -> dict[str, Any]:
     }
 
 
+def _back_to_back(client, machines, point_ids, timeout, cleanup):
+    """No restores, order waits or client reads between the three captures."""
+    before = _client_status(client, machines["client"])["orders"]
+    points = {}
+    start = time.monotonic()
+    for tier in TIERS:
+        point = client.machine.capture(
+            machines[tier], name=f"tx3-b2b-{tier}", wait=True, timeout=timeout
+        ).id
+        point_ids.append(point)
+        points[tier] = point
+    span = time.monotonic() - start
+    after = _client_status(client, machines["client"])["orders"]
+    if not before or after[:len(before)] != before or after != list(range(1, len(after) + 1)):
+        raise ValueError("client acknowledgments are not a growing contiguous prefix")
+    raw = {t: _restore_ledger(client, points[t], t, timeout, cleanup) for t in TIERS}
+    summary = _summary(raw)
+    parsed = summary["parsed"]
+    if not all(parsed.values()):
+        raise ValueError("empty or malformed back-to-back ledger")
+    common = set.intersection(*(set(parsed[t]) for t in TIERS))
+    window = set(after[len(before):])
+    next_write = _fresh_next(client, raw, timeout, cleanup)
+    next_write["unchanged"] = next_write.pop("ledgers") == raw
+    return {
+        "mode": "back_to_back", "points": points, "capture_span_ms": round(span * 1000, 3),
+        "pre_capture_acks": len(before), "end_capture_acks": len(after),
+        "pre_ack_missing_any": len(set(before) - common), "capture_window_acks": len(window),
+        "capture_window_missing_from_earliest": len(window.difference(parsed["web"])),
+        "capture_window_missing_from_any": len(window - common),
+        "ledger_divergent": not summary["equal"], "lengths": summary["lengths"],
+        "end_ids": {t: parsed[t][-1] for t in TIERS}, "sha256": summary["sha256"],
+        "next": next_write,
+    }
+
+
+def _reproduced_control(row):
+    """Distinguish a repeat of the recorded three-way split from other outcomes."""
+    web, db, cache = (row["lengths"][tier] for tier in TIERS)
+    return (
+        row["pre_capture_acks"] <= web < db < cache <= row["end_capture_acks"]
+        and row["pre_ack_missing_any"] == 0
+        and row["capture_span_ms"] > 0
+        and row["next"] == {
+            "order": web + 1, "result": "rejected", "reply": f"out-of-sequence {web + 1}",
+            "exit_code": 3, "unchanged": True,
+        }
+    )
+
+
 def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
     started = time.monotonic()
     build = ""
@@ -346,6 +396,11 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         process.end()
         state = _wait_orders(client, machines["client"], 3, timeout)
 
+        fast = _back_to_back(client, machines, point_ids, timeout, cleanup)
+        result["back_to_back"] = fast
+        if not _reproduced_control(fast):
+            errors.append("back-to-back control did not reproduce the recorded split and rejection")
+
         # Independent captures of the three tier guests at spaced moments.
         ind = result["independent"]
         ind["boundary_orders"] = {}
@@ -392,6 +447,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             errors.append("fresh independent stack did not cleanly reject the next order")
 
         # Coordinated Fleet Cut across the three real tier guests.
+        control_errors = len(errors)
         pre = _wait_orders(client, machines["client"], len(state["orders"]) + 1, timeout)
         cut = fleet_cut(
             client, [machines[tier] for tier in TIERS], service=SERVICE, timeout=timeout
@@ -444,7 +500,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
                     or any(persisted[tier] != [*restored, expected_order] for tier in TIERS)
                 ):
                     errors.append(f"fresh fleet stack failed to apply order {expected_order}")
-                elif not errors:
+                elif len(errors) == control_errors:
                     fleet["consistent"] = True
         if not errors:
             result["status"] = "consistent"

@@ -10,7 +10,8 @@ retried the same ID on `busy` or a lost reply.
 | [Recorded result](../evidence/cluster-2026-12-26/transaction-fleet.json) | Independent points, back-to-back (~4.1 s) | Fleet Cut |
 | --- | --- | --- |
 | Restored ledger ends (web / db / cache) | 5 / 25 / 45 | 4,663 / 4,663 / 4,663 |
-| Capture window | 111 acks during window; 110 missing from earliest tier; 0 of 4 pre-capture acks missing | 0 of 4,649 pre-cut acknowledgments missing |
+| Before capture: preserved / acknowledged | 4 / 4 | 4,649 / 4,649 |
+| During capture | 111 additional acks; 110 missing from earliest tier | Not measured on the same boundary |
 | Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 4664`; all three files read back as 1–4,664 |
 
 The `back_to_back` arm takes the three real points immediately one after the
@@ -20,6 +21,24 @@ missing from it. A separate **spaced-capture** (`independent`, `mode:
 staggered`) run restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged
 orders (IDs 2315–3460); its fresh stack rejected `out-of-sequence 2315`.
 Missing-order counts are reported separately for the two arms.
+
+**Verification versus reproduction.** `python scripts/verify_evidence.py`
+checks the recorded control without a cluster. With contiguous IDs, the
+window contains 115 − 4 = 111 acknowledgments. Web ends at 5, leaving
+115 − 5 = 110 missing from that window. The verifier recomputes the three
+prefix hashes and checks the rejected next write. It cannot independently
+observe the clock or establish when the client acknowledged each order.
+
+The current [runner](../scripts/live_transaction_fleet.py) reconstructs the
+back-to-back procedure; the original capture script for this arm was not
+retained. It samples the client's status immediately before and after three
+blocking capture calls, then restores the ledgers. The timer measures the
+calls alone; the samples include status-read latency. No artificial waits,
+restores or client reads occur between captures. A run that does not tear is
+retained as a failed reproduction, not retried until it tears. This path has
+been tested with controlled inputs, not re-run on hardware. Do not expect
+identical counts. The recorded Fleet Cut's post-resume total is not a
+capture-window measurement.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
 stopped its serial request loop. The hooks verified each tier was stopped

@@ -44,6 +44,26 @@ def test_real_bundle(tmp_path):
 verify = runpy.run_path(str(CLI))["verify"]
 
 
+def test_back_to_back_without_manifest(bundle):
+    (bundle / "MANIFEST.json").unlink()
+    path = bundle / "transaction-fleet.json"
+    original = path.read_text()
+    for field, bad in {
+        "capture_window_acks": 110, "capture_window_missing_from_earliest": 0,
+        "pre_ack_missing_any": 1, "capture_window_missing_from_any": 111,
+        "end_capture_acks": 114, "ledger_divergent": False, "capture_span_ms": -1,
+        "end_ids": {}, "sha256": {}, "next": {}, "points": {}, "lengths": {},
+    }.items():
+        data = json.loads(original)
+        data["back_to_back"][field] = bad
+        path.write_text(json.dumps(data))
+        assert path.name in verify(bundle)["failures"], field
+    data = json.loads(original)
+    del data["back_to_back"]
+    path.write_text(json.dumps(data))
+    assert path.name in verify(bundle)["failures"]
+
+
 @pytest.mark.parametrize(
     "path",
     sorted(EVIDENCE.glob("*.json")),
