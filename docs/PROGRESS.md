@@ -4279,3 +4279,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - New `test_real_client_apply_warm_copies_rules_twelve_full_stack` (`tests/test_capacity_auto.py`): an unpinned point over the real `Client` + fake socket at rules 12 starts as a warm deficit, `capacity_gate_auto(..., apply_copies=True)` calls `Point.Pin`, re-evaluates, and reports `fit` with `whole_on ["x","y"]`, empty copy advice and both workers drain-safe.
   - `docs/BENCHMARKS.md` model-check table names this test; `CHANGELOG.md` notes the fake pin behaviour. Suite **1,207 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,207.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,207 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c344.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `deeaa8b` verified: `1,207` (4×), docs "1,207 passed".
+
+### 2026-12-27 - cycle 345 (judge round 67: 22/17/19; no feasible new code; cluster & field unchanged)
+
+- **Blind judges on `6bbe158` (read-only; no stray files):**
+  - Sponsor engineer: **8/7/7 = 22/30**, rank top (fit 8, novelty 7, usefulness 7); single worker, guest-service dependency, fresh-stack order 6 rejection — live process/TCP resume is proven separately in `fork-continue-live.json` / `session-continue-live.json`; asks a Resume ledger+TCP demo (already the 87 s film and evidence).
+  - Veteran engineer: **5/6/6 = 17/30**, rank 2/3 (correctness 5, completeness 6, resilience 6); rules-10 pin, no rules-12 real run, multi-worker untested, DiskLost real-hw untested; asks 0.1.23 recapture (documented one-way).
+  - Skeptical engineer: **8/6/5 = 19/30**, rank 3/5; verification 8, real-cluster limit 6, rules drift v10→v12 5.
+- **External state checked:** remote cluster `10.40.14.123:7400` still build `8c7846ee18fee6db`, **rules 10**, leader ctl-0; GitHub search shows the same public entry list as the 27 Dec update; upstream still 0.1.23. No boxd reply yet.
+- **No feasible code/doc change:** no new actionable defect; remaining asks are the documented external hardware / one-way recapture limits.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
