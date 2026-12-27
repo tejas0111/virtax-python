@@ -4130,3 +4130,12 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `discover_manifest(client, forks=3, points="pnt_a")` previously iterated the string character by character (`"p"`, `"n"`, …) as point names; now raises `ManifestError("invalid_points")` like an empty list.
   - New parametrized rejection case; suite **1,181 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,181.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,181 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c330.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `3c42875` verified: `1,181` (4×), docs "1,181 passed".
+
+### 2026-12-27 - cycle 331 (judge round 53: 20/28/–; Disk.lost surfaced in README)
+
+- **Blind judges on `6a875b2` (awaiting boxd reply):**
+  - Sponsor engineer: **7/7/6 = 20/30**, top quartile; single worker, 110/111 capture loss, fake bookkeeping in the labelled local demo; asks multi-worker capacity gate (external).
+  - Veteran engineer: **10/10/8 = 28/30**, Excellent (rules-12 handling 10, backward compat 10, capacity 8); single worker, capture loss, and noted the fresh ledger stack rejects the next order — live/TCP resume is proven separately in `fork-continue-live.json` / `session-continue-live.json`.
+  - Skeptical engineer: stalled in model phase for several minutes without scores; stopped and recorded as no result.
+- **Doc improvement — rules-12 `Disk.lost` made visible in README:** a sentence under the version-status table now states that under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named), linking `UPGRADE_NOTES.md`. This addresses the recurring "Disk.lost hidden" judge comment.
+- **No code/site change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on cycle 330 (`f3e3507`: ALL CHECKS PASSED, 1,181 passed, 2 skipped, 1 xfailed).

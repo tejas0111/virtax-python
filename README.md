@@ -19,6 +19,8 @@ In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,
 | Real-cluster evidence bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | Fake control plane, local demos, 58 s / 89 s films | simulated and labelled |
 
+Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
+
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
 [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests
