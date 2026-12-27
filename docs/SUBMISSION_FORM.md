@@ -20,14 +20,13 @@ current revision:
 
 **What you built (paste-ready):**
 
-> virtax-flow is a release-safety lab for stateful apps on virtax: it captures a
-> fleet of networked guests at one consistent boundary (Fleet Cut), restores
-> forks that keep running and serving, and verifies offline that no acknowledged
-> order was lost. On a real single-node virtax 0.1.21 cluster, fair back-to-back
-> independent checkpoints ~4.1 s apart restored three guests at 5/25/45 and lost
-> 110 of 111 capture-window acknowledgments, while Fleet Cut preserved all 4,649
-> pre-cut acknowledgments, persisted order 4,664 on every tier, and restored
-> forks resumed their stopped processes and accepted order 210 over TCP. Under
+> virtax-flow coordinates checkpoints across networked virtax guests and checks
+> whether the restored application can safely accept its next write. On one
+> virtax 0.1.21 worker both strategies kept every pre-capture acknowledgment,
+> but independent points restored ledgers at 5/25/45 and rejected order 6,
+> while Fleet Cut restored three equal ledgers at 4,663 and fresh services
+> persisted order 4,664 on all three; separately, restored forks resumed
+> stopped processes and accepted order 210 over TCP. Under
 > the hood it drives `Machine/Capture`, `Point/Ready`, `Disk/Copy`,
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
 > `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
@@ -153,7 +152,7 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1213 passed, 2 real-cluster skipped; ruff/mypy clean;
+- **How it is built:** 1217 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -186,14 +185,14 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
       `cluster-info.txt` + `proof3.log` committed in
       `evidence/cluster-2026-12-26/`; README/SUBMISSION/site state which
       numbers are real and which are fake-plane.
-- [x] `pytest -q` → `1213 passed, 2 skipped, 1 xfailed` without cluster credentials.
+- [x] `pytest -q` → `1217 passed, 2 skipped, 1 xfailed` without cluster credentials.
 - [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [x] Live screen recording: `docs/demo/live-run.mp4`, 139.87 s raw terminal execution on the real cluster (served as direct `video/mp4` at `https://tejas0111.github.io/virtax-python/assets/live-run.mp4`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [x] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,213 tests, 24 JSON, all three video badges; checked 27 Dec 2026).
+- [x] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 24 JSON, all three video badges; checked 27 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

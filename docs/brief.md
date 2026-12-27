@@ -27,6 +27,12 @@ session demo. Lead instead with a release engineer's harder question: after
 restoring three tiers, which acknowledged orders survive, and does the next
 write stick on all three? Use the independent capture as the measured control.
 
+27 Dec, cycle 359: rechecked the official criteria above and PyPI (0.1.23).
+[Holdfast's example](https://github.com/GGGODLIN/holdfast#readme) describes
+the peer resetting a connection before wake. That is a different failure
+from a restored application rejecting the next order. Compare writes after
+restore, not a during-capture loss count against a pre-capture guarantee.
+
 ## What the page says (as of today)
 
 - **Dates**: 21 Dec 2026 - 2 Jan 2027, submissions close **2 Jan 2027 23:59 CET**.

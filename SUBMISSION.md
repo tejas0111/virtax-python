@@ -12,7 +12,7 @@
 
 ## Hook
 
-**A fair back-to-back rollback still lost 110 confirmed orders. Fleet Cut lost none of 4,649.** Three networked web/db/cache guests ran on one worker; a fourth guest submitted one order at a time outside the cut. In the [three-guest run](evidence/cluster-2026-12-26/transaction-fleet.json), separate checkpoints taken back-to-back across a ~4.1 s window restored web/db/cache at **5 / 25 / 45**. Of 111 orders acknowledged during that capture window, **110 were missing from the earliest restored tier** (all 4 pre-capture acknowledgments survived). A fresh stack rejected order 6 without changing any ledger. In a separate spaced-capture run, independent points restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders (IDs 2315–3460); its fresh stack rejected 2,315.
+**Both restores preserved pre-capture acknowledgments. Only Fleet Cut restored equal ledgers that accepted the next write.** Three networked web/db/cache guests ran on one worker; a fourth guest submitted one order at a time outside the cut. In the [three-guest run](evidence/cluster-2026-12-26/transaction-fleet.json), separate checkpoints taken back-to-back across a ~4.1 s window restored web/db/cache at **5 / 25 / 45**. Of 111 orders acknowledged during that capture window, **110 were missing from the earliest restored tier** (all 4 pre-capture acknowledgments survived). A fresh stack rejected order 6 without changing any ledger. In a separate spaced-capture run, independent points restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders (IDs 2315–3460); its fresh stack rejected 2,315.
 
 Fleet Cut restored identical ledgers at **4,663** on all three tiers (same SHA-256), covering all **4,649** pre-cut acknowledgments and forming a strict prefix of **6,257** orders observed after Resume. A fresh stack persisted **4,664** on all three tiers. Cleanup succeeded (232.74 s total).
 
@@ -258,7 +258,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1213 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

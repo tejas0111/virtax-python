@@ -64,7 +64,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23 SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** `pytest -q` → **1,213 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** `pytest -q` → **1,217 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.23` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
@@ -119,6 +119,25 @@ retrieval from the cluster host was
 It records the server build and check results, not the client revision,
 cleanup inventory or capacity probe. Those are operator observations, not
 independent attestations. Neither run tested a rules-12 server.
+
+## Identifying the client on a new run
+
+`python -m virtax_flow conformance --json report.json` now saves `client_version`
+(virtax-flow, **not** the upstream SDK), `client_source_sha256`, and `server_rules`.
+The server build and rules come from the same `cluster.version` check. A failed
+check leaves the build unknown and rules null, even if the server recovers.
+
+To compare a checkout with a report, run from the repo root:
+
+```sh
+PYTHONPATH=src python -c 'from virtax_flow.conformance import _source_digest; print(_source_digest())'
+```
+
+This hashes sorted package-relative Python file names (UTF-8, `/` separators,
+NUL terminator), each followed by its raw SHA-256 digest. A missing fingerprint
+is not a match. This identifies on-disk source at check start, not dependencies,
+loaded bytecode, a Git commit or independent attestation. Historical reports
+remain unchanged.
 
 ## Re-baselining the evidence on a newer virtax release
 

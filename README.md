@@ -1,8 +1,8 @@
 # virtax-flow — Will a restore keep every confirmed order?
 
-**Even back-to-back checkpoints ~4.1 s apart lost 110 confirmed orders from the earliest restored tier (web 5 / db 25 / cache 45). Fleet Cut restored all three tiers at 4,663, preserved all 4,649 pre-cut acknowledgments, and durably accepted order 4,664 on every tier.**
+**Independent checkpoints restored web, db and cache at 5 / 25 / 45. The restarted stack rejected order 6. Fleet Cut restored all three at 4,663 and persisted order 4,664 on every tier.**
 
-In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged orders (IDs 2315–3460). Fleet Cut exists so a restore cannot choose between two acknowledged histories. The two headline numbers come from the same real run: the independent back-to-back checkpoints restored only 5 / 25 / 45, while the coordinated Fleet Cut later restored 4,663 containing every pre-cut acknowledgment.
+Both methods preserved every order acknowledged before capture: 4 of 4 for the independent points and 4,649 of 4,649 for Fleet Cut. The difference was whether the ledgers agreed. Of 111 orders acknowledged **during** the independent capture window, 110 were absent from the earliest tier. Fleet Cut did not record an equivalent window count. [Inspect the experiment](docs/TRANSACTION.md).
 
 **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
@@ -22,7 +22,7 @@ In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,
 
 Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored 4,663 equal orders where independent captures restored 5/25/45; 24 JSON verifier pass and 1,213 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored 4,663 equal orders where independent captures restored 5/25/45; 24 JSON verifier pass and 1,217 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
@@ -242,7 +242,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1213 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1217 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -571,7 +571,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1213 passed, 2 skipped, 1 xfailed
+1217 passed, 2 skipped, 1 xfailed
 ```
 
 | File | What it covers |
