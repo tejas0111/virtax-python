@@ -4084,3 +4084,15 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - `capacity_gate_auto` now filters out empty target lists and skips applying when nothing is actionable, leaving the evaluated report intact. The public `apply_warm_copies` API keeps its strict validation (`{"pnt_a": []}` still raises `invalid_worker`; existing test unchanged).
   - New test `test_capacity_gate_auto_apply_copies_skips_empty_target_lists`; suite **1,175 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` documents discovery usability (failed/doubtful/lost) and the empty-target skip; counts and screenshot gallery updated to 1,175.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,175 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c326.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `b268542` verified: `1,175` (4×), docs "1,175 passed".
+
+### 2026-12-27 - cycle 327 (judge round 49: 24/22/22; apply_warm_copies input validation; 1,178 tests)
+
+- **Blind judges on `2100126` (user's reply to Hidde sent; awaiting boxd response):**
+  - Sponsor engineer: **8/8/8 = 24/30**, rank 2/3; single worker, capture acks lost, capacity deficit on loss; suggests capacity guard in Fleet Cut (pairing documented in `CAPACITY.md`).
+  - Veteran engineer: **7/7/8 = 22/30**, rank **1**; 1-worker scope, 0.1.21 pin, Fleet Cut latency; multi-worker upgrade path external.
+  - Skeptical engineer: **7/7/8 = 22/30**, upper-middle; evidence predates rules 11/12 `Disk.lost` (documented), "docs drift" checked — current surfaces all said 1,175 at that commit, older counts only in historical `PROGRESS.md`/checkpoint; capacity advice limits stem from the rules-10 evidence.
+- **Feasible bug fix shipped — `apply_warm_copies` worker-list validation** (`src/virtax_flow/capacity.py`):
+  - A bare string target (`{"pnt_a": "worker-0"}`) was iterated letter by letter, producing eight single-character worker names (all passing `_name`) and pinning the point to bogus workers; `None` raised an uncaught `TypeError`; numbers were coerced with `str()`.
+  - Now a string/bytes or non-iterable value raises `ManifestError("invalid_worker")`, and every entry must be a `str` passing `_name`. Existing semantics (`[]` → invalid_worker in the direct API; `{}` no-op) unchanged.
+  - Three new parametrized rejection cases (bare string, `[123]`, `None`); suite **1,178 passed, 2 skipped, 1 xfailed**. Counts and screenshot gallery updated to 1,178.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,178 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c327.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `cc04542` verified: `1,178` (4×), docs "1,178 passed".
