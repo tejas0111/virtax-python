@@ -200,6 +200,13 @@ no forks and never relocates existing machines.
   requested point ID whose whole copy should exist on each added worker so warm
   placement survives a loss under the same assumptions; empty when no workers
   are recommended (or the estimate is unavailable).
+
+Points blocked by an issue (`point_failed`, `point_doubtful`, `disk_lost`, …)
+cannot be copied or started from and no added worker rescues them: their
+blocker is reported in `issues` and their demand still counts in
+`slots_needed_min`, but they are excluded from `copy_points_for_warm`,
+`warm_copy_targets`, `warm_copies_for_added_workers` and the
+`additional_workers` sizing total.
 - **`drain_safe_workers`** — candidate workers whose loss scenario still fits
   both warm and pool placement; under this model they can be drained, removed
   or returned to a spare pool without creating a deficit.

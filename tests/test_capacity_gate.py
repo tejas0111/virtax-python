@@ -461,6 +461,37 @@ def test_rules_twelve_lost_disk_blocks_its_point() -> None:
     assert r["scenarios"][0]["warm"]["missing_min"] == r["demand"]
     lost = [i for i in r["issues"] if i["code"] == "disk_lost"]
     assert lost == [{"code": "disk_lost", "point": "pnt_a", "disk": "dsk_b", "worker": None, "field": None}]
+    # A blocked point cannot be copied or rescued by added workers, so the
+    # actionable advice leaves it out.
+    assert r["advice"]["copy_points_for_warm"] == []
+    assert r["advice"]["warm_copy_targets"] == {}
+    assert r["advice"]["warm_copies_for_added_workers"] == []
+    assert r["advice"]["additional_workers"] == 0
+
+
+def test_advice_excludes_blocked_points_but_keeps_usable_ones() -> None:
+    s = Stub()
+    lost_point = point("pnt_b")
+    lost_point.disks[0].disk = "dsk_lost"
+    s.points["pnt_b"] = lost_point
+    lost = disk("dsk_lost")
+    lost.lost = "x"
+    s.disks["dsk_lost"] = lost
+    # pnt_a needs one added 4-slot worker to survive a loss; blocked pnt_b's
+    # extra 2 forks must not inflate the worker estimate or copy lists.
+    r = s.run(points=[{"point": "pnt_a", "forks": 5}, {"point": "pnt_b", "forks": 2}])
+    assert "disk_lost" in codes(r)
+    advice = r["advice"]
+    assert advice["additional_workers"] == 1
+    assert advice["warm_copies_for_added_workers"] == ["pnt_a"]
+    assert advice["copy_points_for_warm"] == []
+    # With a baseline warm gap on the usable point, only it is named.
+    s.points["pnt_a"].pinned.Clear()
+    r = s.run(points=[{"point": "pnt_a", "forks": 2}, {"point": "pnt_b", "forks": 1}])
+    advice = r["advice"]
+    assert advice["copy_points_for_warm"] == ["pnt_a"]
+    assert advice["warm_copy_targets"] == {"pnt_a": ["x", "y"]}
+    assert "pnt_b" not in advice["warm_copy_targets"]
 
 
 def test_pin_rules_and_warnings() -> None:

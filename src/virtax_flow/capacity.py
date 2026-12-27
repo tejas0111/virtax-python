@@ -719,6 +719,7 @@ def _advice(
     lower: dict[str, int],
     scenarios: list[Report],
     known_pairs: set[Pair],
+    blocked: set[str],
 ) -> Report:
     """Turn the baseline proof into compact, model-relative next steps.
 
@@ -726,11 +727,17 @@ def _advice(
     confirmed slot count, is eligible for every point, and holds whole copies
     for warm placement. It is a sizing hint under the same model, not a
     reservation; ``copy_points_for_warm`` lists the baseline warm-cut points.
+
+    Points blocked by a failed, doubtful or lost disk are left out of the
+    actionable fields: they cannot be copied or started from and no added
+    worker rescues them. Their demand still counts in ``slots_needed_min`` and
+    their blocker is reported in ``issues``.
     """
     baseline = scenarios[0]
     warm_missing = max(row["warm"]["missing_min"] for row in scenarios)
     pool_missing = max(row["pool"]["missing_min"] for row in scenarios)
-    total = sum(demand.values())
+    usable = {point: count for point, count in demand.items() if point not in blocked}
+    total = sum(usable.values())
     slots = [n for n in lower.values() if n > 0]
     max_slots = max(slots, default=None)
     additional: int | None = None
@@ -750,7 +757,9 @@ def _advice(
             additional = None
     warm_cut = baseline["warm"]["possible"].get("cut")
     copy_points = (
-        sorted(warm_cut["points"]) if baseline["warm"]["missing_min"] > 0 and warm_cut else []
+        sorted(point for point in warm_cut["points"] if point not in blocked)
+        if baseline["warm"]["missing_min"] > 0 and warm_cut
+        else []
     )
     copy_targets = {
         point: sorted(worker for p, worker in known_pairs if p == point) for point in copy_points
@@ -768,7 +777,7 @@ def _advice(
         additional_workers=additional,
         copy_points_for_warm=copy_points,
         warm_copy_targets=copy_targets,
-        warm_copies_for_added_workers=sorted(demand) if additional else [],
+        warm_copies_for_added_workers=sorted(usable) if additional else [],
         drain_safe_workers=drain_safe,
     )
 
@@ -877,7 +886,7 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
         decision=decision,
         issues=issues.render(),
     )
-    report["advice"] = _advice(report, demand, lower, scenarios, pool.known)
+    report["advice"] = _advice(report, demand, lower, scenarios, pool.known, blocked)
 
 
 def evaluate(manifest: Manifest, snapshot: Snapshot) -> Report:
