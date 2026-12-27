@@ -4349,3 +4349,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **Doc refinement — re-baseline manifest snippet is release-agnostic:** `REPRODUCE_ALL.md` manifest generator now reads `rules` from `cluster-info.txt` (`RULES: N`) instead of hardcoding `10`; `UPGRADE_NOTES.md` step 3 updated to match.
 - **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream still 0.1.23; no boxd reply yet.
 - **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24; code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 352 (judge round 74: 25/19/26; no feasible new code; `-m cluster` checked)
+
+- **Blind judges on `a80ad32` (read-only; no stray files):**
+  - Sponsor engineer: **8/10/7 = 25/30**, rank 2 (correctness 8, verification 10, resilience 7); 110-order loss, 5/10 benchmark divergence, multi-worker untested; asks multi-worker capacity oracle + warm-copy config (oracle/property tests + `apply_warm_copies` exist; hardware external).
+  - Veteran engineer: **8/7/4 = 19/30**, rank #2; stale build/rules-10 evidence, DiskLost fake-only, single-worker deficit.
+  - Skeptical engineer (via `inferdex-dsv4-eco`): **9/9/8 = 26/30**; flags 0.1.23 claims fake-only, manifest unanchored (now digest-validated by `verify_evidence.py`; external signature absence is documented), and "README `-m cluster` mismatch" — checked: `pytest --collect-only -q -m cluster` collects exactly the 2 cluster tests, marker exists in `pyproject.toml`, README/evidence text matches.
+- **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream 0.1.23; GitHub field list unchanged (10 repos, same entries); no boxd reply yet.
+- **No feasible code/doc change:** every finding is external/documented or already addressed/checked.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `de684a2` (ALL CHECKS PASSED, 1,212 passed, 2 skipped, 1 xfailed).
