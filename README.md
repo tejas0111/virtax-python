@@ -21,7 +21,7 @@ In a separate spaced-capture run, independent points restored 2,314 / 2,885 / 3,
 
 Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored 4,663 equal orders where independent captures restored 5/25/45; 24 JSON verifier pass and 1,207 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored 4,663 equal orders where independent captures restored 5/25/45; 24 JSON verifier pass and 1,212 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
@@ -241,7 +241,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1207 passed, 2 cluster tests skipped
+pytest -q                        # 1212 passed, 2 cluster tests skipped
 ```
 
 Against a real cluster:
@@ -570,7 +570,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1207 passed, 2 skipped
+1212 passed, 2 skipped
 ```
 
 | File | What it covers |

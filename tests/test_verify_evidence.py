@@ -52,9 +52,9 @@ def test_required_artifact(bundle, path):
         return
     target = bundle / path.name
     target.unlink()
-    assert set(verify(bundle)["failures"]) == {path.name}
+    assert set(verify(bundle)["failures"]) == {path.name, "MANIFEST.json"}
     target.write_text("{}")
-    assert set(verify(bundle)["failures"]) == {path.name}
+    assert set(verify(bundle)["failures"]) == {path.name, "MANIFEST.json"}
 
 
 def test_unknown_artifact(bundle):
@@ -143,7 +143,28 @@ def test_tampering(bundle, name, field, value):
         node = node[int(part) if part.isdigit() else part]
     node[key] = value
     path.write_text(json.dumps(data))
-    assert set(verify(bundle)["failures"]) == {path.name}
+    assert set(verify(bundle)["failures"]) == {path.name, "MANIFEST.json"}
+
+
+@pytest.mark.parametrize("change", ["digest", "build", "rules", "missing", "extra"])
+def test_manifest_integrity(bundle, change):
+    path = bundle / "MANIFEST.json"
+    data = json.loads(path.read_text())
+    if change == "digest":
+        data["files"]["conformance.json"] = "0" * 64
+    elif change == "build":
+        data["build"] = "other"
+    elif change == "rules":
+        data["rules"] = 11
+    elif change == "missing":
+        (bundle / "conformance.json").unlink()
+    elif change == "extra":
+        data["files"]["../outside"] = "0" * 64
+    path.write_text(json.dumps(data))
+    failures = verify(bundle)["failures"]
+    assert "MANIFEST.json" in failures
+    if change == "missing":
+        assert "conformance.json" in failures
 
 
 def test_duplicate_point(bundle):

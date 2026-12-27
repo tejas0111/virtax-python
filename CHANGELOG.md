@@ -165,6 +165,9 @@ follows [Semantic Versioning](https://semver.org/).
 - The fake control plane's `Point.Pin`/`Disk.Pin` now record the pinned state
   and `Unpin` clears it (matching the API shape), enabling full-stack advice and
   `--apply-warm-copies` remediation tests.
+- `scripts/verify_evidence.py` validates `MANIFEST.json` when present: schema,
+  build, rules generation, and SHA-256 of every listed file (rejecting path
+  traversal names); an absent manifest is still allowed.
 - `capacity-gate` with a manifest file rejects discovery-only flags
   (`--forks`, `--points`, `--safety-margin-bytes`, `--write-manifest`,
   `--apply-warm-copies`) as `invalid_invocation`; manifest parser error codes are

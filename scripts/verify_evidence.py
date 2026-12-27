@@ -741,10 +741,13 @@ def verify(directory):
     try:
         info = (directory / "cluster-info.txt").read_text()
         (build,) = re.findall(r"^CLUSTER BUILD: (\S+)$", info, re.M)
-        require("RULES: 10" in info.splitlines(), "expected rules 10")
+        (rules_text,) = re.findall(r"^RULES: (\d+)$", info, re.M)
+        rules = int(rules_text)
+        require(rules == 10, "expected rules 10")
     except (OSError, ValueError) as exc:
         failures["cluster-info.txt"] = str(exc)
         build = None
+        rules = None
     present = {
         path.stem
         for path in directory.glob("*.json")
@@ -766,6 +769,35 @@ def verify(directory):
             RecursionError,
         ) as exc:
             failures[path.name] = f"{type(exc).__name__}: {exc}"
+    manifest_path = directory / "MANIFEST.json"
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text())
+            require(
+                isinstance(manifest, dict)
+                and manifest.get("schema") == "virtax-flow-evidence-manifest-v1",
+                "manifest schema",
+            )
+            require(build is not None and manifest.get("build") == build, "manifest build")
+            require(rules is not None and manifest.get("rules") == rules, "manifest rules")
+            files = manifest.get("files")
+            require(isinstance(files, dict) and bool(files), "manifest files")
+            for name, digest in files.items():
+                require(
+                    isinstance(name, str)
+                    and name == Path(name).name
+                    and name not in ("MANIFEST.json", "MANIFEST.sha256", "MANIFEST"),
+                    f"manifest file name {name}",
+                )
+                path = directory / name
+                require(path.is_file(), f"manifest missing {name}")
+                require(
+                    isinstance(digest, str)
+                    and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+                    f"manifest digest {name}",
+                )
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
     return {
         "ok": not failures,
         "build": build,
