@@ -110,6 +110,36 @@ This shows the updated 0.1.23 client still speaks the 0.1.21 protocol on real
 hardware. It is not a real-cluster run against a 0.1.23 server; that remains
 untested (see above).
 
+## Re-baselining the evidence on a newer virtax release
+
+The committed bundle stays on 0.1.21 / rules 10. To re-baseline on 0.1.23 (or
+later) once a target cluster is available:
+
+1. **Use a fresh cluster at the target release.** The rules raise is one-way
+   (10 → 11 → 12) and 0.1.22 rebuilds and swaps the worker host module; take a
+   snapshot or a separate host if the old evidence must stay reproducible.
+2. **Re-run the proof into a new directory** following
+   [`REPRODUCE_ALL.md`](REPRODUCE_ALL.md) — all 24 reports,
+   `cluster-info.txt` and `proof3.log`. Keep the old directory and its commit
+   until the new bundle verifies.
+3. **Regenerate `MANIFEST.json`** with the snippet in `REPRODUCE_ALL.md`,
+   setting its `"rules"` field to the new cluster's rules generation (currently
+   `10`) and recording the new build from `cluster-info.txt`.
+4. **Update the verifier's pinned expectations** in
+   `scripts/verify_evidence.py` for the new bundle: the rules literals
+   (`require("RULES: 10" ...)`, `rules=10` in the capacity-gate check) and any
+   bundle-specific measured values that changed (ledger numbers, timings,
+   capacities). `python scripts/verify_evidence.py --dir <new dir>` reports each
+   mismatch by name.
+5. **Update public claims and labels**: build/rules strings in README,
+   SUBMISSION, `docs/` and the site, film labels if they show the old build,
+   the `.github/workflows/live.yml` default `version`, and the test counts if
+   tests change. Keep the old bundle's commit hash so the 0.1.21 run remains
+   reproducible.
+6. **Verify offline and in CI**: `python scripts/verify_evidence.py --dir
+   <new dir>` (expect `PASS: 24 ...`), `./scripts/check.sh`, commit/push, and
+   confirm CI and the live site.
+
 ## Remaining upstream limitations relevant to this project
 
 - `vx disk get` and the console do not show `lost` yet.

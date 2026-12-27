@@ -4309,3 +4309,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **External state:** upstream still 0.1.23; hackathon page unchanged; no new public entries; remote cluster unchanged (rules 10, build `8c7846ee18fee6db`); no boxd reply yet.
 - **No feasible code/doc change:** remaining asks are the documented external hardware / one-way recapture limits.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 348 (judge round 70: 27/21/–; documented re-baseline procedure)
+
+- **Blind judges on `d3f1733` (read-only; no stray files):**
+  - Sponsor engineer: **9/10/8 = 27/30**, rank **#1** (correctness 9, completeness 10, verifiability 8); 110/111 loss, 0.1.21 evidence pin, single worker; asks 0.1.23+ re-capture script (documented this cycle).
+  - Veteran engineer: **8/7/6 = 21/30**, top-tier (~3rd–4th); 0.1.21 pin, single-worker capacity, and "no upgrade path documented for re-capturing evidence" — addressed below.
+  - Skeptical engineer: stalled in model phase without scores; stopped and recorded as no result.
+- **Doc improvement — concrete re-baseline procedure** (`docs/UPGRADE_NOTES.md`, new section "Re-baselining the evidence on a newer virtax release"):
+  - 6 steps: fresh target-release cluster (rules one-way, 0.1.22 host module swap); re-run `REPRODUCE_ALL.md` into a new directory keeping old bundle + commit; regenerate `MANIFEST.json` with the new rules generation; update the verifier's pinned rules/measured expectations (named explicitly: `RULES: 10`, `rules=10` capacity check, bundle values); update public build/rules strings, film labels, `live.yml` default version and test counts; verify with `verify_evidence.py --dir`, `./scripts/check.sh`, CI and live site.
+- **No code/test change. Verification:** docs tests 14 passed; `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `ed763a9` (ALL CHECKS PASSED, 1,207 passed, 2 skipped, 1 xfailed).
