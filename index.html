@@ -93,7 +93,7 @@
   <p class="scope-banner" role="note"><strong>Scope:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (24 verified JSON reports); multi-worker placement/failover is untested on real hardware. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</p>
 
   <section id="result" class="metrics-section" style="padding: 24px 0 64px; border-top: 1px solid var(--rule);">
-    <p class="kicker">Verified result &middot; artifact-backed</p>
+    <p class="kicker">Verified result &middot; artifact-backed &middot; REAL CLUSTER</p>
     <h2>The winning numbers, in one place.</h2>
     <div class="metrics">
       <div class="metric"><span class="bar"></span><div class="value">110</div><div class="label">orders lost from the earliest restored tier even with back-to-back checkpoints ~4.1 s apart (111 capture-window acks; 0 of 4 pre-capture acks lost)</div></div>
@@ -192,7 +192,7 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
   </section>
 
   <section id="bisect" class="bisect-section">
-    <p class="kicker">virtax_flow.bisect &middot; checkpointed binary search</p>
+    <p class="kicker">virtax_flow.bisect &middot; checkpointed binary search &middot; SIMULATION EXAMPLE</p>
     <h2>Find the broken step<br>without replaying the prefix.</h2>
     <p class="prose">A migration has eight steps and the final health check fails. Execute each step
       once, capture a memory point after it, and binary-search the checkpoints from warm forks:
@@ -230,7 +230,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
 
   <section id="fleet" class="split">
     <div>
-      <p class="kicker">Fleet Cut &middot; one application fence, many points</p>
+      <p class="kicker">Fleet Cut &middot; one application fence, many points &middot; LOCAL FAKE-PLANE DEMO</p>
       <h2>Independent captures tear the stack.<br>Quiesce, capture, resume.</h2>
     </div>
     <div class="prose">
