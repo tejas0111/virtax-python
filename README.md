@@ -107,6 +107,15 @@ hardware** because the available host had one worker. [Reports and transcript](e
 | **Interactive replay (fake plane)** | [Step through 204 recorded control-plane events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
 | **Cross-SDK wire check** | 27/27 semantic checks agree with official `virtax` 0.1.21 on the fake ([report](docs/research/competition/differential-report.md)); 14/14 read-only observations matched on the real cluster ([evidence](evidence/cluster-2026-12-26/differential.json)) |
 
+## Limitations and prior art
+
+- **Single-worker real cluster.** Every real-cluster number comes from one KVM host with one `virtax-worker` (build `8c7846ee18fee6db`, rules 10). The capacity solver/advice supports up to 128 workers and multi-worker fits, losses, and remediation are covered by in-process oracle, property and unit tests, but multi-worker placement/failover is **untested on real hardware**.
+- **Independent captures can lose acknowledged orders.** Back-to-back points ~4.1 s apart lost 110 of 111 capture-window acks from the earliest tier; spaced captures lost 1,146. Use Fleet Cut for any restore that must preserve confirmed orders (see the capture policy above).
+- **Application cooperation is required for a certified drain.** Fleet Cut's barrier needs guest-service quiesce/resume hooks; the reference `AdmissionFence` adapter and the real TCP workload implement busy/refused admission before stopping, but generic apps must integrate an admission gate.
+- **Fresh stack vs live state.** A fresh stack from ledger bytes rejects order 6; continuing stopped processes or established TCP connections uses restored forks + guest-service Resume (`fork-continue-live.json`, `session-continue-live.json`).
+- **Simulated vs real.** The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local `examples/` use the fake control plane and are labeled simulations. The 24 JSON reports, the 139.87 s live terminal run, and the 87 s proof film (a motion reconstruction of saved real-cluster evidence) are the real-cluster artifacts.
+- **Prior art.** Individual fork workflows and scheduling/rollback checks have prior art (see the [competition survey](docs/research/competition/2026-12-26-field-update.md)); this entry's claim is the combination of guest-side capture controls, Fleet Cut recovery/continuity, repeatable failure diagnosis, capacity advice and an offline 24-report verifier in one Python SDK, not novelty of every component.
+
 ## Five minutes
 
 From the repository root, run these demos individually. No KVM, root or

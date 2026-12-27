@@ -3789,3 +3789,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
 - **Site sync verified:** local `site/index.html` and `site/docs.html` SHA-256 prefixes match `gh-pages` raw contents exactly (see verification output); live site also serves the same content (1,167 tests, 24 JSON, capacity/scope labels). No site change needed.
 - **No feasible code change:** multi-worker hardware is external; remediation loop automation already exists and is tested; AdmissionFence adapter exists; synthetic loss certificates would be fabricated evidence and were not added.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last ran green on this exact code/evidence tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 300 (judge round 22: 24/20/15; honest limitations & prior-art section)
+
+- **Blind judges on `5ce1214`:**
+  - Sponsor engineer: **8/8/8 = 24/30**; asked for explicit simulated/real demarcation on site.
+  - Veteran engineer: **7/5/8 = 20/30** (engineering 7, novelty 5, usefulness 8); asked for an explicit honest limitations & prior-art section.
+  - Skeptical engineer: **6/5/4 = 15/30**; single-worker scope, capture loss, real/sim labels.
+- **Added README `Limitations and prior art` section:** single-worker hardware scope and oracle-tested multi-worker support; independent-capture loss and capture policy; application cooperation/AdmissionFence requirement; fresh-stack vs live-fork/TCP distinction; exact simulated-vs-real artifact list; explicit prior-art acknowledgement (combination claim, not per-component novelty).
+- **Verification:** docs/site tests + verifier; no code/evidence changes this cycle. Live site labels were already verified (scope banner, MOTION RECONSTRUCTION, ACTUAL LIVE TERMINAL CAPTURE, SIMULATION tags).
