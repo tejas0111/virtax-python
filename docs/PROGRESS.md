@@ -4037,3 +4037,14 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
   - Tests: `test_discovery_skips_points_over_lost_disks` (largest group's disk lost → next usable group chosen; all lost → `no_ready_points`) and `test_discovery_named_point_over_lost_disk_is_refused` (usable named point passes, lost one raises `point_disk_lost`); `Stub` disk namespace gained `.list()`. Suite now **1,172 passed, 2 skipped, 1 xfailed**.
   - Docs: `CAPACITY.md` and `UPGRADE_NOTES.md` describe the discovery behavior and `point_disk_lost`; all current counts/site/docs updated to **1,172**; screenshot gallery re-captured from the updated live site.
 - **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,172 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c322.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `f2aea43` verified: `1,172` (4×), docs "1,172 passed", version banner, all three video badges.
+
+### 2026-12-27 - cycle 323 (judge round 45: 23/24/23; discovery skips failed/doubtful points; 1,173 tests)
+
+- **Blind judges on `196bbfe`:**
+  - Sponsor engineer: **8/9/6 = 23/30**, high tier; single-worker cluster, Fleet Cut app hooks, lost acks; asks multi-worker grid (external).
+  - Veteran engineer: **9/8/7 = 24/30**, top; 0.1.21-pinned captures, capture loss, multi-worker capacity untested; asks a 0.1.23 script (documented recapture path).
+  - Skeptical engineer: **7/8/8 = 23/30**, top-tier; rules-10 lock-in, single-worker, 110/111 loss; suggests a rules-conditional verification path (evidence verifier intentionally pins build/rules 10 for the saved bundle; re-baselining documented in `UPGRADE_NOTES.md`).
+- **Feasible improvement shipped — discovery treats failed and doubtful points as unusable** (`src/virtax_flow/capacity.py`):
+  - `discover_manifest()` now skips points with `failed` OR `doubtful` set (rules 5+: a point whose disk cannot be vouched for) in auto discovery and raises `point_not_ready` when one is named explicitly. Rules-12 lost-disk handling from cycle 322 stays (`disk_lost` / `point_disk_lost`); gate-level blocking already handled both.
+  - New test `test_discovery_skips_doubtful_points_and_refuses_named_one`; suite is **1,173 passed, 2 skipped, 1 xfailed**. `CAPACITY.md` notes both; all current counts and the screenshot gallery updated to 1,173.
+- **Verification:** full `./scripts/check.sh` → **ALL CHECKS PASSED** — 1,173 passed, 2 skipped, 1 xfailed; ruff/mypy clean; differential 27/27 vs official 0.1.23; proto parity 30/30; 0 broken links; secret scan clean (`/tmp/check_c323.log`). `verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. Live gh-pages `a1ee05b` verified: `1,173` (4×), docs "1,173 passed".
