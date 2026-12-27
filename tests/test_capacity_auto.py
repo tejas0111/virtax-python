@@ -9,25 +9,43 @@ import pytest
 from test_capacity_gate import Stub, clock, point
 
 from virtax_flow import capacity
+from virtax_flow._pb.virtax.machine import model_pb2 as model_pb
 from virtax_flow.capacity import (
     ManifestError,
     capacity_gate_auto,
     discover_manifest,
 )
+from virtax_flow.models import Disk as DiskModel
 from virtax_flow.models import Point as PointModel
 
 
-def model_point(name: str, *, memory: int = 10, ready: bool = True, failed: str = "") -> PointModel:
+def model_point(
+    name: str,
+    *,
+    memory: int = 10,
+    ready: bool = True,
+    failed: str = "",
+    disk_id: str = "dsk_b",
+) -> PointModel:
     proto = point(name)
     proto.shape.memory = memory
     proto.ready = ready
     proto.failed = failed
+    proto.disks[0].disk = disk_id
     return PointModel.from_proto(proto)
 
 
+def model_disk(disk_id: str, *, lost: str = "") -> DiskModel:
+    proto = model_pb.Disk(id=disk_id, ready=True, frozen=True)
+    if lost:
+        proto.lost = lost
+    return DiskModel.from_proto(proto)
+
+
 class Listing:
-    def __init__(self, points: list[PointModel]) -> None:
+    def __init__(self, points: list[PointModel], disks: list[DiskModel] | None = None) -> None:
         self.point = SimpleNamespace(list=lambda: points)
+        self.disk = SimpleNamespace(list=lambda: disks or [])
 
 
 def test_discovery_selects_largest_ready_memory_group_sorted() -> None:
@@ -47,6 +65,39 @@ def test_discovery_selects_largest_ready_memory_group_sorted() -> None:
         "points": [{"point": "pnt_a", "forks": 3}, {"point": "pnt_c", "forks": 3}],
         "safety_margin_bytes": 512,
     }
+
+
+def test_discovery_skips_points_over_lost_disks() -> None:
+    # Rules 12: the largest ready group's disk is lost; discovery skips it and
+    # selects the next usable group instead.
+    points = [
+        model_point("pnt_lost_two", memory=20, disk_id="dsk_lost"),
+        model_point("pnt_lost_one", memory=20, disk_id="dsk_lost"),
+        model_point("pnt_ok_a", memory=10, disk_id="dsk_ok"),
+        model_point("pnt_ok_b", memory=10, disk_id="dsk_ok"),
+    ]
+    disks = [model_disk("dsk_lost", lost="worker-1"), model_disk("dsk_ok")]
+    manifest, spec = discover_manifest(Listing(points, disks), forks=2)
+    assert manifest.points == (("pnt_ok_a", 2), ("pnt_ok_b", 2))
+    assert spec["points"] == [{"point": "pnt_ok_a", "forks": 2}, {"point": "pnt_ok_b", "forks": 2}]
+
+    only_lost = [model_point("pnt_lost_one", memory=20, disk_id="dsk_lost")]
+    with pytest.raises(ManifestError, match="no_ready_points"):
+        discover_manifest(Listing(only_lost, disks), forks=1)
+
+
+def test_discovery_named_point_over_lost_disk_is_refused() -> None:
+    points = [
+        model_point("pnt_lost_one", memory=20, disk_id="dsk_lost"),
+        model_point("pnt_ok", memory=20, disk_id="dsk_ok"),
+    ]
+    disks = [model_disk("dsk_lost", lost="worker-1"), model_disk("dsk_ok")]
+    manifest, _ = discover_manifest(
+        Listing(points, disks), forks=1, points=["pnt_ok"]
+    )
+    assert manifest.points == (("pnt_ok", 1),)
+    with pytest.raises(ManifestError, match="point_disk_lost"):
+        discover_manifest(Listing(points, disks), forks=1, points=["pnt_lost_one"])
 
 
 def test_discovery_tie_breaks_on_smaller_memory_then_id_order() -> None:

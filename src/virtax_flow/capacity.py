@@ -915,18 +915,34 @@ def discover_manifest(
     points: Iterable[str] | None = None,
     safety_margin_bytes: int = 0,
 ) -> tuple[Manifest, dict[str, Any]]:
-    """Build a capacity manifest from ready points (read-only Point.List).
+    """Build a capacity manifest from ready points (read-only Point/Disk.List).
 
-    With ``points`` given, every named point must be ready and share one
-    positive memory size. Without it, the largest group of ready points sharing
-    the same positive memory size is selected (ties: smaller memory, then point
-    id), sorted by id so the generated manifest is deterministic.
+    With ``points`` given, every named point must be ready, usable and share
+    one positive memory size. Without it, the largest group of ready usable
+    points sharing the same positive memory size is selected (ties: smaller
+    memory, then point id), sorted by id so the generated manifest is
+    deterministic.
+
+    Under rules 12 a disk whose worker lost its newest writes carries ``lost``
+    and its point cannot be copied or started from (``DiskLost``). Discovery
+    skips such points; naming one explicitly raises ``point_disk_lost``.
     """
     if not _integer(forks, 1, MAX_FORKS):
         raise ManifestError("invalid_forks")
     if not _integer(safety_margin_bytes, 0, (1 << 64) - 1):
         raise ManifestError("invalid_margin")
     listed = list(client.point.list())
+    lost_disks = {
+        str(disk.id) for disk in client.disk.list() if getattr(disk, "lost", None)
+    }
+
+    def has_lost_disk(model: Any) -> bool:
+        refs = getattr(model, "disks", None)
+        if isinstance(refs, dict):
+            return any(str(ref) in lost_disks for ref in refs.values())
+        raw = getattr(model, "raw", None)
+        return any(str(each.disk) in lost_disks for each in getattr(raw, "disks", ()))
+
     by_id = {str(p.id): p for p in listed}
     if points is not None:
         names = list(points)
@@ -940,6 +956,8 @@ def discover_manifest(
                 raise ManifestError("point_missing")
             if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
                 raise ManifestError("point_not_ready")
+            if has_lost_disk(model):
+                raise ManifestError("point_disk_lost")
             memory = _point_memory(model)
             if memory is None:
                 raise ManifestError("invalid_shape")
@@ -952,6 +970,8 @@ def discover_manifest(
         groups: dict[int, list[str]] = {}
         for model in listed:
             if not bool(getattr(model, "ready", False)) or getattr(model, "failed", None):
+                continue
+            if has_lost_disk(model):
                 continue
             memory = _point_memory(model)
             if memory is not None:

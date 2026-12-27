@@ -54,13 +54,15 @@ official Python SDK wheels:
 - **Capacity gate accepts rules 1–12.** Rules 11 leaves placement inputs
   unchanged. Under rules 12 a disk with `lost` set blocks its point with issue
   `disk_lost` (so the point supplies no pool or warm slots and is never named
-  in `warm_copy_targets`). Newer rule generations still fail closed as
-  `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md) and the rules-12 test
-  in `tests/test_capacity_gate.py`.
+  in `warm_copy_targets`); one-command discovery skips points over lost disks
+  and an explicitly named one raises `point_disk_lost`. Newer rule generations
+  still fail closed as `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md)
+  and the rules-12 tests in `tests/test_capacity_gate.py` and
+  `tests/test_capacity_auto.py`.
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23 SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** `pytest -q` → **1,170 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** `pytest -q` → **1,172 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.23` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23

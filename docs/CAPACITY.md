@@ -11,8 +11,9 @@
 > Rules 10 adds capture-layer reporting, 11 changes hold/record rules, and 12
 > adds `Disk.lost`: a point over a disk whose worker lost its newest writes is
 > blocked with issue `disk_lost` (`DiskLost`), because such a disk cannot be
-> copied or start a machine. The gate accepts rules 1–12 (newer generations
-> still fail closed). On the real
+> copied or start a machine. One-command discovery skips such points and an
+> explicitly named one is refused with `point_disk_lost`. The gate accepts
+> rules 1–12 (newer generations still fail closed). On the real
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`

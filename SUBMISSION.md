@@ -258,7 +258,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1170 passed, 2 skipped**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1172 passed, 2 skipped**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

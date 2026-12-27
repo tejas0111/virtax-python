@@ -137,7 +137,10 @@ class Stub:
         self.disks = {"dsk_b": disk("dsk_b")}
         self.cluster = SimpleNamespace(version=self.version, nodes=self.nodes)
         self.point = SimpleNamespace(get=lambda p: self.get(p, self.points, "point"))
-        self.disk = SimpleNamespace(get=lambda d: self.get(d, self.disks, "disk"))
+        self.disk = SimpleNamespace(
+            get=lambda d: self.get(d, self.disks, "disk"),
+            list=lambda: list(self.disks.values()),
+        )
         self.change: Callable[[], None] = lambda: None
         self.failure: tuple[str, Exception] | None = None
 
