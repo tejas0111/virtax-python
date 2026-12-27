@@ -60,6 +60,7 @@ The real cluster had one worker, so multi-worker placement is validated at the m
 | 3-worker fit (`test_three_worker_fit_survives_each_loss_and_lists_all_drain_safe`) | 3 workers × 4 slots, demand 5, whole copies on all three | `decision=fit`, `slots_needed_min {warm:0, pool:0}`, `additional_workers 0`, `drain_safe_workers ["x","y","z"]` |
 | 2-worker loss deficit (`test_loss_deficit_recommends_one_more_worker`) | 2 workers × 4 slots, demand 5, whole copies on both | `decision=deficit`, `slots_needed_min {warm:1, pool:1}`, `additional_workers 1` |
 | Full-stack rules-12 two-worker check (`test_real_client_rules_twelve_two_worker`) | Real `Client` over the fake control plane's socket at rules 12; 2 workers × 4 slots | Demand 4: `fit`, both workers `drain_safe_workers`; demand 5: `deficit`, missing 1, `additional_workers 1`, `issues []` |
+| Full-stack rules-12 auto discovery (`test_real_client_auto_discovery_rules_twelve`) | Real `Client` + fake socket; `Point.List` + `Disk.List` | Normal disk: manifest written, `fit`, drain-safe `["x","y"]`; lost disk: `no_ready_points` (exit 2), no manifest written |
 | Real 1-worker snapshot | 1 worker × 6 slots, two 640 MiB points, demand 6 (3+3), pinned/copied to `worker-0` | Baseline pool+warm 6/6 fit; losing `worker-0` leaves 6 missing; `advice`: `additional_workers 1`, `warm_copies_for_added_workers` both IDs, `drain_safe_workers []` |
 
 These are model checks, not real-cluster measurements; multi-worker placement/failover remains untested on physical hardware.

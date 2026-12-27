@@ -6,9 +6,10 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from test_capacity_gate import Stub, clock, point
+from test_capacity_gate import Stub, clock, disk, point, worker
 
 from virtax_flow import capacity
+from virtax_flow._pb.virtax.control import cluster_pb2 as control
 from virtax_flow._pb.virtax.machine import model_pb2 as model_pb
 from virtax_flow.capacity import (
     ManifestError,
@@ -17,6 +18,7 @@ from virtax_flow.capacity import (
 )
 from virtax_flow.models import Disk as DiskModel
 from virtax_flow.models import Point as PointModel
+from virtax_flow.testing.fake import Control
 
 
 def model_point(
@@ -299,3 +301,54 @@ def test_capacity_gate_auto_apply_copies_noop_without_targets(
     )
     code, report = capacity_gate_auto("https://cluster.example", forks=1, apply_copies=True)
     assert code == 1 and report is report_data
+
+
+def test_real_client_auto_discovery_rules_twelve(tmp_path) -> None:
+    # Full stack through the real Client and the fake control plane's socket:
+    # discovery lists points and disks, writes the manifest, and handles a
+    # rules-12 lost disk by skipping the point entirely.
+    with Control(api_key="SECRET") as fake:
+        fake.seed_capacity(
+            version=control.VersionAnswer(build="build", rules=12),
+            members=[worker("x"), worker("y")],
+            points=[point("pnt_a")],
+            disks=[disk("dsk_b")],
+        )
+        out = tmp_path / "manifest.json"
+        code, report = capacity_gate_auto(
+            fake.endpoint,
+            forks=2,
+            api_key="SECRET",
+            timeout=5.0,
+            clock=clock,
+            manifest_out=out,
+        )
+        assert code == 0 and report["decision"] == "fit" and report["rules"] == 12
+        assert report["issues"] == []
+        assert report["advice"]["drain_safe_workers"] == ["x", "y"]
+        assert json.loads(out.read_text()) == {
+            "version": 1,
+            "points": [{"point": "pnt_a", "forks": 2}],
+        }
+
+    with Control(api_key="SECRET") as fake:
+        lost = disk("dsk_b")
+        lost.lost = "x"
+        fake.seed_capacity(
+            version=control.VersionAnswer(build="build", rules=12),
+            members=[worker("x"), worker("y")],
+            points=[point("pnt_a")],
+            disks=[lost],
+        )
+        out = tmp_path / "lost.json"
+        code, report = capacity_gate_auto(
+            fake.endpoint,
+            forks=2,
+            api_key="SECRET",
+            timeout=5.0,
+            clock=clock,
+            manifest_out=out,
+        )
+        assert code == 2 and report["decision"] == "invalid"
+        assert [issue["code"] for issue in report["issues"]] == ["no_ready_points"]
+        assert not out.exists()
