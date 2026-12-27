@@ -4398,3 +4398,13 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream 0.1.23; no boxd reply yet.
 - **No feasible code/doc change:** every finding is external/documented or already verified in the evidence bundle.
 - **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `c1899e5` (ALL CHECKS PASSED, 1,213 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 357 (judge round 79: 21/23/–; no feasible new code)
+
+- **Blind judges on `a1eb846` (all inferdex-dsv4-eco; read-only; no stray files):**
+  - Sponsor engineer: **8/7/6 = 21/30**, top-3 (what-built 8, under-hood 7, engineering 6); self-attested JSON, 0.1.23 untested live, cooperative fencing; asks independent rerun (external).
+  - Veteran engineer: **8/8/7 = 23/30**, provisional top / unrankable (use 8, difficulty 8, build 7); 0.1.21/rules-10 baseline, one worker, Fleet Cut slower, deficit capacity; asks 0.1.23 re-baseline (documented).
+  - Skeptical engineer: stalled in tool phase without scores; stopped and recorded as no result.
+- **External state:** remote cluster still build `8c7846ee18fee6db`, rules 10, leader ctl-0; upstream 0.1.23; no boxd reply yet.
+- **No feasible code/doc change:** all remaining asks are external hardware/recapture or documented limitations.
+- **Verification:** `verify_evidence.py` PASS 24 (build `8c7846ee18fee6db`); code/tests/site unchanged from the full green check on `c1899e5` (ALL CHECKS PASSED, 1,213 passed, 2 skipped, 1 xfailed).
