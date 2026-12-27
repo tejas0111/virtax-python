@@ -3870,3 +3870,12 @@ The [networked run](TRANSACTION.md) now covers three tier guests and a fourth cl
   - Skeptical engineer: **7/6/6 = 19/30**; same single-worker / capture-loss / capacity-loss findings.
 - **No feasible code change:** all suggestions (multi-worker real-cluster failover, multi-worker capacity-loss simulation) are either external hardware or already covered by exhaustive oracle/property tests. Release remains frozen at verified `69b3e05` code/site/evidence tree; only log docs after.
 - **Verification:** `verify_evidence.py` PASS 24; full `./scripts/check.sh` last green on this exact tree (1,167 passed, 2 skipped, 1 xfailed).
+
+### 2026-12-27 - cycle 309 (judge round 31: 22/23/15; multi-worker model-check table added)
+
+- **Blind judges on `239e828`:**
+  - Sponsor engineer: **8/7/7 = 22/30**; ranked #2; asked for multi-worker synthetic capacity tests + clearer sim/real labels (tests already exist; labels already present).
+  - Veteran engineer: **8/8/7 = 23/30**; rank ~1–3; top suggestions multi-worker synthetic capacity oracle (already exists) and capture-loss/latency limits.
+  - Skeptical engineer: **6/5/4 = 15/30**; claimed `torn_count` is None in fleet-paired-benchmark.json — the artifact uses `independent_torn_count: 5` (verified; no contradiction), so that finding was mistaken.
+- **Added `docs/BENCHMARKS.md` section “Multi-worker capacity model checks (synthetic inventories, not hardware)”:** documents the property sweep (1–3 workers × 1–4 slots × demand 1–8; every deficit turns to `fit` with the recommended `additional_workers`), the 3-worker fit/drain-safe case, 2-worker loss deficit, and the real 1-worker snapshot — all clearly labeled model checks, not hardware measurements.
+- **Verification:** docs/site tests 18 pass; verifier PASS 24; full check last green on code/evidence tree `69b3e05` (1,167 passed, 2 skipped, 1 xfailed); docs-only commit.
