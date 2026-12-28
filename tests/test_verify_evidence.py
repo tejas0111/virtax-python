@@ -273,12 +273,12 @@ def _replace_rules_and_hashes(path):
 
 
 def test_new_bundle_ok_checked_count(tmp_path):
-    """New rules-13 paired-benchmark bundle: ok=True, 22 JSON artifacts checked."""
+    """New rules-13 bundle: ok=True, 24 JSON artifacts checked (capacity included)."""
     EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
     report = verify(EVIDENCE)
     assert report["ok"] is True, f"Failures: {report['failures']}"
     json_checked = [c for c in report["checked"] if c.endswith(".json")]
-    assert len(json_checked) == 22, f"Expected 22 checked JSON files, got {len(json_checked)}"
+    assert len(json_checked) == 24, f"Expected 24 checked JSON files, got {len(json_checked)}"
 
 
 def test_tamper_fleet_pre_violates_fence(tmp_path):
@@ -340,34 +340,42 @@ def test_tamper_divergence_count_and_torn(tmp_path):
     assert "fleet-paired-benchmark.json" in failure_keys, f"Expected fleet-paired-benchmark.json failure, got: {failure_keys}"
 
 
-@pytest.mark.parametrize("rules_version", [13])
-def test_rules_13_bundle(rules_version, tmp_path):
-    """Verify a rules-13 bundle (no capacity-gate or capacity-manifest)."""
-    EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-26"
+def test_rules_13_bundle(tmp_path):
+    """The real rules-13 bundle verifies (24 JSON) and a missing file fails."""
+    EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
     fixture = tmp_path / "rules13-bundle"
     shutil.copytree(EVIDENCE, fixture)
-
-    # (a) rewrite cluster-info.txt
-    (fixture / "cluster-info.txt").write_text(
-        "CLUSTER BUILD: 14b855de77d891b0\nRULES: 13\nMEMBERS: 2\n"
-    )
-
-    # (b) recursively replace hashes and rules fields in JSON files
-    for json_file in fixture.glob("*.json"):
-        _replace_rules_and_hashes(json_file)
-
-    # (c) remove capacity-gate.json, capacity-manifest.json and MANIFEST.json
-    (fixture / "capacity-gate.json").unlink()
-    (fixture / "capacity-manifest.json").unlink()
     (fixture / "MANIFEST.json").unlink()
-
     report = verify(fixture)
     assert report["ok"] is True, f"Failures: {report['failures']}"
-    # 22 JSON artifacts should be checked (24 total minus capacity-gate and capacity-manifest)
     json_checked = [c for c in report["checked"] if c.endswith(".json")]
-    assert len(json_checked) == 22, f"Expected 22 checked JSON files, got {len(json_checked)}: {json_checked}"
-
-    # a missing non-capacity file should fail
+    assert len(json_checked) == 24, f"Expected 24 checked JSON files, got {len(json_checked)}"
     (fixture / "conformance.json").unlink()
     report2 = verify(fixture)
     assert "conformance.json" in report2["failures"], "Missing conformance.json should fail"
+
+
+def test_tamper_rules_13_capacity_gate(tmp_path):
+    """Changing the rules-13 capacity decision or layer field must fail verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    for field, value in (("decision", "fit"), ("layer_accounting", "none"), ("demand", 6)):
+        dst = tmp_path / f"bundle-{field}"
+        shutil.copytree(src, dst)
+        (dst / "MANIFEST.json").unlink()
+        data = json.loads((dst / "capacity-gate.json").read_text())
+        data[field] = value
+        (dst / "capacity-gate.json").write_text(json.dumps(data))
+        result = verify(dst)
+        assert "capacity-gate.json" in result["failures"], (field, result["failures"])
+
+
+def test_rules_13_capacity_manifest_requires_equal_forks(tmp_path):
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "capacity-manifest.json").read_text())
+    data["points"][1]["forks"] = 5
+    (dst / "capacity-manifest.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "capacity-manifest.json" in result["failures"], result["failures"]

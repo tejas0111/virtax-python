@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "points": [
+    {
+      "point": "pnt_0b50005bff17c962ed47",
+      "forks": 6
+    },
+    {
+      "point": "pnt_53969de9bd95d6763002",
+      "forks": 6
+    }
+  ],
+  "safety_margin_bytes": 536870912
+}

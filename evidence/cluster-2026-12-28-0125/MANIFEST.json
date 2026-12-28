@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-28-0125",
   "build": "14b855de77d891b0",
   "rules": 13,
-  "generated_at": "2026-12-28T19:51:28Z",
+  "generated_at": "2026-12-28T20:35:52Z",
   "guest_image": "ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -13,6 +13,8 @@
   "files": {
     "benchmark.json": "56e24976de250dd08f7c0fd976dff8854c12e2a4cb67e213ddfd07015ec53242",
     "bisect.json": "cb28833f749d39532ab8cf7b8e4cfeccc99614e2397a0b6ddf78b2b06afd62d5",
+    "capacity-gate.json": "158d73d0e59adb2d4bb799035b1bf3f7be7bbf74d585f46d09f161f1f5779e39",
+    "capacity-manifest.json": "cb74bded4f26a28584479d18ac0bd21f74c3aa67b3516e6e60657c87d908837e",
     "cluster-info.txt": "169b7aed51cbe629a6a198b33a8504fb19014dc84492ad49c10d88dd5b948d5f",
     "conformance.json": "44cbf217ef6054a76f6941203a7b278472f88d89b4db041cb6d35c296ade536d",
     "differential.json": "e8ddcd43ddf8c322adfdcad93f059b3cf5fb0e470a822e8de728f94004fd7daa",

@@ -630,6 +630,55 @@ def session_continue(d, build):
     )
 
 
+def capacity_gate_13(d, build):
+    """Validate the rules-13 gate report (conservative shared-layer accounting)."""
+    expect(
+        d,
+        build=build,
+        rules=13,
+        decision="deficit",
+        issues=[],
+        demand=12,
+        layer_accounting="conservative_shared_layers",
+        memory_bytes="671088640",
+        safety_margin_bytes="536870912",
+    )
+    (worker,) = d["workers"]
+    expect(
+        worker,
+        worker="worker-0",
+        candidate=True,
+        slots_exact=42,
+        slots_known=10,
+        slots_possible=10,
+    )
+    require(worker["slots_exact"] > worker["slots_known"] > 0, "layer-adjusted slot ordering")
+    points = {row["point"]: (row["forks"], row["whole_on"]) for row in d["points"]}
+    require(len(points) == 2 and all(forks == 6 for forks, _ in points.values()), "points")
+    require(all(whole == [] for _, whole in points.values()), "expected no warm copies")
+    expect(
+        d["advice"],
+        slots_needed_min={"warm": 12, "pool": 12},
+        max_confirmed_slots_per_worker=10,
+        additional_workers=2,
+        copy_points_for_warm=sorted(points),
+        warm_copy_targets={p: ["worker-0"] for p in points},
+        warm_copies_for_added_workers=sorted(points),
+        drain_safe_workers=[],
+    )
+    (baseline,) = [s for s in d["scenarios"] if s["lost"] is None]
+    (lost,) = [s for s in d["scenarios"] if s["lost"] == "worker-0"]
+    expect(baseline["warm"], status="deficit", missing_min=12)
+    expect(baseline["pool"], status="deficit", missing_min=2)
+    for bound in ("known", "possible"):
+        expect(baseline["pool"][bound], flow=10)
+        require(baseline["pool"][bound]["cut"] is not None, "pool cut missing")
+        expect(baseline["warm"][bound], flow=0)
+    expect(lost["warm"], status="deficit", missing_min=12)
+    expect(lost["pool"], status="deficit", missing_min=12)
+    require(d["warm_status"] == "deficit" and d["pool_status"] == "deficit", "status")
+
+
 def check(name, d, build):
     require(name in REQUIRED, "unrecognized evidence artifact")
     common(d)
@@ -672,7 +721,11 @@ def check(name, d, build):
     elif name == "capacity-manifest":
         expect(d, version=1, safety_margin_bytes=536870912)
         distinct((p["point"] for p in d["points"]), 2)
-        require(sorted(p["forks"] for p in d["points"]) == [3, 3], "incorrect fork demand")
+        forks = sorted(p["forks"] for p in d["points"])
+        require(
+            len(forks) == 2 and forks[0] == forks[1] and forks[0] > 0,
+            "incorrect fork demand (two points, equal positive forks)",
+        )
     elif name == "conformance":
         expect(d, build=build)
         rows = d["checks"]
@@ -750,35 +803,38 @@ def check(name, d, build):
         if name.endswith("fenced"):
             expect(d["report"], quiesce_commands_executed=True)
     elif name == "capacity-gate":
-        expect(d, build=build, rules=10, decision="deficit", issues=[], demand=6)
-        if "backend" in d:
-            expect(d["backend"], build=build, simulated=False)
-        (baseline,) = [s for s in d["scenarios"] if s["lost"] is None]
-        (worker,) = [w for w in d["workers"] if w["worker"] == "worker-0"]
-        expect(worker, slots_exact=6, slots_known=6, slots_possible=6)
-        if "advice" not in d:
-            raise ValueError("capacity advice missing")
-        points = {row["point"]: row["whole_on"] for row in d["points"]}
-        require(len(points) == 2, "expected two points")
-        require(all(whole == ["worker-0"] for whole in points.values()), "expected warm copies")
-        expect(
-            d["advice"],
-            slots_needed_min={"warm": 6, "pool": 6},
-            max_confirmed_slots_per_worker=6,
-            additional_workers=1,
-            copy_points_for_warm=[],
-            warm_copy_targets={},
-            warm_copies_for_added_workers=sorted(points),
-            drain_safe_workers=[],
-        )
-        for bound in ("known", "possible"):
-            for kind in ("pool", "warm"):
-                row = baseline[kind][bound]
-                expect(row, flow=6)
-                require(row["cut"] is None, f"{kind} baseline should fit")
-        (lost,) = [s for s in d["scenarios"] if s["lost"] == "worker-0"]
-        expect(lost["warm"], status="deficit", missing_min=6)
-        expect(lost["pool"], status="deficit", missing_min=6)
+        if d.get("rules") == 13:
+            capacity_gate_13(d, build)
+        else:
+            expect(d, build=build, rules=10, decision="deficit", issues=[], demand=6)
+            if "backend" in d:
+                expect(d["backend"], build=build, simulated=False)
+            (baseline,) = [s for s in d["scenarios"] if s["lost"] is None]
+            (worker,) = [w for w in d["workers"] if w["worker"] == "worker-0"]
+            expect(worker, slots_exact=6, slots_known=6, slots_possible=6)
+            if "advice" not in d:
+                raise ValueError("capacity advice missing")
+            points = {row["point"]: row["whole_on"] for row in d["points"]}
+            require(len(points) == 2, "expected two points")
+            require(all(whole == ["worker-0"] for whole in points.values()), "expected warm copies")
+            expect(
+                d["advice"],
+                slots_needed_min={"warm": 6, "pool": 6},
+                max_confirmed_slots_per_worker=6,
+                additional_workers=1,
+                copy_points_for_warm=[],
+                warm_copy_targets={},
+                warm_copies_for_added_workers=sorted(points),
+                drain_safe_workers=[],
+            )
+            for bound in ("known", "possible"):
+                for kind in ("pool", "warm"):
+                    row = baseline[kind][bound]
+                    expect(row, flow=6)
+                    require(row["cut"] is None, f"{kind} baseline should fit")
+            (lost,) = [s for s in d["scenarios"] if s["lost"] == "worker-0"]
+            expect(lost["warm"], status="deficit", missing_min=6)
+            expect(lost["pool"], status="deficit", missing_min=6)
     elif name.startswith("transaction-"):
         expect(d, status="consistent", errors=[], cleanup_errors=[])
         ind, fleet = d["independent"], d["fleet"]
@@ -845,29 +901,9 @@ def verify(directory, *, include_explanation=False):
         build = None
         rules = None
 
-    # Build the required artifact set depending on rules version.
-    # Rules 13 excludes capacity-gate and capacity-manifest.
-    if rules == 13:
-        required = {
-            "conformance", "benchmark", "differential", "bisect",
-            "state-fidelity", "state-fidelity-server", "schedules",
-            "schedules-replay-fail", "schedules-replay-pass", "horizon",
-            "guest-hooks", "guest-hooks-commands", "fleet-cut-fenced",
-            "lineage", "fleet-cut", "transaction-live", "transaction-fleet",
-            "horizon-sqlite", "fleet-recovery-live", "fleet-paired-benchmark",
-            "fork-continue-live", "session-continue-live",
-        }
-    else:
-        required = {
-            "conformance", "benchmark", "differential", "bisect",
-            "state-fidelity", "state-fidelity-server", "schedules",
-            "schedules-replay-fail", "schedules-replay-pass", "horizon",
-            "guest-hooks", "guest-hooks-commands", "fleet-cut-fenced",
-            "capacity-gate", "capacity-manifest",
-            "lineage", "fleet-cut", "transaction-live", "transaction-fleet",
-            "horizon-sqlite", "fleet-recovery-live", "fleet-paired-benchmark",
-            "fork-continue-live", "session-continue-live",
-        }
+    # Rules 10 and rules 13 both require the full 24-artifact set; rules-13 capacity
+    # is supported with conservative shared-layer accounting.
+    required = set(REQUIRED)
 
     present = {
         path.stem
