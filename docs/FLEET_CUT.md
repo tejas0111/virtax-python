@@ -30,10 +30,13 @@ between the pre-snapshot and the Fleet Cut call's return (quiesce → capture �
 resume, **1.986 s**), the client received **12** further acknowledgments and
 **2** `busy` refusals. The restored ledgers include **10** of those 12
 acknowledgments (**5,569 = 5,559 + 10**) and every pre-snapshot acknowledgment;
-the fenced window observed **2** `busy` refusals (`busy_replies=2`). The
-remaining two acknowledgments arrived after Resume and are part of the 7,515
-post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569), so no acknowledged order is lost. The
+the fenced window observed **2** `busy` refusals (`busy_replies=2`). The other
+2 are not in the restored ledgers and their order numbers (5,570–5,571) follow
+the restored prefix; admission is closed until Resume, so they are acknowledged
+after Resume and appear among the 7,515 post-Resume orders (client
+acknowledgments at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no
+acknowledged order is lost. That timing is inferred from order numbering and
+the fence protocol, not from per-ack timestamps. The
 transaction run took **204.9 s** (including cleanup).
 
 The three-machine Fleet Cut checks were `consistent` at 3 points; the fenced
@@ -87,9 +90,13 @@ the fence closes; the quiesce hook waits for that refusal *before* stopping the
 request loop. In the latest 28 Dec run, `transaction-fleet.json` records a
 matched 1.986 s cut window with 12 acknowledgments and 2 `busy` refusals
 (restored ledgers include 10 of those 12 acknowledgments, 5,569 = 5,559 + 10,
-and every pre-snapshot acknowledgment; the remaining two arrived after Resume
-and are part of the 7,515 post-Resume orders, so client acks at cut return
-5,559 + 12 = 5,571 > restored 5,569 and no acknowledged order is lost). The restored-fork run then resumes the stopped tier processes;
+and every pre-snapshot acknowledgment; the other 2 are not in the restored
+ledgers and their order numbers (5,570–5,571) follow the restored prefix;
+admission is closed until Resume, so they are acknowledged after Resume and
+appear among the 7,515 post-Resume orders, so client acks at cut return
+5,559 + 12 = 5,571 > restored 5,569 and no acknowledged order is lost). That
+timing is inferred from order numbering and the fence protocol, not from
+per-ack timestamps. The restored-fork run then resumes the stopped tier processes;
 the established-session run keeps one client TCP connection across the fork.
 SIGSTOP/CONT is the last step after the application refused new work, not a
 substitute for admission control.

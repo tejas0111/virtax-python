@@ -258,10 +258,13 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   three tiers (204.9 s). A matched cut-window measurement (1.986 s from
   pre-snapshot to the Fleet Cut call's return) observed 12 acks and 2 busy
   refusals; the restored ledgers include 10 of those 12 acks (5,569 = 5,559 +
-  10) and every pre-snapshot ack; the fenced window recorded 2 busy replies.
-  The remaining two acks arrived after Resume and are part of the 7,515
-  post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored
-  5,569), so no acknowledged order is lost.
+  10) and every pre-snapshot ack; the fenced window recorded 2 busy replies. The
+  other 2 are not in the restored ledgers and their order numbers (5,570–5,571)
+  follow the restored prefix; admission is closed until Resume, so they are
+  acknowledged after Resume and appear among the 7,515 post-Resume orders
+  (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no
+  acknowledged order is lost. That timing is inferred from order numbering and
+  the fence protocol, not from per-ack timestamps.
 - **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
   points torn; Fleet Cut next order 65 accepted.
 - **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,

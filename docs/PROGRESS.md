@@ -4539,3 +4539,5 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Scoped the 87 s proof film everywhere (README, SUBMISSION, film REPORT, REVIEW, FINAL_HANDOFF, SUBMISSION_FORM, HORIZON, REAL_CLUSTER_RECORDING, site pages) to the 26 Dec 2026 virtax 0.1.21/rules-10 run, pointing readers to the 28 Dec 0.1.25/rules-13 bundle and tables (video files untouched). Commit `9bb3fa8`.
 - Tests: docs/site 18 passed; verify PASS 24 JSON build `14b855de77d891b0`.
+- Blind judges for cycle 603: sponsor **9/8/8 = 25/30**, veteran **9/7/7 = 23/30**, skeptic **7/8/6 = 21/30** (mean **23.0/30**).
+- Flaws reported: cut-window timing inference/wording (softened: the other 2 acks are not in the restored ledgers, their order numbers 5,570–5,571 follow the restored prefix, and timing is inferred from order numbering and the fence protocol, not per-ack timestamps), single worker, benchmark retry disclosure (noted in `docs/BENCHMARKS.md` and `evidence/README.md`), film scoped (done), self-attested evidence.

@@ -14,7 +14,7 @@ it. The client retried the same ID on `busy` or a lost reply.
 | --- | --- | --- |
 | Restored ledger ends (web / db / cache) | 6 / 40 / 47 | 5,569 / 5,569 / 5,569 |
 | Before capture: preserved / acknowledged | 6 / 6 | 5,559 / 5,559 |
-| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack; the remaining two arrived after Resume and are part of the 7,515 post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no acknowledged order is lost; the fenced window saw 2 busy refusals |
+| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack; the other 2 are not in the restored ledgers and their order numbers (5,570–5,571) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,515 post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no acknowledged order is lost; that timing is inferred from order numbering and the fence protocol, not per-ack timestamps; the fenced window saw 2 busy refusals |
 | Fresh stack, next ID after web's last | `out-of-sequence 7`; no ledger changed | `ack 5570`; all three files read back as 1–5,570 |
 
 The `back_to_back` arm takes the three real points immediately one after the
@@ -43,10 +43,13 @@ measurement: between the pre-snapshot and the return of the Fleet Cut call
 (quiesce → capture → resume, **1.986 s**), the client received **12** further
 acknowledgments and **2** `busy` refusals; the restored ledgers include **10**
 of those 12 acknowledgments (**5,569 = 5,559 + 10**) and every pre-snapshot
-acknowledgment, while the fenced window observed **2** `busy` refusals. The
-remaining two acknowledgments arrived after Resume and are part of the 7,515
+acknowledgment. The other 2 are not in the restored ledgers and their order
+numbers (5,570–5,571) follow the restored prefix; admission is closed until
+Resume, so they are acknowledged after Resume and appear among the 7,515
 post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569), so no acknowledged order is lost. This is
+restored 5,569), so no acknowledged order is lost. That timing is inferred from
+order numbering and the fence protocol, not from per-ack timestamps; the fenced
+window observed **2** `busy` refusals. This is
 not a claim of zero acknowledgments during the whole call.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
@@ -54,10 +57,13 @@ stopped its serial request loop. The hooks verified each tier was stopped
 before capture. The client observed two `busy` refusals and received 12
 acknowledgments in the matched 1.986 s cut window; the restored files contain
 10 of those 12 acknowledgments (5,569 = 5,559 + 10) plus all 5,559 pre-snapshot
-acknowledgments. The remaining two acknowledgments arrived after Resume and are
-part of the 7,515 post-Resume orders (client acknowledgments at cut return:
-5,559 + 12 = 5,571 > restored 5,569), so no acknowledged order is lost; the
-fenced window saw 2 `busy` refusals. All three restored files had the same SHA-256 (**5,569** orders) and formed a strict
+acknowledgments. The other 2 are not in the restored ledgers and their order
+numbers (5,570–5,571) follow the restored prefix; admission is closed until
+Resume, so they are acknowledged after Resume and appear among the 7,515
+post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
+restored 5,569), so no acknowledged order is lost. That timing is inferred from
+order numbering and the fence protocol, not from per-ack timestamps; the fenced
+window saw 2 `busy` refusals. All three restored files had the same SHA-256 (**5,569** orders) and formed a strict
 prefix of the **7,515** orders observed after Resume. A fresh guest running
 three loopback TCP services from those files accepted and persisted order
 **5,570** on all three tiers (`ack 5570`, exit 0). This tests recovery from

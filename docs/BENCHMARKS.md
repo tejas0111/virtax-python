@@ -25,6 +25,12 @@ results come from the transaction-fleet experiment below.
 The sample is small and the ratio of sample medians is not a production
 overhead estimate. [Trial data and metric definition](../evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
+Honest run note: the first paired-benchmark attempt stopped at pair 6 on a
+transient guest quiesce timeout (`proof-extras-partial.log`); the operator
+retried the benchmark from scratch and the committed
+`fleet-paired-benchmark.json` is that complete 10-trial run
+(`proof-remaining.log`). The aborted attempt's partial data is not used.
+
 ### Acknowledged-order outcomes
 
 Both strategies preserved all pre-capture acknowledgments. Independent
@@ -38,10 +44,13 @@ orders, and persisted order 5,570 equally on all three tiers. A matched
 cut-window measurement from the pre-snapshot to the Fleet Cut call's return
 (1.986 s) observed 12 further acknowledgments and 2 busy refusals; the restored
 ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
-pre-snapshot acknowledgment; the fenced window observed 2 busy replies. The
-remaining two acknowledgments arrived after Resume and are part of the 7,515
+pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and
+their order numbers (5,570–5,571) follow the restored prefix; admission is closed
+until Resume, so they are acknowledged after Resume and appear among the 7,515
 post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569), so no acknowledged order is lost.
+restored 5,569), so no acknowledged order is lost. That timing is inferred from
+order numbering and the fence protocol, not from per-ack timestamps; the fenced
+window observed 2 busy replies.
 
 ### Other measured artifacts
 
