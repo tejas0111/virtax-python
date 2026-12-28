@@ -1,5 +1,7 @@
 # virtax-flow guest service: consistent capture hooks + in-guest state API
 
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+
 This is a real **virtax guest service** (`[[cluster.guest_services]]`), not a
 script uploaded with `Fs/Write`. Virtax init starts it inside every `oci`
 machine that is given it, passes the unix socket path as the last argument,

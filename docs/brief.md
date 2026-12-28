@@ -92,3 +92,5 @@ Compare next writes from the same ledger format, not absolute order counts.
 [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) shipped since
 the previous check. Rules 13 change memory accounting; descriptor agreement
 is not permission to use rules-12 sizing. See [client checks](UPGRADE_NOTES.md).
+
+The latest live-cluster evidence is the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`): independent points restored 5 / 35 / 43, Fleet Cut restored 5,511 equal ledgers and persisted next order 5,512, restored forks resumed and accepted 208 → 209, the restored session continued on port 41222 (restored 171 → final 183; original 251), and coordinator recovery took 0.55 / 0.75 / 1.13 s (see [README](../README.md)). Earlier 26 Dec 2026 numbers on virtax 0.1.21 (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) describe that earlier run.

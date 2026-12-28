@@ -1,5 +1,9 @@
 # Capacity gate: N-1 warm fleet
 
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+
+> The rules-13 28 Dec bundle has 22 JSON reports and no capacity artifacts because the capacity gate refuses rules 13; this rules-10 capacity measurement remains the latest one.
+
 > **Measurement context:** the real-cluster numbers below come from a
 > **single-node, one-worker** KVM cluster (build `8c7846ee18fee6db`, rules 10).
 > The solver and `advice` block accept up to 128 points/workers and multi-worker

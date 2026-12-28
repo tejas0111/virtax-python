@@ -1,5 +1,7 @@
 # For the judges: a short path through this entry
 
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+
 ## 1. Check two real restores before watching the demos
 
 All measured numbers with sources and reproduce commands are collected in [BENCHMARKS.md](BENCHMARKS.md).

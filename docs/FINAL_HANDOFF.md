@@ -1,5 +1,7 @@
 # Final hand-in: live proof and submission
 
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+
 **Verify the published bundle offline:** `python scripts/verify_evidence.py` →
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
 
