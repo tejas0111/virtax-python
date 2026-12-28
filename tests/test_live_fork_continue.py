@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from guest.transaction_tier import call_one_order, parse_ledger  # noqa: E402
+from guest.transaction_tier import CLIENT_ORDER_TIMEOUT, call_one_order, parse_ledger  # noqa: E402
 
 
 def test_parse_ledger_basic(tmp_path: Path):
@@ -81,6 +81,51 @@ def test_call_one_order_rejects_out_of_sequence():
     assert result["ok"] is True
     assert result["accepted"] is False
     assert result["reply"] == "out-of-sequence 7"
+
+
+def test_client_order_timeout_is_30s():
+    """Assert the client order timeout constant is the robust 30s value."""
+    assert CLIENT_ORDER_TIMEOUT == 30
+
+
+def test_call_one_order_allows_longer_than_5s():
+    """Assert call_one_order succeeds with a 30s timeout even when server
+    delays ~6s before answering (simulating fork-resume TCP+fsync overhead)."""
+
+    def delayed_ack(reply: str, delay: float = 5.5) -> tuple[socket.socket, int, threading.Thread]:
+        """Server that waits *delay* seconds then sends *reply*.
+
+        Returns (server_socket, port, thread) so the caller can connect.
+        """
+        srv = socket.socket()
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        port = srv.getsockname()[1]
+
+        def run() -> None:
+            conn, _ = srv.accept()
+            import time as _time
+            _time.sleep(delay)
+            with conn, conn.makefile("rb") as stream:
+                stream.readline(64)
+                conn.sendall((reply + "\n").encode())
+            srv.close()
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return srv, port, thread
+
+    srv, port, thread = delayed_ack("ack 99", delay=5.5)
+    try:
+        result = call_one_order("127.0.0.1", port, 99)
+        assert result["ok"] is True
+        assert result["accepted"] is True
+        assert result["reply"] == "ack 99"
+    finally:
+        thread.join(timeout=2)
+        srv.close()
+
 
 
 def test_client_one_cli_reports_connection_failure_as_json():

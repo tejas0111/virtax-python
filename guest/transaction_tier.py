@@ -24,6 +24,7 @@ REFUSED = Path("/run/tx.refused")
 PORT = 18201
 DEFAULT_PORT = 18201
 HOST = "0.0.0.0"
+CLIENT_ORDER_TIMEOUT = 30
 
 
 def parse_ledger(path: Path) -> list[int]:
@@ -204,7 +205,7 @@ def run_client(web: str) -> int:
 def call_one_order(web: str, port: int, order: int) -> dict[str, object]:
     """Send one order to a web tier and return a JSON result."""
     try:
-        with socket.create_connection((web, port), timeout=5) as conn:
+        with socket.create_connection((web, port), timeout=CLIENT_ORDER_TIMEOUT) as conn:
             conn.sendall(f"order {order}\n".encode())
             with conn.makefile("rb") as stream:
                 reply = stream.readline(64).decode()
@@ -228,7 +229,7 @@ def run_persistent_client(web: str, port: int, out: str) -> int:
             handle.flush()
             os.fsync(handle.fileno())
 
-    sock = socket.create_connection((web, port), timeout=5)
+    sock = socket.create_connection((web, port), timeout=CLIENT_ORDER_TIMEOUT)
     sock.settimeout(None)
     local_port = sock.getsockname()[1]
     record(f"connected local_port={local_port}")
