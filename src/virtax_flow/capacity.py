@@ -838,11 +838,18 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 workers[w], memory, manifest.safety_margin_bytes, total, issues
             )
             incomplete |= missing
-            low = max(0, low - (P if rules_13 else 0))
-            high = max(0, high - (P if rules_13 else 0))
-            # Also adjust slots_exact conservatively
-            if exact is not None:
-                exact = max(0, exact - (P if rules_13 else 0))
+            if rules_13:
+                if exact is not None:
+                    exact = max(0, exact - P)
+                    low = high = min(exact, total)
+                else:
+                    low = high = 0
+            else:
+                low = max(0, low - (P if rules_13 else 0))
+                high = max(0, high - (P if rules_13 else 0))
+                # Also adjust slots_exact conservatively
+                if exact is not None:
+                    exact = max(0, exact - (P if rules_13 else 0))
             lower[w], upper[w] = low, high
         report["workers"].append(
             dict(

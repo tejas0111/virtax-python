@@ -535,6 +535,47 @@ def test_rules_thirteen_layer_accounting_does_not_change_rules_twelve() -> None:
     assert r.get("layer_accounting") is None
 
 
+def test_rules_thirteen_bug_fix_slots_capped_at_demand() -> None:
+    # Bug: _slots() caps low/high at demand, then rules-13 subtracts P,
+    # double-counting conservatism. Fix: subtract P from exact first, then
+    # cap at demand. Physical slots 20, demand 12, P=2 → slots_known=12 not 10.
+    s = Stub()
+    s.v.rules = 13
+    s.points["pnt_b"] = point("pnt_b")
+    for m in s.members:
+        m.memory_total = 200
+        m.memory_in_use = 0
+        m.memory_given = 0
+        m.overcommit.times = 1.0
+    # Two points with forks=6 each → demand=12, P=2 distinct points.
+    r = s.run(points=[entry("pnt_a", 6), entry("pnt_b", 6)])
+    assert r["decision"] == "fit", f"Expected fit, got {r['decision']}"
+    assert r.get("layer_accounting") == "conservative_shared_layers"
+    # After fix: exact = 20 - 2 = 18, low=high = min(18, 12) = 12 (capped at demand)
+    # Before bug: low=high = max(0, min(20, 12) - 2) = 10
+    assert r["workers"][0]["slots_known"] == 12
+    assert r["workers"][0]["slots_possible"] == 12
+    assert r["workers"][0]["slots_exact"] == 18
+
+
+def test_rules_thirteen_subtraction_still_matters() -> None:
+    # Even when physical slots == demand, the P subtraction still creates
+    # a deficit (conservative shared-layer accounting). Slots 4, demand 4,
+    # P=2 → adjusted 2 < 4 → deficit.
+    s = Stub()
+    s.v.rules = 13
+    s.points["pnt_b"] = point("pnt_b")
+    for m in s.members:
+        m.memory_total = 40
+        m.memory_in_use = 0
+        m.memory_given = 0
+        m.overcommit.times = 1.0
+    r = s.run(points=[entry("pnt_a", 2), entry("pnt_b", 2)])
+    assert r["decision"] == "deficit"
+    assert [w["slots_exact"] for w in r["workers"]] == [2, 2]
+    assert r.get("layer_accounting") == "conservative_shared_layers"
+
+
 def test_rules_twelve_lost_disk_blocks_its_point() -> None:
     # A disk whose worker lost its newest writes carries `lost`; a point over
     # it cannot be copied or started from, so it supplies no slots (DiskLost).
