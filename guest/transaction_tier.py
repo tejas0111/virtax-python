@@ -25,6 +25,7 @@ PORT = 18201
 DEFAULT_PORT = 18201
 HOST = "0.0.0.0"
 CLIENT_ORDER_TIMEOUT = 30
+IDLE_TIMEOUT = 10.0
 
 
 def parse_ledger(path: Path) -> list[int]:
@@ -96,15 +97,20 @@ def run_tier(
     while True:
         conn, _ = press.accept()
         with conn, conn.makefile("rb") as stream:
-            conn.settimeout(None)
+            conn.settimeout(None)  # first line on a connection blocks
             while True:
-                raw_line = stream.readline(64)
+                raw_line = None
+                try:
+                    raw_line = stream.readline(64)
+                except (TimeoutError, OSError):
+                    break  # idle timeout or socket error; close this conn, accept new one
                 if not raw_line:
                     break
                 reply = "error empty"
                 try:
                     line = raw_line.decode().strip()
                     if not line:
+                        conn.settimeout(IDLE_TIMEOUT)  # idle timeout for subsequent readline
                         continue
                     verb, raw = line.split()
                     order = int(raw)
@@ -154,6 +160,11 @@ def run_tier(
                     reply = f"error {type(error).__name__}: {error}"
                 with contextlib.suppress(OSError):
                     conn.sendall((reply + "\n").encode())
+
+                # After sending a reply, set a finite idle timeout before the next readline
+                # so a stale inherited connection closes after ≤10 s and the accept loop
+                # can serve newly queued clients.
+                conn.settimeout(IDLE_TIMEOUT)
 
 
 def publish(orders: list[int], busy: int, retries: int, last: str) -> None:
