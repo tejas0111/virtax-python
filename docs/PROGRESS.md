@@ -4636,3 +4636,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Added `tests/test_evidence_numbers.py` (12 tests) deriving headline figures from `evidence/cluster-2026-12-28-0125/` JSON and asserting they appear in README/site, that the film `scenes.json` facts equal the JSON, and that superseded figures (5,559 / 5,569 / 6-40-47) do not reappear. Reviewer required cleanup of an initial draft (ruff errors, vacuous substring checks); final version ruff-clean. Commit `37e014c`.
 - Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (ruff, mypy, **1,262 passed, 2 skipped, 1 xfailed**, demo, differential, parity, trace, media, links, secret scan); verify PASS 24 build `14b855de77d891b0`. Test counts updated to 1,262.
+
+### Cycle 618 blind panel
+
+- Fresh blind panel on the consistency-test state: sponsor **9/9/8 = 26/30**, veteran **8/7/7 = 22/30**, skeptical **7/8/6 = 21/30**; mean **23.0/30**.
+- Flaws raised again: film oversells order preservation; single worker/loopback socket continuity/recovery drills measure writer advance not order survival; capacity incomplete-inventory zeros possible slots (test-pinned design); self-certified evidence/manifest; ephemeral ttl.sh image; 2 of 10 cut-window acks absent from restored; toy fsync-ledger workload. No new addressable code defect.
