@@ -4620,3 +4620,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Added `scripts/make_manifest.py` (stdlib-only; writes `MANIFEST.json` with sha256 for every bundle file); verified on a copy of the 28 Dec bundle — its files map equals the committed manifest (30 files); usage `python3 scripts/make_manifest.py evidence/cluster-2026-12-28-0125 --build 14b855de77d891b0 --rules 13 --guest-image <tag>`.
 - docs/REPRODUCE_ALL.md now leads with a "Latest run — 28 Dec 2026 (virtax 0.1.25, rules 13)" procedure (single-node install incl. host headers note, guest service image build/registration, prove-live, extras commands incl. benchmark retry note, capacity gate steps, cluster-info.txt, make_manifest, verify). RUNNING_ON_A_CLUSTER and README point to it. 26 Dec procedure retained below.
 - docs/site tests 18 passed; both bundles verify as before.
+
+### Cycle 616 (28 Dec 2026) — blind panel on the reproduce/manifest state
+
+- Fresh blind panel: sponsor **9/9/8 = 26/30**, veteran **8/8/7 = 23/30**, skeptical **8/8/9 = 25/30**; mean **24.7/30**.
+- Same recurring flaws (single worker; self-attested JSON; benchmark first-read metric; film overselling ledger agreement vs pre-capture acks; fresh stack rejects order 7). No new addressable defect; only doc/tooling changes since cycle 614 (make_manifest.py + 0.1.25 reproduce procedure).
