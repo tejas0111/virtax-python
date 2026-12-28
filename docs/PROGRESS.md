@@ -4547,3 +4547,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Clean clone at /tmp/opencode/vf604-clean: `uv venv` + `uv pip install -e ".[dev]"` succeeded (45 packages, ~4 s); README quickstart `guest-hooks --simulate`, `examples/memory_live_state.py`, `examples/demo.py`, `examples/fleet_cut.py`, `bisect --simulate --strategy checkpointed` (first bad step 6) all exit 0; targeted pytest 129 passed; offline verifier PASS 24 JSON build `14b855de77d891b0`.
 - Added a "How to read it" note to the paired benchmark in docs/FLEET_CUT.md: first-read epoch metric favors stopped consumers; capture-time ledger evidence is the separate restored-ledger comparison (6/40/47 vs 5,569 equal).
 - Cycle 604 blind panel: sponsor **9/9/7 = 25/30**, veteran **8/8/6 = 22/30**, skeptical **7/7/8 = 22/30** (mean 23.0/30). Flaws: capacity incomplete-inventory decision (`unknown` only when fit is possible; test-pinned design), single-worker scope, cut-window timing inferred, "no acknowledged order is lost" phrasing (removed; facts stated without the claim), self-attested hashes.
+
+### Cycle 605 (28 Dec 2026) — checkpoint 10, site sanity, capacity for a second worker
+
+- Wrote `docs/checkpoint-10.md` (verified state, blind panels 598–604, recurring weaknesses, blockers, next targets).
+- Static site check: 0 broken local links/anchors/images across the four site pages; `site/index.html` matches the latest 0.1.25 numbers; the only stale hit is the historical cycle-598 PROGRESS entry.
+- Requested a boxd org machine-limit increase 2 → 4 VMs (`manage machine-limit request --max-vms 4`, pending approval) so a third machine could serve as a second virtax worker host. Until then `thin-star` cannot be a worker (kernel 6.18.60-instabox has no matching virtax host-module headers) and the org stays at 2/2 VMs.
