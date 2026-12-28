@@ -203,6 +203,11 @@ python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build <build>
 ```
 
+For the latest **28 Dec 2026** run (virtax 0.1.25, rules 13), see the
+[latest-run procedure](REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13),
+which also documents `python3 scripts/make_manifest.py` (operator-run integrity
+hashes, not an external attestation).
+
 
 ## Notes
 

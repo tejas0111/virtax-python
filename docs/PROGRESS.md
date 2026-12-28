@@ -4614,3 +4614,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - boxd: machine limit is 3 but `boxd machine new` is refused without a payment method (org has 2/2 used), so no second worker host can be created. No further code-side improvement can address the remaining judge flaws (multi-worker hardware, independent attestation) without the user.
 - Blocked on the submitter: `git push origin main gh-pages`; verify the public site/video links; file the official form from `docs/SUBMISSION_FORM.md` at https://virtax.dev/hackathon/submit. Optional: add a boxd payment method for a third box.
 - Final blind panel (cycle 614): sponsor 9/9/8 = 26/30, veteran 9/8/7 = 24/30, skeptical 8/7/7 = 22/30; mean 24.0/30; no rank claimed.
+
+### Cycle 616 (28 Dec 2026) — reproducible 0.1.25 procedure + manifest tool in repo
+
+- Added `scripts/make_manifest.py` (stdlib-only; writes `MANIFEST.json` with sha256 for every bundle file); verified on a copy of the 28 Dec bundle — its files map equals the committed manifest (30 files); usage `python3 scripts/make_manifest.py evidence/cluster-2026-12-28-0125 --build 14b855de77d891b0 --rules 13 --guest-image <tag>`.
+- docs/REPRODUCE_ALL.md now leads with a "Latest run — 28 Dec 2026 (virtax 0.1.25, rules 13)" procedure (single-node install incl. host headers note, guest service image build/registration, prove-live, extras commands incl. benchmark retry note, capacity gate steps, cluster-info.txt, make_manifest, verify). RUNNING_ON_A_CLUSTER and README point to it. 26 Dec procedure retained below.
+- docs/site tests 18 passed; both bundles verify as before.

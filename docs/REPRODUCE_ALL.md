@@ -1,6 +1,131 @@
 # Reproduce the complete 24-artifact evidence bundle
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
+
+This is the procedure that produced `evidence/cluster-2026-12-28-0125/`
+(build `14b855de77d891b0`, rules 13) on a single-node KVM host (Ubuntu 24.04,
+8 vCPU / 32 GiB, kernel `6.18.0-boxd6`). The scoped 26 Dec 0.1.21 procedure
+below is kept unchanged.
+
+### 1. Install virtax 0.1.25 (single node)
+
+```bash
+virtax-install init --example single-node single.toml
+# set version 0.1.25, host ssh/at/blocks/ingress addresses, and the worker
+# outside card; this provider also needs boxd host kernel headers for the
+# virtax host module
+./virtax-install up single.toml
+```
+
+### 2. Build and register the guest service
+
+Build from this repository and push the image to any registry (the run used a
+temporary `ttl.sh` tag; the digest is recorded in `evidence/README.md`):
+
+```bash
+docker build -f guest/virtax-flow-guest.Dockerfile \
+  -t <registry>/virtax-flow-guest:<tag> .
+```
+
+Register it in `cluster.toml` and apply:
+
+```toml
+[[cluster.guest_services]]
+name = "virtax-flow"
+image = "<registry>/virtax-flow-guest:<tag>"
+command = ["/usr/local/bin/python3", "/virtax/services/virtax-flow/opt/virtax-flow/guest_launcher.py"]
+hooks = ["before-capture", "after-start-from-point", "after-wake"]
+```
+
+```bash
+./virtax-install up single.toml
+```
+
+### 3. Environment
+
+```bash
+export VIRTAX_API=<address>
+export VIRTAX_API_KEY=<key>
+export VIRTAX_FLOW_GUEST_SERVICE_IMAGE=<image>
+python -m virtax_flow doctor   # should show build/rules 13
+```
+
+### 4. Core proofs (~6 min)
+
+```bash
+./scripts/prove-live.sh
+```
+
+This produces 10 JSON reports: `conformance`, `benchmark`, `differential`,
+`bisect`, `state-fidelity`, `lineage`, `guest-hooks`, `fleet-cut`,
+`transaction-live` and `transaction-fleet`.
+
+### 5. Extras
+
+The same commands as `scripts/prove-extras.sh`:
+
+```bash
+# Rerun: this bundle's transaction-fleet.json comes from a later rerun with
+# per-ack timestamps
+python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
+python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json
+python scripts/live_session_continue.py --api "$VIRTAX_API" --json session-continue-live.json
+python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json
+python scripts/live_fleet_recovery.py --api "$VIRTAX_API" --json fleet-recovery-live.json
+python scripts/live_fleet_benchmark.py --trials 10 --json fleet-paired-benchmark.json
+python -m virtax_flow guest-hooks --api "$VIRTAX_API" --optional --json guest-hooks-commands.json
+python -m virtax_flow state-fidelity --workload server --json state-fidelity-server.json
+python scripts/live_fleet_cut.py --api "$VIRTAX_API" --json fleet-cut-fenced.json
+```
+
+The paired benchmark's first attempt may stop on a transient guest quiesce
+timeout; retry it from scratch. Then run the two schedule replays:
+
+```bash
+# Expected exit 1
+python -m virtax_flow schedules examples/schedules-lost-update.json --replay "A.read,B.read,A.commit,B.commit" --json schedules-replay-fail.json
+# Expected exit 0
+python -m virtax_flow schedules examples/schedules-lost-update.json --replay "A.read,A.commit,B.read,B.commit" --json schedules-replay-pass.json
+```
+
+### 6. Capacity artifacts
+
+Create two machines with memory `671088640` bytes (640 MiB), wait until they
+are running, and capture one ready point from each. Then:
+
+```bash
+python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 6 \
+  --safety-margin-bytes 536870912 --write-manifest capacity-manifest.json \
+  > capacity-gate.json
+# Exit 1 with a deficit is expected on one worker.
+```
+
+Remove the machines and points afterwards.
+
+### 7. Cluster metadata and manifest
+
+Write `cluster-info.txt` containing `CLUSTER BUILD: <build>`, `RULES: 13`, and
+`MEMBERS: 2`, then generate the manifest:
+
+```bash
+python3 scripts/make_manifest.py evidence/cluster-2026-12-28-0125 \
+  --build 14b855de77d891b0 --rules 13 --guest-image <tag>
+```
+
+`make_manifest.py` writes `MANIFEST.json` with the SHA-256 of every file in the
+bundle (excluding `MANIFEST*`), the Dockerfile digest and bundle metadata; it
+reproduces the committed MANIFEST file map. Copy raw logs into the bundle if
+desired before generating it. **Note:** `make_manifest.py` generates integrity
+hashes only; it is operator-run and is not an external attestation.
+
+### 8. Verify
+
+```bash
+python3 scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+# PASS: 24 JSON files passed, build 14b855de77d891b0
+```
+
+> **Run scope:** the procedure below describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
 
 This procedure produces 24 JSON evidence reports, `MANIFEST.json`,
 `cluster-info.txt`, `proof3.log`, and a raw proof transcript. Run it from the

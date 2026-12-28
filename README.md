@@ -69,6 +69,8 @@ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --expla
 
 Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
 
+The latest 28 Dec procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
+
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev) 0.1.23 through 0.1.25 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands and audits hooks. A durable journal supports `fleet-cut --recover`.
 
 | Question | How to answer it |
