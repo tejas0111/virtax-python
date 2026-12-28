@@ -794,17 +794,42 @@ def verify(directory, *, include_explanation=False):
         (build,) = re.findall(r"^CLUSTER BUILD: (\S+)$", info, re.M)
         (rules_text,) = re.findall(r"^RULES: (\d+)$", info, re.M)
         rules = int(rules_text)
-        require(rules == 10, "expected rules 10")
+        require(rules in (10, 13), "expected rules 10 or 13")
     except (OSError, ValueError) as exc:
         failures["cluster-info.txt"] = str(exc)
         build = None
         rules = None
+
+    # Build the required artifact set depending on rules version.
+    # Rules 13 excludes capacity-gate and capacity-manifest.
+    if rules == 13:
+        required = {
+            "conformance", "benchmark", "differential", "bisect",
+            "state-fidelity", "state-fidelity-server", "schedules",
+            "schedules-replay-fail", "schedules-replay-pass", "horizon",
+            "guest-hooks", "guest-hooks-commands", "fleet-cut-fenced",
+            "lineage", "fleet-cut", "transaction-live", "transaction-fleet",
+            "horizon-sqlite", "fleet-recovery-live", "fleet-paired-benchmark",
+            "fork-continue-live", "session-continue-live",
+        }
+    else:
+        required = {
+            "conformance", "benchmark", "differential", "bisect",
+            "state-fidelity", "state-fidelity-server", "schedules",
+            "schedules-replay-fail", "schedules-replay-pass", "horizon",
+            "guest-hooks", "guest-hooks-commands", "fleet-cut-fenced",
+            "capacity-gate", "capacity-manifest",
+            "lineage", "fleet-cut", "transaction-live", "transaction-fleet",
+            "horizon-sqlite", "fleet-recovery-live", "fleet-paired-benchmark",
+            "fork-continue-live", "session-continue-live",
+        }
+
     present = {
         path.stem
         for path in directory.glob("*.json")
         if path.stem not in ("MANIFEST", "MANIFEST_SHA256")
     }
-    for name in sorted(REQUIRED | present):
+    for name in sorted(required | present):
         path = directory / f"{name}.json"
         try:
             data = json.loads(path.read_text())

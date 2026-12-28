@@ -250,3 +250,56 @@ def test_missing_and_malformed(bundle):
     assert result.returncode == 1
     for name in ("benchmark.json", "bisect.json"):
         assert name in result.stdout + result.stderr
+
+
+def _replace_rules_and_hashes(path):
+    """Replace version hashes and rules fields for a rules-13 fixture."""
+    import json
+
+    text = path.read_text()
+    # Replace the hash string in all string values
+    new_text = text.replace("8c7846ee18fee6db", "14b855de77d891b0")
+    data = json.loads(new_text)
+
+    # Update top-level rules fields that are 10 -> 13
+    if "rules" in data and data["rules"] == 10:
+        data["rules"] = 13
+    # Update nested observations.rules in differential.json
+    if "observations" in data and "rules" in data["observations"]:
+        obs_rules = data["observations"]["rules"]
+        if isinstance(obs_rules, dict) and obs_rules.get("ours") == 10:
+            data["observations"]["rules"] = {"ours": 13, "official": 13}
+    path.write_text(json.dumps(data))
+
+
+@pytest.mark.parametrize("rules_version", [13])
+def test_rules_13_bundle(rules_version, tmp_path):
+    """Verify a rules-13 bundle (no capacity-gate or capacity-manifest)."""
+    EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-26"
+    fixture = tmp_path / "rules13-bundle"
+    shutil.copytree(EVIDENCE, fixture)
+
+    # (a) rewrite cluster-info.txt
+    (fixture / "cluster-info.txt").write_text(
+        "CLUSTER BUILD: 14b855de77d891b0\nRULES: 13\nMEMBERS: 2\n"
+    )
+
+    # (b) recursively replace hashes and rules fields in JSON files
+    for json_file in fixture.glob("*.json"):
+        _replace_rules_and_hashes(json_file)
+
+    # (c) remove capacity-gate.json, capacity-manifest.json and MANIFEST.json
+    (fixture / "capacity-gate.json").unlink()
+    (fixture / "capacity-manifest.json").unlink()
+    (fixture / "MANIFEST.json").unlink()
+
+    report = verify(fixture)
+    assert report["ok"] is True, f"Failures: {report['failures']}"
+    # 22 JSON artifacts should be checked (24 total minus capacity-gate and capacity-manifest)
+    json_checked = [c for c in report["checked"] if c.endswith(".json")]
+    assert len(json_checked) == 22, f"Expected 22 checked JSON files, got {len(json_checked)}: {json_checked}"
+
+    # a missing non-capacity file should fail
+    (fixture / "conformance.json").unlink()
+    report2 = verify(fixture)
+    assert "conformance.json" in report2["failures"], "Missing conformance.json should fail"
