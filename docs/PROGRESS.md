@@ -4534,3 +4534,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Both bundles PASS 24 JSON (`14b855de77d891b0` rules 13; `8c7846ee18fee6db` rules 10); clean shared clone at /tmp verified the new bundle and ran `PYTHONPATH=src python3 -m virtax_flow --help`, `guest-hooks --simulate` and `examples/memory_live_state.py`.
 - README relative links: 91 ok, 0 broken; site pages resource refs: 0 missing. Test counts updated to 1,244.
 - Next cycle targets: matched capture-time fairness for the paired benchmark, multi-worker/different topology or clearer scope statement, video refresh for 0.1.25 numbers if feasible.
+
+### Cycle 603 (28 Dec 2026) — film scoping and final consistency
+
+- Scoped the 87 s proof film everywhere (README, SUBMISSION, film REPORT, REVIEW, FINAL_HANDOFF, SUBMISSION_FORM, HORIZON, REAL_CLUSTER_RECORDING, site pages) to the 26 Dec 2026 virtax 0.1.21/rules-10 run, pointing readers to the 28 Dec 0.1.25/rules-13 bundle and tables (video files untouched). Commit `9bb3fa8`.
+- Tests: docs/site 18 passed; verify PASS 24 JSON build `14b855de77d891b0`.
