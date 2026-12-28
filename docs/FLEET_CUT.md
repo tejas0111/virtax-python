@@ -94,7 +94,7 @@ and every pre-snapshot acknowledgment; the other 2 are not in the restored
 ledgers and their order numbers (5,570–5,571) follow the restored prefix;
 admission is closed until Resume, so they are acknowledged after Resume and
 appear among the 7,515 post-Resume orders, so client acks at cut return
-5,559 + 12 = 5,571 > restored 5,569 and no acknowledged order is lost). That
+5,559 + 12 = 5,571 > restored 5,569). That
 timing is inferred from order numbering and the fence protocol, not from
 per-ack timestamps. The restored-fork run then resumes the stopped tier processes;
 the established-session run keeps one client TCP connection across the fork.

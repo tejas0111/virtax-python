@@ -14,7 +14,7 @@ it. The client retried the same ID on `busy` or a lost reply.
 | --- | --- | --- |
 | Restored ledger ends (web / db / cache) | 6 / 40 / 47 | 5,569 / 5,569 / 5,569 |
 | Before capture: preserved / acknowledged | 6 / 6 | 5,559 / 5,559 |
-| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack; the other 2 are not in the restored ledgers and their order numbers (5,570–5,571) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,515 post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no acknowledged order is lost; that timing is inferred from order numbering and the fence protocol, not per-ack timestamps; the fenced window saw 2 busy refusals |
+| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack; the other 2 are not in the restored ledgers and their order numbers (5,570–5,571) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,515 post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569); that timing is inferred from order numbering and the fence protocol, not per-ack timestamps; the fenced window saw 2 busy refusals |
 | Fresh stack, next ID after web's last | `out-of-sequence 7`; no ledger changed | `ack 5570`; all three files read back as 1–5,570 |
 
 The `back_to_back` arm takes the three real points immediately one after the
@@ -47,7 +47,7 @@ acknowledgment. The other 2 are not in the restored ledgers and their order
 numbers (5,570–5,571) follow the restored prefix; admission is closed until
 Resume, so they are acknowledged after Resume and appear among the 7,515
 post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569), so no acknowledged order is lost. That timing is inferred from
+restored 5,569). That timing is inferred from
 order numbering and the fence protocol, not from per-ack timestamps; the fenced
 window observed **2** `busy` refusals. This is
 not a claim of zero acknowledgments during the whole call.
@@ -61,7 +61,7 @@ acknowledgments. The other 2 are not in the restored ledgers and their order
 numbers (5,570–5,571) follow the restored prefix; admission is closed until
 Resume, so they are acknowledged after Resume and appear among the 7,515
 post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569), so no acknowledged order is lost. That timing is inferred from
+restored 5,569). That timing is inferred from
 order numbering and the fence protocol, not from per-ack timestamps; the fenced
 window saw 2 `busy` refusals. All three restored files had the same SHA-256 (**5,569** orders) and formed a strict
 prefix of the **7,515** orders observed after Resume. A fresh guest running
