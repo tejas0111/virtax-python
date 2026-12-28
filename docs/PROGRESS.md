@@ -4588,3 +4588,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Fresh blind panel on the 0.1.25 film state: sponsor **9/9/8 = 26/30**, veteran **7/7/8 = 22/30**, skeptical **8/9/7 = 24/30** (mean 24.0/30).
 - Flaws reported: single-worker hardware; cooperative fence; "50/50 acks lost" read as arithmetic of the earliest tier (the JSON also records `capture_window_missing_from_any = 50`); 2 cut-window acks inferred; 5,569 is a rerun of the first 5,826 run; ttl.sh guest image is temporary; two films + duplicate pinned bundle called bloat.
 - Evidence README now records the guest image digest and the in-repo Dockerfile rebuild instruction.
+
+### Cycle 612 (28 Dec 2026) — blind panel and staggered-ledger correction
+
+- Fresh blind panel: sponsor **9/9/8 = 26/30**, veteran **8/7/6 = 21/30**, skeptical **9/8/9 = 26/30** (mean 24.3/30).
+- Veteran caught a real error: docs/film quoted `boundary_orders` (2,790 / 3,461 / 4,118) as restored ledger ends. The JSON `independent.ledger_*` are 2,792 / 3,464 / 4,121 (missing range 2,793–4,118 and count 1,326 unchanged). Corrected everywhere (README, docs, evidence README, site, SUBMISSION, film REPORT, film capture.py + regenerated film) and re-rendered the 0.1.25 film with the corrected ENDS line (check.py pass, 87.0 s).
+- Other flaws: single worker; cooperative fence; 2 cut-window acks inferred; 5,569 rerun; self-hashed manifest; both bundles/films called bloat.

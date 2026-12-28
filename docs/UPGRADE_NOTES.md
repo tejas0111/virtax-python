@@ -251,7 +251,7 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
 - **Transaction fleet:** back-to-back independent points (1.121 s span)
   restored 6 / 40 / 47 with 50 of 50 capture-window acks missing from the
   earliest tier (6/6 pre-capture acks retained); next order 7 rejected.
-  Staggered independent run ended at 2,790 / 3,461 / 4,118 with 1,326 orders
+  Staggered independent run ended at 2,792 / 3,464 / 4,121 with 1,326 orders
   missing (range 2,793–4,118); next order 2,793 rejected. Fleet Cut restored
   5,569 / 5,569 / 5,569, covered all 5,559 pre-snapshot acks, formed a prefix
   of 7,515 post orders, and accepted and persisted order 5,570 equally on all

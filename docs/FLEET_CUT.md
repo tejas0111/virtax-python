@@ -19,7 +19,7 @@ restored **6 / 40 / 47**: all **6 / 6** pre-capture acknowledgments were
 retained, while **50** orders were acknowledged during the window and **50**
 were missing from the earliest tier. A fresh stack rejected the next order with
 `out-of-sequence 7` (unchanged). A separate staggered independent run restored
-**2,790 / 3,461 / 4,118** and missed **1,326** acknowledged orders (range
+**2,792 / 3,464 / 4,121** and missed **1,326** acknowledged orders (range
 2,793–4,118); its fresh stack rejected order **2,793**.
 
 Fleet Cut restored equal ledgers **5,569 / 5,569 / 5,569**, including all

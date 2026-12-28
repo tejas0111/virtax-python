@@ -22,7 +22,7 @@ other (capture span **1.121 s**). Its restored ledgers diverge (6 / 40 / 47) and
 all **50 acknowledged orders** present during the window are missing from the
 earliest tier; **50** orders were acknowledged during that window. The **6 / 6**
 pre-capture acknowledgments were retained. A separate **staggered** independent
-run restored **2,790 / 3,461 / 4,118** and missed **1,326** acknowledged orders
+run restored **2,792 / 3,464 / 4,121** and missed **1,326** acknowledged orders
 (range 2,793–4,118); its fresh stack rejected `out-of-sequence 2793`.
 
 **Verification versus reproduction.** `python scripts/verify_evidence.py`

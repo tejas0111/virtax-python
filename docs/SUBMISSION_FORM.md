@@ -78,7 +78,7 @@ In a real web/db/cache workload, a fourth guest submitted orders outside the
 cut. Fair back-to-back independent points (1.121 s span) restored web/db/cache
 at 6/40/47 and lost 50 of 50 capture-window acknowledgments from the earliest
 tier; a separate staggered-capture run missed 1,326 acknowledged orders
-(2,790 / 3,461 / 4,118, range 2,793–4,118). A fresh stack rejected order 7
+(2,792 / 3,464 / 4,121, range 2,793–4,118). A fresh stack rejected order 7
 without writing. **Fleet Cut** closed admission, drained writes and held all
 three guests through capture and point readiness. All three ledgers ended at
 5,569, preserving all 5,559 pre-snapshot acknowledgments, and a fresh stack

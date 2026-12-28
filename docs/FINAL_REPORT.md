@@ -44,7 +44,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 - Independent back-to-back points restored web / db / cache at **6 / 40 / 47**;
   50 of 50 capture-window acknowledgments missing from the earliest tier;
   fresh stack rejected order 7.
-- Staggered independent run: ledgers end 2,790 / 3,461 / 4,118; **1,326**
+- Staggered independent run: ledgers end 2,792 / 3,464 / 4,121; **1,326**
   missing; next order 2,793 rejected.
 - Fleet Cut: 5,559 pre-snapshot acknowledgments preserved; restored equal
   **5,569 / 5,569 / 5,569**; strict prefix of 7,515 post-resume orders; fresh

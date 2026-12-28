@@ -29,13 +29,13 @@ This is a narrated motion reconstruction of saved real-cluster evidence. The ani
 17. Offline verifier: `PASS: 24 JSON files passed, build 14b855de77d891b0`.
 18. Close: repository, live site and evidence paths.
 
-The staggered-capture arm is also part of the underlying evidence: independent points restored 2,790 / 3,461 / 4,118 and missed 1,326 acknowledged orders (IDs 2,793–4,118).
+The staggered-capture arm is also part of the underlying evidence: independent points restored 2,792 / 3,464 / 4,121 and missed 1,326 acknowledged orders (IDs 2,793–4,118).
 
 ## Exact evidence used
 
 All from `evidence/cluster-2026-12-28-0125/` (24 JSON files verified by `scripts/verify_evidence.py`):
 
-- `transaction-fleet.json`: back-to-back control ledgers `web 6 / db 40 / cache 47` across a 1,121.262 ms span; 50 of 50 capture-window acknowledgments missing from the earliest tier (0 of 6 pre-capture acks missing; 56 end capture acks); fresh stack rejected order 7 out of sequence unchanged. Separate staggered arm: 1,326 missing (IDs 2,793–4,118), ledgers 2,790 / 3,461 / 4,118, fresh stack rejected 2,793. Fleet Cut `cut_id` `b56e2edcc87a4a8297b34819661a5862`: restored equal at 5,569 on all three tiers, covers all 5,559 pre-snapshot acknowledgments, prefix of 7,515 post-Resume orders, and next order 5,570 accepted on all tiers.
+- `transaction-fleet.json`: back-to-back control ledgers `web 6 / db 40 / cache 47` across a 1,121.262 ms span; 50 of 50 capture-window acknowledgments missing from the earliest tier (0 of 6 pre-capture acks missing; 56 end capture acks); fresh stack rejected order 7 out of sequence unchanged. Separate staggered arm: 1,326 missing (IDs 2,793–4,118), ledgers 2,792 / 3,464 / 4,121, fresh stack rejected 2,793. Fleet Cut `cut_id` `b56e2edcc87a4a8297b34819661a5862`: restored equal at 5,569 on all three tiers, covers all 5,559 pre-snapshot acknowledgments, prefix of 7,515 post-Resume orders, and next order 5,570 accepted on all tiers.
 - `fleet-cut.json`: three guests quiesce and resume (`consistent`, `cleanup_ok`, `application_consistency: unverified`); restored epochs equal; writers advance after resume.
 - `fork-continue-live.json`: real forks from all three cut points restored equal at 208, stopped before Resume, resumed via the guest service and accepted order 209 over TCP on all three tiers (equal at 209); original fleet advanced 304 → 881; cleanup ok.
 - `fleet-paired-benchmark.json`: 10 alternating-order trials (odd independent→fleet, even fleet→independent); independent first-read divergence 4/10, Fleet Cut equal 10/10; median total 1.423 s vs 2.220 s. Metric is first-read epoch disagreement, not a pure capture-time tear rate.

@@ -32,7 +32,7 @@ Earlier pinned 26 Dec numbers: independent 5 / 25 / 45 vs Fleet Cut 4,663 equal,
 | Restore | Last order on web / db / cache | Fresh services from restored ledger bytes |
 | --- | --- | --- |
 | Independent points, back-to-back (1.121 s span) | 6 / 40 / 47 | Rejected order 7; 50 of 50 capture-window acks missing from earliest tier |
-| Independent points, staggered (separate run) | 2,790 / 3,461 / 4,118 | Rejected order 2,793; 1,326 acknowledged orders missing (range 2,793–4,118) |
+| Independent points, staggered (separate run) | 2,792 / 3,464 / 4,121 | Rejected order 2,793; 1,326 acknowledged orders missing (range 2,793–4,118) |
 | [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,569 / 5,569 / 5,569 | Persisted order 5,570 on all three tiers |
 | **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; continued from ack 171 to 183 (contiguous 172–183, total 183; the original served to 251)** |
 

@@ -41,7 +41,8 @@ def evidence():
     a,b=tx['independent'],tx['fleet']
     tiers=['web','db','cache']
     assert [a['boundary_orders'][k] for k in tiers]==[2790,3461,4118]
-    lengths=[a['boundary_orders'][k] for k in tiers]
+    lengths=[a['ledger_'+k][0] for k in tiers]
+    assert lengths==[2792,3464,4121]
     assert a['missing_count']==1326 and a['missing_range']==[2793,4118] and a['next']['unchanged'] and a['next']['reply']=='out-of-sequence 2793'
     assert b['restored_covers_pre'] and b['prefix_of_post'] and b['pre_orders']==5559 and b['post_orders']==7515
     assert b['restored']['equal'] and b['next']['equal'] and b['next']['result']=='accepted'
