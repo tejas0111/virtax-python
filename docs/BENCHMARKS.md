@@ -28,13 +28,17 @@ overhead estimate. [Trial data and metric definition](../evidence/cluster-2026-1
 ### Acknowledged-order outcomes
 
 Both strategies preserved all pre-capture acknowledgments. Independent
-back-to-back points across a 1.076 s span left ledgers at 5 / 35 / 43 and
-rejected order 6; 45 of 46 capture-window acknowledgments were missing from the
-earliest tier (0 of 4 pre-capture acks lost). A separate staggered run restored
-2,764 / 3,439 / 4,106, lost 1,340 acknowledged orders (range 2,767–4,106), and
-rejected order 2,767. Fleet Cut restored 5,511 / 5,511 / 5,511, covering all
-5,503 pre-cut acknowledgments, formed a strict prefix of 7,409 post-Resume
-orders, and persisted order 5,512 equally on all three tiers.
+back-to-back points across a 1.121 s span left ledgers at 6 / 40 / 47 and
+rejected order 7; 50 of 50 capture-window acknowledgments were missing from the
+earliest tier (0 of 6 pre-capture acks lost). A separate staggered run restored
+2,790 / 3,461 / 4,118, lost 1,326 acknowledged orders (range 2,793–4,118), and
+rejected order 2,793. Fleet Cut restored 5,569 / 5,569 / 5,569, covering all
+5,559 pre-snapshot acknowledgments, formed a strict prefix of 7,515 post-Resume
+orders, and persisted order 5,570 equally on all three tiers. A matched
+cut-window measurement from the pre-snapshot to the Fleet Cut call's return
+(1.986 s) observed 12 further acknowledgments and 2 busy refusals; the restored
+ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
+pre-snapshot acknowledgment; the fenced window observed 2 busy replies.
 
 ### Other measured artifacts
 

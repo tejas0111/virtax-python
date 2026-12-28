@@ -248,14 +248,17 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   official `virtax` 0.1.25 SDK reported **0 differences**.
 - **Benchmark medians:** cold boot 1.848 s, capture 0.0946 s, disk copy
   0.00205 s, start from point 0.0231 s. Lineage: 596 events / 152 nodes.
-- **Transaction fleet:** back-to-back independent points (1.076 s span)
-  restored 5 / 35 / 43 with 45 of 46 capture-window acks missing from the
-  earliest tier (4/4 pre-capture acks retained); next order 6 rejected.
-  Staggered independent run ended at 2,764 / 3,439 / 4,106 with 1,340 orders
-  missing (range 2,767–4,106); next order 2,767 rejected. Fleet Cut restored
-  5,511 / 5,511 / 5,511, covered all 5,503 pre-cut acks, formed a prefix of
-  7,409 post orders, and accepted and persisted order 5,512 equally on all
-  three tiers (205.48 s).
+- **Transaction fleet:** back-to-back independent points (1.121 s span)
+  restored 6 / 40 / 47 with 50 of 50 capture-window acks missing from the
+  earliest tier (6/6 pre-capture acks retained); next order 7 rejected.
+  Staggered independent run ended at 2,790 / 3,461 / 4,118 with 1,326 orders
+  missing (range 2,793–4,118); next order 2,793 rejected. Fleet Cut restored
+  5,569 / 5,569 / 5,569, covered all 5,559 pre-snapshot acks, formed a prefix
+  of 7,515 post orders, and accepted and persisted order 5,570 equally on all
+  three tiers (204.9 s). A matched cut-window measurement (1.986 s from
+  pre-snapshot to the Fleet Cut call's return) observed 12 acks and 2 busy
+  refusals; the restored ledgers include 10 of those 12 acks (5,569 = 5,559 +
+  10) and every pre-snapshot ack; the fenced window recorded 2 busy replies.
 - **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
   points torn; Fleet Cut next order 65 accepted.
 - **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,

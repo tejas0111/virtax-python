@@ -51,7 +51,7 @@
       <span class="verified-badge">verified on a real single-node cluster</span>
       <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
       <h1>Can a restore accept the next order?</h1>
-      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 5 / 35 / 43. The restarted stack rejected order 6. Fleet Cut restored all three at 5,511 and persisted order 5,512 on every tier.</p>
+      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 6 / 40 / 47. The restarted stack rejected order 7. Fleet Cut restored all three at 5,569 and persisted order 5,570 on every tier.</p>
       <p class="cta cta-row">
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the proof film</a>
         <a href="#result" class="ghost">Verify the results</a>
@@ -89,19 +89,19 @@
     <p class="kicker">Verified result &middot; artifact-backed &middot; REAL CLUSTER</p>
     <h2>The winning numbers, in one place.</h2>
     <div class="metrics">
-      <div class="metric"><span class="bar"></span><div class="value">45</div><div class="label">orders lost from the earliest restored tier with back-to-back checkpoints 1.076 s apart (45 of 46 capture-window acks; 0 of 4 pre-capture acks lost)</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">0 / 5,503</div><div class="label">pre-cut acknowledgments lost with Fleet Cut across three tiers</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">5,511</div><div class="label">restored on web, db and cache; fresh stack persisted order 5,512 on every tier</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">50</div><div class="label">orders lost from the earliest restored tier with back-to-back checkpoints 1.121 s apart (50 of 50 capture-window acks; 0 of 6 pre-capture acks lost)</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">0 / 5,559</div><div class="label">pre-snapshot acknowledgments lost with Fleet Cut across three tiers</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">5,569</div><div class="label">restored on web, db and cache; fresh stack persisted order 5,570 on every tier; matched 1.986 s cut window saw 12 acknowledgments and 2 busy refusals, with 10 of those 12 acknowledgments in the restored ledgers plus all 5,559 pre-snapshot acknowledgments</div></div>
       <div class="metric"><span class="bar"></span><div class="value">208 &rarr; 209</div><div class="label">real restored forks resumed stopped live processes via the guest service and accepted order 209 over TCP equally on all three tiers</div></div>
       <div class="metric"><span class="bar"></span><div class="value">171 &rarr; 183</div><div class="label">the restored fork continued one established TCP connection on local port 41222 from ack 171 to 183 (contiguous 172&ndash;183, total 183, no errors); restored ledgers stayed equal; the original kept serving to 251</div></div>
       <div class="metric"><span class="bar"></span><div class="value">24 / 1,243</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
     </div>
 
     <div class="restore-diagram" aria-label="Restore comparison">
-      <div class="restore-row"><span class="name">Back-to-back checkpoints</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 1%"></div></div><span class="val bad">5 / 35 / 43</span></div>
-      <div class="restore-row"><span class="name">Staggered checkpoints (separate run)</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 49%"></div></div><span class="val bad">2,764 / 3,439 / 4,106</span></div>
-      <div class="restore-row"><span class="name">Fleet Cut</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,511 / 5,511 / 5,511</span></div>
-      <div class="restore-row"><span class="name">Fresh stack next</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,512 on all tiers</span></div>
+      <div class="restore-row"><span class="name">Back-to-back checkpoints</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 1%"></div></div><span class="val bad">6 / 40 / 47</span></div>
+      <div class="restore-row"><span class="name">Staggered checkpoints (separate run)</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 49%"></div></div><span class="val bad">2,790 / 3,461 / 4,118</span></div>
+      <div class="restore-row"><span class="name">Fleet Cut</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,569 / 5,569 / 5,569</span></div>
+      <div class="restore-row"><span class="name">Fresh stack next</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,570 on all tiers</span></div>
     </div>
 
     <pre class="shell"><code>$ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
@@ -131,9 +131,9 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
     </div>
     <div class="prose">
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Web, db and cache</a> ran in separate guests while a fourth guest sent orders.
-        Both methods kept all pre-capture acknowledgments: 4 of 4 for independent points and 5,503 of 5,503 for Fleet Cut. During the 1.076 s independent capture window, 46 more orders were acknowledged; the earliest tier lacked 45. Fleet Cut has no corresponding window count. The independent ledgers disagreed (5 / 35 / 43), and fresh services rejected order 6 without writing.</p>
-      <p><strong>Fleet Cut</strong> fenced new orders and drained admitted work. All three ledgers ended at 5,511,
-        a strict prefix of 7,409 orders observed after Resume. A fresh stack persisted <strong>5,512</strong>
+        Both methods kept all pre-capture acknowledgments: 6 of 6 for independent points and 5,559 of 5,559 for Fleet Cut. During the 1.121 s independent capture window, 50 more orders were acknowledged; the earliest tier lacked all 50. In the matched 1.986 s Fleet Cut cut window (pre-snapshot to call return), the client received 12 further acknowledgments and 2 busy refusals; the restored ledgers include 10 of those 12 (5,569 = 5,559 + 10) and every pre-snapshot acknowledgment; the fenced window observed 2 busy refusals. The independent ledgers disagreed (6 / 40 / 47), and fresh services rejected order 7 without writing.</p>
+      <p><strong>Fleet Cut</strong> fenced new orders and drained admitted work. All three ledgers ended at 5,569,
+        a strict prefix of 7,515 orders observed after Resume. A fresh stack persisted <strong>5,570</strong>
         on every tier. The fresh-stack check restarted all three services on one guest from restored ledger bytes; the separate restored-fork check resumes live stopped processes and accepts the next order over TCP.
         Real restored forks also resumed their stopped live processes and accepted order <strong>209 over TCP</strong> equally on all three tiers (208 &rarr; 209)
         (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fork-continue-live.json">fork-continue-live.json</a>).
@@ -277,8 +277,8 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         2 members, one worker): conformance 13/13, live dual-SDK differential against
         official 0.1.25 with 0 differences, hooks verified with real commands, Fleet Cut
         consistent (3 points), a <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/transaction-fleet.json">three-guest order proof</a>
-        (identical ledgers through 5,511, all 5,503 pre-cut acknowledgments preserved,
-        fresh stack persisted order 5,512 on all tiers), restored forks accepting order 209
+        (identical ledgers through 5,569, all 5,559 pre-snapshot acknowledgments preserved,
+        fresh stack persisted order 5,570 on all tiers), restored forks accepting order 209
         and an established TCP session continuing on port 41222, and cleanup.
         The latest rules-13 capacity gate run (two 640 MiB points, 6 forks each, demand 12,
         512 MiB margin) returned <code>deficit</code>, <code>issues=[]</code>,

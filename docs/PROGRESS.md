@@ -4517,3 +4517,12 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Full local gate: 1,243 passed, 2 skipped, 1 xfailed; ruff/mypy clean; both bundles PASS 24 JSON.
 - Second blind panel: sponsor **9/8/8 = 25/30**, veteran **8/7/7 = 22/30**, skeptical **7/8/6 = 21/30** (mean 22.7/30).
 - Flaws raised: single-worker scope; no matched capture-window comparison; cooperative application fence; verifier/self-attested hashes; stale doc sentence (`evidence/README.md`, fixed); headline benchmark needed a retry after a transient quiesce timeout; video unchecked by some judges.
+
+### Cycle 601 (28 Dec 2026) — rerun transaction-fleet and matched cut-window measurement
+
+- Live transaction-fleet rerun on virtax 0.1.25 (build `14b855de77d891b0`, rules 13) updated every 28 Dec measurement; earlier 26 Dec 0.1.21/rules-10 numbers remain unchanged.
+- New matched cut-window fields add the Fleet Cut window between the pre-snapshot and the call's return: `cut_window_acks=12`, `cut_window_busy=2`, `cut_window_seconds=1.986` (quiesce → capture → resume), `busy_replies=2`; restored ledgers include 10 of those 12 acks (5,569 = 5,559 + 10) and every pre-snapshot ack. This replaces the earlier "not measured" statement and does not claim zero acks during the whole call.
+- Updated numbers everywhere in README, SUBMISSION, docs and site: back-to-back 6 / 40 / 47 (1.121 s span; 6/6 pre-capture acks retained; 50 during window, 50 missing from earliest tier; next order 7 rejected `out-of-sequence 7` unchanged); staggered 2,790 / 3,461 / 4,118 (missing 1,326, range 2,793–4,118; next order 2,793 rejected); Fleet Cut 5,559 pre-snapshot acks, restored equal 5,569 / 5,569 / 5,569, strict prefix of 7,515 post-resume orders, fresh stack persisted 5,570 on all tiers, 204.9 s.
+- `docs/FLEET_CUT.md` and `docs/TRANSACTION.md` lead with the 0.1.25 numbers and the matched cut-window measurement; `evidence/README.md` and `site/` updated consistently.
+- README trimmed from 55.6 KB to 35.6 KB while keeping the outcome, tables and quick links.
+- Verification: `.venv/bin/pytest -q tests/test_docs.py tests/test_site.py` run; no commit made.

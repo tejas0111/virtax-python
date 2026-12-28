@@ -1,8 +1,8 @@
 # virtax-flow — Will a restore keep every confirmed order?
 
-**On virtax 0.1.25 (build `14b855de77d891b0`, rules 13), independent checkpoints restored web, db and cache at 5 / 35 / 43 and a fresh stack rejected order 6; Fleet Cut restored all three at 5,511 and persisted order 5,512 on every tier.**
+**On virtax 0.1.25 (build `14b855de77d891b0`, rules 13), independent checkpoints restored web, db and cache at 6 / 40 / 47 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,569 and persisted order 5,570 on every tier.**
 
-Both methods preserved every order acknowledged before capture: 4 of 4 for the independent points and 5,503 of 5,503 for Fleet Cut. The difference was whether the ledgers agreed. Of 46 orders acknowledged **during** the 1.076 s independent capture window, 45 were absent from the earliest tier; Fleet Cut did not record an equivalent window count. [Inspect the experiment](docs/TRANSACTION.md).
+Both methods preserved every order acknowledged before capture: 6 of 6 for the independent points and 5,559 of 5,559 for Fleet Cut. The difference was whether the ledgers agreed. Of 50 orders acknowledged **during** the 1.121 s independent capture window, 50 were absent from the earliest tier. In the Fleet Cut arm, a matched 1.986 s window from the pre-snapshot to the call's return (quiesce→capture→resume) observed 12 further acknowledgments and 2 `busy` refusals; the restored ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every pre-snapshot acknowledgment. [Inspect the experiment](docs/TRANSACTION.md).
 
 **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
@@ -31,12 +31,12 @@ Earlier pinned 26 Dec numbers: independent 5 / 25 / 45 vs Fleet Cut 4,663 equal,
 
 | Restore | Last order on web / db / cache | Fresh services from restored ledger bytes |
 | --- | --- | --- |
-| Independent points, back-to-back (1.076 s span) | 5 / 35 / 43 | Rejected order 6; 45 of 46 capture-window acks missing from earliest tier |
-| Independent points, staggered (separate run) | 2,764 / 3,439 / 4,106 | Rejected order 2,767; 1,340 acknowledged orders missing (range 2,767–4,106) |
-| [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,511 / 5,511 / 5,511 | Persisted order 5,512 on all three tiers |
+| Independent points, back-to-back (1.121 s span) | 6 / 40 / 47 | Rejected order 7; 50 of 50 capture-window acks missing from earliest tier |
+| Independent points, staggered (separate run) | 2,790 / 3,461 / 4,118 | Rejected order 2,793; 1,326 acknowledged orders missing (range 2,793–4,118) |
+| [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,569 / 5,569 / 5,569 | Persisted order 5,570 on all three tiers |
 | **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; continued from ack 171 to 183 (contiguous 172–183, total 183; the original served to 251)** |
 
-The coordinated restore included **all 5,503 pre-cut acknowledgments** and was a strict prefix of **7,409** orders observed after Resume. Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests resume live processes and sockets.
+The coordinated restore included **all 5,559 pre-snapshot acknowledgments** and was a strict prefix of **7,515** orders observed after Resume. The matched cut window (1.986 s from pre-snapshot to the Fleet Cut call's return) recorded 12 further acknowledgments and 2 `busy` refusals; the restored ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every pre-snapshot acknowledgment, and the fenced window observed 2 `busy` refusals. Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests resume live processes and sockets.
 
 **Restored forks resume too.** Real forks of the three Fleet Cut points kept cut ownership, were confirmed stopped before Resume, then resumed through the real guest service and accepted order **209 over TCP** on the restored web fork, with identical ledgers on all three tiers (208 → 209) — [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json).
 
@@ -46,11 +46,11 @@ The coordinated restore included **all 5,503 pre-cut acknowledgments** and was a
 
 | Proof | Topology | What survives the restore |
 | --- | --- | --- |
-| `transaction-fleet.json` (fresh stack) | 3 networked tier guests + external client | **Ledger bytes only** on one fresh guest: bounded stack rejects order 6; Fleet Cut stack accepts and persists 5,512 on all tiers |
+| `transaction-fleet.json` (fresh stack) | 3 networked tier guests + external client | **Ledger bytes only** on one fresh guest: bounded stack rejects order 7; Fleet Cut stack accepts and persists 5,570 on all tiers |
 | `fork-continue-live.json` | 3 networked tier guests + external client | **Real stopped processes in three restored forks**; guest-service Resume wakes them and the restored web fork accepts order **209** over a new TCP connection (208 → 209) |
 | `session-continue-live.json` | 1 guest, 3 loopback tiers, one persistent client | **Ledger + established TCP connection**: same socket continues on the restored fork 171 → 183, no errors; original kept serving to **251** |
 
-**Capture policy.** Use **Fleet Cut** whenever acknowledged orders must survive a rollback (all 5,503 preserved). Use **back-to-back independent captures** only for disposable/dev snapshots (45 of 46 capture-window acks lost in 1.076 s). **Staggered/spaced captures** are a diagnostic baseline for torn restores (1,340 missing), not a restore strategy. When live processes or sockets must continue, use **restored forks + guest-service Resume**; a fresh stack from ledger bytes alone rejects order 6 unchanged.
+**Capture policy.** Use **Fleet Cut** whenever acknowledged orders must survive a rollback (all 5,559 preserved). Use **back-to-back independent captures** only for disposable/dev snapshots (50 of 50 capture-window acks lost in 1.121 s). **Staggered/spaced captures** are a diagnostic baseline for torn restores (1,326 missing), not a restore strategy. When live processes or sockets must continue, use **restored forks + guest-service Resume**; a fresh stack from ledger bytes alone rejects order 7 unchanged.
 
 **Bring your own app fence.** [`virtax_flow.fence`](docs/FENCE_ADAPTER.md) is a stdlib-only reference adapter — `AdmissionFence.admit()`, `close_admission()`, `drain()`, durable `FenceStore`, quiesce timeout tokens and participant resume agreement — runnable in guest hooks or tests (`examples/transaction_fence.py`).
 
@@ -98,9 +98,9 @@ Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · l
 ## Limitations and prior art
 
 - **Single-worker real cluster.** All real-cluster numbers come from one KVM host with one `virtax-worker` (latest rules 13; earlier pinned rules 10). Multi-worker placement/failover is tested in-process but **untested on real hardware**.
-- **Independent captures can lose acknowledged orders** (45 of 46 back-to-back, 1,340 staggered). Use Fleet Cut to restore confirmed orders.
+- **Independent captures can lose acknowledged orders** (50 of 50 back-to-back, 1,326 staggered). Use Fleet Cut to restore confirmed orders.
 - **Certified drain needs application cooperation**: guest-service quiesce/resume hooks plus an admission gate (reference `AdmissionFence`).
-- **Fresh stack vs live state.** Fresh stacks from ledger bytes reject order 6; continuing processes or sockets needs restored forks + guest-service Resume.
+- **Fresh stack vs live state.** Fresh stacks from ledger bytes reject order 7; continuing processes or sockets needs restored forks + guest-service Resume.
 - **Simulated vs real.** 58 s / 89 s films, replay, Fleet Cut step-through and `examples/` use the fake plane; the 24 JSON reports per bundle, 139.87 s live terminal run and 87 s proof film are real-cluster artifacts.
 - **Prior art.** Individual fork workflows and scheduling/rollback checks have prior art ([survey](docs/research/competition/hackathon-entries.md), [26 Dec](docs/research/competition/2026-12-26-field-update.md) / [27 Dec](docs/research/competition/2026-12-27-field-update.md) updates); this entry claims the combination of guest capture controls, Fleet Cut recovery/continuity, repeatable diagnosis, capacity advice and an offline verifier in one SDK.
 

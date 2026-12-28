@@ -10,20 +10,20 @@ machine, outside the cut, continuously submitted one order at a time. Web
 acknowledged each ID only after db, cache and web had each flushed and `fsync`ed
 it. The client retried the same ID on `busy` or a lost reply.
 
-| [Recorded result](../evidence/cluster-2026-12-28-0125/transaction-fleet.json) | Independent points, back-to-back (1.076 s span) | Fleet Cut |
+| [Recorded result](../evidence/cluster-2026-12-28-0125/transaction-fleet.json) | Independent points, back-to-back (1.121 s span) | Fleet Cut |
 | --- | --- | --- |
-| Restored ledger ends (web / db / cache) | 5 / 35 / 43 | 5,511 / 5,511 / 5,511 |
-| Before capture: preserved / acknowledged | 4 / 4 | 5,503 / 5,503 |
-| During capture | 46 additional acks; 45 missing from earliest tier | Not measured on the same boundary |
-| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 5512`; all three files read back as 1–5,512 |
+| Restored ledger ends (web / db / cache) | 6 / 40 / 47 | 5,569 / 5,569 / 5,569 |
+| Before capture: preserved / acknowledged | 6 / 6 | 5,559 / 5,559 |
+| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack |
+| Fresh stack, next ID after web's last | `out-of-sequence 7`; no ledger changed | `ack 5570`; all three files read back as 1–5,570 |
 
 The `back_to_back` arm takes the three real points immediately one after the
-other (capture span **1.076 s**). Its restored ledgers diverge (5 / 35 / 43) and
-**45 acknowledged orders** present during the window are missing from the
-earliest tier; **46** orders were acknowledged during that window. The **4 / 4**
+other (capture span **1.121 s**). Its restored ledgers diverge (6 / 40 / 47) and
+all **50 acknowledged orders** present during the window are missing from the
+earliest tier; **50** orders were acknowledged during that window. The **6 / 6**
 pre-capture acknowledgments were retained. A separate **staggered** independent
-run restored **2,764 / 3,439 / 4,106** and missed **1,340** acknowledged orders
-(range 2,767–4,106); its fresh stack rejected `out-of-sequence 2767`.
+run restored **2,790 / 3,461 / 4,118** and missed **1,326** acknowledged orders
+(range 2,793–4,118); its fresh stack rejected `out-of-sequence 2793`.
 
 **Verification versus reproduction.** `python scripts/verify_evidence.py`
 checks the recorded control without a cluster. The verifier recomputes the
@@ -38,16 +38,23 @@ calls alone; the samples include status-read latency. No artificial waits,
 restores or client reads occur between captures. A run that does not tear is
 retained as a failed reproduction, not retried until it tears. This path has
 been tested with controlled inputs, not re-run on hardware. Do not expect
-identical counts. The recorded Fleet Cut's post-resume total is not a
-capture-window measurement.
+identical counts. The recorded Fleet Cut now has a matched cut-window
+measurement: between the pre-snapshot and the return of the Fleet Cut call
+(quiesce → capture → resume, **1.986 s**), the client received **12** further
+acknowledgments and **2** `busy` refusals; the restored ledgers include **10**
+of those 12 acknowledgments (**5,569 = 5,559 + 10**) and every pre-snapshot
+acknowledgment, while the fenced window observed **2** `busy` refusals. This is
+not a claim of zero acknowledgments during the whole call.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
 stopped its serial request loop. The hooks verified each tier was stopped
-before capture. The client observed one `busy` reply during the cut. All three
-restored files had the same SHA-256 (**5,511** orders) and formed a strict
-prefix of the **7,409** orders observed after Resume. A fresh guest running
+before capture. The client observed two `busy` refusals and received 12
+acknowledgments in the matched 1.986 s cut window; the restored files contain
+10 of those 12 acknowledgments (5,569 = 5,559 + 10) plus all 5,559 pre-snapshot
+acknowledgments. All three restored files had the same SHA-256 (**5,569** orders) and formed a strict
+prefix of the **7,515** orders observed after Resume. A fresh guest running
 three loopback TCP services from those files accepted and persisted order
-**5,512** on all three tiers (`ack 5512`, exit 0). This tests recovery from
+**5,570** on all three tiers (`ack 5570`, exit 0). This tests recovery from
 ledger bytes with one admission path, not restoration of live TCP sessions,
 concurrent writers or failover between physical workers.
 
@@ -80,8 +87,8 @@ python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-li
 ```
 
 With the `virtax-flow` guest service registered on build `14b855de77d891b0`
-(one worker), the transaction run took **205.48 s**, including cleanup. The
-report records `status=consistent`, `busy_replies=1` and successful cleanup.
+(one worker), the transaction run took **204.9 s**, including cleanup. The
+report records `status=consistent`, `busy_replies=2` and successful cleanup.
 Check the recorded ledger hashes and counts offline with
 `python scripts/verify_evidence.py`. Counts vary with traffic. Both live proof
 runners require `consistent` when `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an

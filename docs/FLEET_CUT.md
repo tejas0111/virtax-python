@@ -14,19 +14,24 @@ starts and becomes ready inside that interval.
 
 In the [networked proof](TRANSACTION.md), a fourth guest sent orders to web,
 db and cache on three guests sharing one physical worker (single-node 8 vCPU /
-32 GiB, one worker). Back-to-back independent points (capture span **1.076 s**)
-restored **5 / 35 / 43**: all **4 / 4** pre-capture acknowledgments were
-retained, while **46** orders were acknowledged during the window and **45**
+32 GiB, one worker). Back-to-back independent points (capture span **1.121 s**)
+restored **6 / 40 / 47**: all **6 / 6** pre-capture acknowledgments were
+retained, while **50** orders were acknowledged during the window and **50**
 were missing from the earliest tier. A fresh stack rejected the next order with
-`out-of-sequence 6` (unchanged). A separate staggered independent run restored
-**2,764 / 3,439 / 4,106** and missed **1,340** acknowledged orders (range
-2,767–4,106); its fresh stack rejected order **2,767**.
+`out-of-sequence 7` (unchanged). A separate staggered independent run restored
+**2,790 / 3,461 / 4,118** and missed **1,326** acknowledged orders (range
+2,793–4,118); its fresh stack rejected order **2,793**.
 
-Fleet Cut restored equal ledgers **5,511 / 5,511 / 5,511**, including all
-**5,503** pre-cut acknowledgments, and formed a strict prefix of **7,409**
-orders observed after Resume. Fresh services persisted order **5,512** on all
-three tiers from those restored bytes. The client saw one `busy` reply during
-Fleet Cut. The transaction run took **205.48 s** (including cleanup).
+Fleet Cut restored equal ledgers **5,569 / 5,569 / 5,569**, including all
+**5,559** pre-snapshot acknowledgments, and formed a strict prefix of **7,515**
+orders observed after Resume. Fresh services persisted order **5,570** on all
+three tiers from those restored bytes. In the matched cut-window measurement,
+between the pre-snapshot and the Fleet Cut call's return (quiesce → capture →
+resume, **1.986 s**), the client received **12** further acknowledgments and
+**2** `busy` refusals. The restored ledgers include **10** of those 12
+acknowledgments (**5,569 = 5,559 + 10**) and every pre-snapshot acknowledgment;
+the fenced window observed **2** `busy` refusals (`busy_replies=2`). The
+transaction run took **204.9 s** (including cleanup).
 
 The three-machine Fleet Cut checks were `consistent` at 3 points; the fenced
 run took **88.23 s**, and guest-hooks were verified
@@ -52,10 +57,10 @@ ledgers, while the original machine kept serving to **251**
 
 | Capture strategy | Use it when | Measured cost on acknowledged orders (28 Dec 2026) |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 5,503** pre-cut acknowledgments lost; restores identical ledgers (5,511) |
-| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 45 of 46 capture-window acks missing from earliest tier (1.076 s span; ledgers 5/35/43) |
-| **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,340 acknowledged orders missing (range 2,767–4,106) |
-| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 5,559** pre-snapshot acknowledgments lost; restores identical ledgers (5,569) |
+| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 50 of 50 capture-window acks missing from earliest tier (1.121 s span; ledgers 6/40/47) |
+| **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,326 acknowledged orders missing (range 2,793–4,118) |
+| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 7) |
 | **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 209 equally on all three restored forks; same TCP connection continues 171 → 183 |
 
 ## Quiesce commands: execution vs. drain
@@ -77,8 +82,9 @@ before capture.
 `/run/tx.fence` on every order, writes `/run/tx.refused` and replies `busy` once
 the fence closes; the quiesce hook waits for that refusal *before* stopping the
 request loop. In the latest 28 Dec run, `transaction-fleet.json` records a
-`busy` reply during the cut and its restored ledgers contain all 5,503 pre-cut
-acknowledgments. The restored-fork run then resumes the stopped tier processes;
+matched 1.986 s cut window with 12 acknowledgments and 2 `busy` refusals
+(restored ledgers include 10 of those 12 acknowledgments, 5,569 = 5,559 + 10,
+and every pre-snapshot acknowledgment). The restored-fork run then resumes the stopped tier processes;
 the established-session run keeps one client TCP connection across the fork.
 SIGSTOP/CONT is the last step after the application refused new work, not a
 substitute for admission control.
