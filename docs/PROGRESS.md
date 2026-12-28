@@ -4527,3 +4527,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - README trimmed from 55.6 KB to 35.6 KB while keeping the outcome, tables and quick links.
 - Verification: `.venv/bin/pytest -q tests/test_docs.py tests/test_site.py` run; no commit made.
 - Blind judge scores for cycle 601: sponsor **9/9/8 = 26/30**, veteran **8/7/7 = 22/30**, skeptic **8/7/8.5 = 23.5/30** (mean **23.8/30**). Flaws reported: `proof-live.log` vs rerun `transaction-fleet` transaction mismatch (explained in `proof-notes.txt`; `proof-tx-fleet-rerun.log` added), cut-window "10 of 12 captured" needed clarification (now explicit: remaining two acks arrived after Resume within the 7,515 post-Resume orders, so 5,559 + 12 = 5,571 client acks at cut return > restored 5,569 and no acknowledged order is lost; fenced window saw 2 busy refusals), single worker, cooperative fence, and the benchmark first-read metric favoring fenced writers.
+
+### Cycle 602 (28 Dec 2026) — full gate and clean-clone verification
+
+- Full local gate: `pytest -q` **1,244 passed, 2 skipped, 1 xfailed**; ruff and mypy clean (124 source files).
+- Both bundles PASS 24 JSON (`14b855de77d891b0` rules 13; `8c7846ee18fee6db` rules 10); clean shared clone at /tmp verified the new bundle and ran `PYTHONPATH=src python3 -m virtax_flow --help`, `guest-hooks --simulate` and `examples/memory_live_state.py`.
+- README relative links: 91 ok, 0 broken; site pages resource refs: 0 missing. Test counts updated to 1,244.
+- Next cycle targets: matched capture-time fairness for the paired benchmark, multi-worker/different topology or clearer scope statement, video refresh for 0.1.25 numbers if feasible.
