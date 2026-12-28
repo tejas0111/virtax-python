@@ -4625,3 +4625,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Fresh blind panel: sponsor **9/9/8 = 26/30**, veteran **8/8/7 = 23/30**, skeptical **8/8/9 = 25/30**; mean **24.7/30**.
 - Same recurring flaws (single worker; self-attested JSON; benchmark first-read metric; film overselling ledger agreement vs pre-capture acks; fresh stack rejects order 7). No new addressable defect; only doc/tooling changes since cycle 614 (make_manifest.py + 0.1.25 reproduce procedure).
+
+### Cycle 617 (28 Dec 2026) — gate regression fixed, rules recheck
+
+- Rechecked official rules page: unchanged (deadline 2 Jan 2027 23:59 CET; public repo + README + ≤3 min video; judging = what it does with virtax, difficulty, engineering). Logged in docs/brief.md.
+- `scripts/make_manifest.py` (added cycle 616) tripped `ruff` SIM108 in `scripts/check.sh` before tests ran; fixed with a ternary (`8b21636`); gate re-run passed.
+- Verified no stale pre-rerun numbers remain in README/docs/site/evidence README/film docs (grep clean).
