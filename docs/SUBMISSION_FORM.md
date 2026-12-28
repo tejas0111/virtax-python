@@ -34,9 +34,9 @@ current revision:
 > adapter synced to virtax 0.1.23 (descriptors byte-identical to official 0.1.23 through 0.1.25, 30/30 each; 0 live 0.1.25 differential differences; 13/13
 > conformance against the live 0.1.25 cluster). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
-> fixtures, and a 22-file offline verifier for the latest bundle
+> fixtures, and a 24-file offline verifier for the latest bundle
 > (`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125`
-> → `PASS: 22 JSON files passed, build 14b855de77d891b0`; the earlier pinned
+> → `PASS: 24 JSON files passed, build 14b855de77d891b0`; the earlier pinned
 > 24-file bundle verifies by default as `PASS: 24 JSON files passed, build
 > 8c7846ee18fee6db`).
 
@@ -51,7 +51,7 @@ GitHub blob pages remain available as a fallback.
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Latest real-cluster evidence (22 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
+- **Latest real-cluster evidence (24 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
 - **Earlier pinned real-cluster evidence (24 JSON files + transcript, 26 Dec 2026, virtax 0.1.21 / rules 10):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
 - **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
@@ -102,8 +102,8 @@ three ledgers.
 
 **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Ten trials alternated arm order by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
 
-Verify offline: latest rules-13 bundle (22 JSON; capacity artifacts absent because the gate refuses rules 13):
-`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` → `PASS: 22 JSON files passed, build 14b855de77d891b0`.
+Verify offline: latest rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
+`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` → `PASS: 24 JSON files passed, build 14b855de77d891b0`.
 Earlier pinned rules-10 bundle (24 JSON): `python scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 See `tests/test_verify_evidence.py` for tamper tests.
 
@@ -117,12 +117,14 @@ synced to official virtax **0.1.23** (rules 12; descriptors byte-identical acros
 dual-SDK checks on the fake), while the latest live evidence was captured on
 virtax **0.1.25** (build `14b855de77d891b0`, rules 13; 13/13 conformance, 0
 differential differences against official 0.1.25). The capacity gate accepts
-rules 1–12 and blocks a point over a `lost` disk (`disk_lost`); it refuses
-rules 13 (`unsupported_version`). The earlier 24-report bundle remains pinned
+rules 1–13: it blocks a point over a `lost` disk (`disk_lost`), and for
+rules 13 subtracts the number of distinct demanded points from each worker's
+slots (`layer_accounting="conservative_shared_layers"`) as a conservative
+shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains pinned
 on **virtax 0.1.21 / rules 10** (build `8c7846ee18fee6db`) for reproducibility —
 see [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
-**Latest real-cluster evidence (28 Dec 2026):** the 22-report evidence bundle
+**Latest real-cluster evidence (28 Dec 2026):** the 24-report evidence bundle
 passed on a fresh single-node virtax 0.1.25 cluster (KVM host 8 vCPU / 32 GiB,
 build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`, one
 worker) and is committed under `evidence/cluster-2026-12-28-0125/`:
@@ -137,7 +139,13 @@ Cut 5,511 equal with order 5,512 persisted on all tiers; restored forks
 accepted order 209 (208 → 209); established TCP session survived on port 41222
 (restored fork continued acks 171 → 183, contiguous 172–183; original served to 251); three SIGKILL drills recovered in 0.55 / 0.75 /
 1.13 s; paired benchmark 4/10 independent divergence vs 0/10 Fleet Cut;
-cleanup ok. Capacity artifacts are absent because the gate refuses rules 13.
+cleanup ok. The rules-13 capacity gate returned `deficit` on two 640 MiB
+points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
+had `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool
+flow 10 (missing 2), warm flow 0 (missing 12), losing `worker-0` leaves 12
+missing; advice recommends 2 additional 10-slot workers with both points
+copied to `worker-0`. Rules-13 accounting is a conservative bound, not exact
+cluster fit.
 
 **Earlier pinned real-cluster evidence (26 Dec 2026):** the 24-report evidence
 bundle passed on a real single-node virtax 0.1.21 cluster (KVM-hosted Linux
@@ -185,7 +193,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
    official client through `adapt()`.
 2. **"Does this actually work on virtax?"** Yes — a full run on a fresh real
    virtax 0.1.25 cluster (build `14b855de77d891b0`, rules 13) produced the
-   latest 22-report bundle in `evidence/cluster-2026-12-28-0125/`: conformance
+   latest 24-report bundle in `evidence/cluster-2026-12-28-0125/`: conformance
    13/13, live dual-SDK differential against official 0.1.25 with 0
    differences, hooks verified, state-fidelity identical, schedules/horizon
    expected failures, Fleet Cut consistent, restored forks and established TCP
@@ -204,7 +212,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
 ## Before filing: verify and disclose
 
 - [x] Latest real-cluster run completed (28 Dec 2026, virtax 0.1.25 / rules 13):
-      22 JSON reports + `cluster-info.txt` + `MANIFEST.json` committed in
+      24 JSON reports + `cluster-info.txt` + `MANIFEST.json` committed in
       `evidence/cluster-2026-12-28-0125/`; earlier 26 Dec 0.1.21 / rules-10
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
@@ -216,7 +224,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 22 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
+- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 24 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

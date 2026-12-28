@@ -53,15 +53,24 @@ official Python SDK wheels:
 - **SDK dependency pinned to `virtax==0.1.23`** in the `dev` extra;
   `scripts/differential.py` runs against the official 0.1.23 SDK and reports
   **27/27** semantic checks agree on the fake.
-- **Capacity gate accepts rules 1–12.** Rules 11 leaves placement inputs
+- **Capacity gate accepts rules 1–13.** Rules 11 leaves placement inputs
   unchanged. Under rules 12 a disk with `lost` set blocks its point with issue
   `disk_lost` (so the point supplies no pool or warm slots and is never named
   in `warm_copy_targets`); one-command discovery skips points over lost disks
   and an explicitly named one raises `point_disk_lost`; blocked points are also
   excluded from actionable `advice` fields (copy targets, added-worker copies
-  and added-worker sizing). Newer rule generations
-  still fail closed as `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md)
-  and the rules-12 tests in `tests/test_capacity_gate.py` and
+  and added-worker sizing). Under rules 13 the gate applies conservative
+  shared-layer accounting: rules 13 counts a machine's own memory plus the
+  layers under it and shared layers once per worker, but node inventory exposes
+  no layer graph, so the gate subtracts the number of distinct demanded points
+  (`P`) from each worker's slots (`slots_exact`, `slots_known`, `slots_possible`)
+  and reports `layer_accounting="conservative_shared_layers"`. Live measurement
+  shows member `memory_given` increments by exactly one `shape.memory` per live
+  machine regardless of shared point layers, so the layer-inclusive placement
+  accounting is not observable from node inventory; the model is a conservative
+  bound, not an exact cluster fit. Generations newer than 13 still fail closed
+  as `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md)
+  and the capacity tests in `tests/test_capacity_gate.py` and
   `tests/test_capacity_auto.py`.
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23 SDK model has (capacity already handled point `doubtful`
@@ -200,8 +209,10 @@ python scripts/differential.py --official "$scratch" --version 0.1.25
 12. [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) introduces
 rules 13: captures of ended runs can explicitly fail, doubtful disks block
 capture, and placement counts shared memory layers per worker. The capacity
-gate refuses rules 13 (`unsupported_version`); do not bypass it. SDK parity
-cannot prove these behaviors or justify a one-way upgrade of the evidence host.
+gate accepts rules 13 with conservative shared-layer accounting: it subtracts
+one slot per distinct demanded point from each worker (`layer_accounting="conservative_shared_layers"`) because node inventory exposes no layer graph;
+this is a conservative bound, not exact cluster fit. SDK parity cannot prove
+these behaviors or justify a one-way upgrade of the evidence host.
 
 
 ## 28 December live 0.1.25 run
@@ -211,12 +222,26 @@ rules 13) ran on a new boxd box (`wide-bay`): KVM host with 8 vCPU / 32 GiB,
 2 members (`worker-0` + `ingress-0`), one worker. The results are in
 [`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/),
 the latest primary bundle. The 26 Dec 0.1.21 / rules-10 bundle remains pinned
-as the earlier 24-JSON run.
+as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
 
 - **Verification:** `python scripts/verify_evidence.py --dir
-  evidence/cluster-2026-12-28-0125 --explain` → **PASS: 22 JSON files passed,
-  build `14b855de77d891b0`**. The two rules-10 capacity artifacts are absent
-  because the capacity gate refuses rules 13 (`unsupported_version`).
+  evidence/cluster-2026-12-28-0125 --explain` → **PASS: 24 JSON files passed,
+  build `14b855de77d891b0`**. The bundle includes `capacity-gate.json` and
+  `capacity-manifest.json` from a live rules-13 capacity run, and the verifier
+  validates the rules-13 capacity report (`layer_accounting`
+  `conservative_shared_layers`) and manifest.
+- **Rules-13 capacity run:** two real equal-640 MiB points created for the gate
+  (6 forks each = demand 12, 512 MiB margin; points removed afterward):
+  `decision=deficit`, exit 1, `issues=[]`; `worker-0` reported
+  `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
+  **10** (missing **2**), warm flow **0** (missing **12**), losing `worker-0`
+  left **12 missing**; `advice`: `slots_needed_min {warm:12, pool:12}`,
+  `max_confirmed_slots_per_worker=10`, `additional_workers=2`,
+  `copy_points_for_warm` both points, `warm_copy_targets` both points →
+  `worker-0`, `warm_copies_for_added_workers` both points,
+  `drain_safe_workers=[]`. Live member `memory_given` increments one
+  `shape.memory` per live machine regardless of shared point layers, so the
+  conservative shared-layer model is a bound, not exact cluster fit.
 - **Conformance:** 13/13 checks passed. Live dual-SDK differential against the
   official `virtax` 0.1.25 SDK reported **0 differences**.
 - **Benchmark medians:** cold boot 1.848 s, capture 0.0946 s, disk copy
@@ -251,5 +276,6 @@ as the earlier 24-JSON run.
 - **Caveats unchanged:** the 0.1.25 archive recording still shows the
   single-guest transaction passed and recovery failed with `wrong-phase` at
   01:43 (archive only; the three recovered SIGKILL drills are a separate run).
-  The capacity gate still refuses rules 13; the 26 Dec rules-10 capacity
-  result stays the pinned capacity measurement.
+  The rules-13 capacity gate reports a conservative shared-layer bound rather
+  than an exact cluster fit; the 26 Dec rules-10 capacity result stays pinned
+  alongside the latest rules-13 measurement.

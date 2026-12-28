@@ -3,8 +3,8 @@
 ## Latest run — 28 December 2026 (virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 
 Single-node KVM host (8 vCPU / 32 GiB), 2 members (`worker-0` + `ingress-0`),
-one worker. Verified offline as 22 JSON files (the two rules-10 capacity
-artifacts are absent; the capacity gate refuses rules 13). Reports are in
+one worker. Verified offline as 24 JSON files, including the rules-13
+capacity-gate report and manifest. Reports are in
 [`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/).
 
 ### Paired live benchmark
@@ -55,6 +55,20 @@ orders, and persisted order 5,512 equally on all three tiers.
   (capturing, 1 point), **1.13 s** (resuming, 2 points); every journaled point
   set certified.
 - Lineage: **596 events / 152 nodes**.
+- Rules-13 capacity gate (conservative shared-layer accounting, two real
+  equal-640 MiB points, 6 forks each = demand 12, 512 MiB margin): `deficit`,
+  `issues=[]`, `layer_accounting=conservative_shared_layers`; `worker-0`
+  `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
+  10 (missing 2), warm flow 0 (missing 12), losing `worker-0` leaves 12
+  missing; advice `slots_needed_min {warm:12, pool:12}`,
+  `max_confirmed_slots_per_worker=10`, `additional_workers=2`, both points in
+  `copy_points_for_warm` and `warm_copies_for_added_workers`, both
+  `warm_copy_targets` on `worker-0`, `drain_safe_workers=[]`. The points were
+  created for the gate and removed afterward. The model subtracts distinct
+  demanded points from each worker's slots; live node inventory increments
+  `memory_given` by exactly one `shape.memory` per live machine regardless of
+  shared point layers, so this is a conservative bound, not exact cluster
+  fit.
 
 ## Earlier pinned run — 26 December 2026 (virtax 0.1.21, build `8c7846ee18fee6db`, rules 10)
 

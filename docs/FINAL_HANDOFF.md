@@ -1,6 +1,6 @@
 # Final hand-in: live proof and submission
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers and a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
 
 **Verify the published bundle offline:** `python scripts/verify_evidence.py` →
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
@@ -177,7 +177,15 @@ the real cluster with two equal-640 MiB points discovered from the cluster and
 returned `deficit` (exit 1; baseline pool and warm both 6/6 fit with both points
 pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
 worker, no remaining warm copies;
-`evidence/cluster-2026-12-26/capacity-gate.json`). On a target cluster run the
+`evidence/cluster-2026-12-26/capacity-gate.json`). The latest 28 Dec rules-13
+run on two equal-640 MiB points (6 forks each, demand 12, 512 MiB margin)
+also returned `deficit` (`issues=[]`, `layer_accounting=conservative_shared_layers`;
+`worker-0` `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline
+pool flow 10 missing 2, warm flow 0 missing 12, worker loss 12 missing; advice:
+2 additional workers, both points copied to `worker-0`;
+`evidence/cluster-2026-12-28-0125/capacity-gate.json`). Rules-13 accounting
+subtracts distinct demanded points per worker as a conservative bound because
+node inventory exposes no layer graph. On a target cluster run the
 one-command discovery flow (`capacity-gate --api … --forks 3
 --write-manifest capacity-manifest.json`) or replace both placeholder point IDs
 in `examples/capacity-fleet.json` with distinct points that have the same

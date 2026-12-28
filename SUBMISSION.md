@@ -1,7 +1,7 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Latest real-cluster evidence (22 JSON reports, 28 Dec 2026, virtax 0.1.25 / rules 13, build `14b855de77d891b0`) is in
+> Latest real-cluster evidence (24 JSON reports, 28 Dec 2026, virtax 0.1.25 / rules 13, build `14b855de77d891b0`) is in
 > [`evidence/cluster-2026-12-28-0125/`](evidence/cluster-2026-12-28-0125/).
 > The earlier pinned 24-report bundle (26 Dec 2026, virtax 0.1.21 / rules 10, build `8c7846ee18fee6db`) remains in
 > [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
@@ -35,9 +35,9 @@ readers pass at all four boundaries. Each fork inherited the SQLite TEMP session
 |---|---:|---:|
 | All timed phases per trial | 1.423 / 1.663 | 2.220 / 2.378 |
 
-**Verify offline:** latest rules-13 bundle (22 JSON, capacity artifacts absent because the gate refuses rules 13):
+**Verify offline:** latest rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
 `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` →
-`PASS: 22 JSON files passed, build 14b855de77d891b0`.
+`PASS: 24 JSON files passed, build 14b855de77d891b0`.
 Earlier pinned rules-10 bundle (24 JSON): `python scripts/verify_evidence.py` →
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 [Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
@@ -269,7 +269,7 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   `docs/COEXISTENCE.md`.
 - **Latest real-cluster proof completed** on a fresh single-node virtax 0.1.25
   cluster (KVM host 8 vCPU / 32 GiB, build `14b855de77d891b0`, rules 13,
-  2 members `worker-0` + `ingress-0`, one worker) on 28 Dec 2026: the 22-report
+  2 members `worker-0` + `ingress-0`, one worker) on 28 Dec 2026: the 24-report
   bundle under `evidence/cluster-2026-12-28-0125/` passes the offline verifier.
   Conformance 13/13; live dual-SDK differential against official 0.1.25 with
   0 differences; benchmark medians cold_boot 1.848 s, capture 0.0946 s,
@@ -282,7 +282,13 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   session continued on local port 41222 (contiguous client acks 2–251);
   paired benchmark 4/10 independent epoch divergence vs 0/10 Fleet Cut; three
   SIGKILL recovery drills recovered in 0.55 / 0.75 / 1.13 s; cleanup ok.
-  Capacity artifacts are absent because the gate refuses rules 13.
+  Capacity: the rules-13 capacity gate returned `deficit` on two 640 MiB
+  points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
+  reported `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline
+  pool flow 10 missing 2, warm flow 0 missing 12, losing `worker-0` leaves 12
+  missing; advice recommends 2 additional workers (10 confirmed slots each),
+  both points in `copy_points_for_warm`/`warm_copies_for_added_workers` with
+  `worker-0` as warm copy target, and no drain-safe workers.
 - **Earlier pinned bundle** on virtax 0.1.21 (build `8c7846ee18fee6db`, rules
   10, 2 members) on 26 Dec 2026 remains in `evidence/cluster-2026-12-26/`:
   24 JSON reports including conformance 13/13, benchmark medians 1.815 /
@@ -300,16 +306,27 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   KVM-capable runner), or run `./scripts/prove-live.sh` locally with those two
   variables set (and `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` to require verified hooks
   and a consistent Fleet Cut).
-- The read-only capacity gate accepts rules 1–12 (rules 10 adds capture-layer
-  reporting, 11 hold/record rules and 12 `Disk.lost`, which blocks its point
-  with `disk_lost`; rules 13 fail closed) and was run on the earlier real rules-10
-  cluster against
-  two real equal-640 MiB points discovered by `capacity-gate --forks 3
-  --write-manifest`: `decision=deficit`, exit 1, `issues=[]`; one worker has 6
-  slots, baseline pool and warm both fit 6/6 (both points pinned/copied to
-  `worker-0`, `whole_on=["worker-0"]`, `issues=[]`), and losing the only worker
-  leaves 6 missing; `advice` recommends 1 additional worker (6 confirmed slots),
-  with `copy_points_for_warm=[]` because warm baseline is already covered.
+- The read-only capacity gate accepts rules 1–13 (rules 10 adds capture-layer
+  reporting, 11 hold/record rules, 12 `Disk.lost` blocks its point with
+  `disk_lost`, and 13 subtracts the number of distinct demanded points from
+  each worker's slots with `layer_accounting="conservative_shared_layers"`).
+  The rules-13 accounting is a conservative bound, not exact cluster fit:
+  live node inventory increments `memory_given` by exactly one `shape.memory`
+  per live machine regardless of shared point layers and exposes no layer
+  graph. On the 28 Dec rules-13 bundle, two real equal-640 MiB points
+  (6 forks each, demand 12, 512 MiB margin) returned `decision=deficit`, exit
+  1, `issues=[]`; `worker-0` had `slots_exact=42`, `slots_known=10`,
+  `slots_possible=10`; baseline pool flow 10 (missing 2), warm flow 0 (missing
+  12), and losing `worker-0` left 12 missing; `advice` recommended 2
+  additional workers (10 confirmed slots each), both points in
+  `copy_points_for_warm` and `warm_copies_for_added_workers`, both
+  `warm_copy_targets` on `worker-0`, and `drain_safe_workers=[]`. On the
+  earlier real rules-10 cluster, two real equal-640 MiB points discovered by
+  `capacity-gate --forks 3 --write-manifest` returned `decision=deficit`, exit
+  1, `issues=[]`; one worker has 6 slots, baseline pool and warm both fit 6/6
+  (both points pinned/copied to `worker-0`, `whole_on=["worker-0"]`), and
+  losing the only worker leaves 6 missing; `advice` recommends 1 additional
+  worker (6 confirmed slots), with `copy_points_for_warm=[]`.
   The local TCP three-tier demo uses fake point bookkeeping; `transaction-live.json`
   adds a real single-guest run (three loopback tiers, real point and barrier,
   fresh stack from restored ledger bytes, 61.02 s). `transaction-fleet.json`

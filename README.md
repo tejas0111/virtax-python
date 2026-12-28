@@ -16,12 +16,12 @@ Both methods preserved every order acknowledged before capture: 4 of 4 for the i
 | Component | Version |
 | --- | --- |
 | Source, vendored protos and SDK adapter | **virtax 0.1.23** source sync (rules 12); descriptors byte-identical across official **0.1.23–0.1.25** (30/30 each), 27/27 dual-SDK checks, live 0.1.25 differential 0 differences ([upgrade notes](docs/UPGRADE_NOTES.md)) |
-| Latest real-cluster evidence bundle (22 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; capacity artifacts absent because the capacity gate refuses rules 13 |
+| Latest real-cluster evidence bundle (24 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; includes a rules-13 capacity-gate run with conservative shared-layer accounting |
 | Earlier pinned bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | [Separate client check, 27 Dec](evidence/client-2026-12-27/conformance.json) | **13/13** with 0.1.23-synced virtax-flow source against the **0.1.21 server**, not a rules-12 or rules-13 run |
 | Fake control plane, local demos, 58 s / 89 s films | simulated and labelled |
 
-Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). Under rules 13 the capacity gate refuses the generation (`unsupported_version`), so the 28 Dec bundle has 22 JSON reports and no capacity artifacts; the 26 Dec rules-10 bundle keeps its capacity measurement. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
+Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). Under rules 13 the capacity gate accepts the generation with conservative shared-layer accounting: it subtracts the number of distinct demanded points from each worker's slots (`layer_accounting="conservative_shared_layers"`) because node inventory exposes no layer graph, so its model is a conservative bound rather than an exact cluster fit. The 28 Dec bundle has 24 JSON reports including `capacity-gate.json` and `capacity-manifest.json`; the 26 Dec rules-10 bundle keeps its own capacity measurement. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
 ![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,217 tests](docs/demo/screens/index.png)
 
@@ -76,14 +76,14 @@ Eight real memory points produced eight warm forks, each inheriting its parent�
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Ten trials ran with arm order alternating by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). The median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
 
-**Verify evidence offline in one command** (Python 3.10+, no install or cluster). The latest 28 Dec rules-13 bundle has 22 JSON files (capacity artifacts absent because the capacity gate refuses rules 13); the earlier 26 Dec rules-10 bundle has 24:
+**Verify evidence offline in one command** (Python 3.10+, no install or cluster). The latest 28 Dec rules-13 bundle has 24 JSON files (including its rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24:
 
 ```sh
 python scripts/verify_evidence.py
 python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 ```
 
-Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 22 JSON files passed, build 14b855de77d891b0` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
+Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
 
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev)
 0.1.23 through 0.1.25 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
@@ -92,11 +92,11 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 | Question | How to answer it |
 | --- | --- |
 | Which interleaving loses an update? | [Schedule Explorer](docs/SCHEDULES.md) runs legal actor orders on forks. In the [latest real counter run](evidence/cluster-2026-12-28-0125/schedules.json), 2 pass and 4 fail. One adjacent swap explains the difference. |
-| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) discovers ready same-memory points with one command (`capacity-gate --forks 4 --write-manifest …`), uses max-flow to find placements, a minimum cut to explain shared shortages, and an `advice` block: slots missing, additional workers needed to survive one loss, points needing warm copies plus target workers, and workers safe to drain; `--apply-warm-copies` applies `warm_copy_targets` (pin + wait for copies) and re-evaluates once; `apply_warm_copies()` is also callable from Python. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. The rules-13 generation is refused (`unsupported_version`); the [26 Dec rules-10 capacity run](evidence/cluster-2026-12-26/capacity-gate.json) remains the pinned real measurement. |
+| Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) discovers ready same-memory points with one command (`capacity-gate --forks 4 --write-manifest …`), uses max-flow to find placements, a minimum cut to explain shared shortages, and an `advice` block: slots missing, additional workers needed to survive one loss, points needing warm copies plus target workers, and workers safe to drain; `--apply-warm-copies` applies `warm_copy_targets` (pin + wait for copies) and re-evaluates once; `apply_warm_copies()` is also callable from Python. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. The gate accepts rules 1–13; rules 13 subtracts the number of distinct demanded points from each worker's slots as a conservative shared-layer bound (`layer_accounting="conservative_shared_layers"`) because node inventory exposes no layer graph. The [28 Dec rules-13 capacity run](evidence/cluster-2026-12-28-0125/capacity-gate.json) returned `deficit` (two 640 MiB points, 6 forks each, demand 12; baseline pool flow 10 missing 2, warm flow 0 missing 12, losing `worker-0` leaves 12 missing; advice: 2 additional workers); the [26 Dec rules-10 capacity run](evidence/cluster-2026-12-26/capacity-gate.json) remains pinned. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
 **Verified on a real single-node virtax 0.1.25 cluster** (build `14b855de77d891b0`, rules 13; KVM host 8 vCPU / 32 GiB; 2 members `worker-0` + `ingress-0`, 1 worker):
-`conformance` 13/13, live dual-SDK differential with official `virtax` 0.1.25 with 0 differences, real guest hooks `verified`, a three-machine Fleet Cut `consistent` (3 points; fenced run 88.23 s), restored forks that kept cut ownership and accepted order 209 after Resume, a real listening Python server + seeded file state-fidelity run (identical, socket/file preserved), benchmark medians cold boot 1.848 s / capture 0.0946 s / disk copy 0.00205 s / start from point 0.0231 s, schedules 2 pass / 4 fail, horizon break at 2 / recovery at 3, and 22 JSON reports passing the offline verifier. Capacity artifacts are absent because the capacity gate refuses rules 13. The [earlier pinned 0.1.21 / rules-10 bundle](evidence/cluster-2026-12-26/) remains at build `8c7846ee18fee6db` with its 24 JSON files, including the [real capacity deficit](docs/CAPACITY.md) (baseline pool **and** warm both fit 6/6 after copying/pinning both points on `worker-0`, losing the only worker leaves all 6 missing; rules 10). The capacity solver and `advice` block accept up to 128 points/workers and handle single- or multi-worker inventories; multi-worker fits and loss scenarios are covered by the exhaustive placement oracle and unit tests. Positive multi-worker placement and failover remain **untested on real hardware** because the available host had one worker. [Latest reports](evidence/cluster-2026-12-28-0125/) · [Earlier pinned reports](evidence/cluster-2026-12-26/) · [Measured numbers table](docs/BENCHMARKS.md).
+`conformance` 13/13, live dual-SDK differential with official `virtax` 0.1.25 with 0 differences, real guest hooks `verified`, a three-machine Fleet Cut `consistent` (3 points; fenced run 88.23 s), restored forks that kept cut ownership and accepted order 209 after Resume, a real listening Python server + seeded file state-fidelity run (identical, socket/file preserved), benchmark medians cold boot 1.848 s / capture 0.0946 s / disk copy 0.00205 s / start from point 0.0231 s, schedules 2 pass / 4 fail, horizon break at 2 / recovery at 3, and 24 JSON reports passing the offline verifier, including the rules-13 capacity gate. On the live rules-13 capacity run (two 640 MiB points, 6 forks each, demand 12, 512 MiB margin) the decision was `deficit` with no issues: `worker-0` reported `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow was 10 (missing 2), warm flow 0 (missing 12), and losing `worker-0` left all 12 missing; advice recommended `additional_workers=2`, `max_confirmed_slots_per_worker=10`, both points in `copy_points_for_warm` and `warm_copies_for_added_workers`, both `warm_copy_targets` on `worker-0`, and `drain_safe_workers=[]`. The [earlier pinned 0.1.21 / rules-10 bundle](evidence/cluster-2026-12-26/) remains at build `8c7846ee18fee6db` with its 24 JSON files, including its [real capacity deficit](docs/CAPACITY.md) (baseline pool **and** warm both fit 6/6 after copying/pinning both points on `worker-0`, losing the only worker leaves all 6 missing; rules 10). The capacity solver and `advice` block accept up to 128 points/workers and handle single- or multi-worker inventories; multi-worker fits and loss scenarios are covered by the exhaustive placement oracle and unit tests. Positive multi-worker placement and failover remain **untested on real hardware** because the available host had one worker. [Latest reports](evidence/cluster-2026-12-28-0125/) · [Earlier pinned reports](evidence/cluster-2026-12-26/) · [Measured numbers table](docs/BENCHMARKS.md).
 
 <p align="center">
   <a href="https://tejas0111.github.io/virtax-python/"><img src="docs/demo/cover.jpg" alt="virtax-python launch film cover" width="880"></a>
@@ -119,7 +119,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 - **Independent captures can lose acknowledged orders.** Back-to-back points across a 1.076 s span lost 45 of 46 capture-window acks from the earliest tier; staggered captures lost 1,340. Use Fleet Cut for any restore that must preserve confirmed orders (see the capture policy above).
 - **Application cooperation is required for a certified drain.** Fleet Cut's barrier needs guest-service quiesce/resume hooks; the reference `AdmissionFence` adapter and the real TCP workload implement busy/refused admission before stopping, but generic apps must integrate an admission gate.
 - **Fresh stack vs live state.** A fresh stack from ledger bytes rejects order 6; continuing stopped processes or established TCP connections uses restored forks + guest-service Resume (`fork-continue-live.json`, `session-continue-live.json`).
-- **Simulated vs real.** The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local `examples/` use the fake control plane and are labeled simulations. The 22 JSON reports in the latest bundle (and 24 in the earlier pinned bundle), the 139.87 s live terminal run, and the 87 s proof film (a motion reconstruction of saved real-cluster evidence) are the real-cluster artifacts.
+- **Simulated vs real.** The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local `examples/` use the fake control plane and are labeled simulations. The 24 JSON reports in the latest bundle (and 24 in the earlier pinned bundle), the 139.87 s live terminal run, and the 87 s proof film (a motion reconstruction of saved real-cluster evidence) are the real-cluster artifacts.
 - **Prior art.** Individual fork workflows and scheduling/rollback checks have prior art (see the [competition survey](docs/research/competition/hackathon-entries.md) and the [26 Dec](docs/research/competition/2026-12-26-field-update.md) / [27 Dec](docs/research/competition/2026-12-27-field-update.md) field updates); this entry's claim is the combination of guest-side capture controls, Fleet Cut recovery/continuity, repeatable failure diagnosis, capacity advice and an offline evidence verifier in one Python SDK, not novelty of every component.
 
 ## Five minutes
@@ -172,7 +172,7 @@ reports `verified` only with hook evidence, or `unavailable` if the service is
 absent. For install mode, supply a pullable [guest service image](docs/FINAL_HANDOFF.md)
 via `guest_service_image`. Both Actions modes also save
 SDK-reported cluster details in `cluster-info.txt`. Full proofs have run on real
-KVM-hosted clusters: the latest 22-JSON 0.1.25/rules-13 bundle is in
+KVM-hosted clusters: the latest 24-JSON 0.1.25/rules-13 bundle is in
 [`evidence/cluster-2026-12-28-0125/`](evidence/cluster-2026-12-28-0125/), and
 the earlier pinned 0.1.21/rules-10 bundle and transcript are in
 [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). See
@@ -512,7 +512,7 @@ client code, the same protobuf, the same streaming and error paths.
 
 ## Demo and interactive replay
 
-- The [87 s product-release film](docs/demo/winning-proof.mp4) is a motion reconstruction of saved real-cluster evidence (real cluster evidence replayed as motion graphics), with [captions (SRT)](docs/demo/winning-proof/captions.srt) and [VTT](docs/demo/winning-proof/captions.vtt) plus a [transcript](docs/demo/winning-proof/transcript.txt). The [paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the latest 22-JSON bundle (and the earlier pinned 24-JSON bundle).
+- The [87 s product-release film](docs/demo/winning-proof.mp4) is a motion reconstruction of saved real-cluster evidence (real cluster evidence replayed as motion graphics), with [captions (SRT)](docs/demo/winning-proof/captions.srt) and [VTT](docs/demo/winning-proof/captions.vtt) plus a [transcript](docs/demo/winning-proof/transcript.txt). The [paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the latest 24-JSON bundle (and the earlier pinned 24-JSON bundle).
 - The simulated overview ([58 s cut](docs/demo/virtax-python-film-short.mp4),
   [89 s full cut](docs/demo/virtax-python-film.mp4)) is 1080p / 24 fps,
   with neural voiceover (Edge TTS), a quiet procedural score, burned-in
@@ -559,7 +559,7 @@ Everything in this repository was written during the hackathon:
   `scripts/check_proto_parity.py` verifies 30/30 shared descriptors
   byte-identical to official `virtax` in both 0.1.23 and 0.1.25 (30/30 each);
   the live differential against official 0.1.25 shows 0 differences. The latest real-cluster evidence
-  was captured on virtax 0.1.25/build `14b855de77d891b0`/rules 13 (22 JSON);
+  was captured on virtax 0.1.25/build `14b855de77d891b0`/rules 13 (24 JSON);
   the earlier pinned bundle was captured on 0.1.21/build
   `8c7846ee18fee6db`/rules 10 (24 JSON), and both are labelled as such; see
   [`docs/UPGRADE_NOTES.md`](docs/UPGRADE_NOTES.md).
@@ -725,7 +725,7 @@ capture window were absent from web. That window has no matched Fleet Cut
 measurement. Staggered captures are a diagnostic baseline, not a restore policy.
 
 **Fresh services rejected order 6 from independent bytes but persisted
-5,512 from coordinated bytes.** The latest run is on virtax 0.1.25 / rules 13; the 0.1.25 client probe reports 27/27 on the fake, and capacity refuses rules 13. The 26 Dec 0.1.21 bundle stays pinned for reproducibility. SDK parity cannot prove these behaviors or justify a one-way upgrade of the evidence host.
+5,512 from coordinated bytes.** The latest run is on virtax 0.1.25 / rules 13; the 0.1.25 client probe reports 27/27 on the fake, and the capacity gate accepts rules 13 with conservative shared-layer accounting (a conservative bound, not an exact cluster fit). The 26 Dec 0.1.21 bundle stays pinned for reproducibility. SDK parity cannot prove these behaviors or justify a one-way upgrade of the evidence host.
 
 ### 28 Dec 2026 — new sponsor release and operator baseline
 
@@ -749,6 +749,6 @@ is not permission to use rules-12 sizing. See [client checks](docs/UPGRADE_NOTES
 rules 12. [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25)
 introduces rules 13: captures of ended runs can explicitly fail, doubtful
 disks block capture, and placement counts shared memory layers per worker. The
-capacity gate refuses rules 13 (`unsupported_version`); do not bypass it.
+capacity gate accepts rules 13 with conservative shared-layer accounting: it subtracts the number of distinct demanded points from each worker's slots (`layer_accounting="conservative_shared_layers"`), because live node inventory exposes no layer graph; treat the model as a conservative bound, not exact cluster fit.
 SDK parity cannot prove these behaviors or justify a one-way upgrade of the
 evidence host.

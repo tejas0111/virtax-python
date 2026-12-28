@@ -1,6 +1,6 @@
 # For the judges: a short path through this entry
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers and a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
 
 ## 1. Check two real restores before watching the demos
 
@@ -121,9 +121,13 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   equal-640 MiB points discovered by the one-command flow and returned
   `deficit` on rules 10 (baseline pool and warm both 6/6 fit with both points
   pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
-  worker, no remaining warm copies);
-  the [memory-only demo](LIVE_STATE.md) remains local. See
-  `evidence/cluster-2026-12-26/`.
+  worker, no remaining warm copies); the latest rules-13 run on two 640 MiB
+  points (demand 12) reported conservative deficit 10 known slots, baseline
+  pool flow 10 missing 2, warm flow 0 missing 12, loss 12 missing, advice 2
+  additional workers, with `layer_accounting=conservative_shared_layers`
+  (`evidence/cluster-2026-12-28-0125/`); rules-13 accounting is a conservative
+  bound, not exact cluster fit. The [memory-only demo](LIVE_STATE.md) remains
+  local. See `evidence/cluster-2026-12-26/`.
 - The site is published at <https://tejas0111.github.io/virtax-python/>; it is
   check the deployed revision against `site/` before submitting.
 - The fake models the API's behaviour, not a cluster's performance. The launch films and interactive replay show simulation results.

@@ -1,11 +1,23 @@
 # Capacity gate: N-1 warm fleet
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) and adds the latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) where noted. The 28 Dec bundle has 24 JSON files including its rules-13 capacity artifacts; this page's detailed rules-10 walkthrough remains the earlier pinned measurement (see [README](../README.md)).
 
-> The rules-13 28 Dec bundle has 22 JSON reports and no capacity artifacts because the capacity gate refuses rules 13; this rules-10 capacity measurement remains the latest one.
+> **Rules-13 live measurement (28 Dec 2026):** two real equal-640 MiB points
+> (6 forks each = demand 12, 512 MiB margin; points created for the gate and
+> removed after) returned `decision=deficit`, exit 1, `issues=[]`,
+> `layer_accounting="conservative_shared_layers"`. `worker-0` reported
+> `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
+> **10** (missing **2**), warm flow **0** (missing **12**), and losing
+> `worker-0` left **12 missing**. `advice`: `slots_needed_min {warm:12, pool:12}`,
+> `max_confirmed_slots_per_worker=10`, `additional_workers=2`,
+> `copy_points_for_warm` both point IDs, `warm_copy_targets` both point IDs →
+> `worker-0`, `warm_copies_for_added_workers` both point IDs,
+> `drain_safe_workers=[]`. The report and manifest are in
+> [`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/capacity-gate.json).
 
 > **Measurement context:** the real-cluster numbers below come from a
-> **single-node, one-worker** KVM cluster (build `8c7846ee18fee6db`, rules 10).
+> **single-node, one-worker** KVM cluster (build `8c7846ee18fee6db`, rules 10);
+> the 28 Dec rules-13 run was also single-worker.
 > The solver and `advice` block accept up to 128 points/workers and multi-worker
 > fits/losses are covered by the exhaustive oracle and unit tests, but
 > multi-worker placement/failover is **untested on real hardware**.
@@ -18,8 +30,14 @@
 > copied or start a machine. One-command discovery skips such points and an
 > explicitly named one is refused with `point_disk_lost`. Discovery also skips
 > failed or doubtful points (rules 5+: a disk that cannot be vouched for);
-> naming one raises `point_not_ready`. The gate accepts rules 1–12 (newer
-> generations still fail closed). On the real
+> naming one raises `point_not_ready`. The gate accepts rules 1–13 (newer
+> generations still fail closed). Rules 13 uses conservative shared-layer
+> accounting: it subtracts the number of distinct demanded points (P) from each
+> worker's `slots_exact`, `slots_known` and `slots_possible` and reports
+> `layer_accounting="conservative_shared_layers"`. Node inventory exposes no
+> layer graph, and live member `memory_given` increments exactly one
+> `shape.memory` per live machine regardless of shared point layers, so this model
+> is a conservative bound, not an exact cluster fit. On the earlier real
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`
@@ -132,6 +150,16 @@ point instead. Its demand stays in the calculation.
   only the physical bound. Subtract the margin, clamp at zero and divide by
   full point RAM, rounding down to whole slots. Missing required RAM or policy
   data gives zero known slots; possible slots retain available upper bounds.
+  Under rules 13, subtract the number of distinct demanded points (`P`) from
+  each worker's exact, known and possible slot counts (clamped at zero). Rules
+  13 counts a machine's own memory plus shared layers once per worker, but the
+  inventory exposes no layer graph; subtracting `P` is conservatively safe
+  (if the adjusted model allows F forks, `F + P <= real slots`), and the
+  report records `layer_accounting="conservative_shared_layers"` (null under
+  older rules). Since live `memory_given` increments one `shape.memory` per
+  live machine regardless of shared point layers, the layer-inclusive
+  placement accounting is not observable from node inventory: treat the
+  rules-13 model as a conservative bound, not exact cluster fit.
 - **Locality:** under rules 9, warm placement requires the worker in the
   point's `pinned.on`. Targets, requested counts and disk pins do not qualify.
   A consistent partial pin confirms just the workers already in `on`, even
@@ -168,6 +196,7 @@ decimal strings, counts are integers):
 ```text
 report   = {version, decision, started_at?, finished_at?, build?, rules?,
             memory_bytes?, safety_margin_bytes?, demand?, warm_status?, pool_status?,
+            layer_accounting?,
             points:[{point,forks,whole_on}], workers:[{worker,candidate,slots_exact?,slots_known,slots_possible}],
             issues:[{code,point?,disk?,worker?,field?}], scenarios:[scenario], advice:advice|null}
 scenario = {lost?, warm:result, pool:result}
@@ -299,15 +328,23 @@ adds workers itself.
 
 ## Evidence and limits
 
-The local capacity tests cover [parsing, collection and eligibility](../tests/test_capacity_gate.py)
-with stubs and a socket fake, [pin consistency](../tests/test_capacity_pins.py),
-and an [independent exhaustive placement oracle](../tests/test_capacity_flow.py)
+The local capacity tests cover [parsing, collection, eligibility and rules-13
+conservative accounting](../tests/test_capacity_gate.py) with stubs and a
+socket fake, [pin consistency](../tests/test_capacity_pins.py), and an
+[independent exhaustive placement oracle](../tests/test_capacity_flow.py)
 for small graphs, worker losses, assignments, cuts and uncertainty bounds.
 
 Warm deficit means insufficient pinned coverage under this model. Cached copies
 or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
-choice, pool survival, launch latency or successful resume. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
+choice, pool survival, launch latency or successful resume. The [rules-13 cluster run](../evidence/cluster-2026-12-28-0125/capacity-gate.json)
+used two equal-640 MiB points (demand 12) and reported a conservative deficit:
+10 known slots, baseline pool flow 10 (missing 2), warm flow 0 (missing 12),
+losing `worker-0` leaves 12 missing, and `advice` recommends 2 additional
+10-slot workers with both points copied to `worker-0` (no drain-safe workers).
+Because live `memory_given` increments one `shape.memory` per live machine
+regardless of shared point layers, that rules-13 model is a conservative
+bound, not exact cluster fit. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
 found baseline pool and warm both fit 6/6 (both points pinned/copied to
 `worker-0`), but its loss scenario is missing 6 because there is only one
 worker; `advice` recommends 1 additional 6-slot worker and no remaining warm

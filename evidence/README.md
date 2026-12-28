@@ -2,17 +2,20 @@
 
 ## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
 
-`evidence/cluster-2026-12-28-0125/` is the latest real-cluster bundle: **22 JSON
+`evidence/cluster-2026-12-28-0125/` is the latest real-cluster bundle: **24 JSON
 reports** from a real single-node virtax **0.1.25** cluster (KVM host: 8 vCPU /
 32 GiB, build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`,
 one worker). The API key was passed through the environment and is not in this
 directory. `cluster-info.txt` records the build, rules and member count read
 through the SDK; `MANIFEST.json` records SHA-256 digests for the reports.
 
-The two rules-10 capacity artifacts (`capacity-gate.json`,
-`capacity-manifest.json`) are absent because the capacity gate refuses rules 13
-(`unsupported_version`). The [earlier pinned 26 Dec bundle](#earlier-pinned-bundle--26-december-2026-virtax-0121-rules-10)
-keeps that rules-10 capacity measurement and remains the 24-JSON baseline.
+The bundle includes rules-13 capacity artifacts (`capacity-gate.json`,
+`capacity-manifest.json`) produced by a live run on two points created for the
+gate and removed afterward. The capacity gate accepts rules 13 with
+conservative shared-layer accounting (`layer_accounting="conservative_shared_layers"`):
+it subtracts the number of distinct demanded points from each worker's slots.
+The [earlier pinned 26 Dec bundle](#earlier-pinned-bundle--26-december-2026-virtax-0121-rules-10)
+keeps its own rules-10 capacity measurement and is also 24 JSON files.
 
 | Field | Value |
 | - | - |
@@ -45,12 +48,13 @@ keeps that rules-10 capacity measurement and remains the 24-JSON baseline.
 | `session-continue-live.json` | The restored fork continued the same established TCP session on local port **41222** from client ack **171 to 183** (contiguous acks **172–183**, total **183**, no client errors); restored ledgers equal and advanced **171 → 183**; the original machine kept serving to **251**; cleanup ok, 37.36 s |
 | `fleet-recovery-live.json` | Three coordinator SIGKILL drills recovered: preparing **0.55 s** (0 points), capturing **0.75 s** (1 point), resuming **1.13 s** (2 points); every recovery and second-recovery `point_set` certified; cleanup ok |
 | `fleet-paired-benchmark.json` | 10 trials; arm order alternates by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent); first-read epoch divergence independent **4/10**, Fleet Cut **0/10** (**10/10 equal**); median total independent **1.423 s** (p95 **1.663 s**), Fleet Cut **2.220 s** (p95 **2.378 s**); cleanup ok |
+| `capacity-gate.json` / `capacity-manifest.json` (additional) | Rules-13 live run (`--forks 6`, two real equal-640 MiB points, demand 12, 512 MiB margin, `layer_accounting="conservative_shared_layers"`): `decision=deficit`, exit 1, `issues=[]`. `worker-0` reported `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow **10** (missing **2**), warm flow **0** (missing **12**), losing `worker-0` left **12 missing** (deficit 12/12). `advice`: `slots_needed_min {warm:12, pool:12}`, `max_confirmed_slots_per_worker=10`, `additional_workers=2`, `copy_points_for_warm` both point IDs, `warm_copy_targets` both point IDs → `worker-0`, `warm_copies_for_added_workers` both point IDs, `drain_safe_workers=[]`. The points were created for the gate and removed afterward. Live node inventory increments `memory_given` by one `shape.memory` per live machine regardless of shared point layers and exposes no layer graph, so this is a conservative bound, not exact cluster fit. |
 
 Final verification for both bundles:
 
 ```bash
 python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
-# PASS: 22 JSON files passed, build 14b855de77d891b0
+# PASS: 24 JSON files passed, build 14b855de77d891b0
 
 python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build 8c7846ee18fee6db
@@ -58,7 +62,7 @@ python scripts/verify_evidence.py
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
 failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate
-run) and the rules-13 capacity refusal stay as documented.
+run) stay as documented.
 
 ## Earlier pinned bundle — 26 December 2026 (virtax 0.1.21, rules 10)
 
@@ -132,10 +136,13 @@ independent points tore unacknowledged in-flight state; Fleet Cut restored
 identical ledgers containing every pre-cut ack and a fresh stack durably
 accepted the next order on all tiers. Both runs use one real guest (three
 tiers are loopback processes, not three network hosts), and the fresh stack
-reads restored ledger bytes rather than resuming live TCP sessions. Only one
-worker was available for capacity, so the N−1 result is dominated by the
-baseline pool and warm both 6/6 fit after pinning/copying both points to `worker-0`, but loss of the one worker misses 6 (advice: 1 more worker) on a single worker; multi-worker failure
-injection was not possible on this single-node cluster. `state-fidelity.json`
+reads restored ledger bytes rather than resuming live TCP sessions. Only one worker was available for capacity; on the earlier rules-10 bundle the
+N−1 result fit pool and warm 6/6 on `worker-0` after pinning/copying both
+points while loss of that worker missed 6 (advice: 1 more worker), and on the
+latest rules-13 bundle the conservative shared-layer model reported 10 known
+slots for demand 12 and deficit 12/12 under worker loss (advice: 2 more
+workers). Multi-worker failure injection was not possible on either
+single-node cluster. `state-fidelity.json`
 in the proof3 bundle uses an idle `sleep` guest; `state-fidelity-server.json`
 adds a real listening Python server and seeded file hash (identical, socket
 preserved, cleanup ok) but is still a small single-process workload.
@@ -185,11 +192,11 @@ python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build <build>
 ```
 
-For the latest 22-JSON rules-13 bundle, run:
+For the latest 24-JSON rules-13 bundle, run:
 
 ```bash
 python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
-# PASS: 22 JSON files passed, build 14b855de77d891b0
+# PASS: 24 JSON files passed, build 14b855de77d891b0
 ```
 
 Rough runtimes: transaction-fleet ~233 s, fork-continue-live ~97 s, session-continue-live ~33 s, horizon-sqlite ~113 s,
