@@ -4564,3 +4564,7 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - `bash scripts/check.sh` (with `TMPDIR=/dev/shm`; /tmp tmpfs was 100% full, causing 36 spurious test failures and 106 errors until old clean clones and pytest tmp were removed) passes exit 0 in ~108 s: ruff, mypy (124 files), 1,244 tests passed / 2 skipped / 1 xfailed, demo, differential against official 0.1.25, 30/30 proto parity, recorded-trace verify, media (h264+aac), site links (0 broken), secret scan.
 - Note for re-runs: keep >= ~300 MB free in the temp filesystem or set TMPDIR to a roomier tmpfs.
+
+### Cycle 608 (28 Dec 2026) — benchmark claim demoted to observational
+
+- Re-checked whether an independent-of-scheduling "captured state" could be read from the API: no — creating a machine from a point starts the guest processes immediately (no paused-create, no point-memory read), and the epoch state lives in guest RAM/tmpfs, so first read is always after some guest execution. Took the other path: on README the paired benchmark is now labelled **observational only** with the reason (independent forks run before the read, Fleet Cut forks wait for Resume), explicitly not a capture-time consistency rate and not a superiority claim; the capture-time evidence is the restored-ledger table.
