@@ -4631,3 +4631,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Rechecked official rules page: unchanged (deadline 2 Jan 2027 23:59 CET; public repo + README + ≤3 min video; judging = what it does with virtax, difficulty, engineering). Logged in docs/brief.md.
 - `scripts/make_manifest.py` (added cycle 616) tripped `ruff` SIM108 in `scripts/check.sh` before tests ran; fixed with a ternary (`8b21636`); gate re-run passed.
 - Verified no stale pre-rerun numbers remain in README/docs/site/evidence README/film docs (grep clean).
+
+### Cycle 618 (28 Dec 2026) — evidence-number consistency tests
+
+- Added `tests/test_evidence_numbers.py` (12 tests) deriving headline figures from `evidence/cluster-2026-12-28-0125/` JSON and asserting they appear in README/site, that the film `scenes.json` facts equal the JSON, and that superseded figures (5,559 / 5,569 / 6-40-47) do not reappear. Reviewer required cleanup of an initial draft (ruff errors, vacuous substring checks); final version ruff-clean. Commit `37e014c`.
+- Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (ruff, mypy, **1,262 passed, 2 skipped, 1 xfailed**, demo, differential, parity, trace, media, links, secret scan); verify PASS 24 build `14b855de77d891b0`. Test counts updated to 1,262.
