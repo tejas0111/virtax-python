@@ -37,6 +37,19 @@ and the full `proof3.log` transcript are in
 2 tests on the same cluster. The steps below reproduce the proof on another
 cluster or through GitHub Actions; they remain the operator guide for a re-run.
 
+## Publish from the local checkout (requires the submitter)
+
+The local `main` branch holds the 28 Dec 0.1.25/rules-13 work and is ahead of
+`origin/main`; a local `gh-pages` branch is synced from `site/` and is ahead
+of `origin/gh-pages`. Nothing was pushed by the automated cycles.
+
+```sh
+git push origin main gh-pages
+```
+
+Then verify the public site shows the 28 Dec numbers and the submission form
+links resolve before filing.
+
 ## Reproduce all 24 evidence files
 
 Run the core proof and the extras, then the manual capacity check, then verify:

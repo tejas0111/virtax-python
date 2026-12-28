@@ -4553,3 +4553,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Wrote `docs/checkpoint-10.md` (verified state, blind panels 598–604, recurring weaknesses, blockers, next targets).
 - Static site check: 0 broken local links/anchors/images across the four site pages; `site/index.html` matches the latest 0.1.25 numbers; the only stale hit is the historical cycle-598 PROGRESS entry.
 - Requested a boxd org machine-limit increase 2 → 4 VMs (`manage machine-limit request --max-vms 4`, pending approval) so a third machine could serve as a second virtax worker host. Until then `thin-star` cannot be a worker (kernel 6.18.60-instabox has no matching virtax host-module headers) and the org stays at 2/2 VMs.
+
+### Cycle 606 (28 Dec 2026) — publication preparation and strategy note
+
+- Feature gains have plateaued at ~23/30 across cycles 598–604; the top recurring flaw (single-worker hardware) is blocked on a pending boxd machine-limit request, so the strategy this cycle is submission readiness rather than new features.
+- Prepared a local `gh-pages` branch synced from `site/` (commit `2a78b4b`, ahead of `origin/gh-pages` by 1) and left `main` ahead of `origin/main` by 32 commits. Nothing was pushed (publication needs the submitter's authorization); exact command and post-push checks are in `docs/FINAL_HANDOFF.md` ("Publish from the local checkout").
+- Local static site check passed earlier in cycle 605; live site will show the 26 Dec content until pushed.
