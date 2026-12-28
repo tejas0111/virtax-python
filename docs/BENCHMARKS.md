@@ -38,7 +38,10 @@ orders, and persisted order 5,570 equally on all three tiers. A matched
 cut-window measurement from the pre-snapshot to the Fleet Cut call's return
 (1.986 s) observed 12 further acknowledgments and 2 busy refusals; the restored
 ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
-pre-snapshot acknowledgment; the fenced window observed 2 busy replies.
+pre-snapshot acknowledgment; the fenced window observed 2 busy replies. The
+remaining two acknowledgments arrived after Resume and are part of the 7,515
+post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
+restored 5,569), so no acknowledged order is lost.
 
 ### Other measured artifacts
 

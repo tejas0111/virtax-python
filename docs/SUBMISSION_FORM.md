@@ -86,7 +86,10 @@ persisted order 5,570 on every tier. In a matched cut-window measurement
 between the pre-snapshot and the Fleet Cut call's return (1.986 s), the client
 received 12 further acknowledgments and 2 busy refusals; the restored ledgers
 include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
-pre-snapshot acknowledgment; the fenced window observed 2 busy refusals. The fresh services ran together on one
+pre-snapshot acknowledgment; the fenced window observed 2 busy refusals. The
+remaining two acknowledgments arrived after Resume and are part of the 7,515
+post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
+restored 5,569), so no acknowledged order is lost. The fresh services ran together on one
 guest using restored ledger bytes. Separately, real forks of all three cut
 points resumed their stopped processes through the guest service and durably
 accepted order 209 equally on all three tiers (fork-continue-live.json).
