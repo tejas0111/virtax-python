@@ -4574,3 +4574,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Wrote `docs/FINAL_REPORT.md`: the on-stop / on-deadline report draft (repo, live site, videos, submission draft, verification commands, latest 0.1.25 evidence numbers, blind-panel score table cycles 597–604, "no rank claimed", documented weaknesses, submitter actions).
 - Verified the score table against `docs/PROGRESS.md` entries (598–604) before committing.
 - Latest checks: no STOP file; deadline 2027-01-02 22:59 UTC; boxd machine-limit request still pending (max 2, requested 4).
+
+### Cycle 610 (28 Dec 2026) — new 0.1.25 / rules-13 proof film
+
+- Built `docs/demo/winning-proof-0125.mp4`: 87.000 s, 1920×1080, 24 fps, H.264 + AAC, 4,855,845 bytes, verified by the adapted `check.py`; source in `docs/demo/winning-proof-0125/` (capture.py, audio.py, render.py, check.py, scenes.json, captions SRT/VTT, transcript, REPORT.md). Narration `en-US-AndrewNeural` via edge-tts; frames assert the 0.1.25 numbers (build 14b855de77d891b0, 6/40/47, 50 of 50 lost, 1,326 missing IDs 2,793–4,118, order 7 rejected, Fleet Cut 5,559→5,569→5,570, fork 208→209, paired 4/10 vs 10/10 alternating order, recovery drills, verify PASS 24 with `--dir`). Old 87 s film remains as the 26 Dec archive.
+- Site copy `site/assets/winning-proof-0125.mp4` added; `site/index.html` + `site/docs.html` main film block now plays the 0.1.25 film and links the new transcript/captions; README, SUBMISSION, SUBMISSION_FORM, FINAL_HANDOFF, REVIEW, FINAL_REPORT updated. Local `gh-pages` branch synced from `site/` (commit c76d1c6, ahead 2; still unpushed).
+- `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,244 passed, 2 skipped, 1 xfailed; ~109 s); verifier `PASS: 24 JSON files passed, build 14b855de77d891b0`.
+- Commits: `10a57b9` (main), `c76d1c6` (gh-pages). Clean tree.
