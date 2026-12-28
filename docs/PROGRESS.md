@@ -4559,3 +4559,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Feature gains have plateaued at ~23/30 across cycles 598–604; the top recurring flaw (single-worker hardware) is blocked on a pending boxd machine-limit request, so the strategy this cycle is submission readiness rather than new features.
 - Prepared a local `gh-pages` branch synced from `site/` (commit `2a78b4b`, ahead of `origin/gh-pages` by 1) and left `main` ahead of `origin/main` by 32 commits. Nothing was pushed (publication needs the submitter's authorization); exact command and post-push checks are in `docs/FINAL_HANDOFF.md` ("Publish from the local checkout").
 - Local static site check passed earlier in cycle 605; live site will show the 26 Dec content until pushed.
+
+### Cycle 607 (28 Dec 2026) — repository check.sh gate
+
+- `bash scripts/check.sh` (with `TMPDIR=/dev/shm`; /tmp tmpfs was 100% full, causing 36 spurious test failures and 106 errors until old clean clones and pytest tmp were removed) passes exit 0 in ~108 s: ruff, mypy (124 files), 1,244 tests passed / 2 skipped / 1 xfailed, demo, differential against official 0.1.25, 30/30 proto parity, recorded-trace verify, media (h264+aac), site links (0 broken), secret scan.
+- Note for re-runs: keep >= ~300 MB free in the temp filesystem or set TMPDIR to a roomier tmpfs.
