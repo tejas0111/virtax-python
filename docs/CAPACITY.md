@@ -6,10 +6,11 @@
 > (6 forks each = demand 12, 512 MiB margin; points created for the gate and
 > removed after) returned `decision=deficit`, exit 1, `issues=[]`,
 > `layer_accounting="conservative_shared_layers"`. `worker-0` reported
-> `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
-> **10** (missing **2**), warm flow **0** (missing **12**), and losing
-> `worker-0` left **12 missing**. `advice`: `slots_needed_min {warm:12, pool:12}`,
-> `max_confirmed_slots_per_worker=10`, `additional_workers=2`,
+> `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool
+> **fit** (flow **12**, missing **0**), warm flow **0** (missing **12**), and
+> losing `worker-0` left **12 missing** (warm and pool deficit 12). `advice`:
+> `slots_needed_min {warm:12, pool:12}`,
+> `max_confirmed_slots_per_worker=12`, `additional_workers=1`,
 > `copy_points_for_warm` both point IDs, `warm_copy_targets` both point IDs →
 > `worker-0`, `warm_copies_for_added_workers` both point IDs,
 > `drain_safe_workers=[]`. The report and manifest are in
@@ -32,9 +33,9 @@
 > failed or doubtful points (rules 5+: a disk that cannot be vouched for);
 > naming one raises `point_not_ready`. The gate accepts rules 1–13 (newer
 > generations still fail closed). Rules 13 uses conservative shared-layer
-> accounting: it subtracts the number of distinct demanded points (P) from each
-> worker's `slots_exact`, `slots_known` and `slots_possible` and reports
-> `layer_accounting="conservative_shared_layers"`. Node inventory exposes no
+> accounting: physical slots minus the number of distinct demanded points (P),
+> then capped at demand, for each worker's `slots_exact`, `slots_known` and
+> `slots_possible`, reporting `layer_accounting="conservative_shared_layers"`. Node inventory exposes no
 > layer graph, and live member `memory_given` increments exactly one
 > `shape.memory` per live machine regardless of shared point layers, so this model
 > is a conservative bound, not an exact cluster fit. On the earlier real
@@ -150,8 +151,9 @@ point instead. Its demand stays in the calculation.
   only the physical bound. Subtract the margin, clamp at zero and divide by
   full point RAM, rounding down to whole slots. Missing required RAM or policy
   data gives zero known slots; possible slots retain available upper bounds.
-  Under rules 13, subtract the number of distinct demanded points (`P`) from
-  each worker's exact, known and possible slot counts (clamped at zero). Rules
+  Under rules 13, compute physical slots minus the number of distinct demanded
+  points (`P`), then cap at demand, for each worker's exact, known and possible
+  slot counts (clamped at zero). Rules
   13 counts a machine's own memory plus shared layers once per worker, but the
   inventory exposes no layer graph; subtracting `P` is conservatively safe
   (if the adjusted model allows F forks, `F + P <= real slots`), and the
@@ -339,9 +341,10 @@ or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
 choice, pool survival, launch latency or successful resume. The [rules-13 cluster run](../evidence/cluster-2026-12-28-0125/capacity-gate.json)
 used two equal-640 MiB points (demand 12) and reported a conservative deficit:
-10 known slots, baseline pool flow 10 (missing 2), warm flow 0 (missing 12),
-losing `worker-0` leaves 12 missing, and `advice` recommends 2 additional
-10-slot workers with both points copied to `worker-0` (no drain-safe workers).
+12 known/possible slots, baseline pool fit (flow 12, missing 0), warm flow 0
+(missing 12), losing `worker-0` leaves 12 missing (warm and pool deficit 12),
+and `advice` recommends 1 additional 12-slot worker with both points copied to
+`worker-0` (no drain-safe workers).
 Because live `memory_given` increments one `shape.memory` per live machine
 regardless of shared point layers, that rules-13 model is a conservative
 bound, not exact cluster fit. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)

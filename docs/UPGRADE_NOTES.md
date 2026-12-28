@@ -62,9 +62,10 @@ official Python SDK wheels:
   and added-worker sizing). Under rules 13 the gate applies conservative
   shared-layer accounting: rules 13 counts a machine's own memory plus the
   layers under it and shared layers once per worker, but node inventory exposes
-  no layer graph, so the gate subtracts the number of distinct demanded points
-  (`P`) from each worker's slots (`slots_exact`, `slots_known`, `slots_possible`)
-  and reports `layer_accounting="conservative_shared_layers"`. Live measurement
+  no layer graph, so the gate computes physical slots minus the number of
+  distinct demanded points (`P`), then caps at demand, for each worker's slots
+  (`slots_exact`, `slots_known`, `slots_possible`) and reports
+  `layer_accounting="conservative_shared_layers"`. Live measurement
   shows member `memory_given` increments by exactly one `shape.memory` per live
   machine regardless of shared point layers, so the layer-inclusive placement
   accounting is not observable from node inventory; the model is a conservative
@@ -209,8 +210,8 @@ python scripts/differential.py --official "$scratch" --version 0.1.25
 12. [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) introduces
 rules 13: captures of ended runs can explicitly fail, doubtful disks block
 capture, and placement counts shared memory layers per worker. The capacity
-gate accepts rules 13 with conservative shared-layer accounting: it subtracts
-one slot per distinct demanded point from each worker (`layer_accounting="conservative_shared_layers"`) because node inventory exposes no layer graph;
+gate accepts rules 13 with conservative shared-layer accounting: physical
+slots minus one slot per distinct demanded point, then capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph;
 this is a conservative bound, not exact cluster fit. SDK parity cannot prove
 these behaviors or justify a one-way upgrade of the evidence host.
 
@@ -233,10 +234,11 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
 - **Rules-13 capacity run:** two real equal-640 MiB points created for the gate
   (6 forks each = demand 12, 512 MiB margin; points removed afterward):
   `decision=deficit`, exit 1, `issues=[]`; `worker-0` reported
-  `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
-  **10** (missing **2**), warm flow **0** (missing **12**), losing `worker-0`
-  left **12 missing**; `advice`: `slots_needed_min {warm:12, pool:12}`,
-  `max_confirmed_slots_per_worker=10`, `additional_workers=2`,
+  `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool
+  **fit** (flow **12**, missing **0**), warm flow **0** (missing **12**),
+  losing `worker-0` left **12 missing** (warm and pool deficit 12); `advice`:
+  `slots_needed_min {warm:12, pool:12}`,
+  `max_confirmed_slots_per_worker=12`, `additional_workers=1`,
   `copy_points_for_warm` both points, `warm_copy_targets` both points →
   `worker-0`, `warm_copies_for_added_workers` both points,
   `drain_safe_workers=[]`. Live member `memory_given` increments one

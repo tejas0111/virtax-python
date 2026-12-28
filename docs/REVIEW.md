@@ -122,9 +122,10 @@ film checks are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
   `deficit` on rules 10 (baseline pool and warm both 6/6 fit with both points
   pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
   worker, no remaining warm copies); the latest rules-13 run on two 640 MiB
-  points (demand 12) reported conservative deficit 10 known slots, baseline
-  pool flow 10 missing 2, warm flow 0 missing 12, loss 12 missing, advice 2
-  additional workers, with `layer_accounting=conservative_shared_layers`
+  points (demand 12) reported conservative deficit with 12 known slots,
+  baseline pool fit (flow 12, missing 0), warm flow 0 missing 12, loss 12
+  missing (warm and pool deficit 12), advice 1 additional 12-slot worker, with
+  `layer_accounting=conservative_shared_layers`
   (`evidence/cluster-2026-12-28-0125/`); rules-13 accounting is a conservative
   bound, not exact cluster fit. The [memory-only demo](LIVE_STATE.md) remains
   local. See `evidence/cluster-2026-12-26/`.

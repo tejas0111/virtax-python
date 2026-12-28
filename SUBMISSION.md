@@ -284,9 +284,10 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   SIGKILL recovery drills recovered in 0.55 / 0.75 / 1.13 s; cleanup ok.
   Capacity: the rules-13 capacity gate returned `deficit` on two 640 MiB
   points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
-  reported `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline
-  pool flow 10 missing 2, warm flow 0 missing 12, losing `worker-0` leaves 12
-  missing; advice recommends 2 additional workers (10 confirmed slots each),
+  reported `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline
+  pool fit (flow 12, missing 0), warm flow 0 missing 12, losing `worker-0`
+  leaves 12 missing (warm and pool deficit 12); advice recommends 1 additional
+  worker (12 confirmed slots),
   both points in `copy_points_for_warm`/`warm_copies_for_added_workers` with
   `worker-0` as warm copy target, and no drain-safe workers.
 - **Earlier pinned bundle** on virtax 0.1.21 (build `8c7846ee18fee6db`, rules
@@ -308,17 +309,19 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   and a consistent Fleet Cut).
 - The read-only capacity gate accepts rules 1–13 (rules 10 adds capture-layer
   reporting, 11 hold/record rules, 12 `Disk.lost` blocks its point with
-  `disk_lost`, and 13 subtracts the number of distinct demanded points from
-  each worker's slots with `layer_accounting="conservative_shared_layers"`).
+  `disk_lost`, and 13 computes physical slots minus the number of distinct
+  demanded points, then caps at demand, with
+  `layer_accounting="conservative_shared_layers"`).
   The rules-13 accounting is a conservative bound, not exact cluster fit:
   live node inventory increments `memory_given` by exactly one `shape.memory`
   per live machine regardless of shared point layers and exposes no layer
   graph. On the 28 Dec rules-13 bundle, two real equal-640 MiB points
   (6 forks each, demand 12, 512 MiB margin) returned `decision=deficit`, exit
-  1, `issues=[]`; `worker-0` had `slots_exact=42`, `slots_known=10`,
-  `slots_possible=10`; baseline pool flow 10 (missing 2), warm flow 0 (missing
-  12), and losing `worker-0` left 12 missing; `advice` recommended 2
-  additional workers (10 confirmed slots each), both points in
+  1, `issues=[]`; `worker-0` had `slots_exact=42`, `slots_known=12`,
+  `slots_possible=12`; baseline pool fit (flow 12, missing 0), warm flow 0
+  (missing 12), and losing `worker-0` left 12 missing (warm and pool deficit
+  12); `advice` recommended 1 additional worker (12 confirmed slots), both
+  points in
   `copy_points_for_warm` and `warm_copies_for_added_workers`, both
   `warm_copy_targets` on `worker-0`, and `drain_safe_workers=[]`. On the
   earlier real rules-10 cluster, two real equal-640 MiB points discovered by

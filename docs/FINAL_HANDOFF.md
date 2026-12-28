@@ -180,12 +180,13 @@ worker, no remaining warm copies;
 `evidence/cluster-2026-12-26/capacity-gate.json`). The latest 28 Dec rules-13
 run on two equal-640 MiB points (6 forks each, demand 12, 512 MiB margin)
 also returned `deficit` (`issues=[]`, `layer_accounting=conservative_shared_layers`;
-`worker-0` `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline
-pool flow 10 missing 2, warm flow 0 missing 12, worker loss 12 missing; advice:
-2 additional workers, both points copied to `worker-0`;
+`worker-0` `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline
+pool fit (flow 12, missing 0), warm flow 0 missing 12, worker loss 12 missing
+(warm and pool deficit 12); advice: 1 additional 12-slot worker, both points
+copied to `worker-0`;
 `evidence/cluster-2026-12-28-0125/capacity-gate.json`). Rules-13 accounting
-subtracts distinct demanded points per worker as a conservative bound because
-node inventory exposes no layer graph. On a target cluster run the
+computes physical slots minus distinct demanded points per worker, then caps at
+demand, as a conservative bound because node inventory exposes no layer graph. On a target cluster run the
 one-command discovery flow (`capacity-gate --api … --forks 3
 --write-manifest capacity-manifest.json`) or replace both placeholder point IDs
 in `examples/capacity-fleet.json` with distinct points that have the same

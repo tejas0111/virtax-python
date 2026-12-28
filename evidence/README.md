@@ -13,7 +13,8 @@ The bundle includes rules-13 capacity artifacts (`capacity-gate.json`,
 `capacity-manifest.json`) produced by a live run on two points created for the
 gate and removed afterward. The capacity gate accepts rules 13 with
 conservative shared-layer accounting (`layer_accounting="conservative_shared_layers"`):
-it subtracts the number of distinct demanded points from each worker's slots.
+it computes physical slots minus the number of distinct demanded points, then
+caps at demand.
 The [earlier pinned 26 Dec bundle](#earlier-pinned-bundle--26-december-2026-virtax-0121-rules-10)
 keeps its own rules-10 capacity measurement and is also 24 JSON files.
 
@@ -48,7 +49,7 @@ keeps its own rules-10 capacity measurement and is also 24 JSON files.
 | `session-continue-live.json` | The restored fork continued the same established TCP session on local port **41222** from client ack **171 to 183** (contiguous acks **172–183**, total **183**, no client errors); restored ledgers equal and advanced **171 → 183**; the original machine kept serving to **251**; cleanup ok, 37.36 s |
 | `fleet-recovery-live.json` | Three coordinator SIGKILL drills recovered: preparing **0.55 s** (0 points), capturing **0.75 s** (1 point), resuming **1.13 s** (2 points); every recovery and second-recovery `point_set` certified; cleanup ok |
 | `fleet-paired-benchmark.json` | 10 trials; arm order alternates by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent); first-read epoch divergence independent **4/10**, Fleet Cut **0/10** (**10/10 equal**); median total independent **1.423 s** (p95 **1.663 s**), Fleet Cut **2.220 s** (p95 **2.378 s**); cleanup ok |
-| `capacity-gate.json` / `capacity-manifest.json` (additional) | Rules-13 live run (`--forks 6`, two real equal-640 MiB points, demand 12, 512 MiB margin, `layer_accounting="conservative_shared_layers"`): `decision=deficit`, exit 1, `issues=[]`. `worker-0` reported `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow **10** (missing **2**), warm flow **0** (missing **12**), losing `worker-0` left **12 missing** (deficit 12/12). `advice`: `slots_needed_min {warm:12, pool:12}`, `max_confirmed_slots_per_worker=10`, `additional_workers=2`, `copy_points_for_warm` both point IDs, `warm_copy_targets` both point IDs → `worker-0`, `warm_copies_for_added_workers` both point IDs, `drain_safe_workers=[]`. The points were created for the gate and removed afterward. Live node inventory increments `memory_given` by one `shape.memory` per live machine regardless of shared point layers and exposes no layer graph, so this is a conservative bound, not exact cluster fit. |
+| `capacity-gate.json` / `capacity-manifest.json` (additional) | Rules-13 live run (`--forks 6`, two real equal-640 MiB points, demand 12, 512 MiB margin, `layer_accounting="conservative_shared_layers"`): `decision=deficit`, exit 1, `issues=[]`. `worker-0` reported `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool **fit** (flow **12**, missing **0**), warm flow **0** (missing **12**), losing `worker-0` left **12 missing** (warm and pool deficit 12/12). `advice`: `slots_needed_min {warm:12, pool:12}`, `max_confirmed_slots_per_worker=12`, `additional_workers=1`, `copy_points_for_warm` both point IDs, `warm_copy_targets` both point IDs → `worker-0`, `warm_copies_for_added_workers` both point IDs, `drain_safe_workers=[]`. The points were created for the gate and removed afterward. Live node inventory increments `memory_given` by one `shape.memory` per live machine regardless of shared point layers and exposes no layer graph, so this is a conservative bound, not exact cluster fit. |
 
 Final verification for both bundles:
 

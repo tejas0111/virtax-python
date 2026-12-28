@@ -58,14 +58,14 @@ orders, and persisted order 5,512 equally on all three tiers.
 - Rules-13 capacity gate (conservative shared-layer accounting, two real
   equal-640 MiB points, 6 forks each = demand 12, 512 MiB margin): `deficit`,
   `issues=[]`, `layer_accounting=conservative_shared_layers`; `worker-0`
-  `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool flow
-  10 (missing 2), warm flow 0 (missing 12), losing `worker-0` leaves 12
-  missing; advice `slots_needed_min {warm:12, pool:12}`,
-  `max_confirmed_slots_per_worker=10`, `additional_workers=2`, both points in
+  `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool fit
+  (flow 12, missing 0), warm flow 0 (missing 12), losing `worker-0` leaves 12
+  missing (warm and pool deficit 12); advice `slots_needed_min {warm:12, pool:12}`,
+  `max_confirmed_slots_per_worker=12`, `additional_workers=1`, both points in
   `copy_points_for_warm` and `warm_copies_for_added_workers`, both
   `warm_copy_targets` on `worker-0`, `drain_safe_workers=[]`. The points were
-  created for the gate and removed afterward. The model subtracts distinct
-  demanded points from each worker's slots; live node inventory increments
+  created for the gate and removed afterward. The model computes physical
+  slots minus distinct demanded points, then caps at demand; live node inventory increments
   `memory_given` by exactly one `shape.memory` per live machine regardless of
   shared point layers, so this is a conservative bound, not exact cluster
   fit.

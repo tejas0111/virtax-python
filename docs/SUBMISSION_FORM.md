@@ -118,9 +118,9 @@ dual-SDK checks on the fake), while the latest live evidence was captured on
 virtax **0.1.25** (build `14b855de77d891b0`, rules 13; 13/13 conformance, 0
 differential differences against official 0.1.25). The capacity gate accepts
 rules 1–13: it blocks a point over a `lost` disk (`disk_lost`), and for
-rules 13 subtracts the number of distinct demanded points from each worker's
-slots (`layer_accounting="conservative_shared_layers"`) as a conservative
-shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains pinned
+rules 13 computes physical slots minus the number of distinct demanded points,
+then caps at demand (`layer_accounting="conservative_shared_layers"`) as a
+conservative shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains pinned
 on **virtax 0.1.21 / rules 10** (build `8c7846ee18fee6db`) for reproducibility —
 see [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
@@ -141,10 +141,10 @@ accepted order 209 (208 → 209); established TCP session survived on port 41222
 1.13 s; paired benchmark 4/10 independent divergence vs 0/10 Fleet Cut;
 cleanup ok. The rules-13 capacity gate returned `deficit` on two 640 MiB
 points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
-had `slots_exact=42`, `slots_known=10`, `slots_possible=10`; baseline pool
-flow 10 (missing 2), warm flow 0 (missing 12), losing `worker-0` leaves 12
-missing; advice recommends 2 additional 10-slot workers with both points
-copied to `worker-0`. Rules-13 accounting is a conservative bound, not exact
+had `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool
+fit (flow 12, missing 0), warm flow 0 (missing 12), losing `worker-0` leaves
+12 missing (warm and pool deficit 12); advice recommends 1 additional
+12-slot worker with both points copied to `worker-0`. Rules-13 accounting is a conservative bound, not exact
 cluster fit.
 
 **Earlier pinned real-cluster evidence (26 Dec 2026):** the 24-report evidence
