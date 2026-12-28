@@ -6,7 +6,7 @@ Both methods preserved every order acknowledged before capture: 4 of 4 for the i
 
 **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
-**[Live terminal run](docs/demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026). [Transcript and provenance](docs/demo/live-run/REPORT.md)
+**[Live terminal archive](docs/demo/live-run.mp4)** — 139 s uncut capture: single-guest transaction passed; the recovery command failed with `wrong-phase` at 01:43. Archive only, not a successful recovery demo. The three recovered SIGKILL drills are a separate run. [Transcript and provenance](docs/demo/live-run/REPORT.md)
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -691,3 +691,60 @@ Changes: [CHANGELOG.md](CHANGELOG.md).
 
 Apache-2.0. The vendored protos are from [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax),
 under its own license; they are kept verbatim apart from the three documented name fixes.
+
+## What the restore proved
+
+Both methods kept all prior confirmations. Independent checkpoints left web,
+db and cache at 5 / 25 / 45. Fleet Cut persisted 4,664 on all three tiers
+and accepted the next write (order 4,664). Independent captures could not
+accept order 6 from the same ledger. The coordinated restore is the only
+path that preserves both all prior acks AND the next write.
+
+## Comparison: Independent vs Fleet Cut restore
+
+| Metric | Independent | Fleet Cut |
+|---|---:|---:|
+| Pre-capture acks retained | 4 / 4 | 4,649 / 4,649 |
+| Post-restore next write | Rejected | Persisted |
+| Capture-window acks | 1 / 111 in earliest tier | not measured (no matched window) |
+| Epoch agreement (5/10 pairs) | 5/10 independent | 10/10 Fleet Cut |
+| Combined median time | 3.200 s | 4.784 s |
+| Combined p95 time | 3.473 s | 8.260 s |
+
+Ratio of two sample medians implies **49.5% more combined time**, not a
+production overhead estimate. [Trial data and metric definition](evidence/cluster-2026-12-26/fleet-paired-benchmark.json).
+
+**Capture policy.** Use [Fleet Cut](docs/FLEET_CUT.md) with application-specific
+fencing and verify the next write before promotion. Independent captures can
+straddle writes: 110 of 111 acknowledgments **during** the back-to-back
+capture window were absent from web. That window has no matched Fleet Cut
+measurement. Spaced captures are a diagnostic baseline, not a restore policy.
+
+**Fresh services rejected order 6 from independent bytes but persisted
+4,664 from coordinated bytes;** under rules 12, [0.1.25 client probe](docs/UPGRADE_NOTES.md): 27/27 on the fake. Rules 13 are not validated; capacity refuses that generation. SDK parity cannot prove these behaviors or justify a one-way upgrade of the evidence host.
+
+### 28 Dec 2026 — new sponsor release and operator baseline
+
+Rechecked [judging, deadline and FAQ](https://virtax.dev/hackathon/): one
+server is enough to enter, not evidence of failover. A video must show the
+entry running. Use a terminal excerpt, not just motion graphics. [Holdfast](https://github.com/GGGODLIN/holdfast#readme)
+reports 10/10 requests answered after sleep vs 5/10 without it. That is a
+credible, narrow peer-timeout demo, not an independent benchmark here. Our
+operator question is different: can the restored tiers accept a write?
+
+[Upstream performance](https://docs.virtax.dev/internals/performance.md)
+checks acknowledged rows after moving Postgres, not rolling back a group.
+Compare next writes from the same ledger format, not absolute order counts.
+
+[0.1.24](https://github.com/boxd-sh/virtax/releases/tag/v0.1.24) and
+[0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) shipped since
+the previous check. Rules 13 change memory accounting; descriptor agreement
+is not permission to use rules-12 sizing. See [client checks](docs/UPGRADE_NOTES.md).
+
+[0.1.24](https://github.com/boxd-sh/virtax/releases/tag/v0.1.24) stays at
+rules 12. [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25)
+introduces rules 13: captures of ended runs can explicitly fail, doubtful
+disks block capture, and placement counts shared memory layers per worker. The
+capacity gate refuses rules 13 (`unsupported_version`); do not bypass it.
+SDK parity cannot prove these behaviors or justify a one-way upgrade of the
+evidence host.

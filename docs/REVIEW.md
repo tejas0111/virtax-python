@@ -29,7 +29,7 @@ All measured numbers with sources and reproduce commands are collected in [BENCH
 ## 2. See it and run it (offline)
 
 - **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
-- **[Live terminal run](demo/live-run.mp4)** — 139 s actual terminal execution on a real cluster (LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026).
+- **[Live terminal run](demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 - [158 s terminal replay](demo/real-cluster-proof.mp4): typeset real output.
 - Fake-plane films: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·
   [89 s full cut](../docs/demo/virtax-python-film.mp4) ·

@@ -80,20 +80,12 @@
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.srt">Captions SRT</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.vtt">Captions VTT</a></p>
-      <!-- Actual live terminal run section -->
-      <div class="live-terminal-run-card" style="margin-top: 24px; padding: 16px; background: var(--panel); border-radius: 8px; border: 1px solid var(--rule);">
-        <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px;">Actual live terminal run</p>
-        <p style="font-size: 14px; margin: 4px 0 8px;">Real cluster terminal execution, not motion reconstruction</p>
-        <video controls style="width: 100%; max-width: 640px; margin: 8px 0;" playsinline>
-          <source src="assets/live-run.mp4" type="video/mp4">
-          Your browser does not support the video tag.
-          <a href="assets/live-run.mp4">Download the live run video</a>.
-        </video>
-        <p style="font-size: 11px; color: var(--muted);">
-          139 s · 1920×1080 · H.264 + AAC · LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026
-        </p>
-      </div>
-      <p>From the repository root run <code>python scripts/verify_evidence.py</code> (standard library only).
+      <details class="film-links">
+        <summary>Terminal archive · transaction passed, recovery failed</summary>
+        <p>The 26 Dec recording shows a separate single-guest test. At 01:43 recovery failed with <code>wrong-phase</code>. The three successful drills are from a different run.</p>
+        <a href="assets/live-run.mp4">View uncut archive (2:20)</a>
+      </details>
+      <p>From the repository root run <code>python scripts/verify_evidence.py --explain</code> (standard library only).
         Expect <code>PASS: 24 JSON files passed, build 8c7846ee18fee6db</code>.
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
       <p>Local suite: 1,217 passed, 2 skipped, 1 xfailed.</p>

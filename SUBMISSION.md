@@ -316,7 +316,7 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
 - Repository: https://github.com/tejas0111/virtax-python
 - **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 
-- **[Live terminal run](site/assets/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
+- **[Live terminal run](site/assets/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 - Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`
   Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
   Rollback Horizon, capacity gate, evidence and limits

@@ -50,8 +50,8 @@
     <div>
       <span class="verified-badge">verified on a real single-node cluster</span>
       <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
-      <h1>Will a restore keep every order?</h1>
-      <p class="lede">Independent checkpoints restored web, db and cache at 5 / 25 / 45. The restarted stack rejected order 6. Fleet Cut restored all three at 4,663 and persisted order 4,664 on every tier.</p>
+      <h1>Can a restore accept the next order?</h1>
+      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 5 / 25 / 45. The restarted stack rejected order 6. Fleet Cut restored all three at 4,663 and persisted order 4,664 on every tier.</p>
       <p class="cta cta-row">
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the proof film</a>
         <a href="#result" class="ghost">Verify the results</a>
@@ -75,22 +75,11 @@
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.srt">Captions SRT</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.vtt">Captions VTT</a>
       </p>
-      <!-- Actual live terminal run section -->
-      <div class="live-terminal-run-card" style="margin-top: 24px; padding: 16px; background: var(--panel); border-radius: 8px; border: 1px solid var(--rule);">
-        <p class="kicker" style="font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--mint); margin-bottom: 8px;">ACTUAL LIVE TERMINAL CAPTURE &middot; REAL CLUSTER</p>
-        <p style="font-size: 14px; margin: 4px 0 8px;">Raw terminal execution captured from the cluster; not a motion reconstruction.</p>
-        <div class="player" style="margin: 8px 0; max-width: 640px;">
-          <span class="overlay-badge">ACTUAL LIVE CAPTURE &middot; REAL CLUSTER</span>
-          <video controls style="width: 100%; margin: 0;" playsinline>
-            <source src="assets/live-run.mp4" type="video/mp4">
-            Your browser does not support the video tag.
-            <a href="assets/live-run.mp4">Download the live run video</a>.
-          </video>
-        </div>
-        <p style="font-size: 11px; color: var(--muted);">
-          139 s · 1920×1080 · H.264 + AAC · LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026
-        </p>
-      </div>
+      <details class="film-links">
+        <summary>Terminal archive · transaction passed, recovery failed</summary>
+        <p>The 26 Dec recording shows a separate single-guest test. At 01:43 recovery failed with <code>wrong-phase</code>. The three successful drills are from a different run.</p>
+        <a href="assets/live-run.mp4">View uncut archive (2:20)</a>
+      </details>
     </section>
   </section>
 

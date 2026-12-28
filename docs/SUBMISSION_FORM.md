@@ -14,7 +14,7 @@ current revision:
 | **Team name** | as registered | submitter fills at filing time |
 | **Your email** | email of any team member | submitter fills at filing time |
 | **Code** | `https://github.com/tejas0111/virtax-python` | public repo, README first screen has outcome, screenshot, quickstart |
-| **Video** | `https://tejas0111.github.io/virtax-python/assets/live-run.mp4` (139.87 s, actual screen recording) and `https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4` (87 s, Fleet Cut proof film, motion reconstruction) | both are direct `video/mp4` links (verified 200, Content-Type `video/mp4`), under the 3-minute limit. If the field accepts one link only, use `live-run.mp4` — the form says “showing it run. A screen recording is fine.” The 87 s proof film is linked from the README, live site and repo. |
+| **Video** | Paste the public link to `virtax-flow-final.mp4` after hosting and anonymous playback verification. | One URL. [87 s cut](demo/judge-cut/README.md): terminal captures + labelled reconstruction. Not yet published. |
 | **Demo optional** | `https://tejas0111.github.io/virtax-python/` | live site; interactive Fleet Cut step-through at `.../fleet.html`, 204-event replay at `.../replay.html` |
 | **What you built** | see below (4 sentences, what it does + how it uses virtax under the hood) | paste-ready |
 
@@ -37,7 +37,7 @@ current revision:
 > fixtures, and a 24-report offline verifier (`python scripts/verify_evidence.py`
 > → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`).
 
-Submission links are direct-playable `video/mp4` on the GitHub Pages host, so
+The existing [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) is a fallback, not the new screen capture. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
 “a file link we can open” works without a GitHub login or download step. The
 GitHub blob pages remain available as a fallback.
 
@@ -51,7 +51,7 @@ GitHub blob pages remain available as a fallback.
 - **Real-cluster evidence (24 JSON files + transcript):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
 - **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
-- **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026)
+- **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 
 - **Earlier real-cluster terminal film (158 s, typeset replay of captured output, labelled):** `docs/demo/real-cluster-proof.mp4`
 - **Fake-plane overview (58 s short cut):** `docs/demo/virtax-python-film-short.mp4`
@@ -188,11 +188,11 @@ results and `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
 - [x] `pytest -q` → `1217 passed, 2 skipped, 1 xfailed` without cluster credentials.
 - [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
-- [x] Live screen recording: `docs/demo/live-run.mp4`, 139.87 s raw terminal execution on the real cluster (served as direct `video/mp4` at `https://tejas0111.github.io/virtax-python/assets/live-run.mp4`).
+- [ ] Host the new cut and verify anonymous playback before filing.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [x] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 24 JSON, all three video badges; checked 27 Dec 2026).
+- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 24 JSON, all three video badges; checked 27 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

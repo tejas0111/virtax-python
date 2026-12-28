@@ -75,3 +75,20 @@ Sources checked: [event and registration](https://virtax.dev/hackathon/#register
 **Assumption log (26 December).** CET is explicit. No scoring weights are published; equal weighting above is a planning assumption. The form does not specify who must star the repository beyond the registration prompt. It gives no minimum worker count. Disclose the single-worker setup and show a real run; an offline check alone does not demonstrate cluster execution.
 
 **Research implication:** show how a restored stack handles the next order, then how the old reader misses a confirmed order during migration. [Field update and evidence](research/competition/2026-12-26-field-update.md).
+
+### 28 Dec 2026 — new sponsor release and operator baseline
+
+Rechecked [judging, deadline and FAQ](https://virtax.dev/hackathon/): one
+server is enough to enter, not evidence of failover. A video must show the
+entry running. Use a terminal excerpt, not just motion graphics. [Holdfast](https://github.com/GGGODLIN/holdfast#readme)
+reports 10/10 requests answered after sleep vs 5/10 without it. That is a
+credible, narrow peer-timeout demo, not an independent benchmark here. Our
+operator question is different: can the restored tiers accept a write?
+[Upstream performance](https://docs.virtax.dev/internals/performance.md)
+checks acknowledged rows after moving Postgres, not rolling back a group.
+Compare next writes from the same ledger format, not absolute order counts.
+
+[0.1.24](https://github.com/boxd-sh/virtax/releases/tag/v0.1.24) and
+[0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) shipped since
+the previous check. Rules 13 change memory accounting; descriptor agreement
+is not permission to use rules-12 sizing. See [client checks](UPGRADE_NOTES.md).

@@ -1,86 +1,23 @@
-Live Terminal Run — REAL CLUSTER
-26 Dec 2026
+Live terminal archive — 26 December 2026, 139.87 s
+Corrected screen notes, not a verbatim speech transcript. The audio is silent.
 
-=== Capture Method ===
-Recorded via capture.sh using Xvfb virtual display, tmux, and ffmpeg x11grab
-at 1920x1080, 30 fps, libx264 CRF 18, AAC audio. Terminal: xfce4-terminal
-fullscreen inside Xvfb session "virtax-live". No motion reconstruction; all
-output is real terminal output from a live virtax 0.1.21 cluster.
+At 01:05 the terminal shows these earlier results:
+  doctor: API reachable, build 8c7846ee18fee6db, rules 10, leader available
+  verify_evidence.py: PASS: 22 JSON files passed, build 8c7846ee18fee6db
+  live_transaction.py starts (single guest)
 
-=== Run Sequence (via capture.sh) ===
-Total duration: ~140s (139.87s per ffprobe)
+At 01:09 the single-guest transaction reports:
+  "status": "consistent", "seconds": 54.94, "torn": true,
+  "fleet_consistent": true, "cleanup_ok": true,
+  "errors": [], "cleanup_errors": []
 
-T00:00 - Session setup: Xvfb :99 started with 1920x1080x24, tmux session
-  "virtax-live" created, xfce4-terminal launched fullscreen.
+At 01:12 live_fleet_recovery.py has started. At 01:43 the terminal shows:
+  failed ['ConflictError: wrong-phase: the machine cannot do this in the phase it is in']
+  The Hooks cleanup message also reports wrong-phase.
 
-T00:05 - Clear terminal and write header:
-  echo "VIRTAX LIVE TERMINAL RUN - REAL CLUSTER"
-  echo "endpoint: 10.40.14.123:7400  build: 8c7846ee18fee6db  date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "commands are executed live; output is not typeset or replayed."
+At 02:17 the failed result is still visible. The lines saying "live run
+complete" and naming two remote paths are unconditional shell echoes, not
+exit-code checks. This recording does not demonstrate successful recovery.
 
-T00:07 - run-doctor.sh (~4s)
-  Executed: python -m virtax_flow doctor
-  (connects via VIRTAX_API=10.40.14.123, VIRTAX_API_KEY from $HOME/virtax-live/.virtax-state/api-key)
-  Checks address, connection, build, leader; never prints the key.
-  Output: conformance results, build identification, leader status.
-
-T00:11 - run-verify-evidence.py (~2s)
-  Executed: python3 scripts/verify_evidence.py
-  Output: "PASS: 22 JSON files passed, build 8c7846ee18fee6db"
-  Verifies all 22 JSON reports offline (standard library only).
-
-T00:13 - run-live-transaction.py (~62s)
-  Executed: python scripts/live_transaction.py --api "$VIRTAX_API" --json /tmp/live-run-transaction.json
-  (connects via VIRTAX_API=10.40.14.123, VIRTAX_API_KEY from $HOME/virtax-live/.virtax-state/api-key)
-  Runs live transaction on single guest with real TCP three-tier services
-  (web, db, cache). Records acknowledged orders and ledger state.
-  Output: transaction-live.json written, build 8c7846ee18fee6db, status "consistent",
-  seconds: 55.73, machine mch_ea7da41a65daa65c3ae5, independent points:
-  pnt_f428cd7de143dc67833d, pnt_ac770886abc49d64945e.
-  Ledgers: web=1..4, db=1..34, cache=1..35 (per transaction-live.json structure).
-  Fresh stack persisted order 2,558 on all tiers.
-
-T00:75 - run-live-recovery.py (~36s)
-  Executed: python scripts/live_fleet_recovery.py --json /tmp/live-run-recovery.json --timeout 60
-  (connects via VIRTAX_API=10.40.14.123, VIRTAX_API_KEY from $HOME/virtax-live/.virtax-state/api-key)
-  Runs live fleet recovery drills. Journaled point and resume recovery.
-  Output: fleet-recovery-live.json written.
-  Drills: "preparing" (0.56s), "capturing" (0.95s), "resuming" (31.02s).
-  All three SIGKILL drills recovered successfully; both writers advanced.
-
-T01:52 - Completion messages:
-  echo "live run complete: doctor + verifier + transaction + recovery"
-  echo "artifacts: /tmp/live-run-transaction.json /tmp/live-run-recovery.json"
-
-T01:54 - Recording stopped via ffmpeg kill -INT.
-
-=== Video Technical Specs ===
-Format: mp4, 1920x1080, 30 fps
-Video: libx264, High profile, CRF 18, pix_fmt yuv420p
-Audio: AAC, 22050 Hz, stereo
-Duration: 139.87s (raw-capture.mp4 and processed live-run.mp4; no timeline cut)
-Total: within 180s limit
-
-=== Label ===
-Persistent on-screen label: LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026
-Displayed throughout the video in a readable lower-third style.
-
-=== No Secrets ===
-VIRTAX_API_KEY is never printed or exposed in the video or transcript.
-Only the endpoint address 10.40.14.123:7400 is shown, which is the control
-node address (not a secret).
-
-=== Limitations ===
-- Video captures a virtualized (Xvfb) display, not physical hardware
-- Terminal output is real but may be small on small screens
-- No narrative or typeset overlays; all output is raw terminal
-- Speeds are real-time (no speedup applied; no sped label needed)
-- Cluster connectivity depends on VIRTAX_API and VIRTAX_API_KEY environment
-
-=== Source Scripts Preserved ===
-capture.sh, run-doctor.sh, run-verify-evidence.sh, run-live-transaction.sh,
-run-live-recovery.sh — all kept in docs/demo/live-run/
-
-[Capture-time note: this recording shows the then-22-artifact bundle. The
- current bundle has 24 JSON reports (it also adds session-continue-live.json after
-fork-continue-live.json); `python3 scripts/verify_evidence.py` reports PASS: 24.]
+The bundled 24-report verifier, three-guest transaction and successful
+SIGKILL drills refer to distinct evidence, not this recorded attempt.

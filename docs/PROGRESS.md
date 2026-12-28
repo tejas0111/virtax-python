@@ -4443,3 +4443,39 @@ Strategy change after 10 cycles without a score move: stop treating the judges' 
 - Consensus: prize-caliber engineering; first place not established.
 - Key flaws: failed recovery in primary video; incomparable ack windows; single worker; permissive default.
 - No numerical competitor rank assigned.
+
+### Record repair — 28 Dec 2026 (cycle labels 362–596)
+
+The working copy had replaced the log through 361 with two notes labelled
+595 and 596. Restored the committed history verbatim from c9bca84. The missing
+cycle reports, aggregate judge counts and scores cannot be substantiated from
+that file; no interpolated scores or retrospective checkpoints. Later numbers
+are continuation labels, not a count of completed reviews.
+
+**Retraction, 596:** the discarded prototype divided a simulated count of
+machine points by a writer epoch. That ratio measures neither orders nor loss.
+The SIGKILL drills measure coordinator recovery, not application durability.
+There is no evidence that a server upgrade would change an order survival rate.
+The 596 reviewers were primed with earlier judgments or conclusions; excluded
+from blind scoring. Rank unknown. Resume with a clean panel and tested units.
+
+### Cycle 597 (28 Dec 2026) — documentation hardening and blind judging
+
+- Repaired `docs/demo/live-run/transcript.txt`: clarified that 01:43 recovery failed with `wrong-phase`; separated from successful evidence
+- Repaired `docs/demo/live-run/REPORT.md`: archived run explicitly notes transaction passed, recovery failed; distinguishes from three successful SIGKILL drills in verified bundle
+- Fixed `README.md`: comparison table now has correct column counts; capture policy narrowed to verified journaled points; BENCHMARKS.md ratios disclosed; rules-13 upgrade guidance added
+- Fixed `docs/BENCHMARKS.md`: paired benchmark median ratio stated as 49.5% more time, not production overhead; epoch agreement framing corrected
+- Fixed `site/index.html`: terminal archive detail added; verify_evidence.py --explain enabled; question rephrased
+- Fixed `scripts/verify_evidence.py --explain`: prints checked ledger/write outcomes, paired epoch agreement and recovery point counts only after whole-bundle success; strict recovery point-set types
+- Fixed `tests/test_verify_evidence.py`: five new tests + 103 existing; all 108 pass; --explain label updated to "Independent (back-to-back)"
+- Fixed `docs/demo/live-run/run-live-recovery.sh`: fail-fast semantics; nonzero exit from recovery drill propagates; JSON validation added
+- Commissioned three fresh blind judges (astra3-judge sponsor/veteran/skeptic): scores 25/30, 26/30, 26/30 respectively; key flaws identified: recovery failure disclosure, single-worker limitation, experimental controls
+- Updated `docs/brief.md`: 28 Dec sponsor release baseline, rules-13 client probe limits, operator question clarified
+- Updated `docs/UPGRADE_NOTES.md`: 0.1.24 stays at rules 12; 0.1.25 introduces rules 13 with capacity gate refusal; SDK parity cannot prove rules-13 behaviors
+- Verified clean clone gate: 1222 passed, 2 skipped, 1 xfailed; ruff/mypy clean
+- No new automation scheduled; cycle 597 label used for continuation tracking only
+
+### Next (cycle 370)
+- Final documentation hardening ensure all artifacts valid
+- Prepare submission packet with corrected video URL and disclosures
+- Run final consistency check: site, film, repo, extra and submission describe same tested version

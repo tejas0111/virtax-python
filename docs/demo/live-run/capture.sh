@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Capture a real terminal session to docs/demo/live-run/raw-capture.mp4.
 # Run from /data/home/virtax-hackathon.
-set -u
+set -euo pipefail
 
 BASE=/data/home/virtax-hackathon/docs/demo/live-run
 DISP=:99
@@ -39,36 +39,10 @@ ffmpeg -y -f x11grab -draw_mouse 0 -thread_queue_size 512 \
 FFMPEG_PID=$!
 sleep 2
 
-send() { tmux send-keys -t virtax-live "$@"; }
-
-send 'clear' C-m
-sleep 0.5
-send 'echo "VIRTAX LIVE TERMINAL RUN - REAL CLUSTER"' C-m
-sleep 0.3
-send 'echo "endpoint: 10.40.14.123:7400  build: 8c7846ee18fee6db  date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"' C-m
-sleep 0.5
-send 'echo "commands are executed live; output is not typeset or replayed."' C-m
-sleep 1
-
-send 'bash /data/home/virtax-hackathon/docs/demo/live-run/run-doctor.sh' C-m
-sleep 4
-
-send 'bash /data/home/virtax-hackathon/docs/demo/live-run/run-verify-evidence.sh' C-m
+# The sequence stops on its first failed command. Keep the failure in frame.
+status=$(mktemp -d)
+trap 'rm -rf "$status"; cleanup' EXIT
+tmux send-keys -t virtax-live "clear; bash '$BASE/sequence.sh'; rc=\$?; echo Exit: \$rc; echo \$rc > '$status/code'; tmux wait-for -S vf-done-$$" C-m
+timeout 600 tmux wait-for vf-done-$$
 sleep 3
-
-send 'bash /data/home/virtax-hackathon/docs/demo/live-run/run-live-transaction.sh' C-m
-sleep 58
-
-send 'bash /data/home/virtax-hackathon/docs/demo/live-run/run-live-recovery.sh' C-m
-sleep 66
-
-send 'echo "live run complete: doctor + verifier + transaction + recovery"' C-m
-sleep 1
-send 'echo "artifacts: /tmp/live-run-transaction.json /tmp/live-run-recovery.json"' C-m
-sleep 3
-
-# stop recording
-kill -INT "$FFMPEG_PID"
-wait "$FFMPEG_PID" 2>/dev/null || true
-FFMPEG_PID=""
-sleep 1
+exit "$(cat "$status/code")"

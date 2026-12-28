@@ -201,7 +201,7 @@ Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
 
 **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
-**[Live terminal run](demo/live-run.mp4)** — 139 s real terminal execution on a real cluster (1920×1080 H.264 + AAC, LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026). Actual live terminal capture (x11grab), not motion reconstruction. Persistent label: LIVE TERMINAL RUN · REAL CLUSTER · 26 DEC 2026.
+**[Live terminal run](demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 
 Use the flagship export for the three-minute slot.
 

@@ -1,4 +1,4 @@
-# Upstream virtax 0.1.22 / 0.1.23 and compatibility notes
+# Upstream virtax 0.1.22–0.1.25 and compatibility notes
 
 Reviewed 27 Dec 2026 against the upstream release notes and the published
 official Python SDK wheels:
@@ -176,3 +176,26 @@ later) once a target cluster is available:
   connection (#2172); a follower of events starting "from now" that breaks
   before its first event can miss what happened in between (#2176). Our SDK's
   waits read beside events and reopen from the last seen position.
+
+## 28 December: compatibility probe, not a new server baseline
+
+Compared every `*_pb2.py` module in the published [0.1.23](https://pypi.org/project/virtax/0.1.23/),
+[0.1.24](https://pypi.org/project/virtax/0.1.24/) and [0.1.25](https://pypi.org/project/virtax/0.1.25/)
+Python wheels in separate interpreters. All 30 serialized descriptors matched
+across versions, none added or removed. With the 0.1.25 client there were
+27/27 matching observations **on the fake**, not a rules-13 runtime test.
+Reproduce from the dev environment without replacing the pinned SDK:
+
+```sh
+scratch=$(mktemp -d)
+python -m pip install --no-deps --target "$scratch" virtax==0.1.25
+PYTHONPATH="$scratch" python scripts/check_proto_parity.py
+python scripts/differential.py --official "$scratch" --version 0.1.25
+```
+
+[0.1.24](https://github.com/boxd-sh/virtax/releases/tag/v0.1.24) stays at rules
+12. [0.1.25](https://github.com/boxd-sh/virtax/releases/tag/v0.1.25) introduces
+rules 13: captures of ended runs can explicitly fail, doubtful disks block
+capture, and placement counts shared memory layers per worker. The capacity
+gate refuses rules 13 (`unsupported_version`); do not bypass it. SDK parity
+cannot prove these behaviors or justify a one-way upgrade of the evidence host.
