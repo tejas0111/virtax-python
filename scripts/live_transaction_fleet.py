@@ -222,6 +222,16 @@ def _fresh_next(
         _remove(client, "disk", boot.id, cleanup)
 
 
+def _window(pre_orders: int, pre_busy: int, during: dict[str, Any]) -> dict[str, int | float]:
+    """Record cut-window acknowledgments observed between pre-snapshot and post-cut status."""
+    acks = max(0, len(during.get("orders", [])) - pre_orders)
+    busy = during.get("busy", 0) - pre_busy
+    return {
+        "cut_window_acks": acks,
+        "cut_window_busy": busy,
+    }
+
+
 def _summary(ledgers: dict[str, str]) -> dict[str, Any]:
     parsed = {tier: _parse_or_none(ledgers.get(tier)) for tier in TIERS}
     return {
@@ -449,15 +459,20 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         # Coordinated Fleet Cut across the three real tier guests.
         control_errors = len(errors)
         pre = _wait_orders(client, machines["client"], len(state["orders"]) + 1, timeout)
+        cut_window_start = time.monotonic()
         cut = fleet_cut(
             client, [machines[tier] for tier in TIERS], service=SERVICE, timeout=timeout
         )
+        during = _client_status(client, machines["client"])
+        window = _window(len(pre["orders"]), pre.get("busy", 0), during)
         fleet = result["fleet"]
         fleet["cut_id"] = cut.cut_id
         fleet["status"] = cut.status
         fleet["quiesce_commands_executed"] = cut.quiesce_commands_executed
         pre_orders = pre["orders"]
         fleet["pre_orders"] = len(pre_orders)
+        fleet.update(window)
+        fleet["cut_window_seconds"] = time.monotonic() - cut_window_start
         point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         if cut.status != "consistent":
             errors.append(f"Fleet Cut: {cut.status}")

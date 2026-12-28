@@ -58,6 +58,35 @@ def test_back_to_back_defers_restores_and_separates_windows(monkeypatch):
     assert not tx._reproduced_control({**row, "end_capture_acks": 4})
 
 
+def test_window_acks_busy():
+    """Pure helper _window: acks and busy computed correctly."""
+    from scripts.live_transaction_fleet import _window
+
+    # No new orders, no busy changes
+    assert _window(5, 2, {"orders": [1, 2, 3], "busy": 2}) == {
+        "cut_window_acks": 0,
+        "cut_window_busy": 0,
+    }
+
+    # Two new orders observed during cut window
+    assert _window(5, 2, {"orders": [1, 2, 3, 4, 5, 6, 7], "busy": 2}) == {
+        "cut_window_acks": 2,
+        "cut_window_busy": 0,
+    }
+
+    # Busy refusals increased by 3
+    assert _window(5, 2, {"orders": [1, 2, 3], "busy": 5}) == {
+        "cut_window_acks": 0,
+        "cut_window_busy": 3,
+    }
+
+    # Orders and busy both increase
+    assert _window(5, 1, {"orders": [1, 2, 3, 4, 5, 6, 7, 8], "busy": 4}) == {
+        "cut_window_acks": 3,
+        "cut_window_busy": 3,
+    }
+
+
 def test_summary_lengths_and_divergence():
     ledgers = {"web": "1\n2\n", "db": "1\n2\n3\n", "cache": "1\n2\n"}
     summary = _summary(ledgers)
