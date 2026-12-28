@@ -7,7 +7,15 @@ reports** from a real single-node virtax **0.1.25** cluster (KVM host: 8 vCPU /
 32 GiB, build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`,
 one worker). The API key was passed through the environment and is not in this
 directory. `cluster-info.txt` records the build, rules and member count read
-through the SDK; `MANIFEST.json` records SHA-256 digests for the reports.
+through the SDK; `MANIFEST.json` records SHA-256 digests for the reports and the
+raw logs.
+
+Raw terminal logs from the run are beside the reports: `proof-live.log`
+(`prove-live.sh`, exit 0), `proof-extras-partial.log` (five extras steps
+succeeded, then the paired benchmark stopped at pair 6 with a transient guest
+quiesce timeout), and `proof-remaining.log` (the paired benchmark retried from
+scratch, exit 0, plus the remaining steps). `proof-notes.txt` explains the
+sequence. They contain no API keys.
 
 The bundle includes rules-13 capacity artifacts (`capacity-gate.json`,
 `capacity-manifest.json`) produced by a live run on two points created for the
