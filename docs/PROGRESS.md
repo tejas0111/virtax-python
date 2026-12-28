@@ -4601,3 +4601,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Reran live transaction-fleet on wide-bay (0.1.25, 205.38 s): back-to-back **6 / 34 / 42**, span 1.044 s, 43 of 43 capture-window acks missing; staggered ledgers **2,672 / 3,347 / 4,011**, **1,337** missing (2,673–4,009), next 2,673 rejected; Fleet Cut pre **5,396**, restored **5,404**, next **5,405**, post **7,258**; cut window 1.914 s, **10 acks / 1 busy**, **8 in restored**, the last two (5,405–5,406) timestamped ~1.75 s later at cut return (no longer inferred). `transaction-fleet.json` + `proof-tx-fleet-rerun.log` updated; MANIFEST refreshed.
 - Updated numbers across docs/site/SUBMISSION/evidence README/FINAL_REPORT/checkpoint-10; rebuilt the 0.1.25 film for the new numbers (check.py pass, 4,837,194 bytes, frames verified). Tests 138 passed (verify/docs/site); both bundles PASS 24.
 - Full gate after cycle 613: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (~111 s): ruff, mypy (124 files), **1,250 passed, 2 skipped, 1 xfailed**, demo, differential, 30/30 parity, trace, media, links, secret scan; verifier PASS 24 build 14b855de77d891b0. Test counts updated to 1,250.
+
+### Cycle 614 (28 Dec 2026) — blind panel on the timestamped state
+
+- Fresh blind panel: sponsor **9/9/8 = 26/30**, veteran **9/8/7 = 24/30**, skeptical **8/7/7 = 22/30**; mean 24.0/30.
+- Flaws raised: single worker; cooperative fence; two cut-window acks not in restored ledgers (10 observed in the call window, 8 restored; timestamps show them 1.75 s later at the end of the 1.911 s call); benchmark first-read metric; self-attested manifest.

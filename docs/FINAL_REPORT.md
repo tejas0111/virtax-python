@@ -76,6 +76,9 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 601 (matched cut window) | 9/9/8 = 26 | 8/7/7 = 22 | 8/7/8.5 = 23.5 | 23.8 |
 | 603 (film scoping) | 9/8/8 = 25 | 9/7/7 = 23 | 7/8/6 = 21 | 23.0 |
 | 604 | 9/9/7 = 25 | 8/8/6 = 22 | 7/7/8 = 22 | 23.0 |
+| 611 (0.1.25 film) | 9/9/8 = 26 | 7/7/8 = 22 | 8/9/7 = 24 | 24.0 |
+| 612 (staggered-ledger fix) | 9/9/8 = 26 | 8/7/6 = 21 | 9/8/9 = 26 | 24.3 |
+| 614 (timestamped cut window) | 9/9/8 = 26 | 9/8/7 = 24 | 8/7/7 = 22 | 24.0 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
