@@ -787,7 +787,7 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
     # Rules 10 (capture-layer reporting), 11 (hold/record rules) and 12
     # (Disk.lost blocks its point) leave the placement inputs reviewed here; a
     # newer generation still fails closed as unsupported_version.
-    if not version.build.strip() or not 1 <= version.rules <= 12:
+    if not version.build.strip() or not 1 <= version.rules <= 13:
         raise _Malformed("unsupported_version")
     if version.rules < 8 and (
         any(p.arch not in (None, X86) for p in inventory.points)
@@ -822,6 +822,13 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
     lower: dict[str, int] = {}
     upper: dict[str, int] = {}
     incomplete = False
+    # For rules 13, apply conservative shared-layer accounting:
+    # each distinct demanded point on a worker contributes a shared layer M,
+    # so we subtract the number of distinct points P from each worker's slot count.
+    # Safety: if the adjusted model allows F forks, then F + P <= real slots,
+    # ensuring sum(forks) + (#points on worker <= P) <= slots.
+    rules_13 = version.rules == 13
+    P = len(demand)  # distinct demanded points
     for w in sorted(workers):
         candidate = status[w] != _Match.NO
         exact = None
@@ -831,6 +838,11 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 workers[w], memory, manifest.safety_margin_bytes, total, issues
             )
             incomplete |= missing
+            low = max(0, low - (P if rules_13 else 0))
+            high = max(0, high - (P if rules_13 else 0))
+            # Also adjust slots_exact conservatively
+            if exact is not None:
+                exact = max(0, exact - (P if rules_13 else 0))
             lower[w], upper[w] = low, high
         report["workers"].append(
             dict(
@@ -885,6 +897,7 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
         pool_status=_summary(scenarios, "pool"),
         decision=decision,
         issues=issues.render(),
+        layer_accounting="conservative_shared_layers" if rules_13 else None,
     )
     report["advice"] = _advice(report, demand, lower, scenarios, pool.known, blocked)
 

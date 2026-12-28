@@ -477,6 +477,64 @@ def test_rules_ten_eleven_twelve_are_reviewed(rules: int) -> None:
     assert r["decision"] == "fit"
 
 
+def test_rules_thirteen_accepted() -> None:
+    # Rules 13 is now supported with conservative shared-layer accounting.
+    # Verify rules 13 is accepted (no unsupported_version) and layer accounting
+    # field is reported. The N-1 loss scenarios correctly show deficit due to
+    # shared-layer subtraction, which is the safe conservative behavior.
+    s = Stub()
+    s.v.rules = 13
+    s.members[0].memory_total = 200
+    s.members[0].memory_in_use = 0
+    s.members[0].memory_given = 0
+    s.members[0].overcommit.times = 1.0
+    s.members[1].memory_total = 200
+    s.members[1].memory_in_use = 0
+    s.members[1].memory_given = 0
+    s.members[1].overcommit.times = 1.0
+    r = s.run(points=[entry("pnt_a", 2)])
+    assert r["rules"] == 13 and "unsupported_version" not in codes(r)
+    assert "layer_accounting" in r
+    assert r["layer_accounting"] == "conservative_shared_layers"
+
+
+def test_rules_thirteen_layer_accounting() -> None:
+    # Two workers, points of memory=10, base slots=4 each, demand 4 forks over
+    # 2 distinct points. Without layer accounting this survives one loss (4
+    # slots on the survivor). P=2 shared-layer slots subtracted per worker
+    # leaves 2 slots each, so the survivor has only 2 < 4 and the gate must
+    # report a deficit.
+    s = Stub()
+    s.v.rules = 13
+    s.points["pnt_b"] = point("pnt_b")
+    for m in s.members:
+        m.memory_total = 40
+        m.memory_in_use = 0
+        m.memory_given = 0
+        m.overcommit.times = 1.0
+    r = s.run(points=[entry("pnt_a", 2), entry("pnt_b", 2)])
+    assert "point_missing" not in codes(r)
+    assert r["decision"] == "deficit"
+    assert [w["slots_exact"] for w in r["workers"]] == [2, 2]
+    assert r.get("layer_accounting") == "conservative_shared_layers"
+
+
+def test_rules_thirteen_layer_accounting_does_not_change_rules_twelve() -> None:
+    # The same placement fits under rules 12 (base slots=4 each, no layers).
+    s = Stub()
+    s.v.rules = 12
+    s.points["pnt_b"] = point("pnt_b")
+    for m in s.members:
+        m.memory_total = 40
+        m.memory_in_use = 0
+        m.memory_given = 0
+        m.overcommit.times = 1.0
+    r = s.run(points=[entry("pnt_a", 2), entry("pnt_b", 2)])
+    assert r["decision"] == "fit"
+    assert [w["slots_exact"] for w in r["workers"]] == [4, 4]
+    assert r.get("layer_accounting") is None
+
+
 def test_rules_twelve_lost_disk_blocks_its_point() -> None:
     # A disk whose worker lost its newest writes carries `lost`; a point over
     # it cannot be copied or started from, so it supplies no slots (DiskLost).
@@ -495,6 +553,26 @@ def test_rules_twelve_lost_disk_blocks_its_point() -> None:
     assert r["advice"]["warm_copy_targets"] == {}
     assert r["advice"]["warm_copies_for_added_workers"] == []
     assert r["advice"]["additional_workers"] == 0
+
+
+def test_rules_twelve_unchanged() -> None:
+    # Old rules 10-12 behavior unchanged: rules=12 still works as before.
+    s = Stub()
+    s.v.rules = 12
+    r = s.run()
+    assert r["rules"] == 12 and "unsupported_version" not in codes(r)
+    assert r["decision"] == "fit"
+
+
+def test_overcommit_times_employee() -> None:
+    # Overcommit times=1.0 without put_away: employee-level check.
+    s = Stub()
+    s.v.rules = 12
+    m = s.members[0]
+    m.overcommit.times = 1.0
+    r = s.run()
+    assert r["decision"] == "fit"
+
 
 
 def test_advice_excludes_blocked_points_but_keeps_usable_ones() -> None:
@@ -578,7 +656,6 @@ def test_snapshot_drift(change: Callable[[Stub], Any]) -> None:
         lambda s: s.points["pnt_a"].ClearField("shape"),
         lambda s: setattr(s.points["pnt_a"].shape, "memory", 0),
         lambda s: setattr(s.points["pnt_a"].shape, "cpus", 0),
-        lambda s: setattr(s.v, "rules", 13),
         lambda s: s.members.extend(worker(str(i)) for i in range(127)),
         lambda s: s.points["pnt_a"].disks.extend(
             model.PointDisk(name=str(i), disk=f"dsk_{i}") for i in range(512)
