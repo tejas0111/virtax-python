@@ -126,6 +126,11 @@ def feed(client, machines, done):
     return n
 
 
+def arm_order(i):
+    """Alternate which arm runs first so a fixed order cannot favour either arm."""
+    return ["independent", "fleet"] if i % 2 == 0 else ["fleet", "independent"]
+
+
 def valid(values):
     return len(values) == 3 and all(type(v) is int and v > 0 for v in values)
 
@@ -387,9 +392,9 @@ def benchmark(client, trials):
                 for mid in run.machines:
                     _wait_epoch(client, mid, 2, TIMEOUT)
                 for i in range(trials):
-                    row = {"trial": i + 1}
-                    run.arm(row, False)
-                    run.arm(row, True)
+                    row = {"trial": i + 1, "order": arm_order(i)}
+                    for name in row["order"]:
+                        run.arm(row, name == "fleet")
                     rows.append(row)
                     print(
                         f"pair {i + 1}: independent restored first reads",
@@ -420,7 +425,7 @@ def benchmark(client, trials):
         minimum_interval_seconds=INTERVAL,
         cluster_after=counts,
         owned_counts={k: len(v) for k, v in run.owned.items()},
-        note="Small fixed-order sample on one trio. Shared rounds; first quiesce drains admission. Both submit back-to-back then wait ready. Restore: parallel copies through last first epoch read; independent forks may consume pending inputs. Nearest-rank p95.",
+        note="Small sample on one trio; arm order alternates by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). Shared rounds; first quiesce drains admission. Both submit back-to-back then wait ready. Restore: parallel copies through last first epoch read; independent forks may consume pending inputs. Nearest-rank p95.",
         seconds=time.monotonic() - start,
     )
 

@@ -151,3 +151,35 @@ def test_cli_reports_cleanup_failure(tmp_path, monkeypatch):
     data = json.loads(path.read_text())
     assert not data["cleanup_ok"]
     assert sum("point retained" in error for error in data["cleanup_errors"]) == 1
+
+
+def test_fork_delta_accepts_inherited_audit_under_new_machine_id():
+    import time
+
+    from virtax_flow.hooks import GuestHookReport, _check_delta
+
+    class MachineAPI:
+        def call(self, mid, service, method, timeout=None):
+            return json.dumps({
+                "service": "virtax-flow",
+                "machine": "mch_fork",
+                "config": {"paths": ["/etc/app.conf"]},
+                "configures": [],
+                "audit": [
+                    {"moment": "before-capture", "ok": True},
+                    {"moment": "after-start-from-point", "ok": True},
+                ],
+            }).encode()
+
+    class FakeClient:
+        machine = MachineAPI()
+
+    report = GuestHookReport(source="mch_source", fork="mch_fork")
+    inherited = [{"moment": "before-capture", "ok": True}]
+    out = _check_delta(
+        FakeClient(), report, "mch_fork", [("fork", "after-start-from-point")],
+        {"paths": ["/etc/app.conf"]}, [], time.monotonic() + 5, inherited_previous=inherited,
+    )
+    assert report.errors == [], report.errors
+    assert [e["moment"] for e in out] == ["before-capture", "after-start-from-point"]
+    assert report.moments == ["after-start-from-point"]

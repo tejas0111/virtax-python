@@ -66,3 +66,13 @@ def test_no_divergence_required_but_clean_complete_sample_required():
     assert summary([sample(1)], 2, [], [])["status"] == "failed"
     assert summary([sample(1)], 1, [], ["disk"])["status"] == "failed"
     assert summary([], 1, ["boot"], [])["independent_torn_fraction"] is None
+
+
+def test_arm_order_alternates_each_trial():
+    order = bench["arm_order"]
+    assert [order(i) for i in range(4)] == [
+        ["independent", "fleet"],
+        ["fleet", "independent"],
+        ["independent", "fleet"],
+        ["fleet", "independent"],
+    ]

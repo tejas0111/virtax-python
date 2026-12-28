@@ -125,8 +125,12 @@ def _check_delta(
     *, inherited_previous: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     data = _read_hooks(client, machine, deadline)
-    if inherited_previous is not None and data["machine"] != machine:
-        # A service resumed inside a point keeps its original identity and audit.
+    if (
+        inherited_previous is not None
+        and data["audit"][: len(inherited_previous)] == inherited_previous
+    ):
+        # A fork inherits the captured point's audit. 0.1.21 also kept the source's
+        # machine id; 0.1.25 reports the fork's own id after Configure.
         previous = inherited_previous
     operation = "/".join(op for op, _ in expected)
     if machine == report.fork:
