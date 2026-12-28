@@ -4581,3 +4581,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Site copy `site/assets/winning-proof-0125.mp4` added; `site/index.html` + `site/docs.html` main film block now plays the 0.1.25 film and links the new transcript/captions; README, SUBMISSION, SUBMISSION_FORM, FINAL_HANDOFF, REVIEW, FINAL_REPORT updated. Local `gh-pages` branch synced from `site/` (commit c76d1c6, ahead 2; still unpushed).
 - `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,244 passed, 2 skipped, 1 xfailed; ~109 s); verifier `PASS: 24 JSON files passed, build 14b855de77d891b0`.
 - Commits: `10a57b9` (main), `c76d1c6` (gh-pages). Clean tree.
+
+### Cycle 611 (28 Dec 2026) — blind panel on the new 0.1.25 film; machine-limit outcome
+
+- boxd machine-limit request was granted (max_vms 3) but `boxd machine new` still refuses a third machine: "Without a payment method an organization can have 2 machines." Multi-worker stays blocked on billing (user action; no spend).
+- Fresh blind panel on the 0.1.25 film state: sponsor **9/9/8 = 26/30**, veteran **7/7/8 = 22/30**, skeptical **8/9/7 = 24/30** (mean 24.0/30).
+- Flaws reported: single-worker hardware; cooperative fence; "50/50 acks lost" read as arithmetic of the earliest tier (the JSON also records `capture_window_missing_from_any = 50`); 2 cut-window acks inferred; 5,569 is a rerun of the first 5,826 run; ttl.sh guest image is temporary; two films + duplicate pinned bundle called bloat.
+- Evidence README now records the guest image digest and the in-repo Dockerfile rebuild instruction.
