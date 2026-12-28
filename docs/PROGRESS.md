@@ -4606,3 +4606,11 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Fresh blind panel: sponsor **9/9/8 = 26/30**, veteran **9/8/7 = 24/30**, skeptical **8/7/7 = 22/30**; mean 24.0/30.
 - Flaws raised: single worker; cooperative fence; two cut-window acks not in restored ledgers (10 observed in the call window, 8 restored; timestamps show them 1.75 s later at the end of the 1.911 s call); benchmark first-read metric; self-attested manifest.
+
+### Cycle 615 (28 Dec 2026) — verified state, awaiting submitter actions
+
+- Re-checked: no STOP file; deadline 2027-01-02 22:59 UTC pending. Working tree clean at `6bf77b3`; both bundles verify (`PASS: 24 JSON files passed, build 14b855de77d891b0` and old `8c7846ee18fee6db`).
+- Local `main` is 44 commits ahead of `origin/main`; local `gh-pages` is 5 ahead of `origin/gh-pages` — the public repo/site still show the 26 Dec state until pushed.
+- boxd: machine limit is 3 but `boxd machine new` is refused without a payment method (org has 2/2 used), so no second worker host can be created. No further code-side improvement can address the remaining judge flaws (multi-worker hardware, independent attestation) without the user.
+- Blocked on the submitter: `git push origin main gh-pages`; verify the public site/video links; file the official form from `docs/SUBMISSION_FORM.md` at https://virtax.dev/hackathon/submit. Optional: add a boxd payment method for a third box.
+- Final blind panel (cycle 614): sponsor 9/9/8 = 26/30, veteran 9/8/7 = 24/30, skeptical 8/7/7 = 22/30; mean 24.0/30; no rank claimed.
