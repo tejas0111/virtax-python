@@ -148,10 +148,11 @@ tiers are loopback processes, not three network hosts), and the fresh stack
 reads restored ledger bytes rather than resuming live TCP sessions. Only one worker was available for capacity; on the earlier rules-10 bundle the
 N−1 result fit pool and warm 6/6 on `worker-0` after pinning/copying both
 points while loss of that worker missed 6 (advice: 1 more worker), and on the
-latest rules-13 bundle the conservative shared-layer model reported 10 known
-slots for demand 12 and deficit 12/12 under worker loss (advice: 2 more
-workers). Multi-worker failure injection was not possible on either
-single-node cluster. `state-fidelity.json`
+latest rules-13 bundle the conservative shared-layer model reported 12 known
+slots for demand 12 (physical slots minus the two distinct demanded points,
+capped at demand), baseline pool fit (flow 12, missing 0), warm deficit 12 and
+worker-loss deficit 12/12 (advice: 1 more 12-slot worker). Multi-worker failure
+injection was not possible on either single-node cluster. `state-fidelity.json`
 in the proof3 bundle uses an idle `sleep` guest; `state-fidelity-server.json`
 adds a real listening Python server and seeded file hash (identical, socket
 preserved, cleanup ok) but is still a small single-process workload.

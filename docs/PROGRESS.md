@@ -4509,3 +4509,11 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Next targets: multi-worker validation on real hardware or clearer scope wording, independent manifest attestation, trim README and keep stale-number drift out of docs.
 - Raw run logs added to the 28 Dec bundle (`proof-live.log`, `proof-extras-partial.log`, `proof-remaining.log`, `proof-notes.txt`); MANIFEST now 29 files.
 - Full local gate after cycle 599: `pytest -q` **1,243 passed, 2 skipped, 1 xfailed**; ruff/mypy clean; both bundles PASS 24 JSON. Test counts updated across docs.
+
+### Cycle 600 (28 Dec 2026) — capacity correction and second blind panel
+
+- Fixed rules-13 capacity slot double-counting (`7baad8d`); live rerun: two 640 MiB points / demand 12 → `worker-0` slots known/possible 12, exact 42, baseline pool fit (flow 12), warm deficit 12, worker-loss 12/12, advice 1 additional worker (`c3bf6df`).
+- Corrected capacity evidence and docs (`c3bf6df`, `dcafd0e`); added raw run logs and notes to the 28 Dec bundle (`e8e37b7`, MANIFEST 29 files); updated test counts to 1,243 (`782f53e`); fixed stale evidence/README capacity paragraph.
+- Full local gate: 1,243 passed, 2 skipped, 1 xfailed; ruff/mypy clean; both bundles PASS 24 JSON.
+- Second blind panel: sponsor **9/8/8 = 25/30**, veteran **8/7/7 = 22/30**, skeptical **7/8/6 = 21/30** (mean 22.7/30).
+- Flaws raised: single-worker scope; no matched capture-window comparison; cooperative application fence; verifier/self-attested hashes; stale doc sentence (`evidence/README.md`, fixed); headline benchmark needed a retry after a transient quiesce timeout; video unchecked by some judges.
