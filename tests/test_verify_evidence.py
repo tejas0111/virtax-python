@@ -272,6 +272,74 @@ def _replace_rules_and_hashes(path):
     path.write_text(json.dumps(data))
 
 
+def test_new_bundle_ok_checked_count(tmp_path):
+    """New rules-13 paired-benchmark bundle: ok=True, 22 JSON artifacts checked."""
+    EVIDENCE = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    report = verify(EVIDENCE)
+    assert report["ok"] is True, f"Failures: {report['failures']}"
+    json_checked = [c for c in report["checked"] if c.endswith(".json")]
+    assert len(json_checked) == 22, f"Expected 22 checked JSON files, got {len(json_checked)}"
+
+
+def test_tamper_fleet_pre_violates_fence(tmp_path):
+    """Tamper fleet_pre[0] > fence[0] on a fleet-first pair → fleet-paired-benchmark failure."""
+    import json
+    import shutil
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    # Remove/updated MANIFEST.json so tamper is detected
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "fleet-paired-benchmark.json").read_text())
+    # Find a fleet-first pair (order == ["fleet","independent"])
+    for pair in data["pairs"]:
+        if pair["order"] == ["fleet", "independent"]:
+            # Violate fleet_pre <= fence: set fleet_pre[0] = fence[0] + 1
+            pair["fleet_pre"][0] = pair["fence_epochs"][0] + 1
+            (dst / "fleet-paired-benchmark.json").write_text(json.dumps(data))
+            break
+    result = verify(dst)
+    failure_keys = set(result["failures"].keys())
+    assert "fleet-paired-benchmark.json" in failure_keys, f"Expected fleet-paired-benchmark.json failure, got: {failure_keys}"
+
+
+def test_tamper_order_fleet_fleet(tmp_path):
+    """Change a pair's order to ["fleet","fleet"] → verify fails."""
+    import json
+    import shutil
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "fleet-paired-benchmark.json").read_text())
+    for pair in data["pairs"]:
+        pair["order"] = ["fleet", "fleet"]
+        break
+    (dst / "fleet-paired-benchmark.json").write_text(json.dumps(data))
+    result = verify(dst)
+    failure_keys = set(result["failures"].keys())
+    assert "fleet-paired-benchmark.json" in failure_keys, f"Expected fleet-paired-benchmark.json failure, got: {failure_keys}"
+
+
+def test_tamper_divergence_count_and_torn(tmp_path):
+    """Set independent_divergence_count to wrong number or change torn flag → verify fails."""
+    import json
+    import shutil
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "fleet-paired-benchmark.json").read_text())
+    # Wrong divergence count
+    data["independent_divergence_count"] = 0
+    # Also inconsistently set a torn flag
+    data["pairs"][0]["torn_independent"] = not data["pairs"][0]["torn_independent"]
+    (dst / "fleet-paired-benchmark.json").write_text(json.dumps(data))
+    result = verify(dst)
+    failure_keys = set(result["failures"].keys())
+    assert "fleet-paired-benchmark.json" in failure_keys, f"Expected fleet-paired-benchmark.json failure, got: {failure_keys}"
+
+
 @pytest.mark.parametrize("rules_version", [13])
 def test_rules_13_bundle(rules_version, tmp_path):
     """Verify a rules-13 bundle (no capacity-gate or capacity-manifest)."""

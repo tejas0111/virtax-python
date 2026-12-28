@@ -388,15 +388,48 @@ def paired_benchmark(d):
             fleet_restored_advances=True,
             fleet_live_advances=True,
         )
-        for j, fence in enumerate(fences):
+        if "order" in row:
+            order = row["order"]
             require(
-                row["independent_pre"][j]
-                <= row["independent_epochs"][j]
-                <= row["independent_post"][j]
-                <= row["fleet_pre"][j]
-                <= fence,
-                "invalid epoch sequence",
+                order in (["independent", "fleet"], ["fleet", "independent"]),
+                f"invalid order {order}",
             )
+            if order == ["fleet", "independent"]:
+                # New rules-13 fleet-first order.
+                for j in range(3):
+                    require(
+                        row["fleet_pre"][j] <= fences[j],
+                        f"fleet_pre <= fence (trial {i}, idx {j})",
+                    )
+                    require(
+                        row["independent_pre"][j]
+                        <= row["independent_epochs"][j]
+                        <= row["independent_post"][j],
+                        f"independent epoch sequence (trial {i}, idx {j})",
+                    )
+            else:
+                # rules-10 and rules-13 independent-first order.
+                for j, fence in enumerate(fences):
+                    require(
+                        row["independent_pre"][j]
+                        <= row["independent_epochs"][j]
+                        <= row["independent_post"][j]
+                        <= row["fleet_pre"][j]
+                        <= fence,
+                        "invalid epoch sequence",
+                    )
+        else:
+            # Old rules-10: no order field, fixed sequence.
+            for j, fence in enumerate(fences):
+                require(
+                    row["independent_pre"][j]
+                    <= row["independent_epochs"][j]
+                    <= row["independent_post"][j]
+                    <= row["fleet_pre"][j]
+                    <= fence,
+                    "invalid epoch sequence",
+                )
+        for j, fence in enumerate(fences):
             require(fence < min(row["restored_after"][j], row["live_after"][j]), "writer stalled")
         for key in timings | {"independent_submit_seconds"}:
             x = row[key]
@@ -407,7 +440,18 @@ def paired_benchmark(d):
                 == row[f"{mode}_seconds"] + row[f"{mode}_restore_seconds"],
                 "incorrect total time",
             )
-    require(torn_count == 5, "expected five torn trials")
+    require(
+        torn_count == d["independent_divergence_count"],
+        f"torn_count {torn_count} != independent_divergence_count {d['independent_divergence_count']}",
+    )
+    require(
+        d["independent_torn_count"] == torn_count,
+        f"independent_torn_count {d['independent_torn_count']} != torn_count {torn_count}",
+    )
+    require(
+        d["independent_divergence_fraction"] == torn_count / n,
+        f"independent_divergence_fraction {d['independent_divergence_fraction']} != torn_count/n {torn_count/n}",
+    )
     expect(
         d,
         trials=n,
@@ -773,7 +817,8 @@ def explain(artifacts):
     lines.append(
         f"fleet-paired-benchmark: first-read epoch agreement: "
         f"{n - paired['independent_divergence_count']}/{n} independent, "
-        f"{paired['fleet_restored_equal_count']}/{n} Fleet Cut (fixed order, not capture-time skew)"
+        f"{paired['fleet_restored_equal_count']}/{n} Fleet Cut "
+        f"({'arm order alternates by trial, not capture-time skew' if any('order' in r for r in paired['pairs']) else 'fixed order, not capture-time skew'})"
     )
     rows = artifacts["fleet-recovery-live"]["drills"]
     counts = []
