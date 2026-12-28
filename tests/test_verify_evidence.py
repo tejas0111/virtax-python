@@ -44,6 +44,41 @@ def test_real_bundle(tmp_path):
 verify = runpy.run_path(str(CLI))["verify"]
 
 
+def test_explain_distinguishes_orders_epochs_and_journaled_points():
+    result = run("--explain")
+    assert result.returncode == 0, result.stderr
+    assert "Independent (back-to-back): 5/25/45; order 6 rejected; 4/4 pre-capture acks retained" in result.stdout
+    assert "Fleet Cut: 4663/4663/4663; order 4664 accepted; 4649/4649" in result.stdout
+    assert "first-read epoch agreement: 5/10 independent, 10/10 Fleet Cut" in result.stdout
+    assert "verified/journaled points: preparing 0/0, capturing 1/1, resuming 2/2" in result.stdout
+    assert "Order survival was not measured in these drills" in result.stdout
+
+
+def test_explain_uses_checked_data_not_published_constants(bundle):
+    (bundle / "MANIFEST.json").unlink()
+    path = bundle / "transaction-fleet.json"
+    data = json.loads(path.read_text())
+    data["fleet"]["pre_orders"] = 4600
+    path.write_text(json.dumps(data))
+    result = run("--dir", bundle, "--explain")
+    assert result.returncode == 0, result.stdout
+    assert "4600/4600 pre-capture acks retained" in result.stdout
+
+
+@pytest.mark.parametrize("field, bad", [("journaled", True), ("verified", None), ("verified", [])])
+def test_bad_replay_suppresses_success_explanation(bundle, field, bad):
+    (bundle / "MANIFEST.json").unlink()
+    path = bundle / "fleet-recovery-live.json"
+    data = json.loads(path.read_text())
+    data["drills"][1]["second_recovery"]["point_set"][field] = bad
+    path.write_text(json.dumps(data))
+    result = run("--dir", bundle, "--explain")
+    assert result.returncode == 1, result.stderr
+    assert "FAIL fleet-recovery-live.json" in result.stdout
+    assert "pre-capture acks retained" not in result.stdout
+    assert "verified/journaled" not in result.stdout
+
+
 def test_back_to_back_without_manifest(bundle):
     (bundle / "MANIFEST.json").unlink()
     path = bundle / "transaction-fleet.json"

@@ -320,8 +320,10 @@ def recovery(d):
                 isinstance(point_set, dict)
                 and point_set.get("certified") is True
                 and point_set.get("issues") == []
+                and type(point_set.get("journaled")) is int
                 and point_set.get("journaled") == len(points)
-                and sorted(point_set.get("verified", [])) == sorted(points.values()),
+                and isinstance(point_set.get("verified"), list)
+                and sorted(point_set["verified"]) == sorted(points.values()),
                 f"{phase} {key}: point set not certified",
             )
     distinct(all_points, 4)
@@ -751,9 +753,42 @@ def check(name, d, build):
         raise ValueError("missing evidence validator")
 
 
-def verify(directory):
+def explain(artifacts):
+    """Describe only the validated data, keeping the three experiments separate."""
+    orders = artifacts["transaction-fleet"]
+    fast, fleet = orders["back_to_back"], orders["fleet"]
+    lines = ["transaction-fleet: restored ledger ends (web/db/cache), then fresh services"]
+    for name, arm, sizes, before in (
+        ("Independent (back-to-back)", fast, fast["lengths"], fast["pre_capture_acks"]),
+        ("Fleet Cut", fleet, fleet["restored"]["lengths"], fleet["pre_orders"]),
+    ):
+        ends = "/".join(str(sizes[t]) for t in TIERS)
+        write = arm["next"]
+        lines.append(
+            f"  {name}: {ends}; order {write['order']} {write['result']}; "
+            f"{before}/{before} pre-capture acks retained"
+        )
+    paired = artifacts["fleet-paired-benchmark"]
+    n = paired["trials"]
+    lines.append(
+        f"fleet-paired-benchmark: first-read epoch agreement: "
+        f"{n - paired['independent_divergence_count']}/{n} independent, "
+        f"{paired['fleet_restored_equal_count']}/{n} Fleet Cut (fixed order, not capture-time skew)"
+    )
+    rows = artifacts["fleet-recovery-live"]["drills"]
+    counts = []
+    for row in rows:
+        points = row["recovery"]["point_set"]
+        counts.append(f"{row['name']} {len(points['verified'])}/{points['journaled']}")
+    lines.append("fleet-recovery-live: verified/journaled points: " + ", ".join(counts))
+    lines.append("  Replay checked; writers advanced. Order survival was not measured in these drills.")
+    return "\n".join(lines)
+
+
+def verify(directory, *, include_explanation=False):
     failures = {}
     checked = []
+    artifacts = {}
     try:
         info = (directory / "cluster-info.txt").read_text()
         (build,) = re.findall(r"^CLUSTER BUILD: (\S+)$", info, re.M)
@@ -772,7 +807,12 @@ def verify(directory):
     for name in sorted(REQUIRED | present):
         path = directory / f"{name}.json"
         try:
-            check(name, json.loads(path.read_text()), build)
+            data = json.loads(path.read_text())
+            check(name, data, build)
+            if include_explanation and name in {
+                "transaction-fleet", "fleet-paired-benchmark", "fleet-recovery-live"
+            }:
+                artifacts[name] = data
             checked.append(path.name)
         except (
             OSError,
@@ -814,23 +854,29 @@ def verify(directory):
                 )
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
-    return {
+    report = {
         "ok": not failures,
         "build": build,
         "checked": checked,
         "skipped": [],
         "failures": failures,
     }
+    if include_explanation and not failures:
+        report["explanation"] = explain(artifacts)
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, default=DEFAULT)
     parser.add_argument("--json", type=Path, help="write a verification report")
+    parser.add_argument("--explain", action="store_true", help="show checked outcomes by experiment")
     args = parser.parse_args()
-    report = verify(args.dir)
+    report = verify(args.dir, include_explanation=args.explain)
     for name, error in report["failures"].items():
         print(f"FAIL {name}: {error}")
+    if "explanation" in report:
+        print(report["explanation"])
     print(
         f"{'PASS' if report['ok'] else 'FAIL'}: {len(report['checked'])} JSON files passed, build {report['build']}"
     )
