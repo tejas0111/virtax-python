@@ -180,7 +180,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1217 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1243 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -217,14 +217,14 @@ with waits omitted and labelled. See `evidence/` for raw results and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1217 passed, 2 skipped, 1 xfailed` without cluster credentials.
+- [x] `pytest -q` → `1243 passed, 2 skipped, 1 xfailed` without cluster credentials.
 - [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
 - [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
 - [ ] Host the new cut and verify anonymous playback before filing.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,217 tests, 24 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
+- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,243 tests, 24 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

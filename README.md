@@ -23,7 +23,7 @@ Both methods preserved every order acknowledged before capture: 4 of 4 for the i
 
 Under rules 12, a disk whose worker lost its newest writes carries `lost`; the capacity gate blocks its point with issue `disk_lost`, and one-command discovery skips it (`point_disk_lost` if named). Under rules 13 the capacity gate accepts the generation with conservative shared-layer accounting: it computes physical slots minus the number of distinct demanded points, then caps at demand (`layer_accounting="conservative_shared_layers"`) because node inventory exposes no layer graph, so its model is a conservative bound rather than an exact cluster fit. The 28 Dec bundle has 24 JSON reports including `capacity-gate.json` and `capacity-manifest.json`; the 26 Dec rules-10 bundle keeps its own capacity measurement. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,217 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,243 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders,
 drain admitted work and capture every tier behind one barrier. In the
@@ -239,7 +239,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1217 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1243 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -572,7 +572,7 @@ No virtax source was changed; the SDK is built on the API as the hackathon asks.
 
 ```
 $ pytest -q
-1217 passed, 2 skipped, 1 xfailed
+1243 passed, 2 skipped, 1 xfailed
 ```
 
 | File | What it covers |
