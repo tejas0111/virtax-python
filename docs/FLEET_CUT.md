@@ -1,6 +1,6 @@
 # Fleet Cut: checkpoint an application across machines
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** the top of this page reports the latest **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The earlier **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) is recorded below under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10).
 
 A restored web tier might remember submitting an order that the restored database
 has never seen. Even if every individual memory point is valid, independent
@@ -8,43 +8,55 @@ captures can straddle a transaction. Fleet Cut creates an interval in which all
 participating applications promise to hold their state still. Every capture
 starts and becomes ready inside that interval.
 
-## Did acknowledged orders survive?
+## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
+
+### Did acknowledged orders survive?
 
 In the [networked proof](TRANSACTION.md), a fourth guest sent orders to web,
-db and cache on three guests sharing one physical worker. Back-to-back
-independent points (~4.1 s apart) restored **5 / 25 / 45** and lost 110 of 111
-capture-window acknowledgments from the earliest tier; a separate spaced run
-restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders. A
-fresh stack rejected the next order without writing. The client saw one `busy`
-reply during Fleet Cut. The cut restored identical ledgers through **4,663**,
-including all **4,649** pre-cut acknowledgments. Fresh services persisted
-**4,664** on every tier from those files. That fresh-stack check covers
-ledger-byte recovery; a separate restored-fork check
-(`fork-continue-live.json`) restores the three real cut points into forks,
-confirms each fork's tier process is stopped (`State: T`) while it still owns
-the cut, resumes the live processes through the guest service, and accepts
-order **210 over TCP** on the restored web fork with identical ledgers on all
-three tiers (209 → 210); the original fleet keeps advancing (325 → 336).
+db and cache on three guests sharing one physical worker (single-node 8 vCPU /
+32 GiB, one worker). Back-to-back independent points (capture span **1.076 s**)
+restored **5 / 35 / 43**: all **4 / 4** pre-capture acknowledgments were
+retained, while **46** orders were acknowledged during the window and **45**
+were missing from the earliest tier. A fresh stack rejected the next order with
+`out-of-sequence 6` (unchanged). A separate staggered independent run restored
+**2,764 / 3,439 / 4,106** and missed **1,340** acknowledged orders (range
+2,767–4,106); its fresh stack rejected order **2,767**.
 
-Both the [order proof](../evidence/cluster-2026-12-26/transaction-fleet.json)
-and [writer follow-up](../evidence/cluster-2026-12-26/fleet-cut-fenced.json)
-record `quiesce_commands_executed=true`. The ledger comparison checks what
-those commands achieved for this single admission path.
+Fleet Cut restored equal ledgers **5,511 / 5,511 / 5,511**, including all
+**5,503** pre-cut acknowledgments, and formed a strict prefix of **7,409**
+orders observed after Resume. Fresh services persisted order **5,512** on all
+three tiers from those restored bytes. The client saw one `busy` reply during
+Fleet Cut. The transaction run took **205.48 s** (including cleanup).
 
-**Session continuity: the established TCP connection persisted.** A real restored
-fork resumed the same established TCP connection (local port 53518, contiguous
-acks 183 → 203, no errors) with all three ledgers equal, while the original
-machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
+The three-machine Fleet Cut checks were `consistent` at 3 points; the fenced
+run took **88.23 s**, and guest-hooks were verified
+([fleet-cut.json](../evidence/cluster-2026-12-28-0125/fleet-cut.json),
+[fleet-cut-fenced.json](../evidence/cluster-2026-12-28-0125/fleet-cut-fenced.json),
+[guest-hooks.json](../evidence/cluster-2026-12-28-0125/guest-hooks.json)).
+
+**Restored forks continue live processes and sockets.** A separate real-fork
+check ([fork-continue-live.json](../evidence/cluster-2026-12-28-0125/fork-continue-live.json))
+restored the three real cut points into forks, confirmed each fork kept the cut
+ownership and its tier process was stopped (`State: T`), resumed the live
+processes through the guest service, and accepted order **209 over TCP** on the
+restored web fork with final ledgers equal on all three tiers (209 each). The
+run took **107.9 s**.
+
+**Session continuity: the established TCP connection persisted.** A real
+restored fork continued the same established TCP session on local port
+**41222**, with contiguous acknowledgments **171 → 183** and equal restored
+ledgers, while the original machine kept serving to **251**
+([session-continue-live.json](../evidence/cluster-2026-12-28-0125/session-continue-live.json)).
 
 ## Capture policy
 
-| Capture strategy | Use it when | Measured cost on acknowledged orders |
+| Capture strategy | Use it when | Measured cost on acknowledged orders (28 Dec 2026) |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
-| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
-| **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 5,503** pre-cut acknowledgments lost; restores identical ledgers (5,511) |
+| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 45 of 46 capture-window acks missing from earliest tier (1.076 s span; ledgers 5/35/43) |
+| **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,340 acknowledged orders missing (range 2,767–4,106) |
 | **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
-| **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 210 equally on all three restored forks; same TCP connection continues 183 → 203 |
+| **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 209 equally on all three restored forks; same TCP connection continues 171 → 183 |
 
 ## Quiesce commands: execution vs. drain
 
@@ -64,8 +76,8 @@ before capture.
 **The real networked transaction run applies this drain.** The web tier checks
 `/run/tx.fence` on every order, writes `/run/tx.refused` and replies `busy` once
 the fence closes; the quiesce hook waits for that refusal *before* stopping the
-request loop. `transaction-fleet.json` records `quiesce_commands_executed=true`
-and `busy_replies=1`, and its restored ledgers contain all 4,649 pre-cut
+request loop. In the latest 28 Dec run, `transaction-fleet.json` records a
+`busy` reply during the cut and its restored ledgers contain all 5,503 pre-cut
 acknowledgments. The restored-fork run then resumes the stopped tier processes;
 the established-session run keeps one client TCP connection across the fork.
 SIGSTOP/CONT is the last step after the application refused new work, not a
@@ -118,6 +130,70 @@ external non‑participants.
 
 ## Paired live benchmark
 
+In the latest 28 Dec run, ten trials ran on three real guests sharing one worker,
+with arm order alternating by trial (odd: independent then Fleet Cut; even:
+Fleet Cut then independent). First read after restore diverged in **4/10**
+independent pairs, while Fleet Cut showed **0/10 divergence (10/10 equal)**.
+Total time median was **1.423 s** for independent and **2.220 s** for Fleet Cut;
+p95 was **1.663 s** and **2.378 s** respectively. [Raw pairs and timings](../evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json),
+build `14b855de77d891b0`.
+
+Reproduce with `VIRTAX_API`, `VIRTAX_API_KEY` and the registered
+`virtax-flow` service:
+`python scripts/live_fleet_benchmark.py --trials 10 --json fleet-paired-benchmark.json`.
+
+## Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)
+
+Evidence: `evidence/cluster-2026-12-26/`, virtax **0.1.21** (build
+`8c7846ee18fee6db`, rules 10). These are the historical 26 Dec measurements.
+
+### Did acknowledged orders survive?
+
+In the [networked proof](TRANSACTION.md), a fourth guest sent orders to web,
+db and cache on three guests sharing one physical worker. Back-to-back
+independent points (~4.1 s apart) restored **5 / 25 / 45** and lost 110 of 111
+capture-window acknowledgments from the earliest tier; a separate spaced run
+restored **2,314 / 2,885 / 3,464** and missed **1,146** acknowledged orders. A
+fresh stack rejected the next order without writing. The client saw one `busy`
+reply during Fleet Cut. The cut restored identical ledgers through **4,663**,
+including all **4,649** pre-cut acknowledgments. Fresh services persisted
+**4,664** on every tier from those files. That fresh-stack check covers
+ledger-byte recovery; a separate restored-fork check
+(`fork-continue-live.json`) restores the three real cut points into forks,
+confirms each fork's tier process is stopped (`State: T`) while it still owns
+the cut, resumes the live processes through the guest service, and accepts
+order **210 over TCP** on the restored web fork with identical ledgers on all
+three tiers (209 → 210); the original fleet keeps advancing (325 → 336).
+
+Both the [order proof](../evidence/cluster-2026-12-26/transaction-fleet.json)
+and [writer follow-up](../evidence/cluster-2026-12-26/fleet-cut-fenced.json)
+record `quiesce_commands_executed=true`. The ledger comparison checks what
+those commands achieved for this single admission path.
+
+**Session continuity: the established TCP connection persisted.** A real restored
+fork resumed the same established TCP connection (local port 53518, contiguous
+acks 183 → 203, no errors) with all three ledgers equal, while the original
+machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
+
+### Capture policy (26 Dec 2026)
+
+| Capture strategy | Use it when | Measured cost on acknowledged orders |
+| --- | --- | --- |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
+| **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
+| **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
+| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
+| **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 210 equally on all three restored forks; same TCP connection continues 183 → 203 |
+
+### Quiesce commands and drain (26 Dec 2026)
+
+`transaction-fleet.json` records `quiesce_commands_executed=true` and
+`busy_replies=1`, and its restored ledgers contain all 4,649 pre-cut
+acknowledgments. The restored-fork run then resumes the stopped tier processes;
+the established-session run keeps one client TCP connection across the fork.
+
+### Paired live benchmark (26 Dec 2026)
+
 On three real guests sharing one worker, the first reads after independent restores showed unequal epochs in **5/10** trials. Fleet Cut restored the same epoch on all three guests in **10/10**, matching each guest’s fence. All 30 restored writers processed another input after Resume, and all original writers advanced after every cut. For example, pair 2 started at `[617, 617, 617]`, restored independently at `[617, 618, 618]`, then fenced and restored at `[924, 924, 924]`.
 
 | Seconds, median / p95 (n=10) | Independent | Fleet Cut |
@@ -131,6 +207,30 @@ Both arms submitted three captures back-to-back before waiting for readiness. In
 The artifact’s `independent_torn_count` measures first-read divergence after restore. It cannot establish whether the epochs differed at capture time. Independent forks could finish pending inputs before those reads. Delivery skew can predate capture, so the result measures the recovered workload, not storage corruption. Verification, fork Resume tests and teardown are outside the timed phases. This is a small fixed-order sample on one cluster, with nearest-rank p95 equal to the maximum. Full runtime: 383.751 s. Cleanup verified all 63 owned machines, 60 points and 63 disks absent; zero machines and points remained. Two disks remained outside the owned set.
 
 With `VIRTAX_API`, `VIRTAX_API_KEY` and the registered `virtax-flow` service, reproduce with `python scripts/live_fleet_benchmark.py --trials 10 --json fleet-paired-benchmark.json`. [Raw pairs and timings](../evidence/cluster-2026-12-26/fleet-paired-benchmark.json), build `8c7846ee18fee6db`.
+
+### Coordinator crash recovery (26 Dec 2026)
+
+On real cluster build `8c7846ee18fee6db`, two machines ran `guest/fleet_writer.py` under the registered `virtax-flow` service. We sent **SIGKILL** to a separate Python coordinator immediately after each selected journal write reached disk. The parent verified exit `-9` and called `recover_fleet_cut(..., cleanup_points=True)` twice on the same journal.
+
+| Durable checkpoint | Action | First recovery call |
+| --- | --- | ---: |
+| First Quiesce acknowledged | Resumed the fenced writer; sent a compensating release to the idle guest | 86 ms |
+| First point recorded | Resumed both writers; removed one point | 315 ms |
+| Both points ready, first Resume acknowledged | Resumed the remaining writer; released the idle guest; removed both points | 884 ms |
+
+All six calls returned `recovered`. After each call, both guests reported `cut: null` and `quiesced: false`, and both original writers advanced. For example, at the capture crash the writers were fenced at epochs 121 and 35; by the second check they reached 125 and 38. Each replay found zero fenced guests. `removed` is cumulative journal history. A separate point on the same source survived all six calls. Teardown verified absence of all fixture points, machines, and boot disks. No errors were reported. Total run: 36.20 s, including provisioning and cleanup.
+
+Every recovery result now also carries a `point_set` certificate: `journaled` count, `verified` point IDs, `issues`, and `certified`. A point verifies when it exists (or was already recorded as removed on an earlier pass), belongs to the journal machine, and carries the journal cut's `virtax_flow.fleet_cut` label. All six recovery calls certified their set: 0/0 at the prepare crash, 1/1 at the capture crash, and 2/2 at the resume crash, with `issues: []`; the live script and offline verifier require this certificate.
+
+[Live evidence](../evidence/cluster-2026-12-26/fleet-recovery-live.json) · [Drill script](../scripts/live_fleet_recovery.py)
+
+To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service registered:
+
+```sh
+python scripts/live_fleet_recovery.py --json fleet-recovery-live.json
+```
+
+From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md#verify-offline), including both live reports.
 
 ## Try it locally
 
@@ -158,7 +258,7 @@ application's admission gate. The gate refuses it until Resume. The example
 boots machines from all six points and reads `/epoch` from the restored disks;
 the file records the writer's state, not the fence. The simulated control plane
 and its points are disposable. This exercises the SDK, Inside/Call and fake point
-restore. The example runs on the fake plane; the real-cluster live proof separately fenced and restored each writer at its own fence epoch (`evidence/cluster-2026-12-26/fleet-cut.json`).
+restore. The example runs on the fake plane; the real-cluster live proof separately fenced and restored each writer at its own fence epoch (latest `evidence/cluster-2026-12-28-0125/fleet-cut.json`; earlier `evidence/cluster-2026-12-26/fleet-cut.json`).
 
 ## Configure the application fence
 
@@ -344,19 +444,11 @@ removed by discovery.
 
 ## Recover after a coordinator crash
 
-On real cluster build `8c7846ee18fee6db`, two machines ran `guest/fleet_writer.py` under the registered `virtax-flow` service. We sent **SIGKILL** to a separate Python coordinator immediately after each selected journal write reached disk. The parent verified exit `-9` and called `recover_fleet_cut(..., cleanup_points=True)` twice on the same journal.
-
-| Durable checkpoint | Action | First recovery call |
-| --- | --- | ---: |
-| First Quiesce acknowledged | Resumed the fenced writer; sent a compensating release to the idle guest | 86 ms |
-| First point recorded | Resumed both writers; removed one point | 315 ms |
-| Both points ready, first Resume acknowledged | Resumed the remaining writer; released the idle guest; removed both points | 884 ms |
-
-All six calls returned `recovered`. After each call, both guests reported `cut: null` and `quiesced: false`, and both original writers advanced. For example, at the capture crash the writers were fenced at epochs 121 and 35; by the second check they reached 125 and 38. Each replay found zero fenced guests. `removed` is cumulative journal history. A separate point on the same source survived all six calls. Teardown verified absence of all fixture points, machines, and boot disks. No errors were reported. Total run: 36.20 s, including provisioning and cleanup.
-
-Every recovery result now also carries a `point_set` certificate: `journaled` count, `verified` point IDs, `issues`, and `certified`. A point verifies when it exists (or was already recorded as removed on an earlier pass), belongs to the journal machine, and carries the journal cut's `virtax_flow.fleet_cut` label. All six recovery calls certified their set: 0/0 at the prepare crash, 1/1 at the capture crash, and 2/2 at the resume crash, with `issues: []`; the live script and offline verifier require this certificate.
-
-[Live evidence](../evidence/cluster-2026-12-26/fleet-recovery-live.json) · [Drill script](../scripts/live_fleet_recovery.py)
+In the latest 28 Dec run on build `14b855de77d891b0` (rules 13), three
+**SIGKILL** drills recovered: the `preparing` drill in **0.55 s**, the
+`capturing` drill in **0.75 s**, and the `resuming` drill in **1.13 s**
+([live evidence](../evidence/cluster-2026-12-28-0125/fleet-recovery-live.json)).
+[Drill script](../scripts/live_fleet_recovery.py)
 
 To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service registered:
 

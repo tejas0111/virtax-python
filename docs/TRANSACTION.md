@@ -1,34 +1,33 @@
 # Acknowledged orders across real TCP services and the Fleet Cut fence
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** the top of this page reports the latest **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The earlier **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) is recorded below under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10).
 
-## Three networked guests on the real cluster · 26 December 2026
+## Three networked guests on the real cluster · 28 December 2026
 
-Web, db and cache ran on separate virtax machines. A fourth machine, outside
-the cut, continuously submitted one order at a time. Web acknowledged each ID
-only after db, cache and web had each flushed and `fsync`ed it. The client
-retried the same ID on `busy` or a lost reply.
+Web, db and cache ran on separate virtax machines on a single-node 8 vCPU /
+32 GiB cluster with one worker (build `14b855de77d891b0`, rules 13). A fourth
+machine, outside the cut, continuously submitted one order at a time. Web
+acknowledged each ID only after db, cache and web had each flushed and `fsync`ed
+it. The client retried the same ID on `busy` or a lost reply.
 
-| [Recorded result](../evidence/cluster-2026-12-26/transaction-fleet.json) | Independent points, back-to-back (~4.1 s) | Fleet Cut |
+| [Recorded result](../evidence/cluster-2026-12-28-0125/transaction-fleet.json) | Independent points, back-to-back (1.076 s span) | Fleet Cut |
 | --- | --- | --- |
-| Restored ledger ends (web / db / cache) | 5 / 25 / 45 | 4,663 / 4,663 / 4,663 |
-| Before capture: preserved / acknowledged | 4 / 4 | 4,649 / 4,649 |
-| During capture | 111 additional acks; 110 missing from earliest tier | Not measured on the same boundary |
-| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 4664`; all three files read back as 1–4,664 |
+| Restored ledger ends (web / db / cache) | 5 / 35 / 43 | 5,511 / 5,511 / 5,511 |
+| Before capture: preserved / acknowledged | 4 / 4 | 5,503 / 5,503 |
+| During capture | 46 additional acks; 45 missing from earliest tier | Not measured on the same boundary |
+| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 5512`; all three files read back as 1–5,512 |
 
 The `back_to_back` arm takes the three real points immediately one after the
-other (4133.492 ms end-to-end). Its restored ledgers diverge (5 / 25 / 45) and
-**110 acknowledged orders** present in the earliest tier's later history are
-missing from it. A separate **spaced-capture** (`independent`, `mode:
-staggered`) run restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged
-orders (IDs 2315–3460); its fresh stack rejected `out-of-sequence 2315`.
-Missing-order counts are reported separately for the two arms.
+other (capture span **1.076 s**). Its restored ledgers diverge (5 / 35 / 43) and
+**45 acknowledged orders** present during the window are missing from the
+earliest tier; **46** orders were acknowledged during that window. The **4 / 4**
+pre-capture acknowledgments were retained. A separate **staggered** independent
+run restored **2,764 / 3,439 / 4,106** and missed **1,340** acknowledged orders
+(range 2,767–4,106); its fresh stack rejected `out-of-sequence 2767`.
 
 **Verification versus reproduction.** `python scripts/verify_evidence.py`
-checks the recorded control without a cluster. With contiguous IDs, the
-window contains 115 − 4 = 111 acknowledgments. Web ends at 5, leaving
-115 − 5 = 110 missing from that window. The verifier recomputes the three
-prefix hashes and checks the rejected next write. It cannot independently
+checks the recorded control without a cluster. The verifier recomputes the
+three prefix hashes and checks the rejected next write. It cannot independently
 observe the clock or establish when the client acknowledged each order.
 
 The current [runner](../scripts/live_transaction_fleet.py) reconstructs the
@@ -44,50 +43,50 @@ capture-window measurement.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
 stopped its serial request loop. The hooks verified each tier was stopped
-before capture. The client observed one `busy` reply. All three restored files
-had the same SHA-256 (4,663 orders) and formed a strict prefix of the **6,257**
-orders observed by the time we sampled after Resume. A fresh guest running
+before capture. The client observed one `busy` reply during the cut. All three
+restored files had the same SHA-256 (**5,511** orders) and formed a strict
+prefix of the **7,409** orders observed after Resume. A fresh guest running
 three loopback TCP services from those files accepted and persisted order
-**4,664** on all three tiers (`ack 4664`, exit 0). This tests recovery from
+**5,512** on all three tiers (`ack 5512`, exit 0). This tests recovery from
 ledger bytes with one admission path, not restoration of live TCP sessions,
 concurrent writers or failover between physical workers.
 
 The three real-cluster checks are complementary: the fresh-stack test resumes
 only ledger bytes, the fork-continue test resumes stopped processes in three
-restored tier forks and accepts a new TCP connection (order 210), and the
-session-continue test resumes the same established TCP connection (port 53518,
-acks 183 → 203) alongside all three equal ledgers in a restored fork. Together
-they separate ledger-byte recovery, live process/listening-socket resumption,
-and established-connection continuity.
+restored tier forks and accepts a new TCP connection (order 209), and the
+session-continue test resumes the same established TCP connection (local port
+41222, acks 171 → 183) alongside the restored fork. Together they separate
+ledger-byte recovery, live process/listening-socket resumption, and
+established-connection continuity.
 
-A separate real-fork test (`fork-continue-live.json`) restored each of the
-three Fleet Cut points into a real fork. Each fork kept the cut ownership and
-its live tier process was confirmed stopped (`State: T`) before Resume; the
-guest service Resume call then woke those restored processes (no restart from
-ledger bytes), and an external client sent order **210 over TCP** to the
-restored web fork. All three restored forks durably accepted it (equal ledgers
-209 → 210) while the original fleet kept advancing (325 → 336). Cleanup
-succeeded in 96.72 s.
+A separate real-fork test
+([fork-continue-live.json](../evidence/cluster-2026-12-28-0125/fork-continue-live.json))
+restored each of the three Fleet Cut points into a real fork. Each fork kept
+the cut ownership and its live tier process was confirmed stopped (`State: T`)
+before Resume; the guest service Resume call then woke those restored processes
+(no restart from ledger bytes), and an external client sent order **209 over
+TCP** to the restored web fork. All three restored forks durably accepted it,
+with final ledgers equal at **209** each. The run took **107.9 s**.
 
-**Session continuity: the established TCP connection persisted.** A real restored
-fork resumed the same established TCP connection (local port 53518, contiguous
-acks 183 → 203, no errors) with all three ledgers equal, while the original
-machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
+**Session continuity: the established TCP connection persisted.** A real
+restored fork resumed the same established TCP session on local port **41222**,
+with contiguous acknowledgments **171 → 183**, while the original machine kept
+serving to **251**
+([session-continue-live.json](../evidence/cluster-2026-12-28-0125/session-continue-live.json)).
 
 ```sh
 python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
 python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json
 ```
 
-With the `virtax-flow` guest service registered on build `8c7846ee18fee6db`
-(one worker), the transaction run took **232.74 s**, including cleanup. The
-report records `status=consistent`, `quiesce_commands_executed=true`,
-`busy_replies=1` and successful cleanup for cut
-`714325b322cb4e52ad4dfe9051de6b64`. Check the recorded ledger hashes and
-counts offline with `python scripts/verify_evidence.py`.
-Counts vary with traffic. Both live proof runners require `consistent` when
-`VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an unregistered service otherwise
-produces `unavailable` before provisioning machines.
+With the `virtax-flow` guest service registered on build `14b855de77d891b0`
+(one worker), the transaction run took **205.48 s**, including cleanup. The
+report records `status=consistent`, `busy_replies=1` and successful cleanup.
+Check the recorded ledger hashes and counts offline with
+`python scripts/verify_evidence.py`. Counts vary with traffic. Both live proof
+runners require `consistent` when `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an
+unregistered service otherwise produces `unavailable` before provisioning
+machines.
 
 ## Local demo (fake point bookkeeping)
 
@@ -205,7 +204,101 @@ guarantee, durable flush, monotonic token + committed sequence, quorum‑agreed
 resume, idempotent re‑runs, timeout honesty and crash‑safe store – give a
 stdbasis for integrating application fencing without shell‑command guesswork.
 
-## Single-guest real-cluster execution (26 Dec 2026)
+## Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)
+
+Evidence: `evidence/cluster-2026-12-26/`, virtax **0.1.21** (build
+`8c7846ee18fee6db`, rules 10). These are the historical 26 Dec measurements.
+
+### Three networked guests on the real cluster · 26 December 2026
+
+
+Web, db and cache ran on separate virtax machines. A fourth machine, outside
+the cut, continuously submitted one order at a time. Web acknowledged each ID
+only after db, cache and web had each flushed and `fsync`ed it. The client
+retried the same ID on `busy` or a lost reply.
+
+| [Recorded result](../evidence/cluster-2026-12-26/transaction-fleet.json) | Independent points, back-to-back (~4.1 s) | Fleet Cut |
+| --- | --- | --- |
+| Restored ledger ends (web / db / cache) | 5 / 25 / 45 | 4,663 / 4,663 / 4,663 |
+| Before capture: preserved / acknowledged | 4 / 4 | 4,649 / 4,649 |
+| During capture | 111 additional acks; 110 missing from earliest tier | Not measured on the same boundary |
+| Fresh stack, next ID after web's last | `out-of-sequence 6`; no ledger changed | `ack 4664`; all three files read back as 1–4,664 |
+
+The `back_to_back` arm takes the three real points immediately one after the
+other (4133.492 ms end-to-end). Its restored ledgers diverge (5 / 25 / 45) and
+**110 acknowledged orders** present in the earliest tier's later history are
+missing from it. A separate **spaced-capture** (`independent`, `mode:
+staggered`) run restored 2,314 / 2,885 / 3,464 and missed **1,146** acknowledged
+orders (IDs 2315–3460); its fresh stack rejected `out-of-sequence 2315`.
+Missing-order counts are reported separately for the two arms.
+
+**Verification versus reproduction.** `python scripts/verify_evidence.py`
+checks the recorded control without a cluster. With contiguous IDs, the
+window contains 115 − 4 = 111 acknowledgments. Web ends at 5, leaving
+115 − 5 = 110 missing from that window. The verifier recomputes the three
+prefix hashes and checks the rejected next write. It cannot independently
+observe the clock or establish when the client acknowledged each order.
+
+The current [runner](../scripts/live_transaction_fleet.py) reconstructs the
+back-to-back procedure; the original capture script for this arm was not
+retained. It samples the client's status immediately before and after three
+blocking capture calls, then restores the ledgers. The timer measures the
+calls alone; the samples include status-read latency. No artificial waits,
+restores or client reads occur between captures. A run that does not tear is
+retained as a failed reproduction, not retried until it tears. This path has
+been tested with controlled inputs, not re-run on hardware. Do not expect
+identical counts. The recorded Fleet Cut's post-resume total is not a
+capture-window measurement.
+
+For Fleet Cut, web closed admission and waited for a refusal before the hook
+stopped its serial request loop. The hooks verified each tier was stopped
+before capture. The client observed one `busy` reply. All three restored files
+had the same SHA-256 (4,663 orders) and formed a strict prefix of the **6,257**
+orders observed by the time we sampled after Resume. A fresh guest running
+three loopback TCP services from those files accepted and persisted order
+**4,664** on all three tiers (`ack 4664`, exit 0). This tests recovery from
+ledger bytes with one admission path, not restoration of live TCP sessions,
+concurrent writers or failover between physical workers.
+
+The three real-cluster checks are complementary: the fresh-stack test resumes
+only ledger bytes, the fork-continue test resumes stopped processes in three
+restored tier forks and accepts a new TCP connection (order 210), and the
+session-continue test resumes the same established TCP connection (port 53518,
+acks 183 → 203) alongside all three equal ledgers in a restored fork. Together
+they separate ledger-byte recovery, live process/listening-socket resumption,
+and established-connection continuity.
+
+A separate real-fork test (`fork-continue-live.json`) restored each of the
+three Fleet Cut points into a real fork. Each fork kept the cut ownership and
+its live tier process was confirmed stopped (`State: T`) before Resume; the
+guest service Resume call then woke those restored processes (no restart from
+ledger bytes), and an external client sent order **210 over TCP** to the
+restored web fork. All three restored forks durably accepted it (equal ledgers
+209 → 210) while the original fleet kept advancing (325 → 336). Cleanup
+succeeded in 96.72 s.
+
+**Session continuity: the established TCP connection persisted.** A real restored
+fork resumed the same established TCP connection (local port 53518, contiguous
+acks 183 → 203, no errors) with all three ledgers equal, while the original
+machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
+
+```sh
+python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
+python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json
+```
+
+With the `virtax-flow` guest service registered on build `8c7846ee18fee6db`
+(one worker), the transaction run took **232.74 s**, including cleanup. The
+report records `status=consistent`, `quiesce_commands_executed=true`,
+`busy_replies=1` and successful cleanup for cut
+`714325b322cb4e52ad4dfe9051de6b64`. Check the recorded ledger hashes and
+counts offline with `python scripts/verify_evidence.py`.
+Counts vary with traffic. Both live proof runners require `consistent` when
+`VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an unregistered service otherwise
+produces `unavailable` before provisioning machines.
+
+### Single-guest real-cluster execution (26 Dec 2026)
+
 
 `python scripts/live_transaction.py --api "$VIRTAX_API" --json transaction-live.json`
 runs the same three-tier TCP protocol inside one real `python:3.13-slim` guest
