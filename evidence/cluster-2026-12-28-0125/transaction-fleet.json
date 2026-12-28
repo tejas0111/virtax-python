@@ -1,0 +1,173 @@
+{
+  "status": "consistent",
+  "backend": {
+    "build": "14b855de77d891b0",
+    "simulated": false,
+    "endpoint": "10.39.196.57:7400"
+  },
+  "machines": {
+    "web": "mch_a4603e8132c30c9295e8",
+    "db": "mch_cb6c4d9a00534336ad19",
+    "cache": "mch_c64fe82b829c661936c7",
+    "client": "mch_f930f82a4a10a2dd1f0f"
+  },
+  "independent": {
+    "points": {
+      "web": "pnt_e7877ebd9f8871a02d0a",
+      "db": "pnt_59625b234d35438c7093",
+      "cache": "pnt_5b060e7db7aa7161fc79"
+    },
+    "missing_acknowledged": [
+      2767,
+      2768,
+      2769,
+      2770,
+      2771,
+      2772,
+      2773,
+      2774,
+      2775,
+      2776,
+      2777,
+      2778,
+      2779,
+      2780,
+      2781,
+      2782,
+      2783,
+      2784,
+      2785,
+      2786
+    ],
+    "torn": true,
+    "next": {
+      "order": 2767,
+      "reply": "out-of-sequence 2767",
+      "result": "rejected",
+      "exit_code": 3,
+      "unchanged": true
+    },
+    "boundary_orders": {
+      "web": 2764,
+      "db": 3439,
+      "cache": 4106
+    },
+    "ledger_web": [
+      2766,
+      1,
+      2766
+    ],
+    "ledger_web_sha256": "affbe583f254fb956693d4e1b123dc60c3f3c51fc59cc370905010d036e1e19f",
+    "ledger_db": [
+      3442,
+      1,
+      3442
+    ],
+    "ledger_db_sha256": "1b2fabc4e9148fcf719ace9402359a79d0023e88470e303237c0ac7eeccb02a2",
+    "ledger_cache": [
+      4109,
+      1,
+      4109
+    ],
+    "ledger_cache_sha256": "98985f907da748cf0d4215aa4b282743d22adabdfcc85326b547099240b2f622",
+    "missing_count": 1340,
+    "missing_range": [
+      2767,
+      4106
+    ]
+  },
+  "fleet": {
+    "cut_id": "644d92d0452548508fc5ebd3e8545388",
+    "points": {
+      "web": "pnt_22d22b52066c888a44c9",
+      "db": "pnt_0842ceaf476e42051409",
+      "cache": "pnt_e77b4dc79bded9acd474"
+    },
+    "pre_orders": 5503,
+    "post_orders": 7409,
+    "restored_covers_pre": true,
+    "prefix_of_post": true,
+    "next": {
+      "order": 5512,
+      "reply": "ack 5512",
+      "result": "accepted",
+      "exit_code": 0,
+      "lengths": {
+        "web": 5512,
+        "db": 5512,
+        "cache": 5512
+      },
+      "sha256": {
+        "web": "e42d26186ece542261b67e938654e80094cbfced4b5ce3186e7d31c69b44a75f",
+        "db": "e42d26186ece542261b67e938654e80094cbfced4b5ce3186e7d31c69b44a75f",
+        "cache": "e42d26186ece542261b67e938654e80094cbfced4b5ce3186e7d31c69b44a75f"
+      },
+      "equal": true
+    },
+    "consistent": true,
+    "status": "consistent",
+    "quiesce_commands_executed": true,
+    "restored": {
+      "lengths": {
+        "web": 5511,
+        "db": 5511,
+        "cache": 5511
+      },
+      "sha256": {
+        "web": "6a4474232c123812f26395ee7fbe4a5ab0e9251b4b235ce96e91a707ac3c636a",
+        "db": "6a4474232c123812f26395ee7fbe4a5ab0e9251b4b235ce96e91a707ac3c636a",
+        "cache": "6a4474232c123812f26395ee7fbe4a5ab0e9251b4b235ce96e91a707ac3c636a"
+      },
+      "equal": true
+    },
+    "busy_replies": 2
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 205.48408655599997,
+  "network": "net_74947db838199be91541",
+  "addresses": {
+    "web": "10.64.0.2",
+    "db": "10.64.0.3",
+    "cache": "10.64.0.4"
+  },
+  "back_to_back": {
+    "mode": "back_to_back",
+    "points": {
+      "web": "pnt_ce85c939dd587bf79438",
+      "db": "pnt_11e946ec3e4078450d1e",
+      "cache": "pnt_0848cd8bde1ade17157f"
+    },
+    "capture_span_ms": 1076.3,
+    "pre_capture_acks": 4,
+    "end_capture_acks": 50,
+    "pre_ack_missing_any": 0,
+    "capture_window_acks": 46,
+    "capture_window_missing_from_earliest": 45,
+    "capture_window_missing_from_any": 45,
+    "ledger_divergent": true,
+    "lengths": {
+      "web": 5,
+      "db": 35,
+      "cache": 43
+    },
+    "end_ids": {
+      "web": 5,
+      "db": 35,
+      "cache": 43
+    },
+    "sha256": {
+      "web": "f6b49467f595b1a44e442c198b3df4d221e88efcaabc26254f8e0ad4f79b6242",
+      "db": "9d1f70634e992cfb5fb66362d8664b6fc7b5cd6e7aaa1a4bb3d349582e47e0d5",
+      "cache": "85b11df70ce973c477487ca3a336b66dc94e579a250f7c41031e04c86e5d93ca"
+    },
+    "next": {
+      "order": 6,
+      "reply": "out-of-sequence 6",
+      "result": "rejected",
+      "exit_code": 3,
+      "unchanged": true
+    }
+  }
+}

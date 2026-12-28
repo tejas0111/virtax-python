@@ -1,0 +1,77 @@
+{
+  "status": "consistent",
+  "build": "14b855de77d891b0",
+  "simulated": false,
+  "endpoint": "10.39.196.57:7400",
+  "machine": "mch_0a9594a31875ffa6cad8",
+  "cut_id": "aa6adbbacbfa4e67bf0c7bdaff26379a",
+  "point": "pnt_a30e4a2d70346fb16a5b",
+  "fork_id": "mch_f5d675826f56bfb2991f",
+  "restored": {
+    "lengths": {
+      "web": 171,
+      "db": 171,
+      "cache": 171
+    },
+    "equal": true,
+    "sha256": {
+      "web": "2c378137de7e43d777cd1c67d7059a9f4015d5778dfd39b63263454d29563b00",
+      "db": "2c378137de7e43d777cd1c67d7059a9f4015d5778dfd39b63263454d29563b00",
+      "cache": "2c378137de7e43d777cd1c67d7059a9f4015d5778dfd39b63263454d29563b00"
+    },
+    "client_acks": 171,
+    "local_port": 41222,
+    "acks_contiguous": true,
+    "client_errors": [],
+    "client_sha256": "bbe9e23b496e91ccf89afc56db17dc0e7392ca888e87c5af035ae766b0e87277"
+  },
+  "hooks_before_resume_ok": true,
+  "stopped_before_resume": true,
+  "resume_reply": {
+    "ok": true,
+    "cut": "aa6adbbacbfa4e67bf0c7bdaff26379a",
+    "machine": "mch_f5d675826f56bfb2991f"
+  },
+  "running_after_resume": true,
+  "final": {
+    "lengths": {
+      "web": 183,
+      "db": 183,
+      "cache": 183
+    },
+    "equal": true,
+    "sha256": {
+      "web": "ebc06ad1c67d5da1350998b7c7e2930bd29944d52b35f24739b9d7fd7c033f80",
+      "db": "ebc06ad1c67d5da1350998b7c7e2930bd29944d52b35f24739b9d7fd7c033f80",
+      "cache": "ebc06ad1c67d5da1350998b7c7e2930bd29944d52b35f24739b9d7fd7c033f80"
+    },
+    "client_acks": 183,
+    "local_port": 41222,
+    "acks_contiguous": true,
+    "client_errors": [],
+    "client_sha256": "9cc4c45842ef5dd72b9ccfa73d7fafd54b7f5ad79e504b31df2b8781bd1d03ab"
+  },
+  "session_continued": true,
+  "original": {
+    "lengths": {
+      "web": 251,
+      "db": 251,
+      "cache": 251
+    },
+    "equal": true,
+    "sha256": {
+      "web": "eff3af4e68deffa827955a47f67140022d3ab60f76f3926549b370f9c1028818",
+      "db": "eff3af4e68deffa827955a47f67140022d3ab60f76f3926549b370f9c1028818",
+      "cache": "eff3af4e68deffa827955a47f67140022d3ab60f76f3926549b370f9c1028818"
+    },
+    "client_acks": 251,
+    "local_port": 41222,
+    "acks_contiguous": true,
+    "client_errors": [],
+    "client_sha256": "3e9c7d9a3609c446bd9e2aaf4ca8efc556518b4f6684c3ea0de637f8a87ce830"
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 37.363483767000616
+}

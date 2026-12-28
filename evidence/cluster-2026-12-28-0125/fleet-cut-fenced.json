@@ -1,0 +1,116 @@
+{
+  "status": "consistent",
+  "backend": {
+    "build": "14b855de77d891b0",
+    "simulated": false,
+    "endpoint": "10.39.196.57:7400"
+  },
+  "cut_id": "42148ac9baf14bd09a93e4f5250c6e1d",
+  "machines": [
+    "mch_81e6553a6cbc03ed4f9c",
+    "mch_461b9a777623a07174c3",
+    "mch_625e259566f97755cf14"
+  ],
+  "points": {
+    "mch_81e6553a6cbc03ed4f9c": "pnt_3c1eddc2e34bbe56d7bd",
+    "mch_461b9a777623a07174c3": "pnt_d51fbc6f8fea30e0f63d",
+    "mch_625e259566f97755cf14": "pnt_3db16c09b7b591645294"
+  },
+  "hooks": [
+    {
+      "machine": "mch_81e6553a6cbc03ed4f9c",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    },
+    {
+      "machine": "mch_461b9a777623a07174c3",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    },
+    {
+      "machine": "mch_625e259566f97755cf14",
+      "quiesce_ok": true,
+      "resume_ok": true,
+      "audit_moments": [
+        "quiesce",
+        "resume"
+      ]
+    }
+  ],
+  "report": {
+    "cut_id": "42148ac9baf14bd09a93e4f5250c6e1d",
+    "machines": [
+      "mch_81e6553a6cbc03ed4f9c",
+      "mch_461b9a777623a07174c3",
+      "mch_625e259566f97755cf14"
+    ],
+    "status": "consistent",
+    "points": {
+      "mch_81e6553a6cbc03ed4f9c": "pnt_3c1eddc2e34bbe56d7bd",
+      "mch_461b9a777623a07174c3": "pnt_d51fbc6f8fea30e0f63d",
+      "mch_625e259566f97755cf14": "pnt_3db16c09b7b591645294"
+    },
+    "prepared": [
+      "mch_81e6553a6cbc03ed4f9c",
+      "mch_461b9a777623a07174c3",
+      "mch_625e259566f97755cf14"
+    ],
+    "resumed": [
+      "mch_81e6553a6cbc03ed4f9c",
+      "mch_461b9a777623a07174c3",
+      "mch_625e259566f97755cf14"
+    ],
+    "errors": [],
+    "cleanup_errors": [],
+    "removed": [],
+    "quiesce_commands_executed": true,
+    "seconds": 1.7641441380001197,
+    "cleanup_ok": true,
+    "points_ready": true,
+    "application_consistency": "unverified"
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "workload": {
+    "enabled": true,
+    "machines": {
+      "mch_81e6553a6cbc03ed4f9c": {
+        "writer_pid": 2,
+        "fence_epoch": 157,
+        "live_after_epoch": 166,
+        "restored_epoch": 157,
+        "restored_live_after_epoch": 158
+      },
+      "mch_461b9a777623a07174c3": {
+        "writer_pid": 2,
+        "fence_epoch": 83,
+        "live_after_epoch": 88,
+        "restored_epoch": 83,
+        "restored_live_after_epoch": 84
+      },
+      "mch_625e259566f97755cf14": {
+        "writer_pid": 2,
+        "fence_epoch": 8,
+        "live_after_epoch": 10,
+        "restored_epoch": 8,
+        "restored_live_after_epoch": 9
+      }
+    },
+    "restored_equal": [
+      "mch_81e6553a6cbc03ed4f9c",
+      "mch_461b9a777623a07174c3",
+      "mch_625e259566f97755cf14"
+    ],
+    "resumed_advanced": true
+  },
+  "cleanup_ok": true,
+  "seconds": 88.22901497899966
+}

@@ -1,11 +1,75 @@
-# Real-cluster evidence — 26 December 2026
+# Real-cluster evidence
 
-Twelve JSON reports written by one run of [`scripts/prove-live.sh`](../scripts/prove-live.sh)
-against a real single-node virtax 0.1.21 cluster (KVM box: Linux 6.18.0-boxd6,
-2 vCPU / 8 GiB). The API key was passed through the environment and is not in
-this directory. `proof3.log` is the complete command output of that run;
-`cluster-info.txt` records the build, rules and member count read through the
-SDK. Additional files after the twelve reports are explicitly labelled below.
+## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
+
+`evidence/cluster-2026-12-28-0125/` is the latest real-cluster bundle: **22 JSON
+reports** from a real single-node virtax **0.1.25** cluster (KVM host: 8 vCPU /
+32 GiB, build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`,
+one worker). The API key was passed through the environment and is not in this
+directory. `cluster-info.txt` records the build, rules and member count read
+through the SDK; `MANIFEST.json` records SHA-256 digests for the reports.
+
+The two rules-10 capacity artifacts (`capacity-gate.json`,
+`capacity-manifest.json`) are absent because the capacity gate refuses rules 13
+(`unsupported_version`). The [earlier pinned 26 Dec bundle](#earlier-pinned-bundle--26-december-2026-virtax-0121-rules-10)
+keeps that rules-10 capacity measurement and remains the 24-JSON baseline.
+
+| Field | Value |
+| - | - |
+| Cluster build | `14b855de77d891b0` (rules 13) |
+| Members | 2 (`worker-0` + `ingress-0`), one worker |
+| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` |
+| Host | single-node KVM, 8 vCPU / 32 GiB |
+| Manifest generated | 2026-12-28T19:51:28Z |
+
+| Artifact | Real-cluster result |
+| - | - |
+| `conformance.json` | **13 checks, all ok**; `server_rules=13` |
+| `benchmark.json` | 3 rounds; medians cold boot **1.848 s**, capture **0.0946 s**, disk copy **0.00205 s**, start from point **0.0231 s** |
+| `differential.json` | Live dual-SDK check against official `virtax` **0.1.25**: **0 differences** |
+| `bisect.json` | `first_bad=6`, `reproduced=true`, strategy `segmented`, 3 points for 8 steps, 97.59 s |
+| `state-fidelity.json` | `identical=true` (0 process/socket/file changes, 0 KiB memory delta), `cleanup_ok=true` |
+| `state-fidelity-server.json` | `identical=true`; real listening Python server on TCP **18123** and seeded file hash preserved across fork, `cleanup_ok=true` |
+| `lineage.json` | Event-derived live graph: **596 events, 152 nodes**, 152 removed |
+| `schedules.json` | `status=violation`: **2 pass, 4 fail** across 6 legal orders; witness and adjacent swap recorded |
+| `schedules-replay-fail.json` / `schedules-replay-pass.json` | Uncached fresh-root replays: witness fails (`/count='1'` expected `'2'`), passing neighbor passes (`/count='2'`), cleanup ok, exit 1 / 0 |
+| `horizon.json` | `status=rollback-window`: first failure boundary **2**, recovery at **3** |
+| `horizon-sqlite.json` | `status=consistent`; old reader misses acknowledged `order-42` at boundary 2 and recovers at 3; dual-write repair passes all four boundaries for both readers; cleanup ok |
+| `guest-hooks.json` | `status=verified`: `before-capture`, `after-start-from-point`, `before-capture`, `after-wake`; cleanup ok |
+| `guest-hooks-commands.json` | Follow-up `guest-hooks` run with command execution: all four audit entries executed a non-empty command (return code 0), `status=verified`, cleanup ok |
+| `fleet-cut.json` | `status=consistent`: 3 machines, 3 points, quiesce+resume audit on all three, `cleanup_ok=true`, 88.35 s |
+| `fleet-cut-fenced.json` | Follow-up Fleet Cut: `status=consistent`, `quiesce_commands_executed=true`, 3 points, cleanup ok, **88.23 s** |
+| `transaction-fleet.json` | Back-to-back independent points (capture span **1.076 s**) restored **5 / 35 / 43**; 4/4 pre-capture acks retained; **45 of 46** capture-window acks missing from earliest tier; next order **6** rejected. Staggered independent run: ledgers end **2,764 / 3,439 / 4,106**, **1,340** orders missing (range **2,767–4,106**), next order **2,767** rejected. Fleet Cut: **5,503** pre-cut acks, restored **5,511 / 5,511 / 5,511** equal, strict prefix of **7,409** post orders, next order **5,512** accepted and persisted equally on all three tiers; `cleanup_ok=true`, **205.48 s** |
+| `transaction-live.json` | Single-guest three-tier workload: `status=consistent`; independent points torn; Fleet Cut next order **65** accepted; cleanup ok, **61.02 s** |
+| `fork-continue-live.json` | Restored ledgers equal at **208** each; restored web fork accepted order **209** over TCP; final ledgers **209** each equal; cleanup ok, 107.86 s |
+| `session-continue-live.json` | One established TCP session survived fork restore on local port **41222**; contiguous client acks **2–251 (251)**; restored ledgers equal (advanced to 183 on fork); cleanup ok, 37.36 s |
+| `fleet-recovery-live.json` | Three coordinator SIGKILL drills recovered: preparing **0.55 s** (0 points), capturing **0.75 s** (1 point), resuming **1.13 s** (2 points); every recovery and second-recovery `point_set` certified; cleanup ok |
+| `fleet-paired-benchmark.json` | 10 trials; arm order alternates by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent); first-read epoch divergence independent **4/10**, Fleet Cut **0/10** (**10/10 equal**); median total independent **1.423 s** (p95 **1.663 s**), Fleet Cut **2.220 s** (p95 **2.378 s**); cleanup ok |
+
+Final verification for both bundles:
+
+```bash
+python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+# PASS: 22 JSON files passed, build 14b855de77d891b0
+
+python scripts/verify_evidence.py
+# PASS: 24 JSON files passed, build 8c7846ee18fee6db
+```
+
+The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
+failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate
+run) and the rules-13 capacity refusal stay as documented.
+
+## Earlier pinned bundle — 26 December 2026 (virtax 0.1.21, rules 10)
+
+`evidence/cluster-2026-12-26/` is retained as the earlier pinned run: **24 JSON
+reports** written against a real single-node virtax 0.1.21 cluster (KVM box:
+Linux 6.18.0-boxd6, 2 vCPU / 8 GiB), build `8c7846ee18fee6db`, rules 10. The
+API key was passed through the environment and is not in this directory.
+`proof3.log` is the complete command output of that run; `cluster-info.txt`
+records the build, rules and member count read through the SDK. Additional
+files after the twelve reports are explicitly labelled below.
+
 
 | Field | Value |
 | - | - |
@@ -79,7 +143,7 @@ preserved, cleanup ok) but is still a small single-process workload.
 The 58 s / 89 s launch films and the 204-event replay are fake-plane overviews;
 the 158 s terminal replay uses real cluster output.
 
-## Reproduce all 24 evidence files
+## Reproduce all 24 evidence files (earlier pinned bundle)
 
 Core proof:
 
@@ -114,11 +178,18 @@ python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_
 and record the two points with fork demands 3 and 3 as `capacity-manifest.json` (or generate it with `capacity-gate --api … --forks 3 --write-manifest capacity-manifest.json`). Do not fabricate point
 IDs or RAM values.
 
-Final verification:
+Final verification (earlier pinned bundle):
 
 ```bash
 python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build <build>
+```
+
+For the latest 22-JSON rules-13 bundle, run:
+
+```bash
+python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+# PASS: 22 JSON files passed, build 14b855de77d891b0
 ```
 
 Rough runtimes: transaction-fleet ~233 s, fork-continue-live ~97 s, session-continue-live ~33 s, horizon-sqlite ~113 s,

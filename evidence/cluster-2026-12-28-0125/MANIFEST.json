@@ -1,0 +1,38 @@
+{
+  "schema": "virtax-flow-evidence-manifest-v1",
+  "directory": "evidence/cluster-2026-12-28-0125",
+  "build": "14b855de77d891b0",
+  "rules": 13,
+  "generated_at": "2026-12-28T19:51:28Z",
+  "guest_image": "ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h",
+  "dockerfile": {
+    "path": "guest/virtax-flow-guest.Dockerfile",
+    "sha256": "14868718c9d5106a16583c1b24e5ae12392741874e2d09c23d70a989fb252acb"
+  },
+  "verifier_note": "SHA-256 digests of the evidence reports, raw proof log, and cluster metadata. Verifies integrity and internal consistency only; it is not an external signature or attestation. The operator can regenerate this manifest after a run.",
+  "files": {
+    "benchmark.json": "56e24976de250dd08f7c0fd976dff8854c12e2a4cb67e213ddfd07015ec53242",
+    "bisect.json": "cb28833f749d39532ab8cf7b8e4cfeccc99614e2397a0b6ddf78b2b06afd62d5",
+    "cluster-info.txt": "169b7aed51cbe629a6a198b33a8504fb19014dc84492ad49c10d88dd5b948d5f",
+    "conformance.json": "44cbf217ef6054a76f6941203a7b278472f88d89b4db041cb6d35c296ade536d",
+    "differential.json": "e8ddcd43ddf8c322adfdcad93f059b3cf5fb0e470a822e8de728f94004fd7daa",
+    "fleet-cut-fenced.json": "fa4a9abef15469b5e1c18b4c0cb4e0e22e7e87421b4ea0bcea2e58d2e79162d4",
+    "fleet-cut.json": "d9fa01d73f3e41867ed2c1aa1579335e84b9eebe133f4938e692e89cd6675774",
+    "fleet-paired-benchmark.json": "e98a0b9a4a79bbafcf7b1e936301860a05f9173952e0d0243e6f876b7a3514f0",
+    "fleet-recovery-live.json": "784a1034637d9c3d12763f640052bcd99a198d0f886feb1299db146ac1643f50",
+    "fork-continue-live.json": "460e0e996c8fdc1aa05627584bd60da935d31792c565b94822808ccbf90f7d37",
+    "guest-hooks-commands.json": "3447f1a0dd2586d04f748070d5cb542fe9727992f14a42ab31a1103610f15a9b",
+    "guest-hooks.json": "ffaae5dd45a2adacb6d5894652a8f09446806da6b21bc44dd9822f001480f2d7",
+    "horizon-sqlite.json": "9f88e28f6b5868c5a86fa595d9f70a92ea70e15bd4c5dc3fda900cc6462925c4",
+    "horizon.json": "26fabb476423b40b6336c79e4262f858c522bd9a1f5c706dc9e1a8c60fbf85e1",
+    "lineage.json": "7b0879eb1d1cb2cc66c786966d3b1d106544516e625041e2f192f1c3c8a3652c",
+    "schedules-replay-fail.json": "1dcdc8cc4bb4671ba6b8711b1be06788910b2a2e1122c3f812fc7386565a8c46",
+    "schedules-replay-pass.json": "e9ad221e2d5ae1c8064c8f401403836ff02ca3079a534ac4e1b73bb247e0ad13",
+    "schedules.json": "45b645b124747dd725f1a338c2659f4032daa4a08ebfdd789e26a873b2afcbe3",
+    "session-continue-live.json": "1dee4cd240141b6d0c1b60b5ce9d2bb97d40cf00f6b89880f30aae12e0eda929",
+    "state-fidelity-server.json": "f40c7c23befbdba1cb32852b76af995ef80cbb15d5c2ef3731f4a3ac46b00ed6",
+    "state-fidelity.json": "10e1d8b6aad60b6e9484dee2ccc307bf0cd7a4d029e728ce5b7fcc4231551e4d",
+    "transaction-fleet.json": "5f38b0b4ec05281564980aabbc3f89a3b27e473578baed989efa555646c8c9a8",
+    "transaction-live.json": "fd070f998a755db0e39db3da4540f30294fabd1eeecd7b57d02e2c6ee18441fd"
+  }
+}

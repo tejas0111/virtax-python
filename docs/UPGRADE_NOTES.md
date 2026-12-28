@@ -69,9 +69,10 @@ official Python SDK wheels:
 
 ## What is **not** verified on 0.1.22 / 0.1.23
 
-- The committed real-cluster evidence in `evidence/cluster-2026-12-26/` was
+- The earlier committed real-cluster evidence in `evidence/cluster-2026-12-26/` was
   captured on **virtax 0.1.21 (build `8c7846ee18fee6db`, rules 10)** and stays
-  labelled that way. It is not re-captured on 0.1.23: `virtax-install up`
+  labelled that way (the 28 Dec 2026 live run now provides a 0.1.25 / rules-13
+  bundle in `evidence/cluster-2026-12-28-0125/`). It was not re-captured on 0.1.23: `virtax-install up`
   raises rules irreversibly (10 → 11 → 12), rebuilds/swaps the worker host
   module for 0.1.22 and replaces the guest init/kernel, and the single-worker
   remote host is the source of that pinned evidence.
@@ -141,8 +142,8 @@ remain unchanged.
 
 ## Re-baselining the evidence on a newer virtax release
 
-The committed bundle stays on 0.1.21 / rules 10. To re-baseline on 0.1.23 (or
-later) once a target cluster is available:
+The 26 Dec bundle stays pinned on 0.1.21 / rules 10 (the latest 28 Dec live
+0.1.25 / rules 13 bundle is described below). To re-baseline on another release:
 
 1. **Use a fresh cluster at the target release.** The rules raise is one-way
    (10 → 11 → 12) and 0.1.22 rebuilds and swaps the worker host module; take a
@@ -199,3 +200,54 @@ rules 13: captures of ended runs can explicitly fail, doubtful disks block
 capture, and placement counts shared memory layers per worker. The capacity
 gate refuses rules 13 (`unsupported_version`); do not bypass it. SDK parity
 cannot prove these behaviors or justify a one-way upgrade of the evidence host.
+
+
+## 28 December live 0.1.25 run
+
+A fresh single-node real virtax **0.1.25** cluster (build `14b855de77d891b0`,
+rules 13) ran on a new boxd box (`wide-bay`): KVM host with 8 vCPU / 32 GiB,
+2 members (`worker-0` + `ingress-0`), one worker. The results are in
+[`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/),
+the latest primary bundle. The 26 Dec 0.1.21 / rules-10 bundle remains pinned
+as the earlier 24-JSON run.
+
+- **Verification:** `python scripts/verify_evidence.py --dir
+  evidence/cluster-2026-12-28-0125 --explain` → **PASS: 22 JSON files passed,
+  build `14b855de77d891b0`**. The two rules-10 capacity artifacts are absent
+  because the capacity gate refuses rules 13 (`unsupported_version`).
+- **Conformance:** 13/13 checks passed. Live dual-SDK differential against the
+  official `virtax` 0.1.25 SDK reported **0 differences**.
+- **Benchmark medians:** cold boot 1.848 s, capture 0.0946 s, disk copy
+  0.00205 s, start from point 0.0231 s. Lineage: 596 events / 152 nodes.
+- **Transaction fleet:** back-to-back independent points (1.076 s span)
+  restored 5 / 35 / 43 with 45 of 46 capture-window acks missing from the
+  earliest tier (4/4 pre-capture acks retained); next order 6 rejected.
+  Staggered independent run ended at 2,764 / 3,439 / 4,106 with 1,340 orders
+  missing (range 2,767–4,106); next order 2,767 rejected. Fleet Cut restored
+  5,511 / 5,511 / 5,511, covered all 5,503 pre-cut acks, formed a prefix of
+  7,409 post orders, and accepted and persisted order 5,512 equally on all
+  three tiers (205.48 s).
+- **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
+  points torn; Fleet Cut next order 65 accepted.
+- **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,
+  3 points; fenced run 88.23 s. **Fork continue:** restored 208 each, order 209
+  accepted over TCP on the restored web fork, final ledgers 209 each equal.
+  **Session continue:** one established TCP session survived fork restore on
+  local port 41222; contiguous client acks 2–251 (251); restored ledgers equal.
+- **Recovery/Schedules/Horizon:** three SIGKILL drills recovered in 0.55 s
+  (preparing, 0 points), 0.75 s (capturing, 1 point), 1.13 s (resuming, 2
+  points). Schedules reported violation with 2 pass / 4 fail. Horizon was
+  `rollback-window` with first failure boundary 2 and recovery at 3. SQLite
+  horizon was consistent (old reader missed `order-42` at boundary 2, recovered
+  at 3; dual-write repair passed all four).
+- **Paired benchmark:** 10 trials with arm order alternating by trial (odd:
+  independent then Fleet Cut; even: Fleet Cut then independent). First-read
+  epoch divergence: independent 4/10, Fleet Cut 0/10 (10/10 equal). Median
+  total: independent 1.423 s (p95 1.663 s), Fleet Cut 2.220 s (p95 2.378 s).
+- **Guest hooks/state:** `guest-hooks` and `guest-hooks-commands` verified;
+  `state-fidelity` and `state-fidelity-server` identical.
+- **Caveats unchanged:** the 0.1.25 archive recording still shows the
+  single-guest transaction passed and recovery failed with `wrong-phase` at
+  01:43 (archive only; the three recovered SIGKILL drills are a separate run).
+  The capacity gate still refuses rules 13; the 26 Dec rules-10 capacity
+  result stays the pinned capacity measurement.

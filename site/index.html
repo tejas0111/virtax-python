@@ -51,12 +51,12 @@
       <span class="verified-badge">verified on a real single-node cluster</span>
       <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
       <h1>Can a restore accept the next order?</h1>
-      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 5 / 25 / 45. The restarted stack rejected order 6. Fleet Cut restored all three at 4,663 and persisted order 4,664 on every tier.</p>
+      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 5 / 35 / 43. The restarted stack rejected order 6. Fleet Cut restored all three at 5,511 and persisted order 5,512 on every tier.</p>
       <p class="cta cta-row">
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the proof film</a>
         <a href="#result" class="ghost">Verify the results</a>
       </p>
-      <p class="facts"><span>24</span> JSON verifier pass &middot; <span>1,217</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
+      <p class="facts"><span>22</span> JSON verifier pass &middot; <span>1,217</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Fleet Cut &middot; proof film</p>
@@ -83,28 +83,30 @@
     </section>
   </section>
 
-  <p class="scope-banner" role="note"><strong>Scope:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (24 verified JSON reports); multi-worker placement/failover is untested on real hardware. Source, vendored protos and the SDK adapter track <strong>virtax 0.1.23 (rules&nbsp;12)</strong>; the 24 reports were captured on <strong>virtax 0.1.21</strong> (build <code>8c7846ee18fee6db</code>, rules&nbsp;10) before 0.1.22/0.1.23 were released and stay pinned to that build for reproducibility — see the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">upgrade notes</a>. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</p>
+  <p class="scope-banner" role="note"><strong>Scope:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (latest run: 8 vCPU / 32 GiB, 2 members <code>worker-0</code> + <code>ingress-0</code>, 22 verified JSON reports); multi-worker placement/failover is untested on real hardware. Source, vendored protos and the SDK adapter track <strong>virtax 0.1.23 (rules&nbsp;12)</strong>; the latest reports were captured on <strong>virtax 0.1.25</strong> (build <code>14b855de77d891b0</code>, rules&nbsp;13) and the earlier pinned 24-report bundle on <strong>virtax 0.1.21</strong> (build <code>8c7846ee18fee6db</code>, rules&nbsp;10, kept for reproducibility). The capacity gate refuses rules&nbsp;13, so the latest bundle has no capacity artifacts; the pinned 26 Dec bundle keeps its rules-10 capacity result — see the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">upgrade notes</a>. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</p>
 
   <section id="result" class="metrics-section" style="padding: 24px 0 64px; border-top: 1px solid var(--rule);">
     <p class="kicker">Verified result &middot; artifact-backed &middot; REAL CLUSTER</p>
     <h2>The winning numbers, in one place.</h2>
     <div class="metrics">
-      <div class="metric"><span class="bar"></span><div class="value">110</div><div class="label">orders lost from the earliest restored tier even with back-to-back checkpoints ~4.1 s apart (111 capture-window acks; 0 of 4 pre-capture acks lost)</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">0 / 4,649</div><div class="label">pre-cut acknowledgments lost with Fleet Cut across three tiers</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">4,663</div><div class="label">restored on web, db and cache; fresh stack persisted order 4,664 on every tier</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">209 &rarr; 210</div><div class="label">real restored forks resumed stopped live processes via the guest service and accepted the next order over TCP equally on all three tiers; original fleet kept advancing 325 &rarr; 336</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">183 &rarr; 203</div><div class="label">one established TCP connection survived a real fork restore on the same local port 53518, contiguous acks, no errors; all three ledgers stayed equal; original kept serving 183 &rarr; 383</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">24 / 1,217</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">45</div><div class="label">orders lost from the earliest restored tier with back-to-back checkpoints 1.076 s apart (45 of 46 capture-window acks; 0 of 4 pre-capture acks lost)</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">0 / 5,503</div><div class="label">pre-cut acknowledgments lost with Fleet Cut across three tiers</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">5,511</div><div class="label">restored on web, db and cache; fresh stack persisted order 5,512 on every tier</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">208 &rarr; 209</div><div class="label">real restored forks resumed stopped live processes via the guest service and accepted order 209 over TCP equally on all three tiers</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">2&ndash;251</div><div class="label">one established TCP connection survived a real fork restore on local port 41222, contiguous client acks (251), no errors; restored ledgers stayed equal</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">22 / 1,217</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
     </div>
 
     <div class="restore-diagram" aria-label="Restore comparison">
-      <div class="restore-row"><span class="name">Back-to-back checkpoints</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 1%"></div></div><span class="val bad">5 / 25 / 45</span></div>
-      <div class="restore-row"><span class="name">Spaced checkpoints (separate run)</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 49%"></div></div><span class="val bad">2,314 / 2,885 / 3,464</span></div>
-      <div class="restore-row"><span class="name">Fleet Cut</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">4,663 / 4,663 / 4,663</span></div>
-      <div class="restore-row"><span class="name">Fresh stack next</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">4,664 on all tiers</span></div>
+      <div class="restore-row"><span class="name">Back-to-back checkpoints</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 1%"></div></div><span class="val bad">5 / 35 / 43</span></div>
+      <div class="restore-row"><span class="name">Staggered checkpoints (separate run)</span><div class="barwrap"><div class="fill bad bar-fill" style="width: 49%"></div></div><span class="val bad">2,764 / 3,439 / 4,106</span></div>
+      <div class="restore-row"><span class="name">Fleet Cut</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,511 / 5,511 / 5,511</span></div>
+      <div class="restore-row"><span class="name">Fresh stack next</span><div class="barwrap"><div class="fill good bar-fill" style="width: 100%"></div></div><span class="val good">5,512 on all tiers</span></div>
     </div>
 
-    <pre class="shell"><code>$ python scripts/verify_evidence.py
+    <pre class="shell"><code>$ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+PASS: 22 JSON files passed, build 14b855de77d891b0
+$ python scripts/verify_evidence.py
 PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
     <p class="cta"><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Evidence guide</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a> &middot;
@@ -114,11 +116,11 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
   <section class="scope-panel" aria-label="What is real and what is simulated">
     <div class="scope-real">
       <p class="kicker">Real-cluster evidence &middot; artifact-backed</p>
-      <p>Everything in <a href="#result">Verified result</a> and the proof section is backed by 24 saved real-cluster JSON reports (12 core + 12 additional, including <code>transaction-fleet</code>, <code>fork-continue-live</code>, <code>session-continue-live</code>) on a single-node KVM cluster (build 8c7846ee18fee6db, rules 10, <strong>one worker</strong>): fair back-to-back checkpoints, Fleet Cut, restored forks, established-TCP session continuity, SQLite rollback, coordinator SIGKILL recovery, paired benchmark. The 87 s proof film is a <strong>motion reconstruction</strong> of those saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The capacity solver and <code>advice</code> support up to 128 workers (multi-worker fits and loss scenarios are oracle/unit tested), but real-hardware multi-worker placement/failover is untested because the host had one worker.</p>
+      <p>Everything in <a href="#result">Verified result</a> and the proof section is backed by the latest 22 saved real-cluster JSON reports on a single-node KVM cluster (virtax 0.1.25, build 14b855de77d891b0, rules 13, 8 vCPU / 32 GiB, 2 members <code>worker-0</code> + <code>ingress-0</code>, <strong>one worker</strong>): fair back-to-back checkpoints, Fleet Cut, restored forks, established-TCP session continuity, SQLite rollback, coordinator SIGKILL recovery, paired benchmark. The earlier pinned 26 Dec bundle (24 JSON, virtax 0.1.21, build 8c7846ee18fee6db, rules 10) remains as the earlier run and keeps the rules-10 capacity result; the capacity gate refuses rules 13. The 87 s proof film is a <strong>motion reconstruction</strong> of saved results; the 139.87 s live terminal run is an <strong>actual capture</strong>. The capacity solver and <code>advice</code> support up to 128 workers (multi-worker fits and loss scenarios are oracle/unit tested), but real-hardware multi-worker placement/failover is untested because the host had one worker.</p>
     </div>
     <div class="scope-sim">
       <p class="kicker">Simulations &middot; fake control plane</p>
-      <p>The 58 s / 89 s overview films, the 204-event interactive replay, the Fleet Cut step-through and local <code>examples/</code> run on the in-process fake control plane with simulated point bookkeeping. They are labeled as simulations and are not real-cluster measurements; use the 24 JSON reports and the live terminal run for cluster-proven behavior.</p>
+      <p>The 58 s / 89 s overview films, the 204-event interactive replay, the Fleet Cut step-through and local <code>examples/</code> run on the in-process fake control plane with simulated point bookkeeping. They are labeled as simulations and are not real-cluster measurements; use the 22 latest JSON reports and the live terminal run for cluster-proven behavior.</p>
     </div>
   </section>
 
@@ -129,25 +131,27 @@ PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
     </div>
     <div class="prose">
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Web, db and cache</a> ran in separate guests while a fourth guest sent orders.
-        Both methods kept all pre-capture acknowledgments: 4 of 4 for independent points and 4,649 of 4,649 for Fleet Cut. During the independent capture window, 111 more orders were acknowledged; the earliest tier lacked 110. Fleet Cut has no corresponding window count. The independent ledgers disagreed (5 / 25 / 45), and fresh services rejected order 6 without writing.</p>
-      <p><strong>Fleet Cut</strong> fenced new orders and drained admitted work. All three ledgers ended at 4,663,
-        a strict prefix of 6,257 orders observed after Resume. A fresh stack persisted <strong>4,664</strong>
+        Both methods kept all pre-capture acknowledgments: 4 of 4 for independent points and 5,503 of 5,503 for Fleet Cut. During the 1.076 s independent capture window, 46 more orders were acknowledged; the earliest tier lacked 45. Fleet Cut has no corresponding window count. The independent ledgers disagreed (5 / 35 / 43), and fresh services rejected order 6 without writing.</p>
+      <p><strong>Fleet Cut</strong> fenced new orders and drained admitted work. All three ledgers ended at 5,511,
+        a strict prefix of 7,409 orders observed after Resume. A fresh stack persisted <strong>5,512</strong>
         on every tier. The fresh-stack check restarted all three services on one guest from restored ledger bytes; the separate restored-fork check resumes live stopped processes and accepts the next order over TCP.
-        Real restored forks also resumed their stopped live processes and accepted order <strong>210 over TCP</strong> equally on all three tiers
-        (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fork-continue-live.json">fork-continue-live.json</a>).
-        A separate real fork restored the <strong>same established TCP connection</strong> (local port 53518, contiguous acks 183 &rarr; 203, no errors) with all three ledgers equal, while the original machine kept serving 183 &rarr; 383
-        (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/session-continue-live.json">session-continue-live.json</a>).</p>
+        Real restored forks also resumed their stopped live processes and accepted order <strong>209 over TCP</strong> equally on all three tiers (208 &rarr; 209)
+        (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fork-continue-live.json">fork-continue-live.json</a>).
+        A separate real fork restored the <strong>same established TCP connection</strong> (local port 41222, contiguous client acks 2&ndash;251, no errors) with the restored ledgers equal
+        (<a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/session-continue-live.json">session-continue-live.json</a>).</p>
       <p><strong>Bring your own app fence:</strong> the stdlib-only
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FENCE_ADAPTER.md">transactional fence adapter</a>
         (<code>AdmissionFence</code>, durable <code>FenceStore</code>, drain/timeout tokens) plugs into guest hooks and is runnable via <code>examples/transaction_fence.py</code>.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">SQLite rollback</a> exposed a different failure. The forward reader always passed.
         The old reader missed acknowledged <code>order-42</code> at boundary 2, then passed at 3. A dual-write trigger
         closed the gap. Eight real points produced eight warm forks with inherited SQLite TEMP session markers.</p>
-      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 86, 315 and 884 ms to recover after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded. Both writers advanced.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> recovered in 0.55 s (preparing, 0 points), 0.75 s (capturing, 1 point) and 1.13 s (resuming, 2 points) after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded and certified its journaled point set; both writers advanced.</p>
       <p><strong>Capacity next steps:</strong> the read-only N−1 gate discovers ready same-memory points in one command (<code>capacity-gate --forks 4 --write-manifest …</code>) and returns an <code>advice</code> block alongside the min-cut proof — minimum missing slots, additional workers needed to survive one loss, points needing warm copies and compatible target workers, and workers safe to drain.</p>
-      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs. Fleet Cut epochs matched in 10/10, at a higher median combined time (4.784 vs 3.200 s). This was a small, fixed-order sample.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: arm order alternated by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.</p>
       <p><strong>Verify offline</strong> from the repo root with Python 3.10+:</p>
-      <pre class="shell"><code>$ python scripts/verify_evidence.py
+      <pre class="shell"><code>$ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+PASS: 22 JSON files passed, build 14b855de77d891b0
+$ python scripts/verify_evidence.py
 PASS: 24 JSON files passed, build 8c7846ee18fee6db</code></pre>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Evidence guide</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a> &middot;
@@ -249,11 +253,12 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         (busy replies), drains in-flight work and restores one equal acknowledged prefix.
         Fresh processes restarted from the restored ledgers reject the next order on the torn
         stack and accept it on all three tiers of the Fleet Cut stack. Guest barrier commands are responsible for actually fencing
-        the application. The demo runs on the fake plane. On a real virtax 0.1.21 cluster
-        (build 8c7846ee18fee6db) a three-machine Fleet Cut restored real writers at
-        fence epochs 168/88/9; restored forks kept ownership and advanced to 169/89/10
-        after Resume, with quiesce+resume audit and cleanup ok; the twelve core JSON reports
-        and transcript are in <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">evidence/cluster-2026-12-26</a>.</p>
+        the application. The demo runs on the fake plane. On a real virtax 0.1.25 cluster
+        (build 14b855de77d891b0, rules 13) a three-machine Fleet Cut was consistent with
+        3 points, quiesce+resume audit and cleanup ok; the 22 latest JSON reports are in
+        <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">evidence/cluster-2026-12-28-0125</a>.
+        The earlier pinned 0.1.21 run remains in
+        <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">evidence/cluster-2026-12-26</a>.</p>
       <p><a href="fleet.html">Step through the simulated Fleet Cut run <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
@@ -268,15 +273,19 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         disappears. Forking each checkpoint lets you compare both readers on the same state.</p>
       <p>These examples use a protocol-faithful fake control plane; the guest service also
         runs in local Unix-socket gRPC tests. A full real-cluster proof passed on a
-        KVM-hosted virtax 0.1.21 cluster: conformance 13/13, live dual-SDK differential
-        identical, hooks verified with real commands, Fleet Cut consistent with real
-        writers restored and advancing after Resume, a <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/transaction-fleet.json">three-guest order proof</a>
-        (identical ledgers through 4,663, all 4,649 pre-cut acknowledgments preserved,
-        fresh stack persisted order 4,664 on all tiers), a real capacity result with
+        KVM-hosted virtax 0.1.25 cluster (build 14b855de77d891b0, rules 13, 8 vCPU / 32 GiB,
+        2 members, one worker): conformance 13/13, live dual-SDK differential against
+        official 0.1.25 with 0 differences, hooks verified with real commands, Fleet Cut
+        consistent (3 points), a <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/transaction-fleet.json">three-guest order proof</a>
+        (identical ledgers through 5,511, all 5,503 pre-cut acknowledgments preserved,
+        fresh stack persisted order 5,512 on all tiers), restored forks accepting order 209
+        and an established TCP session continuing on port 41222, and cleanup.
+        The earlier pinned 0.1.21 / rules-10 bundle keeps the real capacity result with
         one-command discovery (baseline pool and warm both fit 6/6 after pinning/copying
-        both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker),
-        and cleanup.
-        See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the twelve core reports, additional runs and transcript</a>.</p>
+        both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker);
+        the capacity gate refuses rules 13.
+        See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 22 latest reports</a>
+        and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
       <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,217</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
@@ -441,26 +450,27 @@ with control() as cluster:
   <section class="honest">
     <p class="kicker">Limits &mdash; read this first</p>
     <h2>What it does not do yet.</h2>
-    <p class="prose">A full proof ran on a real single-node virtax 0.1.21 cluster
-      (KVM-hosted Linux 6.18, build <code>8c7846ee18fee6db</code>, rules 10, 2 members):
-      <code>prove-live.sh</code> wrote the original ten reports in
-      <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26"><code>evidence/cluster-2026-12-26</code></a>
-      &mdash; conformance 13/13, benchmark medians cold boot 1.815 s / capture 0.168 s /
-      disk copy 0.005 s / start from point 0.044 s, live dual-SDK differential identical,
-      bisect culprit 6, state-fidelity identical (including a follow-up server
-      workload with a real TCP listener and file hash), schedules 2 pass / 4 fail, horizon break
-      at 2 / recovery at 3, guest-hooks verified (plus a follow-up run with real
-      <code>true</code> hook commands), Fleet Cut consistent (3 points, real writers
-      restored at fence epochs 168/88/9 and restored forks advancing to 169/89/10 after
-      Resume, cleanup ok). <code>pytest -m cluster</code> passed 2/2. The read-only
-      N&minus;1 capacity gate (rules 10 at capture; gate now accepts 1&ndash;12) ran on two real equal-640 MiB points
-      discovered by the one-command flow and returned <code>deficit</code> (exit 1,
-      issues none): one worker has 6 slots so baseline pool and warm both fit 6/6
-      after both points are pinned/copied to <code>worker-0</code>
-      (<code>whole_on=["worker-0"]</code>), and losing that worker leaves 6 missing; the
-      report's <code>advice</code> block recommends 1 additional 6-slot worker with no
-      remaining warm copies. Positive multi-worker placement
-      and failover remain untested on real hardware.
+    <p class="prose">A full proof ran on a fresh real single-node virtax 0.1.25 cluster
+      (KVM host 8 vCPU / 32 GiB, build <code>14b855de77d891b0</code>, rules 13, 2 members
+      <code>worker-0</code> + <code>ingress-0</code>, one worker): the latest
+      <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125"><code>evidence/cluster-2026-12-28-0125</code></a>
+      bundle has 22 verified JSON reports &mdash; conformance 13/13, benchmark medians cold boot
+      1.848 s / capture 0.0946 s / disk copy 0.00205 s / start from point 0.0231 s, live
+      dual-SDK differential against official 0.1.25 with 0 differences, bisect culprit 6,
+      state-fidelity identical (including the server workload with a real TCP listener and
+      file hash), schedules 2 pass / 4 fail, horizon break at 2 / recovery at 3,
+      guest-hooks verified (plus command-executing follow-up), Fleet Cut consistent (3
+      points), restored forks accepting order 209, session continuity on port 41222,
+      three SIGKILL recovery drills (0.55 / 0.75 / 1.13 s), paired benchmark (4/10
+      independent divergence vs 10/10 Fleet Cut agreement), and cleanup. The capacity gate
+      refuses rules 13, so that bundle has no capacity artifacts.
+      The earlier pinned <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26"><code>evidence/cluster-2026-12-26</code></a>
+      bundle (virtax 0.1.21, build <code>8c7846ee18fee6db</code>, rules 10, 2 members, one
+      worker) remains as the earlier 24-JSON run, including the read-only N&minus;1 capacity
+      gate: <code>deficit</code> (exit 1, issues none), baseline pool and warm both fit 6/6
+      after both points are pinned/copied to <code>worker-0</code>, losing that worker
+      leaves 6 missing, advice recommends 1 additional 6-slot worker. Positive multi-worker
+      placement and failover remain untested on real hardware.
       The 58 s / 89 s films and 204-event replay use the fake plane. The proof film and the earlier 158 s terminal replay typeset captured real output.
       <code>python -m virtax_flow conformance --json report.json</code> and
       <code>live.yml</code> remain available for any other cluster.</p>
