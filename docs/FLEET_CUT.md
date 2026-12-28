@@ -156,6 +156,13 @@ Total time median was **1.423 s** for independent and **2.220 s** for Fleet Cut;
 p95 was **1.663 s** and **2.378 s** respectively. [Raw pairs and timings](../evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json),
 build `14b855de77d891b0`.
 
+**How to read it.** This is a first-read epoch metric on a small, fixed-order-alternating
+sample: independent restored forks keep running and their consumer may advance the epoch
+before the operator reads it, while Fleet Cut forks wait for Resume. It is therefore not a
+capture-time tear rate or a general consistency guarantee; the capture-time ledger evidence
+is the restored-ledger comparison in [TRANSACTION.md](TRANSACTION.md) (6 / 40 / 47 vs
+5,569 equal).
+
 Reproduce with `VIRTAX_API`, `VIRTAX_API_KEY` and the registered
 `virtax-flow` service:
 `python scripts/live_fleet_benchmark.py --trials 10 --json fleet-paired-benchmark.json`.

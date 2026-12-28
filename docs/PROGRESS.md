@@ -4541,3 +4541,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Tests: docs/site 18 passed; verify PASS 24 JSON build `14b855de77d891b0`.
 - Blind judges for cycle 603: sponsor **9/8/8 = 25/30**, veteran **9/7/7 = 23/30**, skeptic **7/8/6 = 21/30** (mean **23.0/30**).
 - Flaws reported: cut-window timing inference/wording (softened: the other 2 acks are not in the restored ledgers, their order numbers 5,570–5,571 follow the restored prefix, and timing is inferred from order numbering and the fence protocol, not per-ack timestamps), single worker, benchmark retry disclosure (noted in `docs/BENCHMARKS.md` and `evidence/README.md`), film scoped (done), self-attested evidence.
+
+### Cycle 604 (28 Dec 2026) — clean-clone quickstart and benchmark interpretation
+
+- Clean clone at /tmp/opencode/vf604-clean: `uv venv` + `uv pip install -e ".[dev]"` succeeded (45 packages, ~4 s); README quickstart `guest-hooks --simulate`, `examples/memory_live_state.py`, `examples/demo.py`, `examples/fleet_cut.py`, `bisect --simulate --strategy checkpointed` (first bad step 6) all exit 0; targeted pytest 129 passed; offline verifier PASS 24 JSON build `14b855de77d891b0`.
+- Added a "How to read it" note to the paired benchmark in docs/FLEET_CUT.md: first-read epoch metric favors stopped consumers; capture-time ledger evidence is the separate restored-ledger comparison (6/40/47 vs 5,569 equal).
