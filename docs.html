@@ -60,7 +60,7 @@
     <section id="start">
       <p class="kicker">Getting started</p>
       <h2>Test a checkpoint before you rely on it.</h2>
-      <p><strong>What is real vs simulated:</strong> the verified results below and the latest 24 JSON reports in <code>evidence/cluster-2026-12-28-0125/</code> come from a real single-node virtax 0.1.25 cluster (build <code>14b855de77d891b0</code>, rules 13, 8 vCPU / 32 GiB, 2 members, one worker); the earlier pinned 24-report 26 Dec bundle in <code>evidence/cluster-2026-12-26/</code> came from a real virtax 0.1.21 cluster (build <code>8c7846ee18fee6db</code>, rules 10). The 87 s proof film is a motion reconstruction of saved evidence from the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; the latest 28 Dec 2026 0.1.25/rules-13 numbers are in <code>evidence/cluster-2026-12-28-0125/</code> and above) and the 139.87 s live run is an actual terminal capture. The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local <code>examples/</code> use the in-process fake control plane and are labeled simulations.</p>
+      <p><strong>What is real vs simulated:</strong> the verified results below and the latest 24 JSON reports in <code>evidence/cluster-2026-12-28-0125/</code> come from a real single-node virtax 0.1.25 cluster (build <code>14b855de77d891b0</code>, rules 13, 8 vCPU / 32 GiB, 2 members, one worker); the earlier pinned 24-report 26 Dec bundle in <code>evidence/cluster-2026-12-26/</code> came from a real virtax 0.1.21 cluster (build <code>8c7846ee18fee6db</code>, rules 10). The 87 s proof film is a motion reconstruction of saved evidence from the 28 Dec 2026 virtax 0.1.25/rules-13 run (its numbers are 28 Dec data, in <code>evidence/cluster-2026-12-28-0125/</code> and above; the earlier 26 Dec 2026 0.1.21/rules-10 film is kept as the 26 Dec run) and the 139.87 s live run is an actual terminal capture. The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local <code>examples/</code> use the in-process fake control plane and are labeled simulations.</p>
       <h3>Check the real-cluster results offline</h3>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 5,559 pre-snapshot acknowledgments on three networked guests.
         A fourth guest sent orders. Back-to-back independent points (1.121 s span) restored 6 / 40 / 47 and lost all 50 capture-window acknowledgments from the earliest tier; a separate staggered run restored 2,790 / 3,461 / 4,118 and missed 1,326 acknowledged orders (range 2,793–4,118).
@@ -72,14 +72,19 @@
         Dual-write made both readers pass all four boundaries.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> recovered in 0.55 s (preparing, 0 points), 0.75 s (capturing, 1 point) and 1.13 s (resuming, 2 points) after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded and certified its journaled point set; both writers advanced.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: arm order alternated by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.</p>
-      <p><a href="index.html#film">Watch the proof</a> &mdash; motion reconstruction of saved real-cluster evidence from the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; latest 28 Dec 0.1.25/rules-13 numbers are in <code>evidence/cluster-2026-12-28-0125/</code>).
-        <a href="assets/winning-proof-87s.mp4">Open MP4</a> &middot;
+      <p><a href="index.html#film">Watch the proof</a> &mdash; motion reconstruction of saved real-cluster evidence from the 28 Dec 2026 virtax 0.1.25/rules-13 run (its numbers are 28 Dec data, in <code>evidence/cluster-2026-12-28-0125/</code> and above).
+        <a href="assets/winning-proof-0125.mp4">Open MP4</a> &middot;
         <a href="assets/winning-proof-poster-v2.jpg">Poster</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125.mp4">GitHub</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/transcript.txt">Transcript</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/REPORT.md">Notes and sources</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/captions.srt">Captions SRT</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/captions.vtt">Captions VTT</a></p>
+      <p>Earlier 26 Dec 2026 virtax 0.1.21/rules-10 film (4,663 / 4,649 / 4,664, 110 of 111, median 3.200 vs 4.784 s):
+        <a href="assets/winning-proof-87s.mp4">Open MP4</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4">GitHub</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/transcript.txt">Transcript</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.srt">Captions SRT</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/captions.vtt">Captions VTT</a></p>
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a></p>
       <details class="film-links">
         <summary>Terminal archive · transaction passed, recovery failed</summary>
         <p>The 26 Dec recording shows a separate single-guest test. At 01:43 recovery failed with <code>wrong-phase</code>. The three successful drills are from a different run.</p>
