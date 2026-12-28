@@ -204,6 +204,11 @@ def run_client(web: str) -> int:
             time.sleep(0.01)
         elif reply == f"ack {order}":
             orders.append(order)
+            ack_log = BASE / "ack-times.log"
+            ack_log.parent.mkdir(parents=True, exist_ok=True)
+            with ack_log.open("a", encoding="utf-8") as f:
+                f.write(f"{order} {time.time():.6f}\n")
+                f.flush()
             publish(orders, busy, retries, "ack")
             order += 1
             time.sleep(0.01)

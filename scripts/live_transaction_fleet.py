@@ -136,6 +136,24 @@ def _parse_or_none(text: str | None) -> list[int] | None:
     return values
 
 
+def _parse_ack_times(text: str) -> dict[int, float]:
+    """Parse ack-times.log text: returns {order: timestamp} for lines 'order ts'."""
+    result: dict[int, float] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) >= 2:
+            try:
+                order = int(parts[0])
+                ts = float(parts[1])
+                result[order] = ts
+            except ValueError:
+                continue
+    return result
+
+
 def _client_status(client, client_mid: str) -> dict[str, Any]:
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
@@ -460,9 +478,11 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         control_errors = len(errors)
         pre = _wait_orders(client, machines["client"], len(state["orders"]) + 1, timeout)
         cut_window_start = time.monotonic()
+        cut_started_wall = time.time()
         cut = fleet_cut(
             client, [machines[tier] for tier in TIERS], service=SERVICE, timeout=timeout
         )
+        cut_returned_wall = time.time()
         during = _client_status(client, machines["client"])
         window = _window(len(pre["orders"]), pre.get("busy", 0), during)
         fleet = result["fleet"]
@@ -473,6 +493,24 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         fleet["pre_orders"] = len(pre_orders)
         fleet.update(window)
         fleet["cut_window_seconds"] = time.monotonic() - cut_window_start
+
+        # Per-acknowledgment timestamps for cut-window measurement
+        ack_log_path = f"{BASE}/ack-times.log"
+        try:
+            ack_text = client.machine.fs.read_text(machines["client"], ack_log_path)
+            ack_times = _parse_ack_times(ack_text)
+            window_orders = during["orders"][len(pre_orders):]
+            cut_window_ack_times = sorted(
+                [[order, round(ack_times.get(order, 0.0), 3)] for order in window_orders],
+                key=lambda x: x[0],
+            )
+            cut_returned_after_seconds = round(cut_returned_wall - cut_started_wall, 3)
+        except Exception:
+            # Log missing/unreadable rather than crash
+            cut_window_ack_times = [["log_missing", 0.0]]
+            cut_returned_after_seconds = round(cut_returned_wall - cut_started_wall, 3)
+        fleet["cut_window_ack_times"] = cut_window_ack_times
+        fleet["cut_returned_after_seconds"] = cut_returned_after_seconds
         point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         if cut.status != "consistent":
             errors.append(f"Fleet Cut: {cut.status}")
@@ -487,6 +525,10 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             summary = _summary(fleet_raw)
             restored = summary.pop("parsed")["web"]
             fleet["restored"] = summary
+            window_orders = during["orders"][len(pre_orders):]
+            fleet["cut_window_acks_in_restored"] = sum(
+                1 for order in window_orders if order <= len(restored)
+            )
             if not summary["equal"]:
                 errors.append(f"fleet restored ledgers disagree: {summary['lengths']}")
             else:

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.live_transaction_fleet import _parse_or_none, _summary  # noqa: E402
+from scripts.live_transaction_fleet import _parse_ack_times, _parse_or_none, _summary  # noqa: E402
 
 
 def test_parse_or_none():
@@ -16,6 +16,13 @@ def test_parse_or_none():
     assert _parse_or_none("1\n2\n") == [1, 2]
     assert _parse_or_none("1\n2") is None
     assert _parse_or_none("1\n3\n") is None
+
+
+def test_parse_ack_times():
+    assert _parse_ack_times("") == {}
+    assert _parse_ack_times("1 1.123456\n2 2.234567\n") == {1: 1.123456, 2: 2.234567}
+    assert _parse_ack_times("1 1.1\nbad line\n3 3.3\n") == {1: 1.1, 3: 3.3}
+    assert _parse_ack_times("a b\n") == {}
 
 
 def test_back_to_back_defers_restores_and_separates_windows(monkeypatch):
