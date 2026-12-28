@@ -210,7 +210,7 @@ Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
 
 ## 3. Real-cluster video
 
-**[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+**[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of the 26 Dec 2026 virtax 0.1.21 (rules 10) real-cluster run (its numbers are 26 Dec data; latest 28 Dec 0.1.25 numbers are in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
 **[Live terminal run](demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 

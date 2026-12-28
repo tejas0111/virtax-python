@@ -40,7 +40,7 @@ current revision:
 > 24-file bundle verifies by default as `PASS: 24 JSON files passed, build
 > 8c7846ee18fee6db`).
 
-The existing [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) is a fallback, not the new screen capture. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
+The existing [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) depicts the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; latest 28 Dec 0.1.25/rules-13 numbers are in `evidence/cluster-2026-12-28-0125/`); it is a fallback, not the new screen capture. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
 “a file link we can open” works without a GitHub login or download step. The
 GitHub blob pages remain available as a fallback.
 
@@ -53,7 +53,7 @@ GitHub blob pages remain available as a fallback.
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
 - **Latest real-cluster evidence (24 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
 - **Earlier pinned real-cluster evidence (24 JSON files + transcript, 26 Dec 2026, virtax 0.1.21 / rules 10):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
-- **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+- **[Watch the Fleet Cut proof film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of the 26 Dec 2026 virtax 0.1.21 (rules 10) real-cluster run (its numbers are 26 Dec data; latest 28 Dec 0.1.25 numbers are in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
 
 - **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 
@@ -226,7 +226,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
       fake-plane.
 - [x] `pytest -q` → `1244 passed, 2 skipped, 1 xfailed` without cluster credentials.
 - [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
-- [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction (1080p H.264 + AAC neural narration), with captions SRT/VTT and transcript.
+- [x] Flagship film: `docs/demo/winning-proof.mp4`, 87 s product-release motion reconstruction of the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; latest 28 Dec 0.1.25/rules-13 numbers are in `evidence/cluster-2026-12-28-0125/`), 1080p H.264 + AAC neural narration, with captions SRT/VTT and transcript.
 - [ ] Host the new cut and verify anonymous playback before filing.
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`

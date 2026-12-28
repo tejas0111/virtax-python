@@ -10,7 +10,7 @@
 
 **virtax-flow — checkpoint-native correctness and operations for virtax**
 
-**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+**[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md) The film depicts the **26 Dec 2026 virtax 0.1.21 (rules 10)** run; its numbers are 26 Dec data. The latest **28 Dec 2026 virtax 0.1.25 (rules 13)** numbers are in [`evidence/cluster-2026-12-28-0125/`](evidence/cluster-2026-12-28-0125/) and the tables above.
 
 ## Hook
 
@@ -345,7 +345,7 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
+- **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of the 26 Dec 2026 virtax 0.1.21 (rules 10) real-cluster run (its numbers are 26 Dec data; latest 28 Dec 0.1.25 numbers are in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md) The film depicts the **26 Dec 2026 virtax 0.1.21 (rules 10)** run; its numbers are 26 Dec data. The latest **28 Dec 2026 virtax 0.1.25 (rules 13)** numbers are in [`evidence/cluster-2026-12-28-0125/`](evidence/cluster-2026-12-28-0125/) and the tables above.
 
 - **[Live terminal run](site/assets/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 - Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`

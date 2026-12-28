@@ -1,6 +1,6 @@
 # Real-cluster terminal recording: 180 seconds or less
 
-**[Flagship proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Notes and sources](demo/winning-proof/REPORT.md). The proof film is a motion reconstruction of saved real-cluster evidence (orders, rollback, coordinator recovery, offline checks); it is not a screen recording.
+**[Flagship proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Notes and sources](demo/winning-proof/REPORT.md). The proof film is a motion reconstruction of saved real-cluster evidence from the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; the latest 28 Dec 2026 0.1.25/rules-13 numbers are in `evidence/cluster-2026-12-28-0125/`); it is not a screen recording.
 
 An earlier 158 s 1080p typeset terminal replay of the 26 Dec 2026 real-cluster
 run is at [`demo/real-cluster-proof.mp4`](demo/real-cluster-proof.mp4)

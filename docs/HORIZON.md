@@ -28,7 +28,7 @@ python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json -
 
 [Recorded SQLite evidence](../evidence/cluster-2026-12-26/horizon-sqlite.json) · [Runner tests](../tests/test_rollback_orders.py).
 
-The [proof film](demo/winning-proof.mp4) is an 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes](demo/winning-proof/REPORT.md). The failed downgrade and repair are shown as a labelled typeset replay in the [158 s terminal film](demo/real-cluster-proof.mp4). For the separate three-guest order test and crash drills, see [Fleet Cut](FLEET_CUT.md).
+The [proof film](demo/winning-proof.mp4) is an 87 s (1:27) product-release motion reconstruction of real cluster evidence from the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; the latest 28 Dec 2026 0.1.25/rules-13 numbers are in `evidence/cluster-2026-12-28-0125/`), 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes](demo/winning-proof/REPORT.md). The failed downgrade and repair are shown as a labelled typeset replay in the [158 s terminal film](demo/real-cluster-proof.mp4). For the separate three-guest order test and crash drills, see [Fleet Cut](FLEET_CUT.md).
 
 From the repository root, `python scripts/verify_evidence.py` checks the saved bundle (24 JSON files). See [verification scope](../evidence/README.md#verify-offline).
 
