@@ -649,18 +649,20 @@ def capacity_gate_13(d, build):
         worker="worker-0",
         candidate=True,
         slots_exact=42,
-        slots_known=10,
-        slots_possible=10,
+        slots_known=12,
+        slots_possible=12,
     )
+    # 44 physical slots minus 2 distinct demanded points = 42, capped at demand 12.
     require(worker["slots_exact"] > worker["slots_known"] > 0, "layer-adjusted slot ordering")
+    require(worker["slots_known"] == d["demand"], "demand cap after layer subtraction")
     points = {row["point"]: (row["forks"], row["whole_on"]) for row in d["points"]}
     require(len(points) == 2 and all(forks == 6 for forks, _ in points.values()), "points")
     require(all(whole == [] for _, whole in points.values()), "expected no warm copies")
     expect(
         d["advice"],
         slots_needed_min={"warm": 12, "pool": 12},
-        max_confirmed_slots_per_worker=10,
-        additional_workers=2,
+        max_confirmed_slots_per_worker=12,
+        additional_workers=1,
         copy_points_for_warm=sorted(points),
         warm_copy_targets={p: ["worker-0"] for p in points},
         warm_copies_for_added_workers=sorted(points),
@@ -669,11 +671,12 @@ def capacity_gate_13(d, build):
     (baseline,) = [s for s in d["scenarios"] if s["lost"] is None]
     (lost,) = [s for s in d["scenarios"] if s["lost"] == "worker-0"]
     expect(baseline["warm"], status="deficit", missing_min=12)
-    expect(baseline["pool"], status="deficit", missing_min=2)
+    expect(baseline["pool"], status="fit", missing_min=0)
     for bound in ("known", "possible"):
-        expect(baseline["pool"][bound], flow=10)
-        require(baseline["pool"][bound]["cut"] is not None, "pool cut missing")
+        expect(baseline["pool"][bound], flow=12)
+        require(baseline["pool"][bound]["cut"] is None, "baseline pool should fit without a cut")
         expect(baseline["warm"][bound], flow=0)
+        require(baseline["warm"][bound]["cut"] is not None, "warm cut missing")
     expect(lost["warm"], status="deficit", missing_min=12)
     expect(lost["pool"], status="deficit", missing_min=12)
     require(d["warm_status"] == "deficit" and d["pool_status"] == "deficit", "status")
