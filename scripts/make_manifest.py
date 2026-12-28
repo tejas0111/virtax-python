@@ -31,10 +31,7 @@ def main():
 
     # Compute dockerfile sha256
     dockerfile_path = repo_root / "guest" / "virtax-flow-guest.Dockerfile"
-    if dockerfile_path.is_file():
-        dockerfile_sha256 = sha256_file(dockerfile_path)
-    else:
-        dockerfile_sha256 = ""
+    dockerfile_sha256 = sha256_file(dockerfile_path) if dockerfile_path.is_file() else ""
 
     # Collect files: every file in bundle except MANIFEST*
     files = {}
