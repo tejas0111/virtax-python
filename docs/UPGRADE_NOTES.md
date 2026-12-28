@@ -47,7 +47,9 @@ official Python SDK wheels:
 - **Vendored protos synced to `v0.1.23`** (`proto/`; see
   [`proto/README.md`](../proto/README.md)), regenerated with
   `scripts/generate.sh`; `scripts/check_proto_parity.py` reports **30/30**
-  shared descriptors byte-identical to the official `virtax` 0.1.23 wheel.
+  shared descriptors byte-identical to the official `virtax` 0.1.23 wheel,
+  and equally byte-identical to official 0.1.25 (30/30 each); the live
+  differential against official 0.1.25 shows 0 differences.
 - **SDK dependency pinned to `virtax==0.1.23`** in the `dev` extra;
   `scripts/differential.py` runs against the official 0.1.23 SDK and reports
   **27/27** semantic checks agree on the fake.

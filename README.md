@@ -15,7 +15,7 @@ Both methods preserved every order acknowledged before capture: 4 of 4 for the i
 
 | Component | Version |
 | --- | --- |
-| Source, vendored protos and SDK adapter | **virtax 0.1.23** (rules 12) — 30/30 descriptors, 27/27 dual-SDK checks ([upgrade notes](docs/UPGRADE_NOTES.md)) |
+| Source, vendored protos and SDK adapter | **virtax 0.1.23** source sync (rules 12); descriptors byte-identical across official **0.1.23–0.1.25** (30/30 each), 27/27 dual-SDK checks, live 0.1.25 differential 0 differences ([upgrade notes](docs/UPGRADE_NOTES.md)) |
 | Latest real-cluster evidence bundle (22 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; capacity artifacts absent because the capacity gate refuses rules 13 |
 | Earlier pinned bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | [Separate client check, 27 Dec](evidence/client-2026-12-27/conformance.json) | **13/13** with 0.1.23-synced virtax-flow source against the **0.1.21 server**, not a rules-12 or rules-13 run |
@@ -35,7 +35,7 @@ on one physical worker. A fourth guest sent one order at a time outside the cut.
 | Independent points, back-to-back (1.076 s span) | 5 / 35 / 43 | Rejected order 6; 45 of 46 capture-window acks missing from earliest tier |
 | Independent points, staggered (separate run) | 2,764 / 3,439 / 4,106 | Rejected order 2,767; 1,340 acknowledged orders missing (range 2,767–4,106) |
 | [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,511 / 5,511 / 5,511 | Persisted order 5,512 on all three tiers |
-| **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; contiguous client acks 2–251 (251)** |
+| **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; continued from ack 171 to 183 (contiguous 172–183, total 183; the original served to 251)** |
 
 The coordinated restore included **all 5,503 pre-cut acknowledgments** and was
 a strict prefix of **7,409** orders observed after Resume. Admission control is
@@ -48,9 +48,12 @@ real guest service and accepted order **209 over TCP** on the restored web fork,
 with identical ledgers on all three tiers (208 → 209) — [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json).
 
 **Session continuity: the established TCP connection persisted.** A real restored
-fork resumed the same established TCP connection (local port 41222, no client
-errors, contiguous client acks 2–251 (251)) with the restored ledgers equal and
-advancing to 183 on the restored fork. The restored process memory and its established TCP socket survived the fork alongside all three ledgers — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json).
+fork continued the same established TCP connection (local port 41222, no client
+errors) from ack **171 to 183** (contiguous acks 172–183, total 183), with the
+restored ledgers equal and advancing 171 → 183. Separately, the original machine
+kept serving on its own copy of the connection to **251**. The restored process
+memory and its established TCP socket survived the fork alongside all three
+ledgers — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json).
 
 **Which test resumes what?** Three separate real-cluster checks cover the full space, so each limit is explicit:
 
@@ -58,7 +61,7 @@ advancing to 183 on the restored fork. The restored process memory and its estab
 | --- | --- | --- |
 | `transaction-fleet.json` (fresh stack) | 3 networked tier guests + external client | **Ledger bytes only** on one fresh guest: bounded stack rejects order 6; Fleet Cut stack accepts and persists order 5,512 on all three tiers |
 | `fork-continue-live.json` | 3 networked tier guests + external client | **Real stopped processes in three restored forks**; guest-service Resume wakes them and the restored web fork accepts order **209** over a new TCP connection, identical ledgers on all tiers (208 → 209) |
-| `session-continue-live.json` | 1 guest, 3 loopback tiers, one persistent client | **Ledger + established TCP connection**: the same socket (local port 41222) continues on the restored fork, contiguous client acks 2–251 (251), restored ledgers equal (advancing to 183); no errors |
+| `session-continue-live.json` | 1 guest, 3 loopback tiers, one persistent client | **Ledger + established TCP connection**: the same socket (local port 41222) continues on the restored fork from ack **171 to 183** (contiguous 172–183, total 183, no errors), restored ledgers equal (171 → 183); the original machine kept serving to **251** |
 
 **Capture policy.** Use **Fleet Cut** whenever acknowledged orders must survive a rollback: it preserved all 5,503 pre-cut acknowledgments in the real test. Use **back-to-back independent captures** only for disposable/dev snapshots where losing confirmed orders is acceptable (they lost 45 of 46 capture-window acknowledgments from the earliest tier in a 1.076 s span). **Staggered/spaced captures** are a diagnostic baseline for demonstrating torn restores (1,340 missing), not a restore strategy. When live processes or sockets must continue, use **restored forks + guest-service Resume**; a fresh stack from ledger bytes alone rejects the next order (order 6 unchanged).
 
@@ -83,7 +86,7 @@ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --expla
 Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 22 JSON files passed, build 14b855de77d891b0` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py)
 
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev)
-0.1.23 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
+0.1.23 through 0.1.25 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands
 and audits hooks. A durable journal supports `fleet-cut --recover`.
 
 | Question | How to answer it |
@@ -103,7 +106,7 @@ and audits hooks. A durable journal supports `fleet-cut --recover`.
 | - | - |
 | **Flagship proof (within three minutes)** | **[Watch the Fleet Cut proof film](docs/demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof/transcript.txt) · [Captions SRT](docs/demo/winning-proof/captions.srt) / [VTT](docs/demo/winning-proof/captions.vtt) · [Production notes and sources](docs/demo/winning-proof/REPORT.md)
 | **Restored forks resume the next order** | [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json) — real forks of the three Fleet Cut points resume stopped in-memory processes and accept order 209 equally on all tiers (208 → 209). |
-| **Session continuity** | same TCP connection (port 41222, contiguous client acks 2–251, no errors) with restored ledgers equal; latest run in [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json) |
+| **Session continuity** | same TCP connection (port 41222, restored fork continued from ack 171 to 183, contiguous 172–183, no errors) with restored ledgers equal; the original kept serving to 251; latest run in [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json) |
 | **Fleet Cut, schedules, horizon and capacity overview (simulation)** | [58 s cut](docs/demo/virtax-python-film-short.mp4) · [89 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Earlier real-cluster replay (typeset captured output, 158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
 | **Earlier pinned 0.1.21 bundle (24 JSON)** | [evidence/cluster-2026-12-26/](evidence/cluster-2026-12-26/) · verify with default `python scripts/verify_evidence.py` |
@@ -193,7 +196,7 @@ point and a warm fork. See [state fidelity](docs/GUEST_STATE.md) and the
   `python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"`.
 
 A cross-SDK wire check, `scripts/differential.py`, runs this SDK and the
-official `virtax` 0.1.23 SDK against the same fake: 27/27 semantic checks agree
+official `virtax` 0.1.23/0.1.25 SDKs against the same fake: 27/27 semantic checks agree
 ([report](docs/research/competition/differential-report.md)). It validates
 agreement between the two clients on the fake, **not** fidelity to a real
 cluster; it caught a real bidi-stream initial-metadata interop defect.
@@ -554,7 +557,8 @@ Everything in this repository was written during the hackathon:
   (27 Dec 2026; rules 12), with the one remaining rpc/return name collision
   `protoc` cannot read fixed (documented in `proto/README.md`);
   `scripts/check_proto_parity.py` verifies 30/30 shared descriptors
-  byte-identical to official `virtax` 0.1.23. The latest real-cluster evidence
+  byte-identical to official `virtax` in both 0.1.23 and 0.1.25 (30/30 each);
+  the live differential against official 0.1.25 shows 0 differences. The latest real-cluster evidence
   was captured on virtax 0.1.25/build `14b855de77d891b0`/rules 13 (22 JSON);
   the earlier pinned bundle was captured on 0.1.21/build
   `8c7846ee18fee6db`/rules 10 (24 JSON), and both are labelled as such; see

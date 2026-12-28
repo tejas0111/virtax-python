@@ -19,11 +19,13 @@ Nothing else differs from upstream `v0.1.23` (diff the vendored `proto/` tree
 against the four upstream proto directories at that tag). Regenerate the
 stubs with `scripts/generate.sh`.
 
-## Parity with official `virtax` 0.1.23
+## Parity with official `virtax` 0.1.23 through 0.1.25
 
 `python scripts/check_proto_parity.py` compares our vendored generated
-descriptors against those shipped in the official `virtax` 0.1.23 wheel:
-**30/30 shared `*_pb2` descriptors are byte-identical**. This is part of
+descriptors against those shipped in the official `virtax` wheels:
+**30/30 shared `*_pb2` descriptors are byte-identical to both 0.1.23 and
+0.1.25 (30/30 each)**, and the live differential against official 0.1.25
+shows 0 differences. This is part of
 `./scripts/check.sh` and checks wire compatibility without a cluster.
 
 Upstream 0.1.22 and 0.1.23 added fields and messages (rules 11 and 12:

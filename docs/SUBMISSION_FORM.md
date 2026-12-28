@@ -31,7 +31,7 @@ current revision:
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
 > `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
 > `Configure`/`Hook` over Unix-socket gRPC through a vendored official Python SDK
-> adapter synced to virtax 0.1.23 (30/30 proto descriptor parity; 13/13
+> adapter synced to virtax 0.1.23 (descriptors byte-identical to official 0.1.23 through 0.1.25, 30/30 each; 0 live 0.1.25 differential differences; 13/13
 > conformance against the live 0.1.25 cluster). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and a 22-file offline verifier for the latest bundle
@@ -92,10 +92,11 @@ The new reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2 and recovered at 3. Dual-write made both readers pass throughout.
 
 **Session continuity: the established TCP connection persisted.** A real restored
-fork resumed the same established TCP connection (local port 41222, contiguous
-client acks 2–251 (251), no errors) with the restored ledgers equal. The
-restored process memory and its established TCP socket survived the fork
-alongside all three ledgers.
+fork continued the same established TCP connection (local port 41222, from ack
+171 to 183, contiguous 172–183, total 183, no errors) with the restored ledgers
+equal (171 → 183); the original machine kept serving to 251. The restored
+process memory and its established TCP socket survived the fork alongside all
+three ledgers.
 
 **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three drills recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points) respectively. All three replays succeeded and certified their journaled point sets.
 
@@ -109,10 +110,10 @@ See `tests/test_verify_evidence.py` for tamper tests.
 The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow capacity
 gate, cost-bounded checkpointed bisect, speculative execution/canary, warm-VM
 pytest fixtures, a typed sync+async client, vendored official protos (30/30
-descriptor parity with 0.1.23) and a 204-event verified replay.
+descriptors byte-identical to 0.1.23 through 0.1.25, 30/30 each) and a 204-event verified replay.
 
 **Current upstream status:** source, vendored protos and the SDK adapter are
-synced to official virtax **0.1.23** (rules 12; 30/30 descriptors, 27/27
+synced to official virtax **0.1.23** (rules 12; descriptors byte-identical across official 0.1.23–0.1.25, 30/30 each, 27/27
 dual-SDK checks on the fake), while the latest live evidence was captured on
 virtax **0.1.25** (build `14b855de77d891b0`, rules 13; 13/13 conformance, 0
 differential differences against official 0.1.25). The capacity gate accepts
@@ -134,7 +135,7 @@ command-executing follow-up); Fleet Cut and fleet-cut-fenced consistent (3
 points, fenced run 88.23 s); transaction-fleet back-to-back 5/35/43 vs Fleet
 Cut 5,511 equal with order 5,512 persisted on all tiers; restored forks
 accepted order 209 (208 → 209); established TCP session survived on port 41222
-(contiguous acks 2–251); three SIGKILL drills recovered in 0.55 / 0.75 /
+(restored fork continued acks 171 → 183, contiguous 172–183; original served to 251); three SIGKILL drills recovered in 0.55 / 0.75 /
 1.13 s; paired benchmark 4/10 independent divergence vs 0/10 Fleet Cut;
 cleanup ok. Capacity artifacts are absent because the gate refuses rules 13.
 
