@@ -1,0 +1,105 @@
+# Final status report (draft for STOP / deadline)
+
+_Last verified: 28 December 2026 (cycle 609)._ Written so the required
+on-stop / on-deadline report is ready; the submission itself is filed by the
+submitter at <https://virtax.dev/hackathon/submit>.
+
+## Entry
+
+- **Repository:** <https://github.com/tejas0111/virtax-python> (working tree at
+  `main`; local `main` is ahead of `origin/main` and a local `gh-pages` branch
+  is synced from `site/` — both await the submitter's `git push`).
+- **Live site:** <https://tejas0111.github.io/virtax-python/> — the public
+  revision still shows the 26 Dec content until `gh-pages` is pushed.
+- **Videos:**
+  - 87 s proof film `docs/demo/winning-proof.mp4` — motion reconstruction of
+    the 26 Dec 2026 virtax 0.1.21 / rules 10 run (site copy
+    `assets/winning-proof-87s.mp4`); scoped as such everywhere.
+  - 139.87 s live terminal archive `docs/demo/live-run.mp4` — transaction
+    passed, recovery failed with `wrong-phase`; archive only, disclosed.
+  - 58 s / 89 s overview films — simulated fake-plane, labelled.
+- **Submission draft:** `docs/SUBMISSION_FORM.md` (paste-ready fields) and
+  `SUBMISSION.md`.
+- **Verification:**
+  - `python3 scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
+    → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
+  - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
+    (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,244 tests passed,
+    2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
+    proto parity, trace verify, media, site links, secret scan. (Run with a
+    roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
+
+## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
+
+One single-node KVM host (8 vCPU / 32 GiB), one `virtax-worker` (`worker-0`),
+one ingress (`ingress-0`); three tier guests plus an external client.
+
+- Independent back-to-back points restored web / db / cache at **6 / 40 / 47**;
+  50 of 50 capture-window acknowledgments missing from the earliest tier;
+  fresh stack rejected order 7.
+- Staggered independent run: ledgers end 2,790 / 3,461 / 4,118; **1,326**
+  missing; next order 2,793 rejected.
+- Fleet Cut: 5,559 pre-snapshot acknowledgments preserved; restored equal
+  **5,569 / 5,569 / 5,569**; strict prefix of 7,515 post-resume orders; fresh
+  stack persisted order **5,570** on all three tiers.
+- Matched Fleet Cut cut window 1.986 s: 12 acknowledgments, 2 `busy` refusals;
+  10 of the 12 acks are in the restored ledgers, the other two (order numbers
+  5,570–5,571) follow the prefix (timing inferred from numbering and fence
+  protocol, not per-ack timestamps).
+- Restored forks resumed stopped processes and accepted order **209** over TCP
+  (208 → 209); an established TCP session continued on port 41222 from ack
+  171 to 183 (original reached 251).
+- Three coordinator SIGKILL drills recovered (0.55 s / 0.75 s / 1.13 s).
+- Paired benchmark (observational only; 10 trials, arm order alternating):
+  first-read epoch divergence 4/10 independent vs 0/10 Fleet Cut; total
+  median 1.423 s vs 2.220 s. It is a first-read metric, not a capture-time
+  consistency rate.
+- Rules-13 capacity gate (conservative shared-layer accounting,
+  `layer_accounting="conservative_shared_layers"`): two 640 MiB points,
+  demand 12 → slots_exact 42, slots_known/possible 12, baseline pool fit
+  (flow 12), warm deficit 12, worker loss 12/12; advice 1 additional worker.
+
+## Blind judge panels (fresh subagents; only submission + official three criteria)
+
+| Cycle | Sponsor engineer | Veteran judge | Skeptical user | Mean /30 |
+| --- | ---: | ---: | ---: | ---: |
+| 597 (pre-0.1.25) | 25 | 26 | 26 | 25.7 |
+| 598 (fresh 0.1.25 bundle) | 9/9/8 = 26 | 8/8/7 = 23 | 7/6/8 = 21 | 23.3 |
+| 599 (rules-13 capacity) | 9/9/7 = 25 | 9/8/7 = 24 | 6/5/7 = 18 | 22.3 |
+| 600 | 9/8/8 = 25 | 8/7/7 = 22 | 7/8/6 = 21 | 22.7 |
+| 601 (matched cut window) | 9/9/8 = 26 | 8/7/7 = 22 | 8/7/8.5 = 23.5 | 23.8 |
+| 603 (film scoping) | 9/8/8 = 25 | 9/7/7 = 23 | 7/8/6 = 21 | 23.0 |
+| 604 | 9/9/7 = 25 | 8/8/6 = 22 | 7/7/8 = 22 | 23.0 |
+
+Criteria in order: what it does with virtax, problem difficulty, engineering
+quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
+`docs/PROGRESS.md`.
+
+**Rank:** no rank is claimed. No judge could support a competitor ranking from
+independent evidence; their remarks about other public entries varied by
+judge and are not used as a ranking.
+
+## Remaining weaknesses (documented in the repository)
+
+1. Single-worker real hardware — no multi-worker placement/failover evidence
+   on real machines. Blocked: the second boxd machine runs a different kernel
+   without virtualisation host-module headers; the org machine limit is 2/2
+   and a request to raise it to 4 is pending.
+2. Fleet Cut requires an application admission fence; without it `consistent`
+   certifies the protocol, not transactional integrity.
+3. Paired benchmark first-read metric favours stopped consumers; now labelled
+   observational, not a capture-time consistency rate.
+4. Cut-window acknowledgment timing is inferred, not per-ack timestamped.
+5. Evidence hashes are self-attested (operator-generated manifest/verifier).
+6. Rules-13 capacity layer accounting is a conservative bound (inventory has
+   no layer graph); incomplete inventory can yield `deficit` by tested design.
+7. The 87 s film illustrates the 26 Dec 0.1.21 run; it is scoped as such.
+8. The public repository/site lag the local commits until the submitter pushes.
+
+## Submitter actions still needed
+
+1. `git push origin main gh-pages` (publication).
+2. Verify the public site and links, then file the official form with
+   `docs/SUBMISSION_FORM.md` values at <https://virtax.dev/hackathon/submit>.
+3. Optionally approve/provision a second boxd host for two-worker evidence.

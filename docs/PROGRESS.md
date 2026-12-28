@@ -4568,3 +4568,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 ### Cycle 608 (28 Dec 2026) — benchmark claim demoted to observational
 
 - Re-checked whether an independent-of-scheduling "captured state" could be read from the API: no — creating a machine from a point starts the guest processes immediately (no paused-create, no point-memory read), and the epoch state lives in guest RAM/tmpfs, so first read is always after some guest execution. Took the other path: on README the paired benchmark is now labelled **observational only** with the reason (independent forks run before the read, Fleet Cut forks wait for Resume), explicitly not a capture-time consistency rate and not a superiority claim; the capture-time evidence is the restored-ledger table.
+
+### Cycle 609 (28 Dec 2026) — final status report draft
+
+- Wrote `docs/FINAL_REPORT.md`: the on-stop / on-deadline report draft (repo, live site, videos, submission draft, verification commands, latest 0.1.25 evidence numbers, blind-panel score table cycles 597–604, "no rank claimed", documented weaknesses, submitter actions).
+- Verified the score table against `docs/PROGRESS.md` entries (598–604) before committing.
+- Latest checks: no STOP file; deadline 2027-01-02 22:59 UTC; boxd machine-limit request still pending (max 2, requested 4).
