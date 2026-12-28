@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-28-0125",
   "build": "14b855de77d891b0",
   "rules": 13,
-  "generated_at": "2026-12-28T21:11:50Z",
+  "generated_at": "2026-12-28T21:25:36Z",
   "guest_image": "ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -38,7 +38,7 @@
     "session-continue-live.json": "1dee4cd240141b6d0c1b60b5ce9d2bb97d40cf00f6b89880f30aae12e0eda929",
     "state-fidelity-server.json": "f40c7c23befbdba1cb32852b76af995ef80cbb15d5c2ef3731f4a3ac46b00ed6",
     "state-fidelity.json": "10e1d8b6aad60b6e9484dee2ccc307bf0cd7a4d029e728ce5b7fcc4231551e4d",
-    "transaction-fleet.json": "5f38b0b4ec05281564980aabbc3f89a3b27e473578baed989efa555646c8c9a8",
+    "transaction-fleet.json": "a5f82af2317aba212f499721b5292511db2d3717c167c316036941b3da9bd777",
     "transaction-live.json": "fd070f998a755db0e39db3da4540f30294fabd1eeecd7b57d02e2c6ee18441fd"
   }
 }

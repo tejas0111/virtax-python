@@ -215,6 +215,23 @@ def transaction_fleet(ind, fleet, fast):
     n = fleet["restored"]["lengths"]["web"]
     pre, post = fleet["pre_orders"], fleet["post_orders"]
     require(positive(pre) and positive(post) and pre <= n < post, "invalid pre/restore/post counts")
+    if "cut_window_acks" in fleet:
+        # Matched Fleet Cut window: acks/busy replies between the pre snapshot and cut return.
+        for key in ("cut_window_acks", "cut_window_busy"):
+            value = fleet[key]
+            require(type(value) is int and value >= 0, f"invalid {key}")
+        window_seconds = fleet["cut_window_seconds"]
+        require(
+            type(window_seconds) in (int, float)
+            and math.isfinite(window_seconds)
+            and window_seconds > 0,
+            "invalid cut_window_seconds",
+        )
+        require(fleet["cut_window_busy"] >= 1, "no busy reply inside the cut window")
+        require(
+            pre <= n <= pre + fleet["cut_window_acks"],
+            "restored ledger grew beyond the measured cut window",
+        )
     expect(fleet["next"], order=n + 1, reply=f"ack {n + 1}")
     for key, length in [("restored", n), ("next", n + 1)]:
         expect(
