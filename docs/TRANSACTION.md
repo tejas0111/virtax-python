@@ -10,20 +10,20 @@ machine, outside the cut, continuously submitted one order at a time. Web
 acknowledged each ID only after db, cache and web had each flushed and `fsync`ed
 it. The client retried the same ID on `busy` or a lost reply.
 
-| [Recorded result](../evidence/cluster-2026-12-28-0125/transaction-fleet.json) | Independent points, back-to-back (1.121 s span) | Fleet Cut |
+| [Recorded result](../evidence/cluster-2026-12-28-0125/transaction-fleet.json) | Independent points, back-to-back (1.044 s span) | Fleet Cut |
 | --- | --- | --- |
-| Restored ledger ends (web / db / cache) | 6 / 40 / 47 | 5,569 / 5,569 / 5,569 |
-| Before capture: preserved / acknowledged | 6 / 6 | 5,559 / 5,559 |
-| During capture / cut window | 50 additional acks; 50 missing from earliest tier | 12 acks and 2 busy refusals in the matched 1.986 s window; restored ledgers include 10 of those 12 acks (5,559 + 10 = 5,569) and every pre-snapshot ack; the other 2 are not in the restored ledgers and their order numbers (5,570–5,571) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,515 post-Resume orders (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569); that timing is inferred from order numbering and the fence protocol, not per-ack timestamps; the fenced window saw 2 busy refusals |
-| Fresh stack, next ID after web's last | `out-of-sequence 7`; no ledger changed | `ack 5570`; all three files read back as 1–5,570 |
+| Restored ledger ends (web / db / cache) | 6 / 34 / 42 | 5,404 / 5,404 / 5,404 |
+| Before capture: preserved / acknowledged | 6 / 6 | 5,396 / 5,396 |
+| During capture / cut window | 43 additional acks; 43 missing from earliest tier | 10 acks and 1 busy refusal in the matched 1.914 s window; restored ledgers include 8 of those 10 acks (5,396 + 8 = 5,404) and every pre-snapshot ack; the other 2 are not in the restored ledgers and their order numbers (5,405–5,406) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,258 post-Resume orders (client acks at cut return: 5,396 + 10 = 5,406 > restored 5,404); Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced window saw 1 busy refusal |
+| Fresh stack, next ID after web's last | `out-of-sequence 7`; no ledger changed | `ack 5405`; all three files read back as 1–5,405 |
 
 The `back_to_back` arm takes the three real points immediately one after the
-other (capture span **1.121 s**). Its restored ledgers diverge (6 / 40 / 47) and
-all **50 acknowledged orders** present during the window are missing from the
-earliest tier; **50** orders were acknowledged during that window. The **6 / 6**
+other (capture span **1.044 s**). Its restored ledgers diverge (6 / 34 / 42) and
+all **43 acknowledged orders** present during the window are missing from the
+earliest tier; **43** orders were acknowledged during that window. The **6 / 6**
 pre-capture acknowledgments were retained. A separate **staggered** independent
-run restored **2,792 / 3,464 / 4,121** and missed **1,326** acknowledged orders
-(range 2,793–4,118); its fresh stack rejected `out-of-sequence 2793`.
+run restored **2,672 / 3,347 / 4,011** and missed **1,337** acknowledged orders
+(range 2,673–4,009); its fresh stack rejected `out-of-sequence 2673`.
 
 **Verification versus reproduction.** `python scripts/verify_evidence.py`
 checks the recorded control without a cluster. The verifier recomputes the
@@ -40,33 +40,31 @@ retained as a failed reproduction, not retried until it tears. This path has
 been tested with controlled inputs, not re-run on hardware. Do not expect
 identical counts. The recorded Fleet Cut now has a matched cut-window
 measurement: between the pre-snapshot and the return of the Fleet Cut call
-(quiesce → capture → resume, **1.986 s**), the client received **12** further
-acknowledgments and **2** `busy` refusals; the restored ledgers include **10**
-of those 12 acknowledgments (**5,569 = 5,559 + 10**) and every pre-snapshot
+(quiesce → capture → resume, **1.914 s**), the client received **10** further
+acknowledgments and **1** `busy` refusal; the restored ledgers include **8**
+of those 10 acknowledgments (**5,404 = 5,396 + 8**) and every pre-snapshot
 acknowledgment. The other 2 are not in the restored ledgers and their order
-numbers (5,570–5,571) follow the restored prefix; admission is closed until
-Resume, so they are acknowledged after Resume and appear among the 7,515
-post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569). That timing is inferred from
-order numbering and the fence protocol, not from per-ack timestamps; the fenced
-window observed **2** `busy` refusals. This is
+numbers (5,405–5,406) follow the restored prefix; admission is closed until
+Resume, so they are acknowledged after Resume and appear among the 7,258
+post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 >
+restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced
+window observed **1** `busy` refusal. This is
 not a claim of zero acknowledgments during the whole call.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook
 stopped its serial request loop. The hooks verified each tier was stopped
-before capture. The client observed two `busy` refusals and received 12
-acknowledgments in the matched 1.986 s cut window; the restored files contain
-10 of those 12 acknowledgments (5,569 = 5,559 + 10) plus all 5,559 pre-snapshot
+before capture. The client observed one `busy` refusal and received 10
+acknowledgments in the matched 1.914 s cut window; the restored files contain
+8 of those 10 acknowledgments (5,404 = 5,396 + 8) plus all 5,396 pre-snapshot
 acknowledgments. The other 2 are not in the restored ledgers and their order
-numbers (5,570–5,571) follow the restored prefix; admission is closed until
-Resume, so they are acknowledged after Resume and appear among the 7,515
-post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569). That timing is inferred from
-order numbering and the fence protocol, not from per-ack timestamps; the fenced
-window saw 2 `busy` refusals. All three restored files had the same SHA-256 (**5,569** orders) and formed a strict
-prefix of the **7,515** orders observed after Resume. A fresh guest running
+numbers (5,405–5,406) follow the restored prefix; admission is closed until
+Resume, so they are acknowledged after Resume and appear among the 7,258
+post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 >
+restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced
+window saw 1 `busy` refusal. All three restored files had the same SHA-256 (**5,404** orders) and formed a strict
+prefix of the **7,258** orders observed after Resume. A fresh guest running
 three loopback TCP services from those files accepted and persisted order
-**5,570** on all three tiers (`ack 5570`, exit 0). This tests recovery from
+**5,405** on all three tiers (`ack 5405`, exit 0). This tests recovery from
 ledger bytes with one admission path, not restoration of live TCP sessions,
 concurrent writers or failover between physical workers.
 
@@ -99,8 +97,8 @@ python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-li
 ```
 
 With the `virtax-flow` guest service registered on build `14b855de77d891b0`
-(one worker), the transaction run took **204.9 s**, including cleanup. The
-report records `status=consistent`, `busy_replies=2` and successful cleanup.
+(one worker), the transaction run took **205.4 s**, including cleanup. The
+report records `status=consistent`, `busy_replies=1` and successful cleanup.
 Check the recorded ledger hashes and counts offline with
 `python scripts/verify_evidence.py`. Counts vary with traffic. Both live proof
 runners require `consistent` when `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an

@@ -41,18 +41,17 @@ submitter at <https://virtax.dev/hackathon/submit>.
 One single-node KVM host (8 vCPU / 32 GiB), one `virtax-worker` (`worker-0`),
 one ingress (`ingress-0`); three tier guests plus an external client.
 
-- Independent back-to-back points restored web / db / cache at **6 / 40 / 47**;
-  50 of 50 capture-window acknowledgments missing from the earliest tier;
+- Independent back-to-back points restored web / db / cache at **6 / 34 / 42**;
+  43 of 43 capture-window acknowledgments missing from the earliest tier;
   fresh stack rejected order 7.
-- Staggered independent run: ledgers end 2,792 / 3,464 / 4,121; **1,326**
-  missing; next order 2,793 rejected.
-- Fleet Cut: 5,559 pre-snapshot acknowledgments preserved; restored equal
-  **5,569 / 5,569 / 5,569**; strict prefix of 7,515 post-resume orders; fresh
-  stack persisted order **5,570** on all three tiers.
-- Matched Fleet Cut cut window 1.986 s: 12 acknowledgments, 2 `busy` refusals;
-  10 of the 12 acks are in the restored ledgers, the other two (order numbers
-  5,570–5,571) follow the prefix (timing inferred from numbering and fence
-  protocol, not per-ack timestamps).
+- Staggered independent run: ledgers end 2,672 / 3,347 / 4,011; **1,337**
+  missing; next order 2,673 rejected.
+- Fleet Cut: 5,396 pre-snapshot acknowledgments preserved; restored equal
+  **5,404 / 5,404 / 5,404**; strict prefix of 7,258 post-resume orders; fresh
+  stack persisted order **5,405** on all three tiers.
+- Matched Fleet Cut cut window 1.914 s: 10 acknowledgments, 1 `busy` refusal;
+  8 of those 10 acks are in the restored ledgers, the other two (order numbers
+  5,405–5,406) follow the prefix (per-ack timestamps in `cut_window_ack_times` show the first 8 acks, orders 5,397–5,404 matching the restored prefix, within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acks, 5,405–5,406, at the cut's return after Resume — `cut_returned_after_seconds` 1.911, 1.914 s window; `cut_window_acks_in_restored` = 8; consistent with post-Resume acknowledgment).
 - Restored forks resumed stopped processes and accepted order **209** over TCP
   (208 → 209); an established TCP session continued on port 41222 from ack
   171 to 183 (original reached 251).
@@ -96,7 +95,9 @@ judge and are not used as a ranking.
    certifies the protocol, not transactional integrity.
 3. Paired benchmark first-read metric favours stopped consumers; now labelled
    observational, not a capture-time consistency rate.
-4. Cut-window acknowledgment timing is inferred, not per-ack timestamped.
+4. Cut-window acknowledgment timing uses per-ack timestamps (`cut_window_ack_times`) and
+   `cut_returned_after_seconds` (first 8 acks within ~0.13 s, then a ~1.75 s gap, final 2 at cut
+   return; `cut_window_acks_in_restored` = 8); there is no separate server-side admission log.
 5. Evidence hashes are self-attested (operator-generated manifest/verifier).
 6. Rules-13 capacity layer accounting is a conservative bound (inventory has
    no layer graph); incomplete inventory can yield `deficit` by tested design.

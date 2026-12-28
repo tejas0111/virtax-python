@@ -248,23 +248,21 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   official `virtax` 0.1.25 SDK reported **0 differences**.
 - **Benchmark medians:** cold boot 1.848 s, capture 0.0946 s, disk copy
   0.00205 s, start from point 0.0231 s. Lineage: 596 events / 152 nodes.
-- **Transaction fleet:** back-to-back independent points (1.121 s span)
-  restored 6 / 40 / 47 with 50 of 50 capture-window acks missing from the
+- **Transaction fleet:** back-to-back independent points (1.044 s span)
+  restored 6 / 34 / 42 with 43 of 43 capture-window acks missing from the
   earliest tier (6/6 pre-capture acks retained); next order 7 rejected.
-  Staggered independent run ended at 2,792 / 3,464 / 4,121 with 1,326 orders
-  missing (range 2,793–4,118); next order 2,793 rejected. Fleet Cut restored
-  5,569 / 5,569 / 5,569, covered all 5,559 pre-snapshot acks, formed a prefix
-  of 7,515 post orders, and accepted and persisted order 5,570 equally on all
-  three tiers (204.9 s). A matched cut-window measurement (1.986 s from
-  pre-snapshot to the Fleet Cut call's return) observed 12 acks and 2 busy
-  refusals; the restored ledgers include 10 of those 12 acks (5,569 = 5,559 +
-  10) and every pre-snapshot ack; the fenced window recorded 2 busy replies. The
-  other 2 are not in the restored ledgers and their order numbers (5,570–5,571)
+  Staggered independent run ended at 2,672 / 3,347 / 4,011 with 1,337 orders
+  missing (range 2,673–4,009); next order 2,673 rejected. Fleet Cut restored
+  5,404 / 5,404 / 5,404, covered all 5,396 pre-snapshot acks, formed a prefix
+  of 7,258 post orders, and accepted and persisted order 5,405 equally on all
+  three tiers (205.4 s). A matched cut-window measurement (1.914 s from
+  pre-snapshot to the Fleet Cut call's return) observed 10 acks and 1 busy refusal; the restored ledgers include 8 of those 10 acks (5,404 = 5,396 +
+  8) and every pre-snapshot ack; the fenced window recorded 1 busy reply. The
+  other 2 are not in the restored ledgers and their order numbers (5,405–5,406)
   follow the restored prefix; admission is closed until Resume, so they are
-  acknowledged after Resume and appear among the 7,515 post-Resume orders
-  (client acks at cut return: 5,559 + 12 = 5,571 > restored 5,569), so no
-  acknowledged order is lost. That timing is inferred from order numbering and
-  the fence protocol, not from per-ack timestamps.
+  acknowledged after Resume and appear among the 7,258 post-Resume orders
+  (client acks at cut return: 5,396 + 10 = 5,406 > restored 5,404), so no
+  acknowledged order is lost. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments.
 - **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
   points torn; Fleet Cut next order 65 accepted.
 - **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,

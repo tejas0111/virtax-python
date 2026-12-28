@@ -188,14 +188,14 @@ def loss_scene():
     box(110, 345, 980, 560, panel, rule, 36)
     mono(600, 415, f"BACK-TO-BACK CONTROL  /  {facts['b2b_span_ms']/1000:.1f} s SPAN", 26, mint, 'mm', 600)
     v = round(facts['b2b_missing'] * ease(t / 0.9))
-    txt(600, 560, f'{v}', 230, coral, 'bold', 'mm', 700)
+    txt(600, 560, f'{v:,}', 230, coral, 'bold', 'mm', 700)
     mono(600, 725, 'ORDERS LOST FROM EARLIEST TIER', 30, white, 'mm', 700)
     mono(600, 800, f"{facts['b2b_acks']} ACKS IN WINDOW  /  0 OF {facts['b2b_pre']} PRE-CAPTURE ACKS LOST", 22, muted, 'mm', 900)
     box(1120, 345, 690, 560, ink, rule, 36)
     mono(1465, 415, 'SEPARATE SPACED CAPTURE', 24, muted, 'mm', 420)
     txt(1465, 545, f"{facts['missing']:,}", 110, coral, 'bold', 'mm', 420)
     lo, hi = facts['missing_range']
-    mono(1465, 645, f'ORDERS MISSING (IDs {lo}-{hi})', 22, white, 'mm', 420)
+    mono(1465, 645, f'ORDERS MISSING (IDs {lo:,}-{hi:,})', 22, white, 'mm', 420)
     mono(1465, 760, f"ENDS  WEB {facts['lengths'][0]:,}  /  DB {facts['lengths'][1]:,}", 20, muted, 'mm', 420)
     mono(1465, 800, f"CACHE {facts['lengths'][2]:,}", 20, muted, 'mm', 420)
 
@@ -256,7 +256,7 @@ def preserve_scene():
     title('Every pre-cut order survived.', 'FLEET CUT  /  ' + facts['cut_id'])
     p = ease(t / 1.1)
     txt(960, 500, f"{round(facts['pre'] * p):,}  /  {facts['pre']:,}", 175, mint, 'bold', 'mm', 1200)
-    for j in range(56):
+    for j in range(facts['b2b_end_acks']):
         h = 92 * ease((t - j * .018) / .75)
         box(205 + j * 28, 760 - h, 20, h, mint, None, 5)
     mono(960, 845, 'ACKNOWLEDGED BEFORE THE CUT  /  PRESERVED', 30, white, 'mm', 900)

@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-28-0125",
   "build": "14b855de77d891b0",
   "rules": 13,
-  "generated_at": "2026-12-28T21:33:05Z",
+  "generated_at": "2026-12-28T22:32:03Z",
   "guest_image": "ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -32,14 +32,14 @@
     "proof-live.log": "22c573a558f9f3f51176bdd078a917dfa2889de7bd9c703311db68dc73cb01c7",
     "proof-notes.txt": "4ee153d3554b7aa453d9c929c2406add5a293a45bbb8ae1926aec46e89419430",
     "proof-remaining.log": "8391836dd29b26383499800f78426ba3103de153506f2fc69086170f0c2e65d7",
-    "proof-tx-fleet-rerun.log": "f6f040bd5ff519a61544f83b699bb4f7f13905e9f0cd205477e8e56e463ad87f",
+    "proof-tx-fleet-rerun.log": "29a8f8cc52106ca4501cbd2dd1f65f9d18b3acc2d0326387b6b1a03bb11a74ed",
     "schedules-replay-fail.json": "1dcdc8cc4bb4671ba6b8711b1be06788910b2a2e1122c3f812fc7386565a8c46",
     "schedules-replay-pass.json": "e9ad221e2d5ae1c8064c8f401403836ff02ca3079a534ac4e1b73bb247e0ad13",
     "schedules.json": "45b645b124747dd725f1a338c2659f4032daa4a08ebfdd789e26a873b2afcbe3",
     "session-continue-live.json": "1dee4cd240141b6d0c1b60b5ce9d2bb97d40cf00f6b89880f30aae12e0eda929",
     "state-fidelity-server.json": "f40c7c23befbdba1cb32852b76af995ef80cbb15d5c2ef3731f4a3ac46b00ed6",
     "state-fidelity.json": "10e1d8b6aad60b6e9484dee2ccc307bf0cd7a4d029e728ce5b7fcc4231551e4d",
-    "transaction-fleet.json": "a5f82af2317aba212f499721b5292511db2d3717c167c316036941b3da9bd777",
+    "transaction-fleet.json": "bd52e1c77d684ba0870ed3e73a71f905db63f3922802a6e7af98de471c5447e9",
     "transaction-live.json": "fd070f998a755db0e39db3da4540f30294fabd1eeecd7b57d02e2c6ee18441fd"
   }
 }

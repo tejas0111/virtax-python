@@ -34,23 +34,22 @@ retried the benchmark from scratch and the committed
 ### Acknowledged-order outcomes
 
 Both strategies preserved all pre-capture acknowledgments. Independent
-back-to-back points across a 1.121 s span left ledgers at 6 / 40 / 47 and
-rejected order 7; 50 of 50 capture-window acknowledgments were missing from the
+back-to-back points across a 1.044 s span left ledgers at 6 / 34 / 42 and
+rejected order 7; 43 of 43 capture-window acknowledgments were missing from the
 earliest tier (0 of 6 pre-capture acks lost). A separate staggered run restored
-2,792 / 3,464 / 4,121, lost 1,326 acknowledged orders (range 2,793–4,118), and
-rejected order 2,793. Fleet Cut restored 5,569 / 5,569 / 5,569, covering all
-5,559 pre-snapshot acknowledgments, formed a strict prefix of 7,515 post-Resume
-orders, and persisted order 5,570 equally on all three tiers. A matched
+2,672 / 3,347 / 4,011, lost 1,337 acknowledged orders (range 2,673–4,009), and
+rejected order 2,673. Fleet Cut restored 5,404 / 5,404 / 5,404, covering all
+5,396 pre-snapshot acknowledgments, formed a strict prefix of 7,258 post-Resume
+orders, and persisted order 5,405 equally on all three tiers. A matched
 cut-window measurement from the pre-snapshot to the Fleet Cut call's return
-(1.986 s) observed 12 further acknowledgments and 2 busy refusals; the restored
-ledgers include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
+(1.914 s) observed 10 further acknowledgments and 1 busy refusal; the restored
+ledgers include 8 of those 10 acknowledgments (5,404 = 5,396 + 8) and every
 pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and
-their order numbers (5,570–5,571) follow the restored prefix; admission is closed
-until Resume, so they are acknowledged after Resume and appear among the 7,515
-post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569). That timing is inferred from
-order numbering and the fence protocol, not from per-ack timestamps; the fenced
-window observed 2 busy replies.
+their order numbers (5,405–5,406) follow the restored prefix; admission is closed
+until Resume, so they are acknowledged after Resume and appear among the 7,258
+post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 >
+restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced
+window observed 1 busy reply.
 
 ### Other measured artifacts
 

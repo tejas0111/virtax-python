@@ -24,8 +24,8 @@ current revision:
 > whether the restored application can safely accept its next write. On one
 > virtax 0.1.25 worker (build `14b855de77d891b0`, rules 13) both strategies kept
 > every pre-capture acknowledgment, but independent points restored ledgers at
-> 6/40/47 and rejected order 7, while Fleet Cut restored three equal ledgers at
-> 5,569 and fresh services persisted order 5,570 on all three; separately,
+> 6/34/42 and rejected order 7, while Fleet Cut restored three equal ledgers at
+> 5,404 and fresh services persisted order 5,405 on all three; separately,
 > restored forks resumed stopped processes and accepted order 209 over TCP. Under
 > the hood it drives `Machine/Capture`, `Point/Ready`, `Disk/Copy`,
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
@@ -75,24 +75,23 @@ forks expose a rollback that hides a SQLite order and verify its repair.
 
 Fleet Cut preserved every pre-cut acknowledgment across three networked guests on one physical worker.
 In a real web/db/cache workload, a fourth guest submitted orders outside the
-cut. Fair back-to-back independent points (1.121 s span) restored web/db/cache
-at 6/40/47 and lost 50 of 50 capture-window acknowledgments from the earliest
-tier; a separate staggered-capture run missed 1,326 acknowledged orders
-(2,792 / 3,464 / 4,121, range 2,793–4,118). A fresh stack rejected order 7
+cut. Fair back-to-back independent points (1.044 s span) restored web/db/cache
+at 6/34/42 and lost 43 of 43 capture-window acknowledgments from the earliest
+tier; a separate staggered-capture run missed 1,337 acknowledged orders
+(2,672 / 3,347 / 4,011, range 2,673–4,009). A fresh stack rejected order 7
 without writing. **Fleet Cut** closed admission, drained writes and held all
 three guests through capture and point readiness. All three ledgers ended at
-5,569, preserving all 5,559 pre-snapshot acknowledgments, and a fresh stack
-persisted order 5,570 on every tier. In a matched cut-window measurement
-between the pre-snapshot and the Fleet Cut call's return (1.986 s), the client
-received 12 further acknowledgments and 2 busy refusals; the restored ledgers
-include 10 of those 12 acknowledgments (5,569 = 5,559 + 10) and every
+5,404, preserving all 5,396 pre-snapshot acknowledgments, and a fresh stack
+persisted order 5,405 on every tier. In a matched cut-window measurement
+between the pre-snapshot and the Fleet Cut call's return (1.914 s), the client
+received 10 further acknowledgments and 1 busy refusal; the restored ledgers
+include 8 of those 10 acknowledgments (5,404 = 5,396 + 8) and every
 pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and
-their order numbers (5,570–5,571) follow the restored prefix; admission is closed
-until Resume, so they are acknowledged after Resume and appear among the 7,515
-post-Resume orders (client acknowledgments at cut return: 5,559 + 12 = 5,571 >
-restored 5,569). That timing is inferred from
-order numbering and the fence protocol, not from per-ack timestamps; the fenced
-window observed 2 busy refusals. The fresh services ran together on one
+their order numbers (5,405–5,406) follow the restored prefix; admission is closed
+until Resume, so they are acknowledged after Resume and appear among the 7,258
+post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 >
+restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced
+window observed 1 busy refusal. The fresh services ran together on one
 guest using restored ledger bytes. Separately, real forks of all three cut
 points resumed their stopped processes through the guest service and durably
 accepted order 209 equally on all three tiers (fork-continue-live.json).
@@ -144,8 +143,8 @@ official 0.1.25 with 0 differences; bisect culprit step 6; state-fidelity
 (including server workload) identical; schedules 2 pass / 4 fail; horizon break
 at 2, recovery at 3; SQLite horizon consistent; guest hooks verified (plus
 command-executing follow-up); Fleet Cut and fleet-cut-fenced consistent (3
-points, fenced run 88.23 s); transaction-fleet back-to-back 6/40/47 vs Fleet
-Cut 5,569 equal with order 5,570 persisted on all tiers; restored forks
+points, fenced run 88.23 s); transaction-fleet back-to-back 6/34/42 vs Fleet
+Cut 5,404 equal with order 5,405 persisted on all tiers; restored forks
 accepted order 209 (208 → 209); established TCP session survived on port 41222
 (restored fork continued acks 171 → 183, contiguous 172–183; original served to 251); three SIGKILL drills recovered in 0.55 / 0.75 /
 1.13 s; paired benchmark 4/10 independent divergence vs 0/10 Fleet Cut;

@@ -1,16 +1,16 @@
 {
   "status": "consistent",
-  "seconds": 204.88,
+  "seconds": 205.38,
   "independent_torn": true,
-  "independent_missing": 1326,
+  "independent_missing": 1337,
   "independent_next": "rejected",
   "fleet_consistent": true,
   "fleet_restored": {
-    "web": 5569,
-    "db": 5569,
-    "cache": 5569
+    "web": 5404,
+    "db": 5404,
+    "cache": 5404
   },
-  "fleet_next": "ack 5570",
+  "fleet_next": "ack 5405",
   "cleanup_ok": true,
   "errors": [],
   "cleanup_errors": []

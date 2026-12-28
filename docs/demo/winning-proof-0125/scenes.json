@@ -9,20 +9,20 @@
     "fleet-cut"
   ],
   "lengths": [
-    2792,
-    3464,
-    4121
+    2672,
+    3347,
+    4011
   ],
-  "missing": 1326,
+  "missing": 1337,
   "missing_range": [
-    2793,
-    4118
+    2673,
+    4009
   ],
-  "cut_id": "b56e2edcc87a4a8297b34819661a5862",
-  "pre": 5559,
-  "post": 7515,
-  "restored": 5569,
-  "next": 5570,
+  "cut_id": "e74d136e974b490cba65b66ad9942072",
+  "pre": 5396,
+  "post": 7258,
+  "restored": 5404,
+  "next": 5405,
   "rows": [
     [
       true,
@@ -73,14 +73,14 @@
   "scope": "Epoch disagreement across restored forks at each fork's first read. Independent consumers may advance before the first read toward inherited input; Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.",
   "b2b_lengths": {
     "web": 6,
-    "db": 40,
-    "cache": 47
+    "db": 34,
+    "cache": 42
   },
-  "b2b_missing": 50,
-  "b2b_acks": 50,
+  "b2b_missing": 43,
+  "b2b_acks": 43,
   "b2b_pre": 6,
-  "b2b_span_ms": 1121.262,
-  "b2b_end_acks": 56,
+  "b2b_span_ms": 1044.307,
+  "b2b_end_acks": 49,
   "b2b_next": 7,
   "fork_before": 208,
   "fork_order": 209,
@@ -118,9 +118,9 @@
     {
       "name": "loss",
       "seconds": 4.5,
-      "caption": "Back-to-back across one second, the earliest tier lost all 50 acknowledged orders.",
-      "clip": "loss-eeaffe70.mp3",
-      "duration": 5.088
+      "caption": "Back-to-back across one second, the earliest tier lost all 43 acks.",
+      "clip": "loss-fb2e39ed.mp3",
+      "duration": 4.776
     },
     {
       "name": "reject",
@@ -139,16 +139,16 @@
     {
       "name": "preserve",
       "seconds": 4.5,
-      "caption": "Every order confirmed before the cut survives — 5,559.",
-      "clip": "preserve-ac8fd3c4.mp3",
-      "duration": 4.968
+      "caption": "Every order confirmed before the cut survives — 5,396.",
+      "clip": "preserve-1441499f.mp3",
+      "duration": 5.088
     },
     {
       "name": "accept",
       "seconds": 5.5,
-      "caption": "This time, the next order sticks on all three tiers at order 5,570.",
-      "clip": "accept-34e87acb.mp3",
-      "duration": 5.784
+      "caption": "This time, the next order sticks on all three tiers at order 5,405.",
+      "clip": "accept-2cec1e1e.mp3",
+      "duration": 5.712
     },
     {
       "name": "fork",

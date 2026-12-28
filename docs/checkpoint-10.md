@@ -17,11 +17,11 @@ the rules-13 capacity work. Earlier checkpoints are in `docs/archive/`.
   2 members (`worker-0`, `ingress-0`), one worker.
 - Tests: `pytest -q` → 1,244 passed, 2 skipped, 1 xfailed; ruff and mypy
   clean; clean-clone `uv pip install -e ".[dev]"` quickstart verified.
-- Headline 0.1.25 numbers: independent back-to-back 6/40/47 (1.121 s span;
-  50 of 50 capture-window acks missing from earliest tier); staggered
-  independent missing 1,326; Fleet Cut 5,559 pre-snapshot acks, restored
-  5,569 equal, next order 5,570, post 7,515, matched 1.986 s cut window with
-  12 acks and 2 busy refusals (10 in restored prefix); fork continuation
+- Headline 0.1.25 numbers: independent back-to-back 6/34/42 (1.044 s span;
+  43 of 43 capture-window acks missing from earliest tier); staggered
+  independent missing 1,337; Fleet Cut 5,396 pre-snapshot acks, restored
+  5,404 equal, next order 5,405, post 7,258, matched 1.914 s cut window with
+  10 acks and 1 busy refusal (8 in restored prefix); fork continuation
   208→209; session continuity 171→183 on port 41222 (original 251);
   recovery 0.55/0.75/1.13 s; paired benchmark 10 trials alternating arm
   order, divergence 4/10 vs 0/10, total medians 1.423 vs 2.220 s.
@@ -49,11 +49,12 @@ independent evidence.
    certifies the protocol, not transactional integrity.
 3. Paired benchmark first-read epoch metric favours stopped consumers; the
    capture-time ledger comparison is the transaction-fleet experiment.
-4. Cut-window acknowledgment timing is inferred from order numbering and the
-   fence protocol, not per-ack timestamps.
+4. Cut-window acknowledgment timing uses per-ack timestamps (`cut_window_ack_times`) and
+   `cut_returned_after_seconds` (first 8 acks within ~0.13 s, then a ~1.75 s gap, final 2 at cut
+   return; `cut_window_acks_in_restored` = 8); there is no separate server-side admission log.
 5. Evidence hashes are self-attested (operator-generated manifest/verifier).
-6. The 87 s proof film illustrates the 26 Dec 0.1.21 run; it is now scoped as
-   such everywhere.
+6. The primary 87 s proof film is the 28 Dec 0.1.25 run; the earlier 87 s film
+   illustrates the 26 Dec 0.1.21 run, and both are scoped as such.
 
 ## Blockers
 

@@ -4,7 +4,7 @@
 
 [Film](../winning-proof-0125.mp4) · [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
 
-Verified export: 87.000 seconds, 4855845 bytes. H.264, 1920×1080, 24 fps, yuv420p, 2,088 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural` (rate `+2%`). Source assertions, stream metadata, full decode and a review frame are verified by `check.py`.
+Verified export: 87.000 seconds, 4837194 bytes. H.264, 1920×1080, 24 fps, yuv420p, 2,088 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural` (rate `+2%`). Source assertions, stream metadata, full decode and a review frame are verified by `check.py`.
 
 This is a narrated motion reconstruction of saved real-cluster evidence. The animated order stream, counters, topology and timing illustrate captured results; they are not live telemetry or a screen recording. The persistent on-screen label reads `REAL CLUSTER EVIDENCE · MOTION RECONSTRUCTION`.
 
@@ -14,11 +14,11 @@ This is a narrated motion reconstruction of saved real-cluster evidence. The ani
 2. Product: Virtax Flow proves what survives a rollback.
 3. Topology: three guests (web, db, cache) handle orders; an outside client remembers every confirmation.
 4. Tear: separate checkpoints stop each ledger at a different order.
-5. Back-to-back independent captures: restored web=6 / db=40 / cache=47 across a 1.121 s span; the earliest tier lost all 50 of 50 capture-window acknowledged orders (all 6 pre-capture acks survived).
+5. Back-to-back independent captures: restored web=6 / db=34 / cache=42 across a 1.044 s span; the earliest tier lost all 43 of 43 capture-window acknowledged orders (all 6 pre-capture acks survived).
 6. A fresh stack tries order 7: rejected as out of sequence, unchanged.
 7. Split screen: Fleet Cut pauses writes across all three guests; ledgers now match.
-8. Every order confirmed before the cut survives — 5,559.
-9. The next order sticks on all three tiers at 5,570.
+8. Every order confirmed before the cut survives — 5,396.
+9. The next order sticks on all three tiers at 5,405.
 10. Restored forks wake their stopped processes and accept order 209 over TCP equally on all three tiers (208 → 209); the original fleet keeps advancing (304 → 881).
 11. Paired benchmark: 10 alternating-order trials; separate restores disagreed on 4 first reads; Fleet Cut matched 10/10. Medians 1.423 s vs 2.220 s.
 12. SQLite migration rollback: the new reader always passes.
@@ -29,13 +29,13 @@ This is a narrated motion reconstruction of saved real-cluster evidence. The ani
 17. Offline verifier: `PASS: 24 JSON files passed, build 14b855de77d891b0`.
 18. Close: repository, live site and evidence paths.
 
-The staggered-capture arm is also part of the underlying evidence: independent points restored 2,792 / 3,464 / 4,121 and missed 1,326 acknowledged orders (IDs 2,793–4,118).
+The staggered-capture arm is also part of the underlying evidence: independent points restored 2,672 / 3,347 / 4,011 and missed 1,337 acknowledged orders (IDs 2,673–4,009).
 
 ## Exact evidence used
 
 All from `evidence/cluster-2026-12-28-0125/` (24 JSON files verified by `scripts/verify_evidence.py`):
 
-- `transaction-fleet.json`: back-to-back control ledgers `web 6 / db 40 / cache 47` across a 1,121.262 ms span; 50 of 50 capture-window acknowledgments missing from the earliest tier (0 of 6 pre-capture acks missing; 56 end capture acks); fresh stack rejected order 7 out of sequence unchanged. Separate staggered arm: 1,326 missing (IDs 2,793–4,118), ledgers 2,792 / 3,464 / 4,121, fresh stack rejected 2,793. Fleet Cut `cut_id` `b56e2edcc87a4a8297b34819661a5862`: restored equal at 5,569 on all three tiers, covers all 5,559 pre-snapshot acknowledgments, prefix of 7,515 post-Resume orders, and next order 5,570 accepted on all tiers.
+- `transaction-fleet.json`: back-to-back control ledgers `web 6 / db 34 / cache 42` across a 1,044.307 ms span; 43 of 43 capture-window acknowledgments missing from the earliest tier (0 of 6 pre-capture acks missing; 49 end capture acks); fresh stack rejected order 7 out of sequence unchanged. Separate staggered arm: 1,337 missing (IDs 2,673–4,009), ledgers 2,672 / 3,347 / 4,011, fresh stack rejected 2,673. Fleet Cut `cut_id` `e74d136e974b490cba65b66ad9942072`: restored equal at 5,404 on all three tiers, covers all 5,396 pre-snapshot acknowledgments, prefix of 7,258 post-Resume orders, and next order 5,405 accepted on all tiers.
 - `fleet-cut.json`: three guests quiesce and resume (`consistent`, `cleanup_ok`, `application_consistency: unverified`); restored epochs equal; writers advance after resume.
 - `fork-continue-live.json`: real forks from all three cut points restored equal at 208, stopped before Resume, resumed via the guest service and accepted order 209 over TCP on all three tiers (equal at 209); original fleet advanced 304 → 881; cleanup ok.
 - `fleet-paired-benchmark.json`: 10 alternating-order trials (odd independent→fleet, even fleet→independent); independent first-read divergence 4/10, Fleet Cut equal 10/10; median total 1.423 s vs 2.220 s. Metric is first-read epoch disagreement, not a pure capture-time tear rate.

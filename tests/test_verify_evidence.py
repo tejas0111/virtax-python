@@ -379,3 +379,68 @@ def test_rules_13_capacity_manifest_requires_equal_forks(tmp_path):
     (dst / "capacity-manifest.json").write_text(json.dumps(data))
     result = verify(dst)
     assert "capacity-manifest.json" in result["failures"], result["failures"]
+
+
+def test_transaction_fleet_new_fields_present_pass(tmp_path):
+    """Unmodified rules-13 bundle with new ack-timestamp fields passes validation."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    result = verify(dst)
+    assert result["ok"] is True, f"Failures: {result['failures']}"
+
+
+def test_tamper_cut_window_ack_times_order_gap(tmp_path):
+    """Tamper cut_window_ack_times order gap → verify fails on transaction-fleet.json."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    # Swap two orders to create a gap/non-consecutive sequence.
+    data["fleet"]["cut_window_ack_times"][0][0], data["fleet"]["cut_window_ack_times"][1][0] = (
+        data["fleet"]["cut_window_ack_times"][1][0],
+        data["fleet"]["cut_window_ack_times"][0][0],
+    )
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], f"Expected failure, got: {result['failures']}"
+
+
+def test_tamper_cut_window_acks_in_restored_wrong(tmp_path):
+    """Tamper cut_window_acks_in_restored wrong → verify fails on transaction-fleet.json."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    data["fleet"]["cut_window_acks_in_restored"] = 99  # wrong value
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], f"Expected failure, got: {result['failures']}"
+
+
+def test_tamper_cut_returned_after_seconds_invalid(tmp_path):
+    """Tamper cut_returned_after_seconds invalid → verify fails on transaction-fleet.json."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    data["fleet"]["cut_returned_after_seconds"] = -1.0  # invalid: negative
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], f"Expected failure, got: {result['failures']}"
+
+
+def test_tamper_cut_window_seconds_invalid(tmp_path):
+    """Tamper cut_window_seconds invalid → verify fails on transaction-fleet.json."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    data["fleet"]["cut_window_seconds"] = -0.5  # invalid: negative
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], f"Expected failure, got: {result['failures']}"

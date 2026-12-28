@@ -232,6 +232,62 @@ def transaction_fleet(ind, fleet, fast):
             pre <= n <= pre + fleet["cut_window_acks"],
             "restored ledger grew beyond the measured cut window",
         )
+
+        # New fields from ack-timestamp rerun (present only in rules-13 bundles).
+        ack_times = fleet.get("cut_window_ack_times")
+        require(
+            ack_times is not None,
+            "missing cut_window_ack_times",
+        )
+        expected_len = fleet["cut_window_acks"]
+        require(
+            len(ack_times) == expected_len,
+            f"cut_window_acks ({expected_len}) != len(cut_window_ack_times) ({len(ack_times)})",
+        )
+        # Validate entries and order sequence.
+        orders = []
+        for i, entry in enumerate(ack_times):
+            require(
+                type(entry) is list and len(entry) == 2,
+                f"cut_window_ack_times[{i}]: expected [int order, finite number epoch_ts]",
+            )
+            order, ts = entry
+            require(
+                type(order) is int and order > 0,
+                f"cut_window_ack_times[{i}].order: expected positive int, got {type(order).__name__}",
+            )
+            require(
+                isinstance(ts, (int, float)) and math.isfinite(ts) and ts > 0,
+                f"cut_window_ack_times[{i}].epoch_ts: expected positive finite number, got {type(ts).__name__}",
+            )
+            orders.append(order)
+        # Orders must be consecutive pre_orders+1 .. pre_orders+cut_window_acks, sorted ascending.
+        expected_orders = list(range(fleet["pre_orders"] + 1, fleet["pre_orders"] + 1 + fleet["cut_window_acks"]))
+        require(
+            orders == expected_orders,
+            f"cut_window_ack_times orders {orders} != expected {expected_orders}",
+        )
+        # Epoch timestamps must be non-decreasing and positive.
+        for i in range(1, len(orders)):
+            require(
+                fleet["cut_window_ack_times"][i][1] >= fleet["cut_window_ack_times"][i - 1][1],
+                f"cut_window_ack_times epoch_ts non-decreasing violation at index {i}",
+            )
+        # cut_window_acks_in_restored: count of orders <= restored length n.
+        restored_n = fleet["restored"]["lengths"]["web"]
+        in_restored = sum(1 for o in orders if o <= restored_n)
+        require(
+            fleet["cut_window_acks_in_restored"] == in_restored,
+            f"cut_window_acks_in_restored ({fleet['cut_window_acks_in_restored']}) != count(order <= restored {restored_n}) ({in_restored})",
+        )
+        # cut_returned_after_seconds positive finite.
+        cut_returned = fleet["cut_returned_after_seconds"]
+        require(
+            type(cut_returned) in (int, float)
+            and math.isfinite(cut_returned)
+            and cut_returned > 0,
+            "invalid cut_returned_after_seconds",
+        )
     expect(fleet["next"], order=n + 1, reply=f"ack {n + 1}")
     for key, length in [("restored", n), ("next", n + 1)]:
         expect(
