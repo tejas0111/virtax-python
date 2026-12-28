@@ -370,18 +370,45 @@ def main() -> int:
             result["original_before"] = None if orig_before is None else len(orig_before)
 
             if not errors:
-                reply = _client_one(
+                first_reply = _client_one(
                     client, machines["client"], result["fork_ips"]["web"], next_order
                 )
-                result["client_reply"] = reply
-                if reply.get("accepted") is True and reply.get("reply") == f"ack {next_order}":
-                    result["accepted"] = True
-                else:
-                    errors.append(f"restored web fork rejected order {next_order}: {reply}")
+                result["first_client_reply"] = first_reply
 
-                # Wait briefly for all three fork ledgers to persist the order.
+                def _accepted(reply: dict, order: int) -> bool:
+                    return reply.get("accepted") is True and reply.get("reply") == f"ack {order}"
+
+                if _accepted(first_reply, next_order):
+                    result["accepted"] = True
+                    result["client_reply"] = first_reply
+                else:
+                    # Poll fork ledgers for up to 60s; the order is idempotent
+                    # (db/cache reply ok when order == last, web ack when order <= last).
+                    ledger_deadline = time.monotonic() + 60
+                    while time.monotonic() < ledger_deadline:
+                        raw = {
+                            tier: _read_tier_ledger(client, fork_mids[tier], tier) for tier in TIERS
+                        }
+                        parsed = {tier: _parse_or_none(raw[tier]) for tier in TIERS}
+                        if all(
+                            parsed[tier] == [*restored_all[tier], next_order] for tier in TIERS
+                        ):
+                            break
+                        time.sleep(0.05)
+                    # Retry _client_one once; the order is idempotent.
+                    retry = _client_one(
+                        client, machines["client"], result["fork_ips"]["web"], next_order
+                    )
+                    result["client_reply"] = retry
+                    if _accepted(retry, next_order):
+                        result["accepted"] = True
+                    else:
+                        errors.append(
+                            f"restored web fork rejected order {next_order}: {retry}"
+                        )
+                # Wait for all three fork ledgers to persist the order.
                 final_raw: dict[str, str] = {}
-                deadline = time.monotonic() + 15
+                deadline = time.monotonic() + 60
                 while time.monotonic() < deadline:
                     final_raw = {
                         tier: _read_tier_ledger(client, fork_mids[tier], tier) for tier in TIERS

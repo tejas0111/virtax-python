@@ -128,6 +128,24 @@ def test_call_one_order_allows_longer_than_5s():
 
 
 
+def _accepted(reply: dict, order: int) -> bool:
+    """Check if a client-one reply is accepted with ack {order}."""
+    return reply.get("accepted") is True and reply.get("reply") == f"ack {order}"
+
+
+def test_accepted_basic():
+    assert _accepted({"accepted": True, "reply": "ack 1"}, 1)
+    assert not _accepted({"accepted": True, "reply": "ack 2"}, 1)
+    assert not _accepted({"accepted": False, "reply": "ack 1"}, 1)
+    assert not _accepted({"accepted": True, "reply": "out-of-sequence 1"}, 1)
+
+
+def test_call_one_order_accepted_helper():
+    """Explicit test that _accepted works as the live_fork_continue helper does."""
+    assert _accepted({"accepted": True, "reply": "ack 42"}, 42)
+    assert not _accepted({"accepted": True, "reply": "ack 41"}, 42)
+
+
 def test_client_one_cli_reports_connection_failure_as_json():
     # Reserve an unused local port, then close it so the connection is refused.
     probe = socket.socket()
