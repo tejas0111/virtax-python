@@ -10,11 +10,17 @@ submitter at <https://virtax.dev/hackathon/submit>.
   `main`; local `main` is ahead of `origin/main` and a local `gh-pages` branch
   is synced from `site/` — both await the submitter's `git push`).
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — the public
-  revision still shows the 26 Dec content until `gh-pages` is pushed.
+  revision still shows the 26 Dec content and film until `site/` / `gh-pages`
+  is pushed.
 - **Videos:**
-  - 87 s proof film `docs/demo/winning-proof.mp4` — motion reconstruction of
-    the 26 Dec 2026 virtax 0.1.21 / rules 10 run (site copy
-    `assets/winning-proof-87s.mp4`); scoped as such everywhere.
+  - 87 s proof film `docs/demo/winning-proof-0125.mp4` (site copy
+    `site/assets/winning-proof-0125.mp4`) — primary; motion reconstruction of
+    the 28 Dec 2026 virtax 0.1.25 / rules 13 run (build `14b855de77d891b0`),
+    scoped as such everywhere. `site/` must be pushed before the public site
+    URL works.
+  - Earlier 87 s proof film `docs/demo/winning-proof.mp4` (site copy
+    `site/assets/winning-proof-87s.mp4`) — motion reconstruction of the 26 Dec
+    2026 virtax 0.1.21 / rules 10 run; kept for comparison.
   - 139.87 s live terminal archive `docs/demo/live-run.mp4` — transaction
     passed, recovery failed with `wrong-phase`; archive only, disclosed.
   - 58 s / 89 s overview films — simulated fake-plane, labelled.
@@ -94,7 +100,7 @@ judge and are not used as a ranking.
 5. Evidence hashes are self-attested (operator-generated manifest/verifier).
 6. Rules-13 capacity layer accounting is a conservative bound (inventory has
    no layer graph); incomplete inventory can yield `deficit` by tested design.
-7. The 87 s film illustrates the 26 Dec 0.1.21 run; it is scoped as such.
+7. The 87 s film (primary) illustrates the 28 Dec 0.1.25 run; the earlier 26 Dec 0.1.21 film is kept for comparison. Both are scoped as such.
 8. The public repository/site lag the local commits until the submitter pushes.
 
 ## Submitter actions still needed

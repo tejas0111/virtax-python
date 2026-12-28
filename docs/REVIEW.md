@@ -30,7 +30,7 @@ All measured numbers with sources and reproduce commands are collected in [BENCH
 
 ## 2. See it and run it (offline)
 
-- **[Watch the Fleet Cut proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of the 26 Dec 2026 virtax 0.1.21 (rules 10) real-cluster run (its numbers are 26 Dec data; latest 28 Dec 0.1.25 numbers are in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Production notes and sources](demo/winning-proof/REPORT.md)
+- **[Watch the Fleet Cut proof film](demo/winning-proof-0125.mp4)** — 87 s (1:27) product-release motion reconstruction of the 28 Dec 2026 virtax 0.1.25 (rules 13) real-cluster run (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof-0125/transcript.txt) · [Captions SRT](demo/winning-proof-0125/captions.srt) / [VTT](demo/winning-proof-0125/captions.vtt) · [Production notes and sources](demo/winning-proof-0125/REPORT.md). Earlier [26 Dec 2026 0.1.21 (rules 10) film](demo/winning-proof.mp4) ([notes](demo/winning-proof/REPORT.md)) kept for comparison. Site copy `site/assets/winning-proof-0125.mp4`; `site/` needs pushing before the public site URL works.
 - **[Live terminal run](demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 - [158 s terminal replay](demo/real-cluster-proof.mp4): typeset real output.
 - Fake-plane films: [58 s cut](../docs/demo/virtax-python-film-short.mp4) ·

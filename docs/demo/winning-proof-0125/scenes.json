@@ -1,0 +1,217 @@
+{
+  "verify": "PASS: 24 JSON files passed, build 14b855de77d891b0",
+  "files": [
+    "transaction-fleet",
+    "fork-continue-live",
+    "horizon-sqlite",
+    "fleet-recovery-live",
+    "fleet-paired-benchmark",
+    "fleet-cut"
+  ],
+  "lengths": [
+    2790,
+    3461,
+    4118
+  ],
+  "missing": 1326,
+  "missing_range": [
+    2793,
+    4118
+  ],
+  "cut_id": "b56e2edcc87a4a8297b34819661a5862",
+  "pre": 5559,
+  "post": 7515,
+  "restored": 5569,
+  "next": 5570,
+  "rows": [
+    [
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      false,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "drills": [
+    "preparing",
+    "capturing",
+    "resuming"
+  ],
+  "trials": [
+    false,
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true
+  ],
+  "metrics": [
+    4,
+    10
+  ],
+  "scope": "Epoch disagreement across restored forks at each fork's first read. Independent consumers may advance before the first read toward inherited input; Fleet Cut consumers remain stopped until Resume. This is not a pure capture-time tear rate.",
+  "b2b_lengths": {
+    "web": 6,
+    "db": 40,
+    "cache": 47
+  },
+  "b2b_missing": 50,
+  "b2b_acks": 50,
+  "b2b_pre": 6,
+  "b2b_span_ms": 1121.262,
+  "b2b_end_acks": 56,
+  "b2b_next": 7,
+  "fork_before": 208,
+  "fork_order": 209,
+  "fork_orig_before": 304,
+  "fork_orig_after": 881,
+  "scenes": [
+    {
+      "name": "hook",
+      "seconds": 3.5,
+      "caption": "Your app was healthy. Your rollback lost a customer’s order.",
+      "clip": "hook-a493247e.mp3",
+      "duration": 3.744
+    },
+    {
+      "name": "intro",
+      "seconds": 4.0,
+      "caption": "Virtax Flow proves what survives a rollback.",
+      "clip": "intro-46949310.mp3",
+      "duration": 2.856
+    },
+    {
+      "name": "network",
+      "seconds": 5.5,
+      "caption": "Three guests handle orders. An outside client remembers every confirmation.",
+      "clip": "network-468c84bf.mp3",
+      "duration": 4.704
+    },
+    {
+      "name": "tear",
+      "seconds": 5.0,
+      "caption": "Take separate checkpoints, and each ledger stops at a different order.",
+      "clip": "tear-e45ae926.mp3",
+      "duration": 3.864
+    },
+    {
+      "name": "loss",
+      "seconds": 4.5,
+      "caption": "Back-to-back across one second, the earliest tier lost all 50 acknowledged orders.",
+      "clip": "loss-eeaffe70.mp3",
+      "duration": 5.088
+    },
+    {
+      "name": "reject",
+      "seconds": 4.0,
+      "caption": "A fresh stack tries order seven. Out of sequence.",
+      "clip": "reject-242a623a.mp3",
+      "duration": 3.36
+    },
+    {
+      "name": "split",
+      "seconds": 6.5,
+      "caption": "Fleet Cut pauses writes across all three guests. Now the ledgers match.",
+      "clip": "split-f98b288a.mp3",
+      "duration": 4.536
+    },
+    {
+      "name": "preserve",
+      "seconds": 4.5,
+      "caption": "Every order confirmed before the cut survives — 5,559.",
+      "clip": "preserve-ac8fd3c4.mp3",
+      "duration": 4.968
+    },
+    {
+      "name": "accept",
+      "seconds": 5.5,
+      "caption": "This time, the next order sticks on all three tiers at order 5,570.",
+      "clip": "accept-34e87acb.mp3",
+      "duration": 5.784
+    },
+    {
+      "name": "fork",
+      "seconds": 5.0,
+      "caption": "Restored forks wake their stopped processes and accept order 209 over TCP.",
+      "clip": "fork-294707a8.mp3",
+      "duration": 5.4
+    },
+    {
+      "name": "pairs",
+      "seconds": 6.0,
+      "caption": "In ten paired trials, separate restores disagreed on four first reads. Fleet Cut matched every time.",
+      "clip": "pairs-b3b3f564.mp3",
+      "duration": 6.264
+    },
+    {
+      "name": "migration",
+      "seconds": 4.5,
+      "caption": "Now roll back a SQLite migration. The new reader always passes.",
+      "clip": "migration-2a13ebe4.mp3",
+      "duration": 4.632
+    },
+    {
+      "name": "blind",
+      "seconds": 4.5,
+      "caption": "At step two, the old reader can’t see order forty-two.",
+      "clip": "blind-9109dfa7.mp3",
+      "duration": 3.528
+    },
+    {
+      "name": "backfill",
+      "seconds": 4.0,
+      "caption": "Backfill brings it back. But what about that gap?",
+      "clip": "backfill-8b5a0181.mp3",
+      "duration": 3.096
+    },
+    {
+      "name": "repair",
+      "seconds": 4.5,
+      "caption": "Write both formats, and both readers pass at every step.",
+      "clip": "repair-cb206563.mp3",
+      "duration": 3.744
+    },
+    {
+      "name": "kill",
+      "seconds": 5.5,
+      "caption": "Even when we kill the coordinator, writers recover in all three drills.",
+      "clip": "kill-fa15aa31.mp3",
+      "duration": 4.272
+    },
+    {
+      "name": "verify",
+      "seconds": 4.5,
+      "caption": "One offline command verifies all twenty-four reports.",
+      "clip": "verify-3500ad41.mp3",
+      "duration": 3.456
+    },
+    {
+      "name": "close",
+      "seconds": 5.5,
+      "caption": "Know what survives a rollback before your customers find out.",
+      "clip": "close-f8ce0577.mp3",
+      "duration": 3.36
+    }
+  ]
+}
