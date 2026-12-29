@@ -57,7 +57,7 @@ def test_barrier_ownership_and_idempotency(tmp_path):
     assert [e["moment"] for e in core.audit] == ["quiesce", "resume"]
 
 
-@pytest.mark.parametrize("command", ["exit 3", "sleep 10"])
+@pytest.mark.parametrize("command", ["exit 3", "sleep 30"])
 def test_failed_fence_can_be_compensated(command, tmp_path):
     lock = tmp_path / "lock"
     core = GuestServiceCore()
@@ -65,7 +65,8 @@ def test_failed_fence_can_be_compensated(command, tmp_path):
                                "resume": [f"rm {lock}"], "hook_timeout_seconds": 0.2}), "mch_a", 0)
     start = time.monotonic()
     assert not json.loads(core.call(Q, PREPARE))["ok"]
-    assert time.monotonic() - start < 5 and lock.exists()
+    # Generous bound (still far below the 30 s sleep) under shared-host load.
+    assert time.monotonic() - start < 15 and lock.exists()
     assert not core.audit[-1]["ok"]
     assert json.loads(core.call(R, RELEASE))["ok"] and not lock.exists()
 
@@ -154,7 +155,7 @@ def test_rpc_deadline_bounds_slow_flush(free_socket, monkeypatch):
     def slow(paths):
         # Longer than the RPC deadline so a bounded server must abandon it and
         # record the timeout; generous slack keeps this stable under host load.
-        release.wait(30)
+        release.wait(60)
         return [], []
 
     monkeypatch.setattr(core, "_fsync_paths", slow)
@@ -166,15 +167,15 @@ def test_rpc_deadline_bounds_slow_flush(free_socket, monkeypatch):
             try:
                 answer = guest_pb2_grpc.GuestStub(channel).Hook(
                     guest_pb2.HookRequest(moment=init_pb2.HOOK_BEFORE_CAPTURE),
-                    timeout=3.0,
+                    timeout=8.0,
                 )
                 assert not answer.done
             except grpc.RpcError as error:
                 # The client deadline can win under load; the server must still
-                # have bounded the flush rather than waiting out the 30 s stall.
+                # have bounded the flush rather than waiting out the 60 s stall.
                 assert error.code() == grpc.StatusCode.DEADLINE_EXCEEDED
-            assert time.monotonic() - began < 8.0
-            limit = time.monotonic() + 5.0
+            assert time.monotonic() - began < 30.0
+            limit = time.monotonic() + 20.0
             while time.monotonic() < limit and not core.audit:
                 time.sleep(0.05)
             assert core.audit

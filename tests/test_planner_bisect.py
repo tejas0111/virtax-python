@@ -24,7 +24,7 @@ def cluster():
 def client(cluster):
     import virtax_flow
 
-    with virtax_flow.connect(cluster.endpoint, api_key="test") as connected:
+    with virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as connected:
         yield connected
 
 

@@ -42,7 +42,7 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    with virtax_flow.connect(cluster.endpoint, api_key="test") as connected:
+    with virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as connected:
         yield connected
 
 
@@ -327,7 +327,7 @@ async def test_async_bisect_leaves_no_disks_or_points_behind():
     with Control(exec_handler=stateful) as cluster:
         global cluster_files
         cluster_files = cluster._files
-        aclient = await aconnect(cluster.endpoint, api_key="test")
+        aclient = await aconnect(cluster.endpoint, api_key="test", timeout=300)
         try:
             boot = await aclient.image.oci("docker.io/library/busybox:1.37")
             machine = await aclient.machine.create(boot.id, wait=True)

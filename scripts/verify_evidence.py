@@ -1313,6 +1313,33 @@ def verify_film(directory):
             RecursionError,
         ) as exc:
             failures["live-transaction-fleet.json"] = f"{type(exc).__name__}: {exc}"
+    if build is not None and not failures:
+        try:
+            run = json.loads((directory / "live-transaction-fleet.json").read_text())
+            fleet = run["fleet"]
+            independent = run["independent"]
+            report = (directory / "REPORT.md").read_text()
+            expected = [
+                f"{fleet['pre_orders']:,}",
+                f"{fleet['restored']['lengths']['web']:,}",
+                f"{fleet['next']['order']:,}",
+                f"{independent['missing_count']:,}",
+                f"{run['seconds']:.1f}",
+                f"{fleet['cut_window_seconds']:.3f}",
+            ]
+            missing = [value for value in expected if value not in report]
+            require(not missing, f"REPORT.md missing run values: {', '.join(missing)}")
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            AttributeError,
+            ArithmeticError,
+            RecursionError,
+        ) as exc:
+            failures["REPORT.md"] = f"{type(exc).__name__}: {exc}"
     return {"ok": not failures, "build": build, "checked": checked, "failures": failures}
 
 

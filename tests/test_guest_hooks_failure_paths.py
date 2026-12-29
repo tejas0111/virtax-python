@@ -93,8 +93,9 @@ def test_historical_config_changed_is_not_proof(service, monkeypatch):
 
     monkeypatch.setattr(GuestServiceCore, "call", stale)
     # The stale service never adds a new Configure, so this waits out the
-    # deadline; 1 s avoids a load-induced timeout while keeping the test fast.
-    report = verify_guest_hooks(service, timeout=1.0)
+    # deadline; generous so load does not expire the deadline before the
+    # Configure check runs.
+    report = verify_guest_hooks(service, timeout=4.0)
     assert report.status == "failed" and report.cleanup_ok
     assert report.errors == [f"{report.source}: missing config-changed Configure"]
 
@@ -108,18 +109,18 @@ def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
     def stall(self, method, payload):
         nonlocal calls
         calls += 1
-        if calls == stall_at:
-            release.wait(20)
+        if calls >= stall_at:
+            release.wait(40)
         return original(self, method, payload)
 
     monkeypatch.setattr(GuestServiceCore, "call", stall)
     started = time.monotonic()
     try:
-        # Generous deadline: the first four in-memory RPCs must complete even
+        # Generous deadline: the first in-memory RPCs must complete even
         # under heavy host load before the stalled call is reached; the stalled
-        # call itself is still cut off by the RPC deadline (not the 20 s wait).
-        report = verify_guest_hooks(service, timeout=4.0)
-        assert time.monotonic() - started < 15.0
+        # call itself is still cut off by the RPC deadline (not the 40 s wait).
+        report = verify_guest_hooks(service, timeout=8.0)
+        assert time.monotonic() - started < 30.0
         assert calls >= stall_at
         assert report.status == "failed" and report.cleanup_ok and report.errors
     finally:

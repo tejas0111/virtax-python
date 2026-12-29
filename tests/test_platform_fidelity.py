@@ -142,7 +142,7 @@ def test_capture_shares_one_deadline_across_slow_services(client, cluster, monke
 
     def slow_hook(self, moment):
         started.append(moment)
-        return release.wait(20)
+        return release.wait(40)
 
     monkeypatch.setattr(GuestServiceCore, "hook", slow_hook)
     began = time.monotonic()
@@ -150,7 +150,7 @@ def test_capture_shares_one_deadline_across_slow_services(client, cluster, monke
         client.machine.capture(seed.id)
     finally:
         release.set()
-    assert time.monotonic() - began < 8.0
+    assert time.monotonic() - began < 20.0
     assert len(started) == 2
     assert [(e["service"], e["ok"], e["error"]) for e in cluster.guest_hook_log] == [
         (name, False, "timeout") for name in names

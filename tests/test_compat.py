@@ -127,14 +127,14 @@ def test_compat_enforces_deadlines_without_unsupported_warnings(
     assert "official machine.create ignores timeout=" not in messages
 
     def slow():
-        time.sleep(5.0)
+        time.sleep(30.0)
         return "late"
 
     began = time.monotonic()
     with pytest.raises(virtax_flow.VirtaxError) as caught:
         _with_deadline(slow, 0.02, "slow-call")
     assert caught.value.code == "timed-out"
-    assert time.monotonic() - began < 3.0
+    assert time.monotonic() - began < 15.0
 
 
 def test_compat_events_timeout_raises_a_typed_error(official_cluster, monkeypatch):

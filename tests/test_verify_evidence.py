@@ -524,14 +524,21 @@ def test_real_film_artifacts_pass(tmp_path):
 
 
 def test_film_run_json_is_validated(film):
+    report = film / "REPORT.md"
+    original_report = report.read_text()
+    report.write_text(original_report.replace("5,446", "5,447", 1))
+    _rehash_manifest(film, "REPORT.md")
+    result = verify_film(film)
+    assert list(result["failures"]) == ["REPORT.md"], result["failures"]
+    report.write_text(original_report)
+    _rehash_manifest(film, "REPORT.md")
     path = film / "live-transaction-fleet.json"
     data = json.loads(path.read_text())
     data["fleet"]["cut_window_acks"] = -1
     path.write_text(json.dumps(data))
-    # Update the manifest digest so this tests run-JSON validation, not the hash check.
     _rehash_manifest(film, "live-transaction-fleet.json")
-    result = verify_film(film)
-    assert "live-transaction-fleet.json" in result["failures"], result["failures"]
+    again = verify_film(film)
+    assert list(again["failures"]) == ["live-transaction-fleet.json"], again["failures"]
 
 
 def test_film_tampered_committed_file_fails(film):

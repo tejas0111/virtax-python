@@ -32,7 +32,7 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    with virtax_flow.connect(cluster.endpoint, api_key="test") as connected:
+    with virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as connected:
         yield connected
 
 
@@ -264,7 +264,7 @@ def test_state_fidelity_cli_propagates_cleanup_failure_without_masking(tmp_path,
     from virtax_flow.__main__ import state_fidelity_cmd
     from virtax_flow.errors import Failure
 
-    with Control() as cluster, virtax_flow.connect(cluster.endpoint, api_key="test") as c:
+    with Control() as cluster, virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as c:
         boot = c.image.oci("python:3.13-slim")
         c.machine.create(boot.id, wait=True)
 

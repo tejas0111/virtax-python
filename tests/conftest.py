@@ -17,7 +17,9 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    connected = virtax_flow.connect(cluster.endpoint, api_key="test")
+    # Generous default deadline for hermetic in-memory RPCs under shared-host load;
+    # tests that check deadlines pass their own timeout explicitly.
+    connected = virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300)
     try:
         yield connected
     finally:

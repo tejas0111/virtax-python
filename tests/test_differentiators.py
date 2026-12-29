@@ -28,7 +28,7 @@ def cluster():
 
 @pytest.fixture
 def client(cluster):
-    with virtax_flow.connect(cluster.endpoint, api_key="test") as connected:
+    with virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as connected:
         yield connected
 
 
@@ -79,7 +79,7 @@ def test_tight_stride_respects_budget_for_nine_steps():
 def test_cluster_differential_normalizes_failed_point_event(cluster):
     from virtax._dial import dialing
 
-    with virtax_flow.connect(cluster.endpoint, api_key="test") as setup:
+    with virtax_flow.connect(cluster.endpoint, api_key="test", timeout=300) as setup:
         setup.network.create(name="diff-fail-net")
         cluster._point_failure = "injected"
         with contextlib.suppress(virtax_flow.VirtaxError):
