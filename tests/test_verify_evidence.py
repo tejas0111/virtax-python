@@ -553,7 +553,13 @@ def test_film_manifest_requires_core_entries(film):
 def test_film_manifest_rejects_bad_raw_capture_metadata(film):
     path = film / "MANIFEST.json"
     original = path.read_text()
-    for key, value in (("sha256", "not-a-hash"), ("committed", False), ("bytes", 0)):
+    for key, value in (
+        ("sha256", "not-a-hash"),
+        ("sha256", "0" * 64),
+        ("committed", False),
+        ("bytes", 0),
+        ("bytes", 1),
+    ):
         manifest = json.loads(original)
         manifest["raw_capture"][key] = value
         path.write_text(json.dumps(manifest))

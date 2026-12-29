@@ -1268,6 +1268,7 @@ def verify_film(directory):
         missing = sorted(FILM_REQUIRED - set(files))
         require(not missing, f"manifest missing entries: {', '.join(missing)}")
         raw = manifest.get("raw_capture")
+        raw_path = directory / "raw-capture.mp4"
         require(
             isinstance(raw, dict)
             and isinstance(raw.get("path"), str)
@@ -1277,7 +1278,9 @@ def verify_film(directory):
             and type(raw.get("bytes")) is int
             and raw["bytes"] > 0
             and raw.get("committed") is True
-            and Path(str(raw.get("path"))).name == "raw-capture.mp4",
+            and Path(str(raw.get("path"))).name == "raw-capture.mp4"
+            and raw["sha256"] == files.get("raw-capture.mp4")
+            and raw["bytes"] == raw_path.stat().st_size,
             "raw_capture metadata",
         )
     except (
