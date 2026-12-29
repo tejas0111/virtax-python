@@ -4668,3 +4668,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Host load dropped; `TMPDIR=/dev/shm bash scripts/check.sh` finished with `ALL CHECKS PASSED` (exit 0): ruff, mypy (124 files), full pytest, demo, differential against official 0.1.25, 30/30 proto parity, trace verify, media, site links (0 broken), secret scan. Verifier: `PASS: 24 JSON files passed, build 14b855de77d891b0`; old bundle also 24.
 - This clears the earlier timeout uncertainty on the rules-13 incomplete-inventory fix state (`132df10`). Next: fresh blind panel on this state, and the pending submitter actions (push, form, boxd payment method).
+
+### Cycle 622 blind panel + capacity cleanup
+
+- Full gate passed after host load dropped: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,274 passed, 2 skipped, 1 xfailed); verifier PASS 24 build 14b855de77d891b0.
+- Fresh blind panel on `089bc5e`: sponsor **8/8/7 = 23/30**, veteran **8/8/6 = 22/30**, skeptical **8/7/9 = 24/30**; mean **23.0/30**. Same recurring flaws (single worker, self-reported evidence, toy workload, cut-window accounting, "stitched reruns").
+- Veteran noted a dead rules-13 branch in `capacity.py` (`(P if rules_13 else 0)` inside the non-rules-13 else — always 0). Removed: the non-rules-13 path is a no-op and now omitted; tests 202 passed, ruff clean.

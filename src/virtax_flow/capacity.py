@@ -838,19 +838,13 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 workers[w], memory, manifest.safety_margin_bytes, total, issues
             )
             incomplete |= missing
-            if rules_13:
-                if exact is not None:
-                    exact = max(0, exact - P)
-                    low = high = min(exact, total)
-                # exact is None: _slots already returned its optimistic upper
-                # bound, capped at demand. Subtracting P here too would
-                # double-count the layer adjustment on an incomplete inventory.
-            else:
-                low = max(0, low - (P if rules_13 else 0))
-                high = max(0, high - (P if rules_13 else 0))
-                # Also adjust slots_exact conservatively
-                if exact is not None:
-                    exact = max(0, exact - (P if rules_13 else 0))
+            if rules_13 and exact is not None:
+                # Rules 13 layer accounting: subtract the distinct demanded
+                # points from the physical slot count, then cap at demand.
+                # For rules <= 12, or when exact is None (incomplete RAM; keep
+                # _slots' optimistic upper bound), the numbers are unchanged.
+                exact = max(0, exact - P)
+                low = high = min(exact, total)
             lower[w], upper[w] = low, high
         report["workers"].append(
             dict(
