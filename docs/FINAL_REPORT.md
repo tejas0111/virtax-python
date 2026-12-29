@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 29 December 2026 (cycle 632)._ Written so the required
+_Last verified: 29 December 2026 (cycle 636, HEAD 455462a)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -94,6 +94,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 631 (film manifest + --film verifier; live timeout fix) | 8/7/7 = 22 | 9/7/8 = 24 | 8/8/7 = 23 | 23.0 |
 | 632–633 (raw-log cross-checks, boundary wording, committed raw capture) | 8/8/8 = 24 | 8/8/7 = 23 | 8/7/7 = 22 | 23.0 |
 | 634 (final wording; raw-log extras + TRANSACTION fix queued) | 8/6/7 = 21 | 9/8/8 = 25 | 9/8/7 = 24 | 23.3 |
+| 636 (raw-log cross-checks + docs audit fixes; stray log removed in 455462a) | 8/7/5 = 20 | 9/8/8 = 25 | 8/8/6 = 22 | 22.3 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
