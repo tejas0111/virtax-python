@@ -4646,3 +4646,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Fixed sponsor-flagged bug: for rules 13 with incomplete RAM fields (`_slots` `exact is None`), `_evaluate` zeroed `low = high = 0`, discarding the optimistic upper bound `_slots` already capped at demand (potential false `deficit` instead of `unknown`). The incomplete branch now leaves `_slots`' low/high untouched (no double P subtraction; consistent with rules 12). Commit `a19eb3e`; new parametrized test `test_rules_thirteen_incomplete_ram_keeps_optimistic_bound` (12 cases) fails on the old branch.
 - Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (ruff, mypy, **1,274 passed, 2 skipped, 1 xfailed**, demo, differential, parity, trace, media, links, secret scan); verifier PASS 24 build `14b855de77d891b0`. Test counts updated to 1,274.
+
+### Cycle 619 closing note (29 Dec, later)
+
+- A stale partial test (`test_unknown_ram_rules_13`, written before the fix was corrected) reappeared from an interrupted subagent and contradicted the fixed optimistic bound; the subagent was stopped, the file restored, and the superseded test removed (`53486ac`). Working tree clean at `53486ac`.
+- Same code state as the gate that passed earlier the same morning (1,274 passed, 2 skipped, 1 xfailed): targeted rerun of `test_capacity_gate`, `test_evidence_numbers`, `test_docs`, `test_site`, `test_verify_evidence` → 352 passed; verifier PASS 24 build 14b855de77d891b0.
+- Full `scripts/check.sh` re-runs timed out (~56% after 10 min) because an unrelated workload on the shared VM drove load average to ~24; not a test failure of this repo. Re-run when load is normal.
