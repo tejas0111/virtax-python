@@ -4,7 +4,7 @@
 
 There are two real runs here and their counts differ slightly because a client keeps sending orders while each run executes: the **checked evidence bundle** is the 28 Dec run (Fleet Cut restored **5,404**, next order **5,405**), while the **primary 1:49 screen-recording film** is a separate live 29 Dec run (pre-cut **5,446**, restored **5,456**, next order **5,457**). Both show Fleet Cut restoring equal ledgers with every pre-cut acknowledgement retained; the raw film output is in [`docs/demo/live-fleet-0125/live-transaction-fleet.json`](docs/demo/live-fleet-0125/live-transaction-fleet.json).
 
-Both methods preserved every order acknowledged before capture: 6 of 6 for the independent points and 5,396 of 5,396 for Fleet Cut. The difference was whether the ledgers agreed. Of 43 orders acknowledged **during** the 1.044 s independent capture window, 43 were absent from the earliest tier. In the Fleet Cut arm, a matched 1.914 s window from the pre-snapshot to the call's return (quiesce→capture→resume) observed 10 further acknowledgments and 1 `busy` refusal; the restored ledgers include 8 of those 10 acknowledgments (5,404 = 5,396 + 8) and every pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and their order numbers (5,405–5,406) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,258 post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 > restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced window saw 1 `busy` refusal. [Inspect the experiment](docs/TRANSACTION.md).
+Both methods kept every order acknowledged before capture: 6 of 6 for the independent points and 5,396 of 5,396 for Fleet Cut. They differed in whether the restored ledgers agreed. All 43 orders acknowledged **during** the 1.044 s independent capture window were absent from the earliest tier; Fleet Cut restored 5,404 equal on all tiers and persisted order 5,405. The full cut-window accounting is in the table below and [docs/TRANSACTION.md](docs/TRANSACTION.md).
 
 **[Watch the live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — **1:49 actual screen recording** of a live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** cluster: four microVMs, independent checkpoints, then Fleet Cut. This run reported pre-cut **5,446** acknowledged orders, restored ledgers equal at **5,456**, fresh-stack order **5,457** accepted on every tier, and **1,306** acknowledged orders missing with staggered independent points — [run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json). 1080p H.264 + AAC neural narration, burned captions; real-time boot wait skipped (labelled), 1.5× then 2.5× speed, terminal output unedited. [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Production notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
 
@@ -40,11 +40,9 @@ Earlier pinned 26 Dec numbers: independent 5 / 25 / 45 vs Fleet Cut 4,663 equal,
 | [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,404 / 5,404 / 5,404 | Persisted order 5,405 on all three tiers |
 | **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; continued from ack 171 to 183 (contiguous 172–183, total 183; the original served to 251)** |
 
-The coordinated restore included **all 5,396 pre-snapshot acknowledgments** and was a strict prefix of **7,258** orders observed after Resume. The matched cut window (1.914 s from pre-snapshot to the Fleet Cut call's return) recorded 10 further acknowledgments and 1 `busy` refusal; the restored ledgers include 8 of those 10 acknowledgments (5,404 = 5,396 + 8) and every pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and their order numbers (5,405–5,406) follow the restored prefix; admission is closed until Resume, so they are acknowledged after Resume and appear among the 7,258 post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 > restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced window observed 1 `busy` refusal. Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop. The fresh-stack next-order test started all three services on one fresh guest from restored ledger bytes; the restored-fork and session tests resume live processes and sockets.
+The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorded 10 further acknowledgments and 1 `busy` refusal. The restored ledgers include 8 of those 10 (5,404 = 5,396 + 8) and every pre-snapshot acknowledgment; the other 2 (orders 5,405–5,406) follow the restored prefix and appear among the 7,258 orders observed after Resume. Per-ack client timestamps (`cut_window_ack_times`; `cut_window_acks_in_restored` = 8; `cut_returned_after_seconds` 1.911) place the first 8 at cut start and the last 2 after Resume — a consistency pattern, not independent clock proof. [Inspect the experiment](docs/TRANSACTION.md). Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop; admission stays closed until Resume. The fresh-stack test started fresh services from restored ledger bytes; the fork and session tests resume live processes and sockets.
 
-**Restored forks resume too.** Real forks of the three Fleet Cut points kept cut ownership, were confirmed stopped before Resume, then resumed through the real guest service and accepted order **209 over TCP** on the restored web fork, with identical ledgers on all three tiers (208 → 209) — [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json).
-
-**Session continuity.** A real restored fork continued the same established TCP connection (local port 41222, no client errors) from ack **171 to 183** (contiguous 172–183, total 183), with restored ledgers equal and advancing 171 → 183; the original kept serving to **251**. Restored process memory and its established socket survived the fork alongside all three ledgers — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json).
+**Restored forks resume live state.** Real forks of the three Fleet Cut points kept cut ownership, were confirmed stopped before Resume, then resumed through the guest service and accepted order **209 over TCP** on the restored web fork, with equal ledgers on all three tiers (208 → 209) — [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json). In the separate session test, one restored fork continued the same established TCP connection (local port 41222, no client errors) from ack **171 to 183** while the original kept serving to **251**, with restored ledgers equal — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json).
 
 **Which test resumes what?** Three separate real-cluster checks make each limit explicit:
 
@@ -93,8 +91,6 @@ The latest 28 Dec procedure (virtax 0.1.25, rules 13) is at the top of [Reproduc
 
 | | |
 | - | - |
-| **Restored forks resume the next order** | [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json): real forks of the three Fleet Cut points resume stopped in-memory processes and accept order 209 equally on all tiers (208 → 209). |
-| **Session continuity** | Same TCP connection (port 41222, restored fork 171 → 183, no errors), restored ledgers equal; original kept serving to 251 — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json). |
 | **Overview films (simulation)** | [58 s cut](docs/demo/virtax-python-film-short.mp4) · [89 s full cut](docs/demo/virtax-python-film.mp4) · [captions (SRT)](docs/demo/virtax-python-film.srt) |
 | **Earlier real-cluster replay (158 s)** | [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4) · [transcript](docs/demo/real-cluster-proof-transcript.txt) · [provenance notes](docs/demo/real-cluster-proof-notes.md) · [raw evidence](evidence/cluster-2026-12-26/) |
 | **Earlier pinned 0.1.21 bundle (24 JSON)** | [evidence/cluster-2026-12-26/](evidence/cluster-2026-12-26/) · verify with default `python scripts/verify_evidence.py` |
@@ -255,7 +251,7 @@ with explore(client, machine.id, {
 winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
 ```
 
-Branches and their point are removed when the block ends. Async forms are `aexplore` and `arace`; `race(..., keep_winner=True)` leaves the winning branch alive. `compare(client, left, right)` shows changed files; `canary(client, machine, plans, port=..., probe=...)` forks, tries plans, routes the winner to a public port behind a probe and rolls back on rejection. `examples/speculate.py` runs it with no cluster.
+Branches and their point are removed when the block ends. Async forms are `aexplore`/`arace`; `race(..., keep_winner=True)` keeps the winner; `compare`, `canary` and `minimize` are covered in [`docs/BISECT.md`](docs/BISECT.md) and `examples/speculate.py` (no cluster needed).
 
 ## Use it with the official `virtax` SDK
 
@@ -272,28 +268,11 @@ with virtax.Client(API, proof=KEY) as official:
     print(graph.to_mermaid())
 ```
 
-`tests/test_compat.py` runs bisect, explore, compare, canary and lineage on the official client against the same fake; see [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md). Official SDK methods lack some per-call workflow timeouts, so `adapt()` enforces `timeout=` with a daemon worker (typed `unavailable/timed-out`, client-side only — a timed-out mutation may still land on the server). `strict=True` on readiness and `resume=`/`timeout=` on `cluster.events` are supported there.
+`tests/test_compat.py` runs bisect, explore, compare, canary and lineage on the official client against the same fake. Official SDK methods lack some per-call workflow timeouts, so `adapt()` enforces `timeout=` client-side (typed `unavailable/timed-out` — a timed-out mutation may still land on the server). See [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
 
 ## Find the broken step, without replaying the prefix
 
-`virtax_flow.bisect` is checkpointed binary search over running virtax machines. Each step runs **once**; its resulting state (memory included) is held as a point. A health check runs on a warm fork resumed from a point, and binary search finds the first bad step:
-
-```
-$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
-  result   first bad step: 6 of 8
-  culprit  migrate 6 bad
-  budget   8 steps once (+1 confirmation), 6 checks, 9 points
-  vs replay of prefixes: 36 step executions
-  vs linear in-place:    8 steps + 8 checks, 0 points
-  point  8  FAIL  0.008s (check 0.003s)  mch_…  health: FAILED
-  point  0  PASS  0.009s (check 0.003s)  mch_…  health: OK
-  point  4  PASS  0.006s (check 0.002s)  mch_…  health: OK
-  point  6  FAIL  0.005s (check 0.002s)  mch_…  health: FAILED
-  point  5  PASS  0.004s (check 0.002s)  mch_…  health: OK
-  point  6  FAIL  0.007s (check 0.003s)  mch_…  health: FAILED  # confirmation
-```
-
-Every point carries `virtax_flow.bisect.run` and `virtax_flow.bisect.step` labels. `abisect` is the async form, `on_probe` streams probes, and `keep_points=True` leaves the chain. For non-monotonic failures, `virtax_flow.minimize()` applies ddmin over warm forks (`python -m virtax_flow minimize examples/bisect-scenario.json --simulate`). Linear pass (8 steps + 8 checks, no points) is simpler when a cheap check can safely run after every step; `bisect` is for expensive, destructive or state-isolated checks and assumes monotonic failure. Default `--strategy auto` measures capture, fork, step and check costs and chooses `segmented` or `checkpointed` (both run each check on a fresh fork); `--strategy linear` or `allow_in_place=True` allows in-place checks when safe. See [`docs/BISECT.md`](docs/BISECT.md) for full accounting, confirmation rules and prior art.
+`virtax_flow.bisect` is checkpointed binary search over running virtax machines. Each step runs **once**; its state (memory included) is held as a point, and a health check runs on a warm fork. `python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed` finds `first bad step: 6 of 8` with 6 checks and 9 points instead of 36 prefix replays. `abisect`, `minimize` (ddmin over forks), cost-driven `--strategy auto`, labels and accounting are in [`docs/BISECT.md`](docs/BISECT.md).
 
 ## Warm VMs for tests
 
@@ -307,9 +286,7 @@ def test_checkout(virtax_client, virtax_sandbox):
     assert answer.ok and answer.text.strip() == virtax_sandbox.name
 ```
 
-Async tests have the same pair as `avirtax_client` and `avirtax_sandbox`. Override `virtax_client` in `conftest.py` to point the kit at a real cluster instead of the fake. Why this is cheap: virtax publishes its own medians — capture 0.118 s, disk copy 0.052 s, start from point 0.087 s, cold boot 0.685 s (<https://docs.virtax.dev/internals/performance.md>) — on their hardware, not ours; see [`docs/research/performance.md`](docs/research/performance.md).
-
-Both fixtures come from the package's pytest plugin and work against the fake (the plugin registers on install; `-p no:virtax` turns it off for a run):
+Async tests use `avirtax_client` / `avirtax_sandbox`; override `virtax_client` in `conftest.py` to point the kit at a real cluster. Virtax publishes its own medians — capture 0.118 s, disk copy 0.052 s, start from point 0.087 s, cold boot 0.685 s ([docs](https://docs.virtax.dev/internals/performance.md)) — on their hardware, not ours. Both fixtures come from the pytest plugin, which registers on install (`-p no:virtax` disables it):
 
 <!-- test: branches -->
 ```python
@@ -349,7 +326,7 @@ with control() as cluster:                 # 127.0.0.1, a free port
 
 ## Demo and interactive replay
 
-- The [1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4) (actual screen recording of a live 29 Dec 0.1.25/rules-13 Fleet Cut run; [run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json)), the [87 s summary film](docs/demo/winning-proof-0125.mp4) (motion reconstruction of the checked 28 Dec bundle; earlier [26 Dec 0.1.21/rules-10 film](docs/demo/winning-proof.mp4) kept for comparison), simulated [58 s](docs/demo/virtax-python-film-short.mp4) / [89 s](docs/demo/virtax-python-film.mp4) overviews (1080p, captions [SRT](docs/demo/virtax-python-film.srt) / [VTT](docs/demo/virtax-python-film.vtt)) and earlier [158 s real-cluster replay](docs/demo/real-cluster-proof.mp4) are linked above; the simulated films come from fake-plane runs, built by `scripts/make_film.py --pillow` and `scripts/film_render.py`. [Paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the latest bundle.
+- The live-run film, 87 s summary film, simulated [58 s](docs/demo/virtax-python-film-short.mp4) / [89 s](docs/demo/virtax-python-film.mp4) overviews ([captions SRT](docs/demo/virtax-python-film.srt) / [VTT](docs/demo/virtax-python-film.vtt)) and earlier [158 s real-cluster replay](docs/demo/real-cluster-proof.mp4) are linked above; the simulated films come from fake-plane runs, built by `scripts/make_film.py --pillow` and `scripts/film_render.py`. [Paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the latest bundle.
 - [`replay.html`](site/replay.html) steps through **204 recorded events** from six workflow stages using [`site/assets/trace.json`](site/assets/trace.json); verify with `python scripts/record_trace.py --verify`. Against a cluster: `python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4`.
 - Landing page <https://tejas0111.github.io/virtax-python/> (source [`site/index.html`](site/index.html)), docs <https://tejas0111.github.io/virtax-python/docs.html>; static, runs locally with `python -m http.server -d site` or `docker compose up site`.
 

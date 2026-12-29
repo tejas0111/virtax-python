@@ -74,109 +74,93 @@ forks expose a rollback that hides a SQLite order and verify its repair.
 
 ## Longer description (ready to paste)
 
-Fleet Cut preserved every pre-cut acknowledgment across three networked guests on one physical worker.
-In a real web/db/cache workload, a fourth guest submitted orders outside the
-cut. Fair back-to-back independent points (1.044 s span) restored web/db/cache
-at 6/34/42 and lost 43 of 43 capture-window acknowledgments from the earliest
-tier; a separate staggered-capture run missed 1,337 acknowledged orders
-(2,672 / 3,347 / 4,011, range 2,673–4,009). A fresh stack rejected order 7
-without writing. **Fleet Cut** closed admission, drained writes and held all
-three guests through capture and point readiness. All three ledgers ended at
-5,404, preserving all 5,396 pre-snapshot acknowledgments, and a fresh stack
-persisted order 5,405 on every tier. In a matched cut-window measurement
-between the pre-snapshot and the Fleet Cut call's return (1.914 s), the client
-received 10 further acknowledgments and 1 busy refusal; the restored ledgers
-include 8 of those 10 acknowledgments (5,404 = 5,396 + 8) and every
-pre-snapshot acknowledgment. The other 2 are not in the restored ledgers and
-their order numbers (5,405–5,406) follow the restored prefix; admission is closed
-until Resume, so they are acknowledged after Resume and appear among the 7,258
-post-Resume orders (client acknowledgments at cut return: 5,396 + 10 = 5,406 >
-restored 5,404). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments; the fenced
-window observed 1 busy refusal. The fresh services ran together on one
-guest using restored ledger bytes. Separately, real forks of all three cut
+Fleet Cut preserved every pre-cut acknowledgment across three networked guests
+on one physical worker. In a real web/db/cache workload, a fourth guest
+submitted orders outside the cut. Back-to-back independent points (1.044 s
+span) restored web/db/cache at 6/34/42 and lost 43 of 43 capture-window
+acknowledgments from the earliest tier; a separate staggered-capture run missed
+1,337 acknowledged orders (2,672 / 3,347 / 4,011, range 2,673–4,009). A fresh
+stack rejected order 7 without writing. **Fleet Cut** closed admission, drained
+writes and held all three guests through capture and point readiness. All three
+ledgers ended at 5,404, preserving all 5,396 pre-snapshot acknowledgments, and a
+fresh stack persisted order 5,405 on every tier. In the matched 1.914 s cut
+window the client saw 10 further acknowledgments and 1 busy refusal: 8 are in
+the restored ledgers and 2 arrive after Resume among the 7,258 post-Resume
+orders; per-ack client timestamps match that sequence (a consistency pattern,
+not independent clock proof — full accounting in `README.md` and
+[`TRANSACTION.md`](TRANSACTION.md)). Separately, real forks of all three cut
 points resumed their stopped processes through the guest service and durably
-accepted order 209 equally on all three tiers (fork-continue-live.json).
+accepted order 209 equally on all three tiers. In a separate one-guest session
+test, one restored fork continued the same established TCP connection (local
+port 41222) from ack 171 to 183 while the original kept serving to 251.
 
-Eight real memory points yielded eight warm forks with inherited SQLite TEMP session markers.
-The new reader always passed. The old reader missed acknowledged `order-42`
-at boundary 2 and recovered at 3. Dual-write made both readers pass throughout.
+Eight real memory points yielded eight warm forks with inherited SQLite TEMP
+session markers. The new reader always passed; the old reader missed
+acknowledged `order-42` at boundary 2 and recovered at 3; dual-write made both
+pass throughout.
 
-**Session continuity: the established TCP connection persisted.** A real restored
-fork continued the same established TCP connection (local port 41222, from ack
-171 to 183, contiguous 172–183, total 183, no errors) with the restored ledgers
-equal (171 → 183); the original machine kept serving to 251. The restored
-process memory and its established TCP socket survived the fork alongside all
-three ledgers.
+**Coordinator recovery:** after SIGKILL at the first Quiesce acknowledgment,
+first journaled point or first Resume acknowledgment, the three drills
+recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); all
+replays succeeded. **Paired benchmark:** ten trials alternated arm order; at
+first read after restore, independent epochs diverged in 4/10 pairs and Fleet
+Cut matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95
+1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut — a small
+observational sample, not a capture-time consistency rate.
 
-**[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three drills recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points) respectively. All three replays succeeded and certified their journaled point sets.
+Verify offline: `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
+→ `PASS: 24 JSON files passed, build 14b855de77d891b0`; the pinned 0.1.21
+bundle via `python scripts/verify_evidence.py`
+→ `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. See
+`tests/test_verify_evidence.py` for tamper tests.
 
-**[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Ten trials alternated arm order by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
-
-Verify offline: latest rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
-`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` → `PASS: 24 JSON files passed, build 14b855de77d891b0`.
-Earlier pinned rules-10 bundle (24 JSON): `python scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
-See `tests/test_verify_evidence.py` for tamper tests.
-
-The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow capacity
-gate, cost-bounded checkpointed bisect, speculative execution/canary, warm-VM
-pytest fixtures, a typed sync+async client, vendored official protos (30/30
-descriptors byte-identical to 0.1.23 through 0.1.25, 30/30 each) and a 204-event verified replay.
+The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow
+capacity gate, cost-bounded checkpointed bisect, speculative execution/canary,
+warm-VM pytest fixtures, a typed sync+async client, vendored official protos
+(30/30 descriptors byte-identical across 0.1.23–0.1.25) and a 204-event
+verified replay.
 
 **Current upstream status:** source, vendored protos and the SDK adapter are
-synced to official virtax **0.1.23** (rules 12; descriptors byte-identical across official 0.1.23–0.1.25, 30/30 each, 27/27
-dual-SDK checks on the fake), while the latest live evidence was captured on
-virtax **0.1.25** (build `14b855de77d891b0`, rules 13; 13/13 conformance, 0
-differential differences against official 0.1.25). The capacity gate accepts
-rules 1–13: it blocks a point over a `lost` disk (`disk_lost`), and for
-rules 13 computes physical slots minus the number of distinct demanded points,
-then caps at demand (`layer_accounting="conservative_shared_layers"`) as a
-conservative shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains pinned
-on **virtax 0.1.21 / rules 10** (build `8c7846ee18fee6db`) for reproducibility —
-see [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
+synced to official virtax **0.1.23** (rules 12; descriptors byte-identical
+across official 0.1.23–0.1.25, 30/30 each, 27/27 dual-SDK checks on the fake),
+while the latest live evidence was captured on virtax **0.1.25** (build
+`14b855de77d891b0`, rules 13; 13/13 conformance, 0 differential differences
+against official 0.1.25). The capacity gate accepts rules 1–13: it blocks a
+point over a `lost` disk (`disk_lost`), and for rules 13 computes physical
+slots minus the number of distinct demanded points, then caps at demand
+(`layer_accounting="conservative_shared_layers"`) as a conservative
+shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains
+pinned on **virtax 0.1.21 / rules 10** (build `8c7846ee18fee6db`) — see
+[UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
-**Latest real-cluster evidence (28 Dec 2026):** the 24-report evidence bundle
-passed on a fresh single-node virtax 0.1.25 cluster (KVM host 8 vCPU / 32 GiB,
+**Latest real-cluster evidence (28 Dec 2026, `evidence/cluster-2026-12-28-0125/`):**
+24 reports on a fresh single-node virtax 0.1.25 cluster (KVM host 8 vCPU / 32 GiB,
 build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`, one
-worker) and is committed under `evidence/cluster-2026-12-28-0125/`:
-conformance 13/13; benchmark medians cold boot 1.848 s, capture 0.0946 s, disk
-copy 0.00205 s, start from point 0.0231 s; live dual-SDK differential against
-official 0.1.25 with 0 differences; bisect culprit step 6; state-fidelity
-(including server workload) identical; schedules 2 pass / 4 fail; horizon break
-at 2, recovery at 3; SQLite horizon consistent; guest hooks verified (plus
-command-executing follow-up); Fleet Cut and fleet-cut-fenced consistent (3
-points, fenced run 88.23 s); transaction-fleet back-to-back 6/34/42 vs Fleet
-Cut 5,404 equal with order 5,405 persisted on all tiers; restored forks
-accepted order 209 (208 → 209); established TCP session survived on port 41222
-(restored fork continued acks 171 → 183, contiguous 172–183; original served to 251); three SIGKILL drills recovered in 0.55 / 0.75 /
-1.13 s; paired benchmark 4/10 independent divergence vs 0/10 Fleet Cut;
-cleanup ok. The rules-13 capacity gate returned `deficit` on two 640 MiB
-points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
-had `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline pool
-fit (flow 12, missing 0), warm flow 0 (missing 12), losing `worker-0` leaves
-12 missing (warm and pool deficit 12); advice recommends 1 additional
-12-slot worker with both points copied to `worker-0`. Rules-13 accounting is a conservative bound, not exact
-cluster fit.
+worker): conformance 13/13; medians cold boot 1.848 s, capture 0.0946 s, disk
+copy 0.00205 s, start 0.0231 s; live dual-SDK differential 0 differences; bisect
+step 6; state-fidelity identical; schedules 2 pass / 4 fail; horizon 2 → 3;
+guest hooks verified; Fleet Cut and fleet-cut-fenced consistent (88.23 s fenced);
+Fleet Cut 5,404 equal / order 5,405 persisted; fork order 209 (208 → 209);
+session 171 → 183 on port 41222 (original to 251); recovery 0.55 / 0.75 / 1.13 s;
+paired benchmark 4/10 divergence vs 0/10; rules-13 capacity gate `deficit`
+(`worker-0` `slots_exact=42`, `slots_known=12`, `slots_possible=12`; advice: 1
+additional 12-slot worker, conservative bound); cleanup ok.
 
-**Earlier pinned real-cluster evidence (26 Dec 2026):** the 24-report evidence
-bundle passed on a real single-node virtax 0.1.21 cluster (KVM-hosted Linux
-6.18, build `8c7846ee18fee6db`, rules 10, 2 members) and remains committed
-under `evidence/cluster-2026-12-26/`: conformance 13/13; benchmark medians
-1.815 / 0.168 / 0.005 / 0.044 s; differential identical on 14 compared fields;
-bisect step 6; schedules 2/4; horizon break 2 / recovery 3; guest hooks
-verified; Fleet Cut fence epochs 168/88/9 → 169/89/10; real rules-10 capacity
-gate returned `deficit` (baseline pool and warm both 6/6 fit on `worker-0`,
-one-worker loss leaves 6 missing, advice: 1 additional worker); restored order
-210; `pytest -m cluster` 2/2.
+**Earlier pinned evidence (26 Dec 2026, `evidence/cluster-2026-12-26/`):**
+24 reports on a real single-node virtax 0.1.21 cluster (build
+`8c7846ee18fee6db`, rules 10, 2 members): conformance 13/13; medians 1.815 /
+0.168 / 0.005 / 0.044 s; bisect step 6; schedules 2/4; horizon 2 → 3; guest
+hooks verified; Fleet Cut fence epochs 168/88/9 → 169/89/10; rules-10 capacity
+gate `deficit` (one-worker loss leaves 6 missing, advice: 1 additional worker);
+restored order 210; `pytest -m cluster` 2/2.
 
 **Honest scope:** each single-node cluster had one worker, so multi-worker
-failure injection was not possible. The fresh-stack next-order checks restart
-fresh services from restored ledger bytes; separate real-fork and session tests
-resume the stopped processes and established TCP connection on all restored
-tiers. The local TCP demo uses fake point bookkeeping. The original idle state
-check was followed by a real TCP listener and seeded file test
-(`state-fidelity-server.json`). The 204-event replay and 58 s / 89 s films are
-fake-plane overviews. The 158 s terminal replay typesets captured real output
-with waits omitted and labelled. See `evidence/` for raw results and
+failure injection was not possible. Fresh-stack next-order checks restart fresh
+services from restored ledger bytes; separate real-fork and session tests
+resume stopped processes and the established TCP connection. The local TCP demo
+uses fake point bookkeeping; the 204-event replay and 58 s / 89 s films are
+fake-plane overviews; the 158 s terminal replay typesets captured real output
+with waits omitted and labelled. See `evidence/` and
 `docs/FINAL_HANDOFF.md` to reproduce on another cluster.
 
 ## What was built with virtax (criteria notes)
@@ -228,7 +212,7 @@ with waits omitted and labelled. See `evidence/` for raw results and
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
 - [x] `pytest -q` → `1283 passed, 2 skipped, 1 xfailed` without cluster credentials.
-- [x] Run `./scripts/check.sh` on the final revision (re-run 27 Dec 2026; see `docs/PROGRESS.md` cycle 313).
+- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,283 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 629).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [ ] Push `site/` and host the live-run film (`site/assets/live-fleet-0125.mp4`) and summary film (`site/assets/winning-proof-0125.mp4`), then verify anonymous playback before filing (public URL needs `site/` pushed).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

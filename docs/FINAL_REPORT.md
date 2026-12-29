@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 28 December 2026 (cycle 609)._ Written so the required
+_Last verified: 29 December 2026 (cycle 630)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -89,6 +89,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 624 (blind panel; verifier/site hardening queued) | 7/8/6 = 21 | 9/8/7 = 24 | 7/8/6 = 21 | 22.0 |
 | 625 (verifier provenance + site readability) | 8/7/7 = 22 | 8/8/7 = 23 | 6/7/6 = 19 | 21.3 |
 | 627 (actual live screen-recording film) | 8/8/7 = 23 | 8/7/7 = 22 | 8/9/8 = 25 | 23.3 |
+| 629 (benchmark/session docs + overhead disclosure) | 8/8/7 = 23 | 8/7/6 = 21 | 8/8/8 = 24 | 22.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

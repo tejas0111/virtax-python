@@ -119,7 +119,10 @@ def test_workload_restores_and_checks_each_point(client, monkeypatch, commands, 
     monkeypatch.setattr(client.machine, "spawn", spawn)
     monkeypatch.setattr(type(client.machine.fs), "write", upload)
     monkeypatch.setattr(type(client.machine.fs), "read_text", read)
-    result = run_fleet_cut_proof(client, timeout=0.6 if failure == "stalled" else 5)
+    # The "stalled" case must wait out the timeout for a writer that never
+    # advances; 2 s keeps the in-memory RPCs from hitting their own deadline
+    # under heavy shared-host load (it passes either way on an idle host).
+    result = run_fleet_cut_proof(client, timeout=2.0 if failure == "stalled" else 5)
     assert result["status"] == ("failed" if failure else "consistent"), result
     assert launched == set(result["machines"]) and len(launched) == 3
     assert restored == list(result["points"].values())

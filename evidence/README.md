@@ -39,7 +39,7 @@ keeps its own rules-10 capacity measurement and is also 24 JSON files.
 | - | - |
 | Cluster build | `14b855de77d891b0` (rules 13) |
 | Members | 2 (`worker-0` + `ingress-0`), one worker |
-| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`, 240 MB). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
+| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; same digest is mirrored at `:24h`; both re-pushed 29 Dec 2026 12:50 UTC with image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`, 240 MB — ttl.sh tags expire). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
 | Host | single-node KVM, 8 vCPU / 32 GiB |
 | Manifest generated | 2026-12-28T19:51:28Z |
 

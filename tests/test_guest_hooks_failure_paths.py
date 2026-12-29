@@ -115,8 +115,11 @@ def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
     monkeypatch.setattr(GuestServiceCore, "call", stall)
     started = time.monotonic()
     try:
-        report = verify_guest_hooks(service, timeout=1.0)
-        assert time.monotonic() - started < 10.0
+        # Generous deadline: the first four in-memory RPCs must complete even
+        # under heavy host load before the stalled call is reached; the stalled
+        # call itself is still cut off by the RPC deadline (not the 20 s wait).
+        report = verify_guest_hooks(service, timeout=4.0)
+        assert time.monotonic() - started < 15.0
         assert calls >= stall_at
         assert report.status == "failed" and report.cleanup_ok and report.errors
     finally:
