@@ -4835,3 +4835,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
   - Fixed the only two broken relative links in repo markdown: `docs/archive/JUDGES.md` (`../../evidence/cluster-2026-12-26/`) and `docs/demo/live-run/REPORT.md` (`../live-run.mp4`).
   - `docs/PRODUCT_SPEC.md` command name `python -m virtax` -> `python -m virtax_flow`.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 155.8 s, exit 0; reviewer APPROVED (facts, manifest diff, links, 150 targeted tests). Remaining panel flaws structural/user-gated (single worker, cooperative fence, Quiesce-boundary rollback, self-attested manifests, toy sequential ledger, unpushed site).
+
+### Cycle 642 (29 Dec 2026) — keep earlier 26 Dec numbers out of primary narrative
+
+- Cycle 642 blind panel on `2f4dbe6`: sponsor **8/6/6 = 20/30** (package 7), veteran **9/7/8 = 24/30** (package 8), skeptical **8/8/5 = 21/30** (package 6); mean **21.7/30**; rank unsupported. Judges noted the working tree was dirty during review (edits were in progress); committed below.
+- Actionable clarity fix: removed earlier 26 Dec 2026 numeric details (4,663 / 5 / 25 / 45 / 110 of 111 / 3.200 medians) from the primary README narrative and top film paragraph, `site/docs.html` old-film line, and `docs/SUBMISSION_FORM.md` earlier-bundle paragraph; links to the pinned `evidence/cluster-2026-12-26/` bundle and 26 Dec film remain as comparison only, so primary claims carry only the 28 Dec checked bundle and 29 Dec live film numbers. 33 docs/evidence/site tests pass; reviewer APPROVED.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 122.2 s, exit 0.

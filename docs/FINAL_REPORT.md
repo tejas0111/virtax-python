@@ -100,6 +100,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 639 (source-delta note; README 291 lines; clean gate) | 9/7/8 = 24 | 8/7/7 = 22 | 9/8/8 = 25 | 23.7 |
 | 640 (raw-capture manifest consistency; site API table names) | 8/8/8 = 24 | 7/7/8 = 22 | 8/7/6 = 21 | 22.3 |
 | 641 (rerun-duration note, broken links, spec command name) | 8/7/7 = 22 | 8/7/8 = 23 | 7/7/6 = 20 | 21.7 |
+| 642 (primary narrative stripped of 26 Dec numbers) | 8/6/6 = 20 | 9/7/8 = 24 | 8/8/5 = 21 | 21.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

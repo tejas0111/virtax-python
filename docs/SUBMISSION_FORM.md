@@ -150,12 +150,10 @@ paired benchmark 4/10 divergence vs 0/10; rules-13 capacity gate `deficit`
 additional 12-slot worker, conservative bound); cleanup ok.
 
 **Earlier pinned evidence (26 Dec 2026, `evidence/cluster-2026-12-26/`):**
-24 reports on a real single-node virtax 0.1.21 cluster (build
-`8c7846ee18fee6db`, rules 10, 2 members): conformance 13/13; medians 1.815 /
-0.168 / 0.005 / 0.044 s; bisect step 6; schedules 2/4; horizon 2 → 3; guest
-hooks verified; Fleet Cut fence epochs 168/88/9 → 169/89/10; rules-10 capacity
-gate `deficit` (one-worker loss leaves 6 missing, advice: 1 additional worker);
-restored order 210; `pytest -m cluster` 2/2.
+24 reports on a real single-node virtax 0.1.21/rules-10 cluster (build
+`8c7846ee18fee6db`); kept pinned for reproducibility, with its own
+`README`/verifier output. Its 26 Dec numbers are intentionally not mixed into
+the primary 28 Dec claims above.
 
 **Honest scope:** each single-node cluster had one worker, so multi-worker
 failure injection was not possible. Fresh-stack next-order checks restart fresh
