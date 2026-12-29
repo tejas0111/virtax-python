@@ -96,6 +96,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 634 (final wording; raw-log extras + TRANSACTION fix queued) | 8/6/7 = 21 | 9/8/8 = 25 | 9/8/7 = 24 | 23.3 |
 | 636 (raw-log cross-checks + docs audit fixes; stray log removed in 455462a) | 8/7/5 = 20 | 9/8/8 = 25 | 8/8/6 = 22 | 22.3 |
 | 637 (site branding fix; clean tree; 1,290 tests) | 8/7/7 = 22 | 9/8/8 = 25 | 8/6/7 = 21 | 22.7 |
+| 638 (README slimming + explore timeout hardening queued) | 9/7/7 = 23 | 8/7/7 = 22 | 7/6/7 = 20 | 21.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

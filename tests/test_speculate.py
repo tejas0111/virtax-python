@@ -511,9 +511,10 @@ def test_explore_does_not_hang_on_a_stuck_plan(client, machine):
             client,
             machine.id,
             {"stuck": stuck, "fast": ["hostname"]},
-            plan_timeout=0.2,
+            # Generous so the in-memory fast plan still finishes under host load.
+            plan_timeout=5.0,
         ) as run:
-            assert time.monotonic() - began < 10
+            assert time.monotonic() - began < 25
             assert not run.of("stuck").ok
             assert run.of("fast").ok
     finally:

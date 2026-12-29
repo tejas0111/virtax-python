@@ -203,73 +203,15 @@ flowchart LR
 
 ## What the SDK does with virtax
 
-Every operation is a real call of the API's own services (`virtax.control.*`), not a re-implementation. Highlights:
-
-```python
-# Machine from an OCI image, with a net device, waiting for it to run
-machine = client.machine.create(boot.id, cpus=2, memory=2 * 1024**3,
-    args=["httpd", "-f", "-p", "8080"],
-    devices=[client.machine.device.net("eth0", network.id)], wait=True)
-
-# Streaming exec (Inside/Exec, bidi)
-result = client.machine.exec(machine.id, ["sh", "-c", "cat"], input=b"hello")
-assert result.text == "hello" and result.code == 0
-
-# Files through the API (Fs/Write client stream, Fs/Read server stream)
-client.machine.fs.write(machine.id, "/etc/app.conf", "port=8080\n", mode=0o600)
-assert client.machine.fs.read_text(machine.id, "/etc/app.conf") == "port=8080\n"
-
-# Fork in four steps (Machine/Capture, Disk/Copy, Machine/Create from point)
-fork = client.machine.fork(machine.id, name="canary")
-
-# A wait that follows events (Cluster/Events + Machine/Get)
-stopped = client.machine.until(machine.id, "stopped", timeout=30)
-
-# Typed failures
-try:
-    client.machine.get("mch_0000000000000000000")
-except virtax_flow.VirtaxError as error:
-    assert error.failure.class_ == "missing"
-    assert error.code == "no-such-machine"
-    assert error.failure.type == "virtax.machine.NoSuchMachine"
-```
+Every operation is a real call of the API's own services (`virtax.control.*`), not a re-implementation: machines from OCI images, streaming `Inside/Exec`, `Fs/Read`/`Fs/Write`, fork in four steps (`Machine/Capture` → `Disk/Copy` → `Machine/Create`), event-driven waits (`machine.until` follows `Cluster/Events`), and typed failures (`VirtaxError.failure.class_`, `.code`, `.type`). Full API coverage and runnable samples: [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md), [`docs/TUTORIAL.md`](docs/TUTORIAL.md), `examples/`.
 
 ## Many futures, one winner
 
-`virtax_flow.speculate` runs the same starting state N ways and keeps the winner; each branch resumes from the same running memory, so alternatives cost a copy-on-write disk, not a boot.
-
-```python
-from virtax_flow.speculate import explore, race
-
-with explore(client, machine.id, {
-    "a": ["sh", "-c", "migrate --variant a"],
-    "b": ["sh", "-c", "migrate --variant b"],
-}) as run:
-    for outcome in run.outcomes:
-        print(outcome.plan, outcome.ok, outcome.seconds)
-    winner = run.best()        # fastest success (or fastest if none)
-
-winner = race(client, machine.id, {"a": [...], "b": [...]})   # all at once
-```
-
-Branches and their point are removed when the block ends. Async forms are `aexplore`/`arace`; `race(..., keep_winner=True)` keeps the winner; `compare`, `canary` and `minimize` are covered in [`docs/BISECT.md`](docs/BISECT.md) and `examples/speculate.py` (no cluster needed).
+`virtax_flow.speculate` runs the same starting state N ways and keeps the winner; each branch resumes from the same running memory, so alternatives cost a copy-on-write disk, not a boot (`explore`/`race`, async `aexplore`/`arace`, `keep_winner=True`). `compare`, `canary` and `minimize` are covered in [`docs/BISECT.md`](docs/BISECT.md) and `examples/speculate.py` (no cluster needed).
 
 ## Use it with the official `virtax` SDK
 
-`virtax_flow` installs alongside boxd's official `virtax` Python SDK. Wrap an official client to run the workflows directly:
-
-```python
-import virtax
-from virtax_flow import adapt, bisect, explore, compare, canary, Lineage
-
-with virtax.Client(API, proof=KEY) as official:
-    client = adapt(official)
-    result = bisect(client, steps, ["health"], from_=machine_id)
-    graph = Lineage.from_client(client)
-    print(graph.to_mermaid())
-```
-
-`tests/test_compat.py` runs bisect, explore, compare, canary and lineage on the official client against the same fake. Official SDK methods lack some per-call workflow timeouts, so `adapt()` enforces `timeout=` client-side (typed `unavailable/timed-out` — a timed-out mutation may still land on the server). See [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
+`virtax_flow` installs alongside boxd's official `virtax` Python SDK; `adapt(official_client)` runs the workflows directly. `tests/test_compat.py` runs bisect, explore, compare, canary and lineage on the official client against the same fake. Official SDK methods lack some per-call workflow timeouts, so `adapt()` enforces `timeout=` client-side (typed `unavailable/timed-out` — a timed-out mutation may still land on the server). See [`docs/COEXISTENCE.md`](docs/COEXISTENCE.md).
 
 ## Find the broken step, without replaying the prefix
 
@@ -303,27 +245,12 @@ with control() as cluster:
 
 ## Production behaviour
 
-- **Typed failures**: `MissingError`, `ConflictError`, `ExhaustedError`, `ForbiddenError`, `InvalidError`, `UnavailableError` — all `VirtaxError`, with `.failure.code` and fields.
-- **Retries with backoff** for failures that changed nothing (`no-leader`, `api-unreachable`), never for `outcome-unknown` (a retried create can make a second machine). `Retry` controls attempts, backoff and retried codes.
-- **Leader fallback**: `connect(follow_leader=True)` moves to the leading control node when a call cannot reach the cluster, or call `client.follow_leader()`; in-flight calls finish on the old channel.
-- **One config object**: `connect(config=ClientConfig(endpoint=..., retry=Retry(...), ...))`.
-- **Logging** under the `virtax` logger: calls and retries, never request bodies or keys.
-- **Interceptors** (`interceptors=` on either client or `ClientConfig`) for tracing, auth and metrics; kept when following a leader.
-- **Timeouts** on every call, context managers, sync and async, configurable user-agent.
+- **Typed failures** (`MissingError`, `ConflictError`, `ExhaustedError`, `ForbiddenError`, `InvalidError`, `UnavailableError`, all `VirtaxError`) and **retries with backoff** for failures that changed nothing (`no-leader`, `api-unreachable`), never for `outcome-unknown`.
+- **Leader fallback** via `connect(follow_leader=True)` / `client.follow_leader()`; one `ClientConfig`; logging under `virtax` (never bodies/keys); interceptors; per-call timeouts; context managers; sync and async.
 
 ## The fake control plane
 
-`virtax_flow.testing.control()` starts an in-memory gRPC server implementing cluster services: a real event log, machine files shared by `exec`/`fs`, and API failure messages in the details trailer.
-
-```python
-from virtax_flow.testing import control
-import virtax_flow
-
-with control() as cluster:                 # 127.0.0.1, a free port
-    client = virtax_flow.connect(cluster.endpoint, api_key="test")
-    machine = client.machine.create(client.image.oci("busybox").id, wait=True)
-    assert client.machine.exec(machine.id, ["hostname"]).text.strip() == machine.name
-```
+`virtax_flow.testing.control()` starts an in-memory gRPC server implementing cluster services over a real socket: event log, machine files shared by `exec`/`fs`, failure details, and stateful guest models; it is what the hermetic tests and local demos run against (`examples/demo.py`).
 
 ## Demo and interactive replay
 
@@ -342,15 +269,7 @@ $ pytest -q
 1290 passed, 2 skipped, 1 xfailed
 ```
 
-A pytest plugin registers on install, so tests of code built on virtax need no fixture imports:
-
-```python
-def test_my_tool(virtax_client):
-    boot = virtax_client.image.oci("docker.io/library/busybox:1.37")
-    machine = virtax_client.machine.create(boot.id, wait=True)
-    assert virtax_client.machine.exec(machine.id, ["hostname"]).ok
-```
-
+A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).
 Every claim is traced to a test in `tests/`: event waits and streams (`test_events.py`, `test_streams.py`); fork/branch/exec/files (`test_machine.py`); typed failures, retries, leader fallback and async parity (`test_errors.py`, `test_production.py`, `test_async*.py`); speculate, bisect and cost planner (`test_speculate.py`, `test_bisect.py`, `test_planner*.py`); warm fixtures (`test_pytest_plugin.py`); guest service, Fleet Cut, recovery, fence workload and TCP transaction (`test_guest_service.py`, `test_fleet_cut.py`, `test_fleet_recovery.py`, `test_fleet_workload.py`, `test_fleet_live.py`, `test_transaction_fleet.py`); schedules, horizon, capacity gate/flow oracle, state fidelity, evidence verifier (`test_schedules.py`, `test_horizon.py`, `test_capacity_*.py`, `test_state.py`, `test_verify_evidence.py`); docs, site, CLI, conformance, parser properties, optional cluster smoke (`test_docs.py`, `test_site.py`, `test_cli.py`, `test_conformance.py`, `test_properties.py`, `test_cluster.py`). See [`docs/API_COVERAGE.md`](docs/API_COVERAGE.md) and [`docs/TUTORIAL.md`](docs/TUTORIAL.md). `./scripts/check.sh --coverage` measures coverage (generated stubs excluded); do not use `pytest --cov` because the plugin imports `virtax_flow` first. `ruff` and `mypy` pass in CI.
 
 ## Stack and why
