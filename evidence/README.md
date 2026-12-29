@@ -88,6 +88,20 @@ transaction-live summary plus conformance, benchmark medians, bisect,
 lineage, guest-hooks, fleet-cut, schedules and horizon summaries. Missing or
 tampered logs fail verification (`tests/test_verify_evidence.py` covers each).
 
+**Source delta since the 28 Dec bundle.** Changes after this bundle:
+`scripts/live_transaction_fleet.py` gained the opt-in `--progress` stderr lines
+(stdout JSON unchanged) and its default per-wait timeout rose 300 → 480 s;
+`src/virtax_flow/capacity.py` removed a dead rules-13 conditional and, for
+rules-13 inventories with incomplete RAM, keeps the optimistic upper bound
+instead of zeroing it (the bundle's complete-inventory capacity result is
+unchanged); `scripts/make_manifest.py` was added, `scripts/prove-extras.sh`
+passes `--progress`, and `scripts/verify_evidence.py` gained the raw-log and
+film checks. No guest code changed; remaining changes are tests/docs. Current code was re-run live on wide-bay on
+29 Dec 2026: conformance 13/13 and a fresh `live_transaction_fleet.py` run
+(271.8 s, consistent, cleanup ok, pre 5,580 → restored 5,588 equal → next 5,589
+accepted; staggered missing 1,369). Those re-runs are not part of this checked
+bundle; the bundle's own numbers stay as recorded.
+
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
 failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate
 run) stay as documented.
