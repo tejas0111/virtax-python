@@ -4712,3 +4712,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Primary film is now the live screen recording across README, `site/index.html`, `site/docs.html`, `docs/SUBMISSION_FORM.md`, `FINAL_HANDOFF`, `REVIEW`, `FINAL_REPORT`; the 87 s proof film is the companion motion reconstruction of the checked 28 Dec bundle. Site copies: `site/assets/live-fleet-0125.mp4` (byte-identical, new sync test) and `site/assets/live-fleet-poster.jpg`.
 - Reviewer subagent requested changes: fixed Markdown link syntax inside HTML, restored punctuation in VTT cues (timestamp-only comma conversion), and corrected the omitted-0–4 s disclosure in REPORT/transcript.
 - Gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,281 passed, 2 skipped, 1 xfailed), verifier PASS 24 both bundles.
+
+### Cycle 628 (29 Dec 2026) — blind panel on live-film build; two-runs note
+
+- Fresh blind panel on `70909f2` (actual live-run film primary, 1,281 tests): sponsor **8/8/7 = 23/30**, veteran **8/7/7 = 22/30**, skeptical **8/9/8 = 25/30**; mean **23.3/30**. Skeptic explicitly credited the screen recording as real cluster evidence; remaining flaws are structural (single worker, self-attested manifest, app fence, conservative capacity). Veteran noted the headline 5,404 differs from the film's 5,456.
+- Added a prominent "two live runs" note in README and the site scope list: checked 28 Dec bundle (5,404 → 5,405) vs separate 29 Dec live screen-recording run (5,446 → 5,456 → 5,457); counts vary because orders keep arriving, both equal-ledger outcomes hold.
