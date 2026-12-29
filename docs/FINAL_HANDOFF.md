@@ -25,7 +25,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1278 passed, 2 skipped, 1 xfailed.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1279 passed, 2 skipped, 1 xfailed.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
@@ -223,7 +223,7 @@ Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
 
 ## 3. Real-cluster video
 
-**[Watch the Fleet Cut proof film](demo/winning-proof-0125.mp4)** — 87 s (1:27) primary product-release motion reconstruction of the 28 Dec 2026 virtax 0.1.25 (rules 13) real-cluster run (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof-0125/transcript.txt) · [Captions SRT](demo/winning-proof-0125/captions.srt) / [VTT](demo/winning-proof-0125/captions.vtt) · [Production notes and sources](demo/winning-proof-0125/REPORT.md). Site copy `site/assets/winning-proof-0125.mp4`; `site/` must be pushed before the public URL works. Earlier [26 Dec 2026 0.1.21 (rules 10) film](demo/winning-proof.mp4) ([notes](demo/winning-proof/REPORT.md)) kept for comparison.
+**[Watch the live-run film](demo/live-fleet-0125/live-fleet-0125.mp4)** — 1:49 **actual screen recording** of one live Fleet Cut run on the real 29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`) cluster: four microVMs, independent checkpoints, then Fleet Cut (run JSON: 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted). 1080p H.264 + AAC neural narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited. [Transcript](demo/live-fleet-0125/transcript.txt) · [Captions SRT](demo/live-fleet-0125/captions.srt) / [VTT](demo/live-fleet-0125/captions.vtt) · [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Notes and provenance](demo/live-fleet-0125/REPORT.md). Site copy `site/assets/live-fleet-0125.mp4`; `site/` must be pushed before the public URL works. Companion [87 s summary film](demo/winning-proof-0125.mp4) ([notes](demo/winning-proof-0125/REPORT.md)) is a motion reconstruction of the checked 28 Dec bundle. Earlier [26 Dec 2026 0.1.21 (rules 10) film](demo/winning-proof.mp4) ([notes](demo/winning-proof/REPORT.md)) kept for comparison.
 
 **[Live terminal run](demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
 

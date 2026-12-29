@@ -88,3 +88,13 @@ def test_mobile_layout_constrains_scrolling_children():
     assert "grid-template-columns: minmax(0, 1fr)" in style
     assert "min-width: 0" in replay
     assert "grid-template-columns: minmax(0, 1fr)" in replay
+
+
+def test_primary_live_film_and_site_copy_are_synced():
+    film = ROOT / "docs/demo/live-fleet-0125/live-fleet-0125.mp4"
+    assert film.stat().st_size > 1_000_000
+    assert (ROOT / "site/assets/live-fleet-0125.mp4").read_bytes() == film.read_bytes()
+    index = (ROOT / "site/index.html").read_text()
+    assert 'src="assets/live-fleet-0125.mp4"' in index
+    for name in ("transcript.txt", "captions.srt", "captions.vtt", "live-transaction-fleet.json"):
+        assert (ROOT / "docs/demo/live-fleet-0125" / name).stat().st_size > 100

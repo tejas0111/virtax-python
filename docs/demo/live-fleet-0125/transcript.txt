@@ -1,0 +1,23 @@
+VIRTAX FLOW  /  Live run on a real virtax 0.1.25 cluster (rules 13)
+
+[  0.20-  8.12] This is an actual screen recording: a live run of virtax-flow on a real virtax cluster, version zero point one twenty-five.
+[  8.25- 14.01] Doctor confirms the live endpoint, the real build, rules thirteen, and one leader.
+[ 15.10- 22.23] The command boots four guests: web, database and cache tiers, plus an external client that acknowledges every order.
+[ 24.60- 29.11] First, it takes independent checkpoints back-to-back across the three tier guests.
+[ 38.90- 48.07] Their ledgers disagree: six, thirty-eight and forty-six. Order seven is rejected. Forty-nine of fifty capture-window acknowledgements are missing.
+[ 50.60- 57.46] Staggered independent captures lose one thousand three hundred and six acknowledged orders. The next order is rejected too.
+[ 60.20- 70.90] Then Fleet Cut fences all three guests, drains admitted work, captures and resumes. It returns in one point nine six seconds, with eleven acknowledgements and one busy refusal.
+[ 72.10- 77.40] Every order acknowledged before the cut survives: five thousand four hundred and forty-six.
+[ 78.60- 88.25] All three restored ledgers are equal: five thousand four hundred and fifty-six. A fresh stack accepts order five thousand four hundred and fifty-seven on every tier.
+[ 90.20- 95.84] Same workload, real timing: three hundred and thirty-two seconds live on a busy shared host.
+[ 96.50-100.89] The run itself reports consistent, cleanup okay, zero errors.
+[102.20-107.02] virtax-flow: know what survives a rollback, before your customers find out.
+
+On screen: actual x11grab screen recording of an xterm/tmux session on the 8 vCPU KVM host.
+Commands run live: python -m virtax_flow doctor; python scripts/live_transaction_fleet.py --api $VIRTAX_API --progress --json live-transaction-fleet.json
+Raw 4–18 s plays at 1.5× (the first 4 s of the capture are omitted); the real-time wait while four
+guests booted (raw 18–128 s) is skipped on a labelled card; raw 128 s to the end plays at 2.5×.
+Terminal output is unedited.
+This is a separate live run from evidence/cluster-2026-12-28-0125; its own JSON is work/live-transaction-fleet.json.
+github.com/tejas0111/virtax-python
+tejas0111.github.io/virtax-python

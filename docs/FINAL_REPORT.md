@@ -13,8 +13,11 @@ submitter at <https://virtax.dev/hackathon/submit>.
   revision still shows the 26 Dec content and film until `site/` / `gh-pages`
   is pushed.
 - **Videos:**
-  - 87 s proof film `docs/demo/winning-proof-0125.mp4` (site copy
-    `site/assets/winning-proof-0125.mp4`) — primary; motion reconstruction of
+  - 1:49 live-run film `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site
+    copy `site/assets/live-fleet-0125.mp4`) — primary; actual screen recording
+    of a live 29 Dec 2026 Fleet Cut run (run JSON in that folder).
+  - 87 s summary film `docs/demo/winning-proof-0125.mp4` (site copy
+    `site/assets/winning-proof-0125.mp4`) — companion; motion reconstruction of
     the 28 Dec 2026 virtax 0.1.25 / rules 13 run (build `14b855de77d891b0`),
     scoped as such everywhere. `site/` must be pushed before the public site
     URL works.
@@ -31,7 +34,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,278 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,279 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -110,7 +113,7 @@ judge and are not used as a ranking.
 5. Evidence hashes are self-attested (operator-generated manifest/verifier).
 6. Rules-13 capacity layer accounting is a conservative bound (inventory has
    no layer graph); incomplete inventory can yield `deficit` by tested design.
-7. The 87 s film (primary) illustrates the 28 Dec 0.1.25 run; the earlier 26 Dec 0.1.21 film is kept for comparison. Both are scoped as such.
+7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
 8. The public repository/site lag the local commits until the submitter pushes.
 
 ## Submitter actions still needed
