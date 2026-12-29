@@ -34,8 +34,11 @@ the fenced window observed **1** `busy` refusal (`busy_replies=1`). The other
 2 are not in the restored ledgers and their order numbers (5,405–5,406) follow
 the restored prefix; admission is closed until Resume, so they are acknowledged
 after Resume and appear among the 7,258 post-Resume orders (client
-acknowledgments at cut return: 5,396 + 10 = 5,406 > restored 5,404), so no
-acknowledged order is lost. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments. The
+acknowledgments at cut return: 5,396 + 10 = 5,406 > restored 5,404). **Guarantee
+boundary:** no order acknowledged before admission closes at Quiesce is lost;
+the 2 late acks are post-Resume writes outside the captured point and are
+rolled back by the restore (the horizon experiment measures that window), and
+the JSON records client timestamps, not an independent Resume clock. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments. The
 transaction run took **205.4 s** (including cleanup).
 
 The three-machine Fleet Cut checks were `consistent` at 3 points; the fenced
@@ -62,7 +65,7 @@ ledgers, while the original machine kept serving to **251**
 
 | Capture strategy | Use it when | Measured cost on acknowledged orders (28 Dec 2026) |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 5,396** pre-snapshot acknowledgments lost; restores identical ledgers (5,404) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes must survive | **0 of 5,396** pre-snapshot acknowledgments lost; restores identical ledgers (5,404) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 43 of 43 capture-window acks missing from earliest tier (1.044 s span; ledgers 6/34/42) |
 | **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,337 acknowledged orders missing (range 2,673–4,009) |
 | **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 7) |
@@ -201,7 +204,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 
 | Capture strategy | Use it when | Measured cost on acknowledged orders |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every pre-cut confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
 | **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
 | **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |

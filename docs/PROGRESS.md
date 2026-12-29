@@ -4774,3 +4774,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Addressed the recurring panel flaw "raw capture is uncommitted, so the edited film cannot be audited": committed `docs/demo/live-fleet-0125/raw-capture.mp4` (7.8 MB, 345.9 s, 1600×900 at 15 fps x11grab recording of the live 29 Dec run). `MANIFEST.json` now hashes **8 committed artifacts** including the raw capture and marks `raw_capture.committed = true` with sha256/bytes; `scripts/verify_evidence.py` requires `raw-capture.mp4`, requires `committed is True` and the basename path; `tests/test_verify_evidence.py` bad-raw test now loops over sha256/committed/bytes mutations. REPORT/REPRODUCE_ALL/README/site updated to `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`. Reviewer APPROVED.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 181.4 s, exit 0.
+
+### Cycle 633 blind panel (on `f33a4b4`)
+
+- Sponsor engineer **8/8/8 = 24/30** (package 8), veteran judge **8/8/7 = 23/30** (package 8), skeptical user **8/7/7 = 22/30** (package 7); mean **23.0/30**; rank unsupported by all three.
+- Credited: committed raw x11grab capture (345.9 s) and 8-hash film manifest, offline verifiers, real cluster evidence.
+- New actionable wording flaw from sponsor + skeptic: `docs/FLEET_CUT.md` still said "so no acknowledged order is lost" and table rows said "every confirmed order must survive" without the Quiesce boundary. Fixed to state no order acknowledged before admission closes at Quiesce is lost; the 2 late acks are post-Resume writes rolled back by restore, with client-timestamp caveat. Remaining limits are structural/user-gated (single worker, application fence, self-attested evidence, site push/form checkboxes) and re-verified fresh on wide-bay: conformance 13/13 on build 14b855de77d891b0 after the fresh 271.8 s Fleet Cut run.
