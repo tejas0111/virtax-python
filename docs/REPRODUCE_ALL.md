@@ -56,9 +56,9 @@ python -m virtax_flow doctor   # should show build/rules 13
 ./scripts/prove-live.sh
 ```
 
-This produces 10 JSON reports: `conformance`, `benchmark`, `differential`,
-`bisect`, `state-fidelity`, `lineage`, `guest-hooks`, `fleet-cut`,
-`transaction-live` and `transaction-fleet`.
+This produces 12 JSON reports: `conformance`, `benchmark`, `differential`,
+`bisect`, `state-fidelity`, `lineage`, `schedules`, `horizon`, `guest-hooks`,
+`fleet-cut`, `transaction-live` and `transaction-fleet`.
 
 ### 5. Extras
 
@@ -180,11 +180,12 @@ The core `prove-live.sh` produces 12 JSON artifacts:
 | `transaction-live.json` | `scripts/prove-live.sh` → `scripts/live_transaction.py` | ~20 s |
 | `transaction-fleet.json` | `scripts/prove-live.sh` → `scripts/live_transaction_fleet.py` | ~233 s |
 
-The `prove-extras.sh` re-runs `transaction-fleet.json` and produces 9 additional JSON artifacts (10 total):
+The `prove-extras.sh` re-runs `transaction-fleet.json` and produces 10 additional JSON artifacts (11 total):
 
 | Artifact | Producer | Approximate time |
 |---|---|---:|
 | `fork-continue-live.json` | `scripts/live_fork_continue.py` | 97 s |
+| `session-continue-live.json` | `scripts/live_session_continue.py` | varies |
 | `horizon-sqlite.json` | `scripts/live_rollback_orders.py` | 113 s |
 | `fleet-recovery-live.json` | `scripts/live_fleet_recovery.py` | 36 s |
 | `fleet-paired-benchmark.json` | `scripts/live_fleet_benchmark.py` | 384 s (10 trials) |
@@ -333,5 +334,5 @@ cluster and does not provide an external signature or attestation. For a saved e
   offline verification.
 - [Capacity gate semantics](CAPACITY.md) — the N-1 gate rules and worker
   slot semantics.
-- [Offline verifier](scripts/verify_evidence.py) — local-only validation
+- [Offline verifier](../scripts/verify_evidence.py) — local-only validation
   of all 24 JSON artifacts and manifest digests.

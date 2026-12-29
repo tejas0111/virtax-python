@@ -578,6 +578,7 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         ("schedules-replay-fail.json", lambda d: d.__setitem__("reproduced", False)),
         ("fork-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
         ("session-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
+        ("transaction-live.json", lambda d: d.__setitem__("seconds", 1.0)),
     ]
     for i, (name, mutate) in enumerate(cases):
         dst = tmp_path / f"b{i}"
@@ -588,18 +589,28 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         mutate(data)
         path.write_text(json.dumps(data))
         result = verify(dst)
-        log = "proof-extras-partial.log" if name in {
-            "fork-continue-live.json", "session-continue-live.json"
-        } else "proof-remaining.log"
+        if name in {"fork-continue-live.json", "session-continue-live.json"}:
+            log = "proof-extras-partial.log"
+        elif name == "transaction-live.json":
+            log = "proof-live.log"
+        else:
+            log = "proof-remaining.log"
         assert log in result["failures"], (name, result["failures"])
 
 
 def test_rules_13_missing_remaining_raw_log_fails(tmp_path):
     src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
-    for name in ("proof-remaining.log", "proof-extras-partial.log"):
-        dst = tmp_path / f"bundle-{name}"
+    for name in ("proof-remaining.log", "proof-extras-partial.log", "proof-live.log"):
+        dst = tmp_path / f"bundle-missing-{name}"
         shutil.copytree(src, dst)
         (dst / "MANIFEST.json").unlink()
         (dst / name).unlink()
         result = verify(dst)
         assert name in result["failures"], (name, result["failures"])
+    dst = tmp_path / "bundle-tampered-live-log"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    path = dst / "proof-live.log"
+    path.write_text(path.read_text().replace("13 passed, 0 failed", "12 passed, 1 failed"))
+    result = verify(dst)
+    assert "proof-live.log" in result["failures"], result["failures"]

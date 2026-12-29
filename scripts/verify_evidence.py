@@ -1106,6 +1106,97 @@ def extras_raw_log(directory, loaded):
 
 
 
+def live_raw_log(directory, loaded, build):
+    """Cross-check the rules-13 proof-live.log summary against committed JSON."""
+    text = (directory / "proof-live.log").read_text()
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    require(start >= 0, "proof-live.log has no summary JSON")
+    summary, _ = decoder.raw_decode(text, start)
+    live = loaded["transaction-live"]
+    require(summary["status"] == live["status"] == "consistent", "transaction-live status")
+    require(
+        abs(float(summary["seconds"]) - round(float(live["seconds"]), 2)) <= 0.005,
+        "transaction-live seconds differ from raw log",
+    )
+    require(
+        summary["cleanup_ok"] is live["cleanup_ok"] is True
+        and summary["errors"] == live["errors"] == []
+        and summary["cleanup_errors"] == live["cleanup_errors"] == [],
+        "transaction-live cleanup differs from raw log",
+    )
+    require(
+        summary["torn"] is live["independent"]["torn"]
+        and summary["fleet_consistent"] is live["fleet"]["consistent"],
+        "transaction-live summary flags differ from raw log",
+    )
+    require(
+        re.search(rf"^conformance\s+\S+\s+build {re.escape(build)}$", text, re.M)
+        and re.search(r"^13 passed, 0 failed$", text, re.M),
+        "conformance summary missing from raw log",
+    )
+    benchmark = loaded["benchmark"]
+    for key in ("cold_boot", "capture", "disk_copy", "start_from_point"):
+        match = re.search(rf"^\s+{key}\s+([0-9.]+)s median$", text, re.M)
+        require(match is not None, f"benchmark {key} missing from raw log")
+        require(
+            abs(float(match.group(1)) - benchmark[key]) <= 0.00051,
+            f"benchmark {key} median differs from raw log",
+        )
+    require(
+        re.search(r"result\s+first bad step: 6 of 8", text) is not None,
+        "bisect result missing from raw log",
+    )
+    require("state-fidelity  IDENTICAL" in text, "state-fidelity missing from raw log")
+    lineage = loaded["lineage"]
+    match = re.search(r"^lineage\s+(\d+) events, (\d+) objects, (\d+) removed$", text, re.M)
+    require(
+        match is not None
+        and int(match.group(1)) == lineage["events"]
+        and int(match.group(2)) == len(lineage["graph"])
+        and int(match.group(3)) == lineage["removed"],
+        "lineage summary differs from raw log",
+    )
+    hooks = loaded["guest-hooks"]
+    match = re.search(r"^guest-hooks  verified  (.+)$", text, re.M)
+    require(
+        match is not None
+        and hooks["status"] == "verified"
+        and match.group(1).strip() == ", ".join(hooks["moments"]),
+        "guest-hooks summary differs from raw log",
+    )
+    cut = loaded["fleet-cut"]
+    match = re.search(r"^fleet-cut (\S+)  (\d+) points", text, re.M)
+    require(
+        match is not None
+        and cut["status"] == match.group(1)
+        and len(cut["points"]) == int(match.group(2)),
+        "fleet-cut summary differs from raw log",
+    )
+    schedules = loaded["schedules"]
+    match = re.search(
+        r"violation: (\d+) pass, (\d+) fail, (\d+) invalid \((\d+)/6 schedules checked\)",
+        text,
+    )
+    require(
+        match is not None
+        and int(match.group(1)) == schedules["pass_count"]
+        and int(match.group(2)) == schedules["fail_count"]
+        and int(match.group(3)) == 0
+        and int(match.group(4)) == schedules["total_legal"] == 6,
+        "schedules summary differs from raw log",
+    )
+    horizon = loaded["horizon"]
+    match = re.search(r"result\s+rollback-window", text)
+    require(
+        match is not None
+        and horizon["status"] == "rollback-window"
+        and f"rollback breaks at {horizon['first_rollback_failure']}" in text,
+        "horizon summary differs from raw log",
+    )
+
+
+
 def explain(artifacts):
     """Describe only the validated data, keeping the three experiments separate."""
     orders = artifacts["transaction-fleet"]
@@ -1308,6 +1399,21 @@ def verify(directory, *, include_explanation=False):
                 AttributeError,
             ) as exc:
                 failures["proof-extras-partial.log"] = f"{type(exc).__name__}: {exc}"
+        live_needed = {
+            "transaction-live", "benchmark", "lineage", "guest-hooks", "fleet-cut",
+            "schedules", "horizon",
+        }
+        if build is not None and live_needed <= set(loaded):
+            try:
+                live_raw_log(directory, loaded, build)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+            ) as exc:
+                failures["proof-live.log"] = f"{type(exc).__name__}: {exc}"
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:

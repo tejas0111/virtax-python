@@ -267,7 +267,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
       <p>Prepare failures resume acknowledged guests; capture failures remove only points created
         by the attempt and resume everyone; failed resumes keep the ready points for reconciliation.
         A durable journal and <code>--recover</code> reconcile a crashed coordinator without
-        releasing another owner's cut. In <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-26/fleet-recovery-live.json">three real SIGKILL drills</a>, each journal recovered twice and both writers advanced. The live writer proof starts a continuous writer, fences it with
+        releasing another owner's cut. In <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">three real SIGKILL drills</a>, each journal recovered twice and both writers advanced. The live writer proof starts a continuous writer, fences it with
         SIGSTOP/CONT, and requires restored points to keep the fence epoch;
         <code>python scripts/fence_workload_demo.py</code> runs the same shell fence on three real
         Linux processes without a VM, and <code>python examples/transaction_fleet.py</code> runs

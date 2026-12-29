@@ -78,6 +78,16 @@ python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build 8c7846ee18fee6db
 ```
 
+For rules-13 bundles the verifier also cross-checks retained raw terminal logs
+in the bundle, not just JSON schema/hashes: `proof-tx-fleet-rerun.log` backs
+`transaction-fleet.json`; `proof-remaining.log` backs the 10 paired-benchmark
+lines, guest-hooks, state-fidelity-server, fleet-cut and both schedule replays;
+`proof-extras-partial.log` embeds the exact `fork-continue-live.json` and
+`session-continue-live.json` objects; and `proof-live.log` backs the
+transaction-live summary plus conformance, benchmark medians, bisect,
+lineage, guest-hooks, fleet-cut, schedules and horizon summaries. Missing or
+tampered logs fail verification (`tests/test_verify_evidence.py` covers each).
+
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
 failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate
 run) stay as documented.
@@ -128,8 +138,9 @@ files after the twelve reports are explicitly labelled below.
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). The local hermetic suite passed **1,167 tests, 2 skipped** (the two
-cluster tests). Fleet Cut was also run twice more sequentially on the same
+Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
+(the two cluster tests); the current suite is **1,290 passed, 2 skipped,
+1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
 A 158 s 1080p terminal film made from these captured outputs (typeset replay;

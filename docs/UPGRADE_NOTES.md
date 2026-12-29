@@ -88,11 +88,13 @@ official Python SDK wheels:
   raises rules irreversibly (10 → 11 → 12), rebuilds/swaps the worker host
   module for 0.1.22 and replaces the guest init/kernel, and the single-worker
   remote host is the source of that pinned evidence.
-- Consequently, `scripts/verify_evidence.py` still requires build
-  `8c7846ee18fee6db`, the `.github/workflows/live.yml` cluster-proof job keeps
-  its default `0.1.21` so the saved reports reproduce, and no real-cluster
-  claim is made for 0.1.22/0.1.23 features (for example, real rules-12
-  `DiskLost` handling is unit/fake-tested only).
+- Consequently, at that point `scripts/verify_evidence.py` required build
+  `8c7846ee18fee6db` (its default still checks that pinned 0.1.21 bundle; the
+  28 Dec rules-13 bundle below is verified with `--dir`), the
+  `.github/workflows/live.yml` cluster-proof job keeps its default `0.1.21` so
+  the saved reports reproduce, and no real-cluster claim was made then for
+  0.1.22/0.1.23 features (for example, real rules-12 `DiskLost` handling is
+  unit/fake-tested only).
 - If you upgrade a cluster to 0.1.23 and want to re-baseline evidence: run
   `python scripts/verify_evidence.py` for the old bundle, then re-run
   `docs/REPRODUCE_ALL.md` against the upgraded cluster. Expect the build hash
@@ -261,8 +263,10 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   other 2 are not in the restored ledgers and their order numbers (5,405–5,406)
   follow the restored prefix; admission is closed until Resume, so they are
   acknowledged after Resume and appear among the 7,258 post-Resume orders
-  (client acks at cut return: 5,396 + 10 = 5,406 > restored 5,404), so no
-  acknowledged order is lost. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments.
+  (client acks at cut return: 5,396 + 10 = 5,406 > restored 5,404). **Guarantee
+  boundary:** no order acknowledged before admission closes at Quiesce is lost;
+  the 2 late acks are post-Resume writes rolled back by the restore (client
+  timestamps only; see the horizon experiment). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments.
 - **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
   points torn; Fleet Cut next order 65 accepted.
 - **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,

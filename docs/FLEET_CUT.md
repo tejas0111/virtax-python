@@ -65,7 +65,7 @@ ledgers, while the original machine kept serving to **251**
 
 | Capture strategy | Use it when | Measured cost on acknowledged orders (28 Dec 2026) |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes must survive | **0 of 5,396** pre-snapshot acknowledgments lost; restores identical ledgers (5,404) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes at Quiesce must survive | **0 of 5,396** pre-snapshot acknowledgments lost; restores identical ledgers (5,404) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 43 of 43 capture-window acks missing from earliest tier (1.044 s span; ledgers 6/34/42) |
 | **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,337 acknowledged orders missing (range 2,673–4,009) |
 | **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 7) |
@@ -204,7 +204,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 
 | Capture strategy | Use it when | Measured cost on acknowledged orders |
 | --- | --- | --- |
-| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every pre-cut confirmed order must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
+| **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes at Quiesce must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
 | **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
 | **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
@@ -255,7 +255,7 @@ To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service re
 python scripts/live_fleet_recovery.py --json fleet-recovery-live.json
 ```
 
-From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md#verify-offline), including both live reports.
+From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md), including both live reports.
 
 ## Try it locally
 
@@ -481,7 +481,7 @@ To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service re
 python scripts/live_fleet_recovery.py --json fleet-recovery-live.json
 ```
 
-From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md#verify-offline), including both live reports.
+From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md), including both live reports.
 
 The drill covers coordinator process death with a surviving journal. Recovery removes only journaled points; an unacknowledged capture whose ID never reached disk requires separate inspection.
 

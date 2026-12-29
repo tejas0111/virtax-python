@@ -93,7 +93,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 630 (current screenshots, trimmed package, refreshed image tags) | 8/8/8 = 24 | 8/7/8 = 23 | 8/8/7 = 23 | 23.3 |
 | 631 (film manifest + --film verifier; live timeout fix) | 8/7/7 = 22 | 9/7/8 = 24 | 8/8/7 = 23 | 23.0 |
 | 632–633 (raw-log cross-checks, boundary wording, committed raw capture) | 8/8/8 = 24 | 8/8/7 = 23 | 8/7/7 = 22 | 23.0 |
-| 634 (panel on final wording; raw-log extras + TRANSACTION fix queued) | 8/6/7 = 21 | pending | 9/8/7 = 24 | — |
+| 634 (final wording; raw-log extras + TRANSACTION fix queued) | 8/6/7 = 21 | 9/8/8 = 25 | 9/8/7 = 24 | 23.3 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
