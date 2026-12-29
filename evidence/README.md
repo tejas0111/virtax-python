@@ -88,6 +88,12 @@ transaction-live summary plus conformance, benchmark medians, bisect,
 lineage, guest-hooks, fleet-cut, schedules and horizon summaries. Missing or
 tampered logs fail verification (`tests/test_verify_evidence.py` covers each).
 
+**Manifest regeneration note.** `MANIFEST.json` was regenerated on 29 Dec 2026
+only to update the `proof-notes.txt` digest after correcting the retained rerun
+duration from 204.88 s to 205.38 s (the value in `proof-tx-fleet-rerun.log` and
+`transaction-fleet.json`); `generated_at` changed accordingly, and every other
+file digest is unchanged from the 28 Dec manifest.
+
 **Source delta since the 28 Dec bundle.** Changes after this bundle:
 `scripts/live_transaction_fleet.py` gained the opt-in `--progress` stderr lines
 (stdout JSON unchanged) and its default per-wait timeout rose 300 → 480 s;
