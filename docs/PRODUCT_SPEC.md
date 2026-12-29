@@ -55,7 +55,7 @@ objects, all with no cluster behind it in the demo.
   version/events/leader/nodes/totals, access me/keys, secret refs.
 - Files in machines: read, write, stat, list, mkdir, remove, rename, realpath.
 - Hosts, SSH gateways, zones, certificates and issuers, registry credentials,
-  licenses and usage reports; node management; interceptors; `python -m virtax`.
+  licenses and usage reports; node management; interceptors; `python -m virtax_flow`.
 - The fake control plane, the pytest kit and the speculative-execution engine,
   with the suite in `tests/`.
 

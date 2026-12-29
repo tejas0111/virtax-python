@@ -3,7 +3,7 @@
   "directory": "evidence/cluster-2026-12-28-0125",
   "build": "14b855de77d891b0",
   "rules": 13,
-  "generated_at": "2026-12-28T22:32:03Z",
+  "generated_at": "2026-12-29T17:44:44Z",
   "guest_image": "ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h",
   "dockerfile": {
     "path": "guest/virtax-flow-guest.Dockerfile",
@@ -30,7 +30,7 @@
     "lineage.json": "7b0879eb1d1cb2cc66c786966d3b1d106544516e625041e2f192f1c3c8a3652c",
     "proof-extras-partial.log": "2715f97867fafbdd300163206b1e5b26a3eb62ea36594a744701cf2b6125a669",
     "proof-live.log": "22c573a558f9f3f51176bdd078a917dfa2889de7bd9c703311db68dc73cb01c7",
-    "proof-notes.txt": "4ee153d3554b7aa453d9c929c2406add5a293a45bbb8ae1926aec46e89419430",
+    "proof-notes.txt": "d985904988fb8e2abce3a0bb961ecc68a7eeda3ce88ead691fadfe8cfcd07b87",
     "proof-remaining.log": "8391836dd29b26383499800f78426ba3103de153506f2fc69086170f0c2e65d7",
     "proof-tx-fleet-rerun.log": "29a8f8cc52106ca4501cbd2dd1f65f9d18b3acc2d0326387b6b1a03bb11a74ed",
     "schedules-replay-fail.json": "1dcdc8cc4bb4671ba6b8711b1be06788910b2a2e1122c3f812fc7386565a8c46",

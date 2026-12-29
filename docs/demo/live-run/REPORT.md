@@ -1,6 +1,6 @@
 # Archived terminal run: transaction passed, recovery failed
 
-[Recording](live-run.mp4) · [Corrected screen notes](transcript.txt)
+[Recording](../live-run.mp4) · [Corrected screen notes](transcript.txt)
 
 **Do not use this as a successful recovery demo.** At 01:09, the single-guest
 `live_transaction.py` output shows `torn: true`, `fleet_consistent: true`,

@@ -4826,3 +4826,12 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Verifier hardening: `verify_film` now requires `raw_capture.sha256 == files["raw-capture.mp4"]` and `raw_capture.bytes == stat size` (well-formed-but-wrong digest and wrong size tested in existing bad-raw loop; test count unchanged). `--film` PASS 8 hashed files; 131 verifier tests pass; reviewer APPROVED.
 - Site docs fix: API table misnamed `python -m virtax` / `virtax` instead of `python -m virtax_flow` / `virtax_flow` — corrected in `site/docs.html` (19 site/docs tests pass).
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 153.2 s, exit 0.
+
+### Cycle 641 (29 Dec 2026) — evidence note timestamp, broken links, spec command name
+
+- Cycle 641 blind panel on `28c4bd6`: sponsor **8/7/7 = 22/30** (package 7), veteran **8/7/8 = 23/30** (package 7), skeptical user **7/7/6 = 20/30** (package 6); mean **21.7/30**; rank unsupported. (An extra duplicate sponsor-labelled judge returned 8/7/7 and was not used in the mean.)
+- Actionable consistency fixes:
+  - `evidence/cluster-2026-12-28-0125/proof-notes.txt` said the transaction-fleet rerun took 204.88 s; the retained `proof-tx-fleet-rerun.log` and `transaction-fleet.json` both record 205.38 s. Corrected to 205.38 s and regenerated `MANIFEST.json` via `scripts/make_manifest.py` (only `generated_at` and the proof-notes digest change); verifier PASS 24 JSON.
+  - Fixed the only two broken relative links in repo markdown: `docs/archive/JUDGES.md` (`../../evidence/cluster-2026-12-26/`) and `docs/demo/live-run/REPORT.md` (`../live-run.mp4`).
+  - `docs/PRODUCT_SPEC.md` command name `python -m virtax` -> `python -m virtax_flow`.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 155.8 s, exit 0; reviewer APPROVED (facts, manifest diff, links, 150 targeted tests). Remaining panel flaws structural/user-gated (single worker, cooperative fence, Quiesce-boundary rollback, self-attested manifests, toy sequential ledger, unpushed site).

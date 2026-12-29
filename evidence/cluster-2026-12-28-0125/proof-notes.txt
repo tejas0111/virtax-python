@@ -11,7 +11,7 @@ proof-remaining.log      The remaining shots ran individually afterwards: the pa
                          guest-hooks-commands, state-fidelity-server, fleet-cut-fenced
                          and the two schedule replays (exit 1 and 0 as expected).
 proof-tx-fleet-rerun.log The committed transaction-fleet.json comes from a later rerun
-                         (204.88 s, stdout summary) that added the matched Fleet Cut
+                         (205.38 s, retained stdout summary) that added the matched Fleet Cut
                          cut_window_acks / cut_window_busy / cut_window_seconds fields.
                          It supersedes the transaction-fleet figures in proof-live.log and
                          proof-extras-partial.log (restored 5,569; missing 1,326).

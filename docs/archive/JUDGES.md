@@ -8,7 +8,7 @@ re-scores. Scores are 1-10.
 > **Supersession notice (26 Dec 2026):** Iterations 1-182 predate the
 > real-cluster run. The historical "never ran on a real cluster" objection is
 > closed by the ten JSON reports, transcript and cluster metadata in
-> [`../evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/):
+> [`../evidence/cluster-2026-12-26/`](../../evidence/cluster-2026-12-26/):
 > conformance 13/13, live dual-SDK differential identical, guest hooks
 > verified (follow-up run executes real `true` hook commands), Fleet Cut
 > consistent with real writers restored at fence epochs 168/88/9 and restored
