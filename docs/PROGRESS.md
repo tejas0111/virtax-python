@@ -4641,3 +4641,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Fresh blind panel on the consistency-test state: sponsor **9/9/8 = 26/30**, veteran **8/7/7 = 22/30**, skeptical **7/8/6 = 21/30**; mean **23.0/30**.
 - Flaws raised again: film oversells order preservation; single worker/loopback socket continuity/recovery drills measure writer advance not order survival; capacity incomplete-inventory zeros possible slots (test-pinned design); self-certified evidence/manifest; ephemeral ttl.sh image; 2 of 10 cut-window acks absent from restored; toy fsync-ledger workload. No new addressable code defect.
+
+### Cycle 619 (29 Dec 2026) — rules-13 incomplete-inventory capacity bug fixed
+
+- Fixed sponsor-flagged bug: for rules 13 with incomplete RAM fields (`_slots` `exact is None`), `_evaluate` zeroed `low = high = 0`, discarding the optimistic upper bound `_slots` already capped at demand (potential false `deficit` instead of `unknown`). The incomplete branch now leaves `_slots`' low/high untouched (no double P subtraction; consistent with rules 12). Commit `a19eb3e`; new parametrized test `test_rules_thirteen_incomplete_ram_keeps_optimistic_bound` (12 cases) fails on the old branch.
+- Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (ruff, mypy, **1,274 passed, 2 skipped, 1 xfailed**, demo, differential, parity, trace, media, links, secret scan); verifier PASS 24 build `14b855de77d891b0`. Test counts updated to 1,274.

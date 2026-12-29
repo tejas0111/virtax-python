@@ -31,7 +31,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,262 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,274 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
