@@ -576,6 +576,8 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         ("guest-hooks.json", lambda d: d.__setitem__("moments", list(reversed(d["moments"])))),
         ("state-fidelity-server.json", lambda d: d["diff"].__setitem__("memory_delta_kb", 1)),
         ("schedules-replay-fail.json", lambda d: d.__setitem__("reproduced", False)),
+        ("fork-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
+        ("session-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
     ]
     for i, (name, mutate) in enumerate(cases):
         dst = tmp_path / f"b{i}"
@@ -586,14 +588,18 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         mutate(data)
         path.write_text(json.dumps(data))
         result = verify(dst)
-        assert "proof-remaining.log" in result["failures"], (name, result["failures"])
+        log = "proof-extras-partial.log" if name in {
+            "fork-continue-live.json", "session-continue-live.json"
+        } else "proof-remaining.log"
+        assert log in result["failures"], (name, result["failures"])
 
 
 def test_rules_13_missing_remaining_raw_log_fails(tmp_path):
     src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
-    dst = tmp_path / "bundle"
-    shutil.copytree(src, dst)
-    (dst / "MANIFEST.json").unlink()
-    (dst / "proof-remaining.log").unlink()
-    result = verify(dst)
-    assert "proof-remaining.log" in result["failures"], result["failures"]
+    for name in ("proof-remaining.log", "proof-extras-partial.log"):
+        dst = tmp_path / f"bundle-{name}"
+        shutil.copytree(src, dst)
+        (dst / "MANIFEST.json").unlink()
+        (dst / name).unlink()
+        result = verify(dst)
+        assert name in result["failures"], (name, result["failures"])

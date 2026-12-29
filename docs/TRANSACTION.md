@@ -36,9 +36,13 @@ retained. It samples the client's status immediately before and after three
 blocking capture calls, then restores the ledgers. The timer measures the
 calls alone; the samples include status-read latency. No artificial waits,
 restores or client reads occur between captures. A run that does not tear is
-retained as a failed reproduction, not retried until it tears. This path has
-been tested with controlled inputs, not re-run on hardware. Do not expect
-identical counts. The recorded Fleet Cut now has a matched cut-window
+retained as a failed reproduction, not retried until it tears. The current runner ran
+on hardware for the checked 28 Dec bundle (back-to-back 6/34/42, capture
+window 1.044 s, 43 of 43 capture-window acknowledgments missing from the
+earliest tier) and again in the separate 29 Dec live film run (6/38/46,
+1.244 s, 49 of 50 missing;
+[`live-transaction-fleet.json`](demo/live-fleet-0125/live-transaction-fleet.json)).
+Do not expect identical counts. The recorded Fleet Cut now has a matched cut-window
 measurement: between the pre-snapshot and the return of the Fleet Cut call
 (quiesce → capture → resume, **1.914 s**), the client received **10** further
 acknowledgments and **1** `busy` refusal; the restored ledgers include **8**
@@ -262,9 +266,10 @@ retained. It samples the client's status immediately before and after three
 blocking capture calls, then restores the ledgers. The timer measures the
 calls alone; the samples include status-read latency. No artificial waits,
 restores or client reads occur between captures. A run that does not tear is
-retained as a failed reproduction, not retried until it tears. This path has
-been tested with controlled inputs, not re-run on hardware. Do not expect
-identical counts. The recorded Fleet Cut's post-resume total is not a
+retained as a failed reproduction, not retried until it tears. The current runner ran
+on hardware for the checked 28 Dec bundle (6/34/42) and the 29 Dec live run
+(6/38/46; [`live-transaction-fleet.json`](demo/live-fleet-0125/live-transaction-fleet.json)).
+Do not expect identical counts. The recorded Fleet Cut's post-resume total is not a
 capture-window measurement.
 
 For Fleet Cut, web closed admission and waited for a refusal before the hook

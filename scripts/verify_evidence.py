@@ -1075,6 +1075,37 @@ def remaining_raw_log(directory, loaded):
 
 
 
+def extras_raw_log(directory, loaded):
+    """Cross-check fork/session JSON against the retained proof-extras-partial.log."""
+    text = (directory / "proof-extras-partial.log").read_text()
+    decoder = json.JSONDecoder()
+    embedded = []
+    index = 0
+    while index < len(text):
+        start = text.find("{", index)
+        if start < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(text, start)
+        except ValueError:
+            index = start + 1
+            continue
+        embedded.append(obj)
+        index = end
+    forks = [obj for obj in embedded if isinstance(obj, dict) and "fork_ids" in obj]
+    sessions = [
+        obj for obj in embedded if isinstance(obj, dict) and "session_continued" in obj
+    ]
+    require(len(forks) == 1, "expected one embedded fork-continue JSON object")
+    require(len(sessions) == 1, "expected one embedded session-continue JSON object")
+    require(forks[0] == loaded["fork-continue-live"], "fork-continue JSON differs from raw log")
+    require(
+        sessions[0] == loaded["session-continue-live"],
+        "session-continue JSON differs from raw log",
+    )
+
+
+
 def explain(artifacts):
     """Describe only the validated data, keeping the three experiments separate."""
     orders = artifacts["transaction-fleet"]
@@ -1266,6 +1297,17 @@ def verify(directory, *, include_explanation=False):
                 AttributeError,
             ) as exc:
                 failures["proof-remaining.log"] = f"{type(exc).__name__}: {exc}"
+        if {"fork-continue-live", "session-continue-live"} <= set(loaded):
+            try:
+                extras_raw_log(directory, loaded)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+            ) as exc:
+                failures["proof-extras-partial.log"] = f"{type(exc).__name__}: {exc}"
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:
