@@ -125,12 +125,12 @@ hashes only; it is operator-run and is not an external attestation.
 python3 scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 # PASS: 24 JSON files passed, build 14b855de77d891b0
 python3 scripts/verify_evidence.py --film
-# PASS: film artifacts, 7 hashed files, build 14b855de77d891b0
+# PASS: film artifacts, 8 hashed files, build 14b855de77d891b0
 ```
 
 `--film` checks the primary 29 Dec live-run film's `MANIFEST.json` (SHA-256 of
-the run JSON, film, transcript and captions, plus the disclosed uncommitted raw
-capture hash) and validates `live-transaction-fleet.json` with the same
+the run JSON, edited film, committed raw x11grab capture, transcript, captions
+and report) and validates `live-transaction-fleet.json` with the same
 `transaction-fleet` checker as the bundles.
 
 > **Run scope:** the procedure below describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).

@@ -16,6 +16,7 @@ FILM_DEFAULT = ROOT / "docs/demo/live-fleet-0125"
 FILM_REQUIRED = {
     "live-transaction-fleet.json",
     "live-fleet-0125.mp4",
+    "raw-capture.mp4",
     "REPORT.md",
     "transcript.txt",
     "captions.srt",
@@ -1153,7 +1154,8 @@ def verify_film(directory):
             and re.fullmatch(r"[0-9a-f]{64}", raw["sha256"]) is not None
             and type(raw.get("bytes")) is int
             and raw["bytes"] > 0
-            and raw.get("committed") is False,
+            and raw.get("committed") is True
+            and Path(str(raw.get("path"))).name == "raw-capture.mp4",
             "raw_capture metadata",
         )
     except (

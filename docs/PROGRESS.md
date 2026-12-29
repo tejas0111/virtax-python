@@ -4769,3 +4769,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
   3. Unpublished site / form checkboxes remain user-gated.
 - Fresh real-cluster verification (29 Dec, from cycle 631): wide-bay current script with default 480 s timeout completed in 271.8 s, consistent, cleanup ok, pre 5,580 → restored 5,588 equal → next 5,589 accepted; staggered missing 1,369 / next 2,797 rejected. Old 300 s default failure documented; default raised 300 → 480 s.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 126.4 s, exit 0.
+
+### Cycle 633 (29 Dec 2026) — commit raw screen capture for film auditability
+
+- Addressed the recurring panel flaw "raw capture is uncommitted, so the edited film cannot be audited": committed `docs/demo/live-fleet-0125/raw-capture.mp4` (7.8 MB, 345.9 s, 1600×900 at 15 fps x11grab recording of the live 29 Dec run). `MANIFEST.json` now hashes **8 committed artifacts** including the raw capture and marks `raw_capture.committed = true` with sha256/bytes; `scripts/verify_evidence.py` requires `raw-capture.mp4`, requires `committed is True` and the basename path; `tests/test_verify_evidence.py` bad-raw test now loops over sha256/committed/bytes mutations. REPORT/REPRODUCE_ALL/README/site updated to `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`. Reviewer APPROVED.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 181.4 s, exit 0.

@@ -60,16 +60,16 @@ measures the post-Resume rollback window.
 
 ## Integrity
 
-[`MANIFEST.json`](MANIFEST.json) records SHA-256 for the committed artifacts
-(run JSON, film, transcript, captions, this report, `make_film.py`) and the
-SHA-256/size of the gitignored raw capture. Verify with
-`python scripts/verify_evidence.py --film` → `PASS: film artifacts, 7 hashed
-files, build 14b855de77d891b0`; the command also runs the same
+[`MANIFEST.json`](MANIFEST.json) records SHA-256 for the committed artifacts:
+run JSON, edited film, the raw x11grab capture (`raw-capture.mp4`, 8.2 MB,
+1600×900 at 15 fps), transcript, captions, this report and `make_film.py`.
+Verify with `python scripts/verify_evidence.py --film` → `PASS: film artifacts,
+8 hashed files, build 14b855de77d891b0`; the command also runs the same
 `transaction-fleet` validation on this run's JSON as on the evidence bundles.
 
 ## Rebuild
 
-`work/` is ignored by git; put `raw-capture.mp4` (the x11grab recording) and
+`work/` is ignored by git; copy the committed `raw-capture.mp4` and
 `live-transaction-fleet.json` into `work/`, then:
 
 ```bash

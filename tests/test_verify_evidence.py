@@ -552,11 +552,13 @@ def test_film_manifest_requires_core_entries(film):
 
 def test_film_manifest_rejects_bad_raw_capture_metadata(film):
     path = film / "MANIFEST.json"
-    manifest = json.loads(path.read_text())
-    manifest["raw_capture"]["sha256"] = "not-a-hash"
-    path.write_text(json.dumps(manifest))
-    result = verify_film(film)
-    assert "MANIFEST.json" in result["failures"], result["failures"]
+    original = path.read_text()
+    for key, value in (("sha256", "not-a-hash"), ("committed", False), ("bytes", 0)):
+        manifest = json.loads(original)
+        manifest["raw_capture"][key] = value
+        path.write_text(json.dumps(manifest))
+        result = verify_film(film)
+        assert "MANIFEST.json" in result["failures"], (key, result["failures"])
 
 
 def _rehash_manifest(film, changed):
