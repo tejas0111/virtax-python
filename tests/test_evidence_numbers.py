@@ -85,6 +85,11 @@ def test_cut_window():
     assert "10" in README, "10 acks missing from README.md"
     assert "busy" in README, "busy refusal missing from README.md"
     assert "8" in README, "8 in_restored missing from README.md"
+    assert "Guarantee boundary" in README and "post-cut writes" in README
+    form = (Path(__file__).resolve().parents[1] / "docs/SUBMISSION_FORM.md").read_text()
+    assert "Guarantee boundary" in form and "post-cut writes" in form
+    site = (Path(__file__).resolve().parents[1] / "site/index.html").read_text()
+    assert "Guarantee boundary" in site and "post-cut writes" in site
 
 
 def test_fork_208_to_209_present():

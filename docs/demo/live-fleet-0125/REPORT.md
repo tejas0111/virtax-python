@@ -27,6 +27,17 @@ recorded command. On this run (a separate live run from the checked
 | Restored ledgers | **5,456** on all three tiers, equal; strict prefix of **7,303** post-Resume orders |
 | Fresh stack after restore | accepts and persists order **5,457** on every tier (exit 0) |
 
+Guarantee boundary: the cut window recorded 11 acknowledgements; 10 are in the
+restored ledgers (orders 5,447–5,456, timestamps 0.000–0.177 s after the first
+in-window ack) and the 11th (order 5,457, timestamped 1.939 s after the first
+in-window ack and 0.019 s before the cut call's 1.958 s return) is outside the
+restored prefix. Admission is closed until Resume, so this is a post-Resume
+write outside the captured point, rolled back by the restore — it is then the
+fresh-stack next order 5,457. The JSON records client timestamps, not an
+independent Resume timestamp (a consistency pattern). Fleet Cut protects
+orders acknowledged before admission closes at Quiesce; the horizon experiment
+measures the post-Resume rollback window.
+
 ## Editing disclosure
 
 - Real-time wait skipped: on this loaded shared host the four microVM guests

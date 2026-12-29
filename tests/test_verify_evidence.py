@@ -565,3 +565,33 @@ def _rehash_manifest(film, changed):
     manifest["files"][changed] = hashlib.sha256((film / changed).read_bytes()).hexdigest()
     path.write_text(json.dumps(manifest))
 
+
+
+def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
+    """JSON claims must match the retained proof-remaining.log terminal summary."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    cases = [
+        ("guest-hooks.json", lambda d: d.__setitem__("moments", list(reversed(d["moments"])))),
+        ("state-fidelity-server.json", lambda d: d["diff"].__setitem__("memory_delta_kb", 1)),
+        ("schedules-replay-fail.json", lambda d: d.__setitem__("reproduced", False)),
+    ]
+    for i, (name, mutate) in enumerate(cases):
+        dst = tmp_path / f"b{i}"
+        shutil.copytree(src, dst)
+        (dst / "MANIFEST.json").unlink()
+        path = dst / name
+        data = json.loads(path.read_text())
+        mutate(data)
+        path.write_text(json.dumps(data))
+        result = verify(dst)
+        assert "proof-remaining.log" in result["failures"], (name, result["failures"])
+
+
+def test_rules_13_missing_remaining_raw_log_fails(tmp_path):
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    (dst / "proof-remaining.log").unlink()
+    result = verify(dst)
+    assert "proof-remaining.log" in result["failures"], result["failures"]

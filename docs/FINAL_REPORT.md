@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 29 December 2026 (cycle 631)._ Written so the required
+_Last verified: 29 December 2026 (cycle 632)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -34,7 +34,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,288 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,290 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -91,6 +91,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 627 (actual live screen-recording film) | 8/8/7 = 23 | 8/7/7 = 22 | 8/9/8 = 25 | 23.3 |
 | 629 (benchmark/session docs + overhead disclosure) | 8/8/7 = 23 | 8/7/6 = 21 | 8/8/8 = 24 | 22.7 |
 | 630 (current screenshots, trimmed package, refreshed image tags) | 8/8/8 = 24 | 8/7/8 = 23 | 8/8/7 = 23 | 23.3 |
+| 631 (film manifest + --film verifier; live timeout fix) | 8/7/7 = 22 | 9/7/8 = 24 | 8/8/7 = 23 | 23.0 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

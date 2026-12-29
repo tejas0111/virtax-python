@@ -995,6 +995,85 @@ def check(name, d, build):
         raise ValueError("missing evidence validator")
 
 
+def remaining_raw_log(directory, loaded):
+    """Cross-check rules-13 artifacts against the retained proof-remaining.log summary."""
+    text = (directory / "proof-remaining.log").read_text()
+    paired = loaded["fleet-paired-benchmark"]
+    rows = re.findall(
+        r"^pair (\d+): independent restored first reads \[([0-9, ]+)\] "
+        r"Fleet Cut restored first reads \[([0-9, ]+)\]$",
+        text,
+        re.M,
+    )
+    require(len(rows) == 10 and len(paired["pairs"]) == 10, "expected 10 paired benchmark lines")
+    for (number, independent, fleet), row in zip(rows, paired["pairs"], strict=True):
+        require(row["trial"] == int(number), "paired benchmark trial mismatch")
+        require(
+            row["independent_epochs"] == [int(x) for x in independent.split(",")],
+            f"pair {number}: independent epochs differ from raw log",
+        )
+        require(
+            row["restored_epochs"] == [int(x) for x in fleet.split(",")],
+            f"pair {number}: Fleet Cut epochs differ from raw log",
+        )
+    divergence = re.search(
+        r"^consistent independent restored first-read divergence: (\d+)/10 ", text, re.M
+    )
+    require(
+        divergence is not None
+        and int(divergence.group(1)) == paired["independent_divergence_count"],
+        "paired divergence differs from raw log",
+    )
+    hooks = re.search(r"^guest-hooks  (\S+)  (.+?)\s*$", text, re.M)
+    require(hooks is not None and hooks.group(1) == "verified", "guest-hooks raw log missing")
+    moments = [part.strip() for part in hooks.group(2).split(",")]
+    expect(loaded["guest-hooks"], status="verified", moments=moments)
+    fidelity = re.search(
+        r"^state-fidelity  (\S+)  processes=(\d+) sockets=(\d+) rss_delta=(-?\d+)kB "
+        r"files_changed=(\d+) hostname_changed=(\w+) boot_id_changed=(\w+) "
+        r"pid_changes=(\d+)\s*$",
+        text,
+        re.M,
+    )
+    require(fidelity is not None and fidelity.group(1) == "IDENTICAL", "state-fidelity raw log")
+    state = loaded["state-fidelity-server"]
+    diff = state["diff"]
+    require(
+        fidelity.group(2) == str(len(state["before"]["processes"]))
+        and fidelity.group(3) == str(len(state["before"]["sockets"]))
+        and fidelity.group(4) == str(diff["memory_delta_kb"])
+        and fidelity.group(5) == str(len(diff["files_changed"]))
+        and (fidelity.group(6) == "True") == diff["hostnames_differ"]
+        and (fidelity.group(7) == "True") == diff["boot_ids_differ"]
+        and fidelity.group(8) == str(len(diff["pid_changes"])),
+        "state-fidelity output differs from raw log",
+    )
+    cut = re.search(r"^fleet-cut (\S+)  (\d+) points", text, re.M)
+    require(
+        cut is not None
+        and loaded["fleet-cut"]["status"] == cut.group(1)
+        and len(loaded["fleet-cut"]["points"]) == int(cut.group(2)),
+        "fleet-cut summary differs from raw log",
+    )
+    replays = re.findall(r"^schedules replay  (\S+)  reproduced=(\w+)  (.+?)\s*$", text, re.M)
+    expected = {
+        "fail": "schedules-replay-fail",
+        "pass": "schedules-replay-pass",
+    }
+    require(len(replays) == 2, "expected two schedule replay lines")
+    for status, reproduced, order in replays:
+        require(status in expected, f"unexpected replay status {status}")
+        name = expected[status]
+        row = loaded[name]
+        expect(row, status=status)
+        require(
+            row["reproduced"] is (reproduced == "True"),
+            f"{name}: replay flag differs from raw log",
+        )
+        require(" ".join(row["order"]) == order, f"{name}: replay order differs from raw log")
+
+
+
 def explain(artifacts):
     """Describe only the validated data, keeping the three experiments separate."""
     orders = artifacts["transaction-fleet"]
@@ -1169,6 +1248,22 @@ def verify(directory, *, include_explanation=False):
             AttributeError,
         ) as exc:
             failures["proof-tx-fleet-rerun.log"] = f"{type(exc).__name__}: {exc}"
+    if rules == 13:
+        needed = {
+            "fleet-paired-benchmark", "guest-hooks", "state-fidelity-server",
+            "fleet-cut", "schedules-replay-fail", "schedules-replay-pass",
+        }
+        if needed <= set(loaded):
+            try:
+                remaining_raw_log(directory, loaded)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+            ) as exc:
+                failures["proof-remaining.log"] = f"{type(exc).__name__}: {exc}"
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:
