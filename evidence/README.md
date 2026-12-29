@@ -8,16 +8,16 @@ reports** from a real single-node virtax **0.1.25** cluster (KVM host: 8 vCPU /
 one worker). The API key was passed through the environment and is not in this
 directory. `cluster-info.txt` records the build, rules and member count read
 through the SDK; `MANIFEST.json` records SHA-256 digests for the reports and the
-raw logs.
+captured terminal-output logs.
 
-Raw terminal logs from the run are beside the reports: `proof-live.log`
+Captured terminal-output logs from the run are beside the reports (command output and summaries, not full gRPC wire traces or independent timestamps): `proof-live.log`
 (`prove-live.sh`, exit 0), `proof-extras-partial.log` (five extras steps
 succeeded, then the paired benchmark stopped at pair 6 with a transient guest
 quiesce timeout), and `proof-remaining.log` (the paired benchmark retried from
 scratch, exit 0, plus the remaining steps). `proof-notes.txt` explains the
 sequence. The committed `fleet-paired-benchmark.json` is that complete
 10-trial run; the aborted attempt's partial data is not used. They contain no
-API keys. `proof-tx-fleet-rerun.log` is the raw stdout summary of the later
+API keys. `proof-tx-fleet-rerun.log` is the captured stdout summary of the later
 transaction-fleet rerun (the run with per-ack timestamps, 205.4 s); for
 rules-13 bundles `scripts/verify_evidence.py` cross-checks its status, restored
 lengths, next order, missing count, cleanup fields and timing against
@@ -78,7 +78,7 @@ python scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build 8c7846ee18fee6db
 ```
 
-For rules-13 bundles the verifier also cross-checks retained raw terminal logs
+For rules-13 bundles the verifier also cross-checks retained terminal-output logs
 in the bundle, not just JSON schema/hashes: `proof-tx-fleet-rerun.log` backs
 `transaction-fleet.json`; `proof-remaining.log` backs the 10 paired-benchmark
 lines, guest-hooks, state-fidelity-server, fleet-cut and both schedule replays;
@@ -101,7 +101,7 @@ file digest is unchanged from the 28 Dec manifest.
 rules-13 inventories with incomplete RAM, keeps the optimistic upper bound
 instead of zeroing it (the bundle's complete-inventory capacity result is
 unchanged); `scripts/make_manifest.py` was added, `scripts/prove-extras.sh`
-passes `--progress`, and `scripts/verify_evidence.py` gained the raw-log and
+passes `--progress`, and `scripts/verify_evidence.py` gained the log-cross-check and
 film checks. No guest code changed; remaining changes are tests/docs. Current code was re-run live on wide-bay on
 29 Dec 2026: conformance 13/13 and a fresh `live_transaction_fleet.py` run
 (271.8 s, consistent, cleanup ok, pre 5,580 → restored 5,588 equal → next 5,589

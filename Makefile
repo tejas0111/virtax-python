@@ -1,4 +1,4 @@
-.PHONY: install test lint type check demo video site clean
+.PHONY: install test lint type check verify demo video site clean
 
 install:
 	python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
@@ -13,6 +13,12 @@ type:
 	. .venv/bin/activate && mypy src/virtax_flow
 
 check: lint type test
+
+verify:
+	bash scripts/check.sh
+	python3 -I -S scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+	python3 -I -S scripts/verify_evidence.py
+	python3 -I -S scripts/verify_evidence.py --film
 
 demo:
 	. .venv/bin/activate && python examples/demo.py

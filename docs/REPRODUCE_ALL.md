@@ -309,8 +309,10 @@ cluster and does not provide an external signature or attestation. For a saved e
   cluster.
 - **Session continuity**: The new `session-continue-live.json` artifact adds a
   session-established-TCP-connection test alongside the fresh-stack and restored-fork
-  tests: a restored fork can resume the same established TCP connection (local port 53518, contiguous acks 183 → 203, no
-  errors) while the original machine keeps serving. The verifier's `session_continue`
+  tests: a restored fork can resume the same established TCP connection while the
+  original machine keeps serving (the checked 28 Dec bundle used local port 41222,
+  restored ack 171 → 183, original to 251; the earlier pinned 26 Dec run used
+  local port 53518, 183 → 203). The client port is OS-assigned per run. The verifier's `session_continue`
   validator checks this (`session_continued=True`, `acks_contiguous=True`,
   `client_errors=[]`, consistent SHA-256 progression across restored/final/original).
 - **Fresh stack from restored ledger bytes**: The verifier validates JSON
