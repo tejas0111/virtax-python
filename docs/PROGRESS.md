@@ -4888,3 +4888,13 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
   5. Fleet: arrow keys/global Space do nothing (unlike replay); mobile 390px mode button "Independent captures" breaks mid-word.
   6. Replay mobile tap targets below 44px (prev/next 35px, tabs 32px, speed 28px, scrub 16px, checkbox 13px).
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 149.1 s, exit 0. Verifier PASS 24 both bundles + film PASS 8 hashed files.
+
+### Cycle 648 (29 Dec 2026) — interactive site UX fixes from headless browser audit
+
+- Cycle 648 blind panel on `fe0fa4e`: sponsor **8/8/7 = 23/30** (package 8), veteran **6/7/5 = 18/30** (package 5), skeptical **8/7/7 = 22/30** (package 7); mean **21.0/30**; rank unsupported.
+- Fixed replay/fleet defects found by the cycle-647 Chromium audit:
+  - Replay DAG now renders every node created so far (not only current-step nodes/parents), deduplicated (no duplicate `<g>`/tab stops), current-step nodes marked, hidden selection clears detail, and sits in a scrollable `.dag-scroll` box with intrinsic 680px width so dense graphs stay readable.
+  - Replay tab clicks stop playback; `start()` stops immediately at the final step (no stale Pause label); global Space/arrow handler ignores focused inputs/selects/buttons/links so Space activates a focused tab naturally; arrow keys/Space still work on the page body.
+  - Fleet gets body-level ArrowLeft/ArrowRight/Space controls ignoring focused controls, clamped position in `render()` (fixes reviewer-caught overrun at ends), mobile mode buttons stay single-line in a horizontal-scroll row, and `#scrub` is 44px tall on mobile; replay mobile tap targets (buttons/tabs/speed/scrub/toggle) are ≥44px.
+  - Headless Chromium re-test confirmed: DAG steps 2/3/4/6 show each created node exactly once (e.g. step 4: 51 unique nodes, scrolls horizontally/vertically), stale detail clears, playback/tab/keyboard behavior correct, fleet keys correct, no overflow/console/network errors, tap targets pass (remaining two minor target heights fixed after test: replay toggle label and fleet scrub). Reviewer APPROVED.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 152.6 s, exit 0 (two earlier reruns failed only because `/dev/shm` filled with pytest temp copies from repeated runs — cleaned; no code issue).

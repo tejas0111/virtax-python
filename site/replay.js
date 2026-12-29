@@ -87,7 +87,7 @@
         <span>${esc(step.title)}</span>
       </button>`).join("");
     $("step-tabs").querySelectorAll("button").forEach((btn) => {
-      btn.addEventListener("click", () => go(Number(btn.dataset.step)));
+      btn.addEventListener("click", () => { stop(); go(Number(btn.dataset.step)); });
     });
   }
 
@@ -121,14 +121,7 @@
 
   function renderDag(graph, stepNo) {
     const svg = $("dag");
-    const focus = [...graph.nodes.values()].filter(
-      (n) => n.created === stepNo || (state.selected && n.id === state.selected)
-    );
-    const parentIds = new Set(focus.map((n) => n.parent).filter(Boolean));
-    for (const id of parentIds) {
-      if (graph.nodes.has(id)) focus.push(graph.nodes.get(id));
-    }
-    const visible = focus.filter((n) => state.showRemoved || !n.removed);
+    const visible = [...graph.nodes.values()].filter((n) => state.showRemoved || !n.removed);
     const byId = new Map(visible.map((n) => [n.id, n]));
     const lanes = {};
     for (const node of visible) {
@@ -162,7 +155,8 @@
       const color = KIND_COLOR[node.kind] || "#161513";
       const dead = Boolean(node.removed);
       const sel = state.selected === node.id;
-      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}" data-id="${esc(node.id)}" tabindex="0">
+      const current = node.created === stepNo ? " current" : "";
+      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}${current}" data-id="${esc(node.id)}" tabindex="0">
         <rect x="${pos.x - 12}" y="${pos.y - 12}" width="24" height="24" rx="5"
           fill="${dead ? "#f4f1ea" : color}" stroke="${sel ? "#161513" : color}" stroke-width="${sel ? 2.5 : 1.5}"/>
         <text x="${pos.x + 20}" y="${pos.y - 2}" class="dag-id">${esc(shortId(node.id))}</text>
@@ -183,6 +177,7 @@
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
     });
     if (state.selected && !byId.has(state.selected)) {
+      state.selected = null;
       $("node-detail").hidden = true;
     }
   }
@@ -252,6 +247,7 @@
     state.timer = setInterval(() => {
       if (state.index >= trace.steps.length - 1) { stop(); return; }
       go(state.index + 1);
+      if (state.index >= trace.steps.length - 1) stop();
     }, Number($("speed").value));
   }
 
@@ -278,7 +274,7 @@
       render();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.target.closest("input, select, textarea, button, a")) return;
       if (e.key === "ArrowRight") { stop(); go(state.index + 1); }
       if (e.key === "ArrowLeft") { stop(); go(state.index - 1); }
       if (e.key === " ") { e.preventDefault(); state.playing ? stop() : start(); }

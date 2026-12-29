@@ -20,6 +20,7 @@ function start(data) {
   let speed = 1;
 
   function render(position) {
+    position = Math.max(0, Math.min(run.events.length, position));
     step = position;
     scrub.value = step;
     const done = step === run.events.length;
@@ -118,6 +119,12 @@ function start(data) {
     if (timer) { pause(); resume(); }
   };
   motion.onchange = () => { if (motion.matches) seek(run.events.length); };
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, select, textarea, button, a")) return;
+    if (e.key === "ArrowRight") { seek(step + 1); }
+    else if (e.key === "ArrowLeft") { seek(step - 1); }
+    else if (e.key === " ") { e.preventDefault(); if (timer) pause(); else resume(); }
+  });
   select('fleet');
   if (!motion.matches) resume();
 }

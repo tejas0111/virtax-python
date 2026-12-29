@@ -60,9 +60,9 @@ dd { margin: 4px 0 16px; }
   .intro { padding-top: 10px; }
   .intro h1 span { display: block; margin-top: 8px; line-height: 1.08; }
   .notes { grid-template-columns: 1fr; }
-  .modes { gap: 2px; flex-wrap: nowrap; }
-  .modes button { flex: 1; overflow-wrap: anywhere; }
-  button { font-size: 12px; padding: 6px; flex-grow: 1; }
+  .modes { gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .modes button { flex: 0 0 auto; white-space: nowrap; }
+  button { font-size: 12px; padding: 6px 8px; min-height: 44px; }
   .console { padding: 14px 8px 0; border-radius: 0 0 5px 5px; font-size: 12px; }
   table { font-size: clamp(10px, 2.85vw, 13px); }
   th:nth-child(2), th:last-child { width: 11%; }
@@ -71,5 +71,6 @@ dd { margin: 4px 0 16px; }
   tbody td:nth-child(2), tbody td:last-child { font-size: 18px; }
   #status { min-height: 88px; }
   #play { min-width: 64px; }
+  #scrub { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

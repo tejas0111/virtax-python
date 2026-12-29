@@ -93,7 +93,8 @@
 .dag-head .kicker { margin: 0; }
 .toggle { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .toggle input { accent-color: var(--signal); }
-#dag { width: 100%; height: auto; max-height: 460px; overflow: auto; display: block; }
+.dag-scroll { max-height: 460px; overflow: auto; border: 1px solid var(--rule); border-radius: 4px; }
+#dag { display: block; width: 680px; max-width: none; height: auto; }
 .dag-node { cursor: pointer; }
 .dag-node:hover rect { stroke-width: 3; }
 .dag-node.dead rect { stroke-dasharray: 3 2; }
@@ -143,4 +144,9 @@
   .replay-terminal pre { font-size: 11px; }
   .ruler-cell { flex: 0 0 44px; min-width: 44px; }
   .dag-card, .event-card, .node-detail { padding: 12px; }
+  .replay-controls button, .step-tab, .toggle { min-height: 44px; }
+  .replay-controls button { min-width: 44px; }
+  .speed select { min-height: 44px; }
+  .toggle input { width: 24px; height: 24px; }
+  .scrub input[type="range"] { min-height: 44px; }
 }
