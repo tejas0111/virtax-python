@@ -170,6 +170,7 @@ class GuestServiceCore:
             candidate.config = self.config.copy()
             candidate.cut = self.cut
             candidate.quiesced_at = self.quiesced_at
+            candidate._quiesce_count = self._quiesce_count
             candidate._released.extend(self._released)
             candidate._resume_commands = self._resume_commands.copy()
             candidate.audit.extend(self.audit)
@@ -377,7 +378,9 @@ class GuestServiceCore:
             "duration_ms": round((time.monotonic() - started) * 1000, 2),
         }
 
-    def _barrier(self, method: str, payload: bytes) -> dict[str, Any]:
+    def _barrier(
+        self, method: str, payload: bytes, *, max_budget: float | None = None
+    ) -> dict[str, Any]:
         request = json.loads(payload)
         if not isinstance(request, dict):
             raise ValueError("expected a JSON object")
@@ -406,7 +409,12 @@ class GuestServiceCore:
                 return success
 
             started = time.monotonic()
-            deadline = started + self.config.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
+            timeout_total = float(
+                self.config.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
+            )
+            if max_budget is not None:
+                timeout_total = min(timeout_total, max(0.0, max_budget))
+            deadline = started + timeout_total
             if prepare:
                 # Pin compensation across configuration changes, even on partial failure.
                 self._resume_commands = list(self.config.get("resume", []))
@@ -436,10 +444,12 @@ class GuestServiceCore:
                 }
             return {**success, "commands": len(results)} if prepare else success
 
-    def call(self, method: str, payload: bytes) -> bytes:
+    def call(
+        self, method: str, payload: bytes, *, max_budget: float | None = None
+    ) -> bytes:
         """Handle a byte method invoked via the control API's Inside/Call."""
         if method in (QUIESCE, RESUME):
-            return json.dumps(self._barrier(method, payload)).encode()
+            return json.dumps(self._barrier(method, payload, max_budget=max_budget)).encode()
         if method == _INSPECT_METHOD:
             paths: list[str] | None = None
             if payload.strip():
@@ -512,6 +522,10 @@ class _FlowHandler(grpc.GenericRpcHandler):
 
         def handle(request: bytes, context: grpc.ServicerContext) -> bytes:
             try:
+                if method in (QUIESCE, RESUME):
+                    remaining = getattr(context, "time_remaining", lambda: None)()
+                    budget = None if remaining is None else max(0.0, remaining - 0.05)
+                    return self.core.call(method, request, max_budget=budget)
                 return self.core.call(method, request)
             except KeyError:
                 context.abort(grpc.StatusCode.NOT_FOUND, f"no method {method}")

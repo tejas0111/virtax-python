@@ -1,0 +1,109 @@
+{
+  "mode": "cluster",
+  "api": "10.39.196.57",
+  "observations": {
+    "build": {
+      "ours": "14b855de77d891b0",
+      "official": "14b855de77d891b0"
+    },
+    "rules": {
+      "ours": 13,
+      "official": 13
+    },
+    "nodes": {
+      "ours": 2,
+      "official": 2
+    },
+    "ranges": {
+      "ours": [
+        "hosts",
+        "ports"
+      ],
+      "official": [
+        "hosts",
+        "ports"
+      ]
+    },
+    "networks": {
+      "ours": [],
+      "official": []
+    },
+    "machines": {
+      "ours": [],
+      "official": []
+    },
+    "machine_phases": {
+      "ours": [],
+      "official": []
+    },
+    "disks": {
+      "ours": [],
+      "official": []
+    },
+    "disk_sizes": {
+      "ours": [],
+      "official": []
+    },
+    "points": {
+      "ours": [],
+      "official": []
+    },
+    "port_count": {
+      "ours": 0,
+      "official": 0
+    },
+    "totals": {
+      "ours": [
+        1,
+        0,
+        8,
+        33678483456
+      ],
+      "official": [
+        1,
+        0,
+        8,
+        33678483456
+      ]
+    },
+    "pool_reserve": {
+      "ours": 17179869184,
+      "official": 17179869184
+    },
+    "event_kinds": {
+      "ours": [
+        "changed",
+        "disk_created",
+        "disk_ready",
+        "disk_removed",
+        "leader_elected",
+        "machine_created",
+        "machine_phase",
+        "machine_removed",
+        "network_created",
+        "network_removed",
+        "node_membership",
+        "point_captured",
+        "point_ready",
+        "point_removed"
+      ],
+      "official": [
+        "changed",
+        "disk_created",
+        "disk_ready",
+        "disk_removed",
+        "leader_elected",
+        "machine_created",
+        "machine_phase",
+        "machine_removed",
+        "network_created",
+        "network_removed",
+        "node_membership",
+        "point_captured",
+        "point_ready",
+        "point_removed"
+      ]
+    }
+  },
+  "differences": {}
+}

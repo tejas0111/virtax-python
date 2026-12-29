@@ -97,8 +97,8 @@ def test_duplicate_hook_is_not_a_proof(service, monkeypatch):
 def test_stale_inherited_config_fails(service, monkeypatch):
     original = GuestServiceCore.call
 
-    def stale(self, method, payload):
-        data = json.loads(original(self, method, payload))
+    def stale(self, method, payload, **kwargs):
+        data = json.loads(original(self, method, payload, **kwargs))
         if any(e["moment"] == "after-start-from-point" for e in data["audit"]):
             data["config"]["paths"].pop()
         return json.dumps(data).encode()

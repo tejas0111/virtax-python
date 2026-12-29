@@ -40,10 +40,12 @@ class FleetDemoCore(GuestServiceCore):
             self.files[b"/epoch"] = str(epoch).encode()
             return epoch
 
-    def call(self, method: str, payload: bytes) -> bytes:
+    def call(
+        self, method: str, payload: bytes, *, max_budget: float | None = None
+    ) -> bytes:
         if method == TICK:
             return json.dumps(self.tick()).encode()
-        return super().call(method, payload)
+        return super().call(method, payload, max_budget=max_budget)
 
     def hook(self, moment: Any, *, max_budget: float | None = None) -> bool:
         if moment == HOOK_BEFORE_CAPTURE and self.race.is_set():

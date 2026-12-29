@@ -45,7 +45,8 @@ def test_barrier_ownership_and_idempotency(tmp_path):
             core.call(Q, bad)
     assert json.loads(core.call(Q, PREPARE))["ok"]
     core = core.clone(keep_history=True)
-    assert json.loads(core.call(Q, PREPARE))["ok"]
+    retry = json.loads(core.call(Q, PREPARE))
+    assert retry["ok"] and retry["commands"] == 1
     for method, payload in [(Q, PREPARE), (R, RELEASE)]:
         conflict = json.loads(core.call(method, payload.replace(b'one', b'two')))
         assert not conflict["ok"] and conflict["cut"] == "one"
@@ -69,6 +70,12 @@ def test_failed_fence_can_be_compensated(command, tmp_path):
     assert time.monotonic() - start < 15 and lock.exists()
     assert not core.audit[-1]["ok"]
     assert json.loads(core.call(R, RELEASE))["ok"] and not lock.exists()
+    # A server-side max_budget bounds barrier commands below hook_timeout_seconds.
+    bounded = GuestServiceCore()
+    bounded.configure('{"quiesce": ["sleep 5"], "hook_timeout_seconds": 30}', "mch_a", 0)
+    started = time.monotonic()
+    assert not json.loads(bounded.call(Q, PREPARE, max_budget=0.1))["ok"]
+    assert time.monotonic() - started < 4
 
 
 def test_barrier_socket(free_socket):

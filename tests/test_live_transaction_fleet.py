@@ -13,6 +13,7 @@ from scripts.live_transaction_fleet import (  # noqa: E402
     _parse_or_none,
     _progress_line,
     _summary,
+    fence_commands,
 )
 
 
@@ -118,6 +119,9 @@ def test_progress_line_format():
     line = _progress_line(12.34, "Fleet Cut returned")
     assert line == "[+  12.3s] Fleet Cut returned"
     assert _progress_line(0.0, "connected") == "[+   0.0s] connected"
+    stop, resume = fence_commands("web")
+    assert "-STOP" in stop and "/run/tx.fence" in resume
+    assert "rm -f /run/tx.fence /run/tx.refused || exit 1" in resume
 
 
 def test_progress_writes_stderr_only_when_enabled(capsys):
@@ -141,3 +145,4 @@ def test_progress_writes_stderr_only_when_enabled(capsys):
     assert out.out == ""
     assert "[+" in out.err and "connected: real cluster build build-abc" in out.err
     assert "complete: status=unavailable cleanup_ok=True" in out.err
+

@@ -85,7 +85,7 @@ exit 1"""
     )
     resume = (
         _resolve(tier)
-        + """rm -f /run/tx.fence /run/tx.refused
+        + """rm -f /run/tx.fence /run/tx.refused || exit 1
 kill -CONT "$pid" || exit 1"""
     )
     return stop, resume
@@ -510,6 +510,8 @@ def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, 
         cut = fleet_cut(
             client, [machines[tier] for tier in TIERS], service=SERVICE, timeout=timeout
         )
+        # Track all non-removed points before any later step can raise.
+        point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         cut_returned_wall = time.time()
         during = _client_status(client, machines["client"])
         window = _window(len(pre["orders"]), pre.get("busy", 0), during)
@@ -543,7 +545,6 @@ def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, 
             cut_returned_after_seconds = round(cut_returned_wall - cut_started_wall, 3)
         fleet["cut_window_ack_times"] = cut_window_ack_times
         fleet["cut_returned_after_seconds"] = cut_returned_after_seconds
-        point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         if cut.status != "consistent":
             errors.append(f"Fleet Cut: {cut.status}")
             errors.extend(cut.errors)

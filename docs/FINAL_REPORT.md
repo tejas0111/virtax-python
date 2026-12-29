@@ -108,6 +108,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 647 (verifier/site audits queued; clean tree) | 8/7/7 = 22 | 8/7/8 = 23 | 8/7/7 = 22 | 22.3 |
 | 648 (interactive replay/fleet UX fixes from browser audit) | 8/8/7 = 23 | 6/7/5 = 18 | 8/7/7 = 22 | 21.0 |
 | 649 (fresh recovery recheck; workspace cleanup; no code drift) | 9/9/7 = 25 | 8/8/7 = 23 | 8/8/7 = 23 | 23.7 |
+| 650 (five runtime audit fixes: recovery certification, clone count, barrier budget, unfence error, point cleanup) | 7/7/7 = 21 | 8/8/8 = 24 | 8/7/7 = 22 | 22.3 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

@@ -85,8 +85,8 @@ def test_timed_out_command_kills_background_child(tmp_path):
 def test_historical_config_changed_is_not_proof(service, monkeypatch):
     original = GuestServiceCore.call
 
-    def stale(self, method, payload):
-        data = json.loads(original(self, method, payload))
+    def stale(self, method, payload, **kwargs):
+        data = json.loads(original(self, method, payload, **kwargs))
         data["configures"] = [{"machine": self.machine, "why": why}
                               for why in ("started", "config-changed")]
         return json.dumps(data).encode()
@@ -106,12 +106,12 @@ def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
     calls = 0
     release = threading.Event()
 
-    def stall(self, method, payload):
+    def stall(self, method, payload, **kwargs):
         nonlocal calls
         calls += 1
         if calls >= stall_at:
             release.wait(40)
-        return original(self, method, payload)
+        return original(self, method, payload, **kwargs)
 
     monkeypatch.setattr(GuestServiceCore, "call", stall)
     started = time.monotonic()

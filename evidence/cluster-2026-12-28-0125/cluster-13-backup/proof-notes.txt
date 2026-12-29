@@ -1,0 +1,19 @@
+Raw terminal logs from the 28 Dec 2026 virtax 0.1.25 (build 14b855de77d891b0, rules 13) run on wide-bay.
+
+proof-live.log           scripts/prove-live.sh completed with exit 0. Its transaction-fleet
+                         output (restored 5,826; missing 1,446) is the first-run data.
+proof-extras-partial.log scripts/prove-extras.sh: transaction-fleet, fork-continue-live,
+                         session-continue-live, horizon-sqlite and fleet-recovery-live
+                         succeeded, then fleet-paired-benchmark stopped at pair 6 with a
+                         transient guest quiesce timeout after 5 pairs.
+proof-remaining.log      The remaining shots ran individually afterwards: the paired
+                         benchmark was retried from scratch (exit 0, 10 trials), then
+                         guest-hooks-commands, state-fidelity-server, fleet-cut-fenced
+                         and the two schedule replays (exit 1 and 0 as expected).
+proof-tx-fleet-rerun.log The committed transaction-fleet.json comes from a later rerun
+                         (205.38 s, retained stdout summary) that added the matched Fleet Cut
+                         cut_window_acks / cut_window_busy / cut_window_seconds fields.
+                         It supersedes the transaction-fleet figures in proof-live.log and
+                         proof-extras-partial.log (restored 5,569; missing 1,326).
+No API keys or tokens appear in these files. The JSON reports beside them come from
+the successful runs; the failed benchmark attempt's partial output is not included.

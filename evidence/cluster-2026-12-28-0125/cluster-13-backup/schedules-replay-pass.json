@@ -1,0 +1,19 @@
+{
+  "order": [
+    "A.read",
+    "A.commit",
+    "B.read",
+    "B.commit"
+  ],
+  "status": "pass",
+  "text": "/count='2' expected '2'",
+  "reproduced": false,
+  "seconds": 10.323922,
+  "cleanup_ok": true,
+  "cleanup_errors": [],
+  "backend": {
+    "simulated": false,
+    "build": "14b855de77d891b0",
+    "endpoint": "10.39.196.57"
+  }
+}

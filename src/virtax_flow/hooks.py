@@ -317,9 +317,11 @@ def register_simulated_service(cluster) -> None:
             files = cluster.files(self.machine)
             return [], [p for p in paths if p.encode() not in files]
 
-        def call(self, method: str, payload: bytes) -> bytes:
+        def call(
+            self, method: str, payload: bytes, *, max_budget: float | None = None
+        ) -> bytes:
             if method != INSPECT_METHOD:
-                return super().call(method, payload)
+                return super().call(method, payload, max_budget=max_budget)
             paths = json.loads(payload or b"{}").get("paths", self.config["paths"])
             files = cluster.files(self.machine)
             hashes = {p: hashlib.sha256(files[p.encode()]).hexdigest() if p.encode() in files

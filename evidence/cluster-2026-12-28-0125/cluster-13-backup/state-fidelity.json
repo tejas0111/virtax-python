@@ -1,0 +1,98 @@
+{
+  "before": {
+    "schema": 1,
+    "hostname": "mch_2dd2d1a68f3a7557919e",
+    "boot_id": "834d806c-1ad9-4234-ba0e-55105937ca17",
+    "processes": [
+      {
+        "pid": 1,
+        "comm": "sleep",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 1964,
+        "kernel": false
+      },
+      {
+        "pid": 2,
+        "comm": "python3",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 14952,
+        "kernel": false
+      }
+    ],
+    "sockets": [
+      {
+        "proto": "tcp",
+        "port": 18123,
+        "state": "LISTEN"
+      }
+    ],
+    "memory": {
+      "mem_total_kb": 986448,
+      "mem_available_kb": 922596,
+      "rss_kb": 16916
+    },
+    "files": {
+      "/var/lib/virtax-flow-fidelity/state": "5ad17474fd7cd36ccded52bf92492d13fed557449449be7fa2e53d526ebdacb0"
+    }
+  },
+  "after": {
+    "schema": 1,
+    "hostname": "-fork",
+    "boot_id": "834d806c-1ad9-4234-ba0e-55105937ca17",
+    "processes": [
+      {
+        "pid": 1,
+        "comm": "sleep",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 1964,
+        "kernel": false
+      },
+      {
+        "pid": 2,
+        "comm": "python3",
+        "state": "S",
+        "ppid": 0,
+        "rss_kb": 14952,
+        "kernel": false
+      }
+    ],
+    "sockets": [
+      {
+        "proto": "tcp",
+        "port": 18123,
+        "state": "LISTEN"
+      }
+    ],
+    "memory": {
+      "mem_total_kb": 986448,
+      "mem_available_kb": 922632,
+      "rss_kb": 16916
+    },
+    "files": {
+      "/var/lib/virtax-flow-fidelity/state": "5ad17474fd7cd36ccded52bf92492d13fed557449449be7fa2e53d526ebdacb0"
+    }
+  },
+  "diff": {
+    "processes_added": [],
+    "processes_lost": [],
+    "pid_changes": [],
+    "sockets_added": [],
+    "sockets_lost": [],
+    "memory_delta_kb": 0,
+    "memory_tolerance_kb": 4096,
+    "kernel_threads_changed": 0,
+    "files_changed": [],
+    "hostnames_differ": true,
+    "boot_ids_differ": false,
+    "identical": true
+  },
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "backend": {
+    "simulated": false,
+    "build": "14b855de77d891b0"
+  }
+}

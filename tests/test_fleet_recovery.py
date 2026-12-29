@@ -418,6 +418,18 @@ def test_recovery_marks_unlabeled_point_uncertified(fleet):
     assert report.point_set["issues"] == [{"point": point, "code": "cut_label_mismatch"}]
     assert "point-set: unverified (0/1)" in report.format()
     client.point.remove(point)
+    # Cleanup of an unlabeled point must stay uncertified across passes.
+    second_point = client.machine.capture(machines[0], wait=True).id
+    journal(path, machines, phase="capturing", prepared=machines, points={machines[0]: second_point})
+    first_cleanup = recover_fleet_cut(client, path, cleanup_points=True)
+    assert first_cleanup.point_set["certified"] is False
+    assert first_cleanup.removed == [second_point]
+    second_cleanup = recover_fleet_cut(client, path, cleanup_points=True)
+    assert second_cleanup.point_set["certified"] is False
+    assert second_cleanup.point_set["verified"] == []
+    assert second_cleanup.point_set["issues"] == [
+        {"point": second_point, "code": "cut_label_mismatch"}
+    ]
 
 
 def test_recovery_certifies_removed_point_on_second_pass(fleet):
