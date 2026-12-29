@@ -4799,3 +4799,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Sponsor engineer **8/7/5 = 20/30** (package 6), veteran judge **9/8/8 = 25/30** (package 8), skeptical user **8/8/6 = 22/30** (package 7); mean **22.3/30**; rank unsupported by all three.
 - Sponsor flagged a real packaging defect: `.gate636.log` was tracked (it had been committed with cycle 636). Fixed in `455462a` (`git rm .gate636.log`, added `.gate*.log` to `.gitignore`); final gate re-run on `455462a` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 135.3 s, exit 0; 19 docs/site tests re-passed after log removal.
 - Remaining panel flaws are structural or user-gated: public repo/site not pushed (film/video URLs 404 until user pushes, 75 commits ahead of origin), single worker/host, application-cooperative fence, Quiesce-boundary guarantee, self-attested hashes (raw-log cross-checks now cover tx-rerun, proof-remaining, proof-extras-partial, proof-live).
+
+### Cycle 637 blind panel (on `e4d1379`)
+
+- Sponsor engineer **8/7/7 = 22/30** (package 7), veteran judge **9/8/8 = 25/30** (package 8), skeptical user **8/6/7 = 21/30** (package 7); mean **22.7/30**; rank unsupported (veteran: only entry reviewed).
+- New actionable flaw fixed: site wordmark/docs title still said `virtax-python` instead of product name `virtax-flow` (URLs/repo slug unchanged) — updated `site/index.html` and `site/docs.html`; `SUBMISSION_FORM` gate line now cites cycle 636.
+- Remaining flaws structural/user-gated: unpushed public repo/site (video URLs 404), single worker, cooperative app fence, Quiesce-boundary guarantee, self-generated manifests (raw-log cross-checks cover all four retained logs), synthetic sequential ledger workload, repo/doc size.

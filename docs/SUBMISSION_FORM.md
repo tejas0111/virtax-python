@@ -215,7 +215,7 @@ with waits omitted and labelled. See `evidence/` and
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
 - [x] `pytest -q` → `1290 passed, 2 skipped, 1 xfailed` without cluster credentials.
-- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,290 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 631).
+- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,290 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 636).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [ ] Push `site/` and host the live-run film (`site/assets/live-fleet-0125.mp4`) and summary film (`site/assets/winning-proof-0125.mp4`), then verify anonymous playback before filing (public URL needs `site/` pushed).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
