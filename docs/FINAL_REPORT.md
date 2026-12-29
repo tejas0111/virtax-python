@@ -81,6 +81,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 614 (timestamped cut window) | 9/9/8 = 26 | 9/8/7 = 24 | 8/7/7 = 22 | 24.0 |
 | 616 (make_manifest + reproduce docs) | 9/9/8 = 26 | 8/8/7 = 23 | 8/8/9 = 25 | 24.7 |
 | 618 (evidence-number tests) | 9/9/8 = 26 | 8/7/7 = 22 | 7/8/6 = 21 | 23.0 |
+| 620 (rules-13 incomplete-RAM fix) | 8/9/7 = 24 | 8/8/6 = 22 | 8/9/8 = 25 | 23.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

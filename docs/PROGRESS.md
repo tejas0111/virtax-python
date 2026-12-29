@@ -4652,3 +4652,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - A stale partial test (`test_unknown_ram_rules_13`, written before the fix was corrected) reappeared from an interrupted subagent and contradicted the fixed optimistic bound; the subagent was stopped, the file restored, and the superseded test removed (`53486ac`). Working tree clean at `53486ac`.
 - Same code state as the gate that passed earlier the same morning (1,274 passed, 2 skipped, 1 xfailed): targeted rerun of `test_capacity_gate`, `test_evidence_numbers`, `test_docs`, `test_site`, `test_verify_evidence` → 352 passed; verifier PASS 24 build 14b855de77d891b0.
 - Full `scripts/check.sh` re-runs timed out (~56% after 10 min) because an unrelated workload on the shared VM drove load average to ~24; not a test failure of this repo. Re-run when load is normal.
+
+### Cycle 620 (29 Dec 2026) — blind panel on cleaned state; gate attempt under host load
+
+- Fresh blind panel on HEAD `05f8273` (rules-13 incomplete-inventory fix + consistency tests): sponsor **8/9/7 = 24/30**, veteran **8/8/6 = 22/30**, skeptical **8/9/8 = 25/30**; mean **23.7/30**.
+- Flaws raise the same inherent limits (single worker, cooperative fence, self-attested verifier/manifest, three transaction-fleet runs, two cut-window acks beyond restored prefix, conservative rules-13 capacity model). No new addressable code defect reported.
+- Full `scripts/check.sh` attempted again; shared host load ~19-24 from an unrelated workload made the suite crawl (>10 min, timeout). Targeted suites pass (352) and verifier PASS 24; gate re-run deferred until host load normal.
