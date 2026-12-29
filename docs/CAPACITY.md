@@ -33,9 +33,12 @@
 > failed or doubtful points (rules 5+: a disk that cannot be vouched for);
 > naming one raises `point_not_ready`. The gate accepts rules 1–13 (newer
 > generations still fail closed). Rules 13 uses conservative shared-layer
-> accounting: physical slots minus the number of distinct demanded points (P),
-> then capped at demand, for each worker's `slots_exact`, `slots_known` and
-> `slots_possible`, reporting `layer_accounting="conservative_shared_layers"`. Node inventory exposes no
+> accounting, reporting `layer_accounting="conservative_shared_layers"`: each
+> worker's `slots_exact` is its physical slot count minus the number of distinct
+> demanded points (P), and `slots_known`/`slots_possible` are that value capped
+> at demand (`min(slots_exact, demand)`). When RAM fields are incomplete,
+> `slots_exact` is null and `slots_known`/`slots_possible` keep the optimistic
+> bound `_slots` derives from the available data (not zeroed). Node inventory exposes no
 > layer graph, and live member `memory_given` increments exactly one
 > `shape.memory` per live machine regardless of shared point layers, so this model
 > is a conservative bound, not an exact cluster fit. On the earlier real

@@ -4674,3 +4674,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Full gate passed after host load dropped: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,274 passed, 2 skipped, 1 xfailed); verifier PASS 24 build 14b855de77d891b0.
 - Fresh blind panel on `089bc5e`: sponsor **8/8/7 = 23/30**, veteran **8/8/6 = 22/30**, skeptical **8/7/9 = 24/30**; mean **23.0/30**. Same recurring flaws (single worker, self-reported evidence, toy workload, cut-window accounting, "stitched reruns").
 - Veteran noted a dead rules-13 branch in `capacity.py` (`(P if rules_13 else 0)` inside the non-rules-13 else — always 0). Removed: the non-rules-13 path is a no-op and now omitted; tests 202 passed, ruff clean.
+
+### Cycle 623 (29 Dec 2026) — gate re-verified after cleanup; capacity field docs fixed
+
+- Host load dropped to ~1; `TMPDIR=/dev/shm bash scripts/check.sh` after the capacity cleanup (`d62e1bf`) → ALL CHECKS PASSED (1,274 passed, 2 skipped, 1 xfailed in 121 s); verifier PASS 24 build 14b855de77d891b0.
+- Clarified docs/CAPACITY.md per a judge misreading: for rules 13, `slots_exact` is the layer-adjusted physical count (not capped by demand; e.g. 42), while `slots_known`/`slots_possible` are capped at demand (12); with incomplete RAM `slots_exact` is null and the optimistic bound is retained (not zeroed).
