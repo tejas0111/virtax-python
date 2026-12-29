@@ -98,14 +98,16 @@
         <p>The 26 Dec recording shows a separate single-guest test. At 01:43 recovery failed with <code>wrong-phase</code>. The three successful drills are from a different run.</p>
         <a href="assets/live-run.mp4">View uncut archive (2:20)</a>
       </details>
-      <p>From the repository root run both verification commands (standard library only):
+      <p>From the repository root run the verification commands (standard library only):
         <code>python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain</code>
         expects <code>PASS: 24 JSON files passed, build 14b855de77d891b0</code> (including the
-        rules-13 capacity artifacts), and the default
+        rules-13 capacity artifacts), the default
         <code>python scripts/verify_evidence.py --explain</code> checks the earlier pinned 26 Dec bundle
-        and expects <code>PASS: 24 JSON files passed, build 8c7846ee18fee6db</code>.
+        and expects <code>PASS: 24 JSON files passed, build 8c7846ee18fee6db</code>, and
+        <code>python scripts/verify_evidence.py --film</code> checks the 29 Dec live-run film manifest
+        and run JSON (<code>PASS: film artifacts, 7 hashed files, build 14b855de77d891b0</code>).
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>Local suite: 1,283 passed, 2 skipped, 1 xfailed.</p>
+      <p>Local suite: 1,288 passed, 2 skipped, 1 xfailed.</p>
       <h3>Run the examples</h3>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>
