@@ -380,6 +380,24 @@ def test_rules_13_capacity_manifest_requires_equal_forks(tmp_path):
     (dst / "capacity-manifest.json").write_text(json.dumps(data))
     result = verify(dst)
     assert "capacity-manifest.json" in result["failures"], result["failures"]
+    # Equal forks that disagree with the gate demand must also fail.
+    dst2 = tmp_path / "bundle2"
+    shutil.copytree(src, dst2)
+    (dst2 / "MANIFEST.json").unlink()
+    data = json.loads((dst2 / "capacity-manifest.json").read_text())
+    data["points"][0]["forks"] = data["points"][1]["forks"] = 7
+    (dst2 / "capacity-manifest.json").write_text(json.dumps(data))
+    result2 = verify(dst2)
+    assert "capacity-manifest.json" in result2["failures"], result2["failures"]
+    # Rules-10 bundles are cross-checked too.
+    dst3 = tmp_path / "bundle10"
+    shutil.copytree(EVIDENCE, dst3)
+    (dst3 / "MANIFEST.json").unlink()
+    data10 = json.loads((dst3 / "capacity-manifest.json").read_text())
+    data10["points"][0]["forks"] = data10["points"][1]["forks"] = 4
+    (dst3 / "capacity-manifest.json").write_text(json.dumps(data10))
+    result3 = verify(dst3)
+    assert "capacity-manifest.json" in result3["failures"], result3["failures"]
 
 
 def test_transaction_fleet_new_fields_present_pass(tmp_path):
@@ -521,6 +539,8 @@ def test_real_film_artifacts_pass(tmp_path):
     assert data["ok"] is True and data["build"] == "14b855de77d891b0"
     assert "live-transaction-fleet.json" in data["checked"]
     assert "live-fleet-0125.mp4" in data["checked"]
+    missing = run("--film", "--dir", str(tmp_path / "missing"))
+    assert missing.returncode == 1 and "FAIL" in missing.stdout
 
 
 def test_film_run_json_is_validated(film):
@@ -546,6 +566,13 @@ def test_film_tampered_committed_file_fails(film):
     result = verify_film(film)
     assert list(result["failures"]) == ["MANIFEST.json"], result["failures"]
     assert "transcript.txt" in result["failures"]["MANIFEST.json"]
+    outside = film.parent / "outside.txt"
+    outside.write_text("outside\n")
+    (film / "transcript.txt").unlink()
+    (film / "transcript.txt").symlink_to(outside)
+    _rehash_manifest(film, "transcript.txt")
+    symlinked = verify_film(film)
+    assert "MANIFEST.json" in symlinked["failures"], symlinked["failures"]
 
 
 def test_film_manifest_requires_core_entries(film):
@@ -592,6 +619,10 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         ("fork-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
         ("session-continue-live.json", lambda d: d.__setitem__("seconds", 1.0)),
         ("transaction-live.json", lambda d: d.__setitem__("seconds", 1.0)),
+        (
+            "differential.json",
+            lambda d: d["observations"]["rules"].update(ours=99, official=99),
+        ),
     ]
     for i, (name, mutate) in enumerate(cases):
         dst = tmp_path / f"b{i}"
@@ -604,11 +635,50 @@ def test_rules_13_remaining_raw_log_cross_checks(tmp_path):
         result = verify(dst)
         if name in {"fork-continue-live.json", "session-continue-live.json"}:
             log = "proof-extras-partial.log"
-        elif name == "transaction-live.json":
+        elif name in {"transaction-live.json", "differential.json"}:
             log = "proof-live.log"
         else:
             log = "proof-remaining.log"
         assert log in result["failures"], (name, result["failures"])
+    dup = tmp_path / "duplicate-differential"
+    shutil.copytree(src, dup)
+    (dup / "MANIFEST.json").unlink()
+    log_path = dup / "proof-live.log"
+    line = next(
+        line for line in log_path.read_text().splitlines()
+        if line.strip().startswith("ok") and "ours=" in line
+    )
+    log_path.write_text(log_path.read_text() + line + "\n")
+    result = verify(dup)
+    assert "proof-live.log" in result["failures"], result["failures"]
+    # Zero restored-prefix acks must not trip the timestamp pattern check.
+    dst = tmp_path / "zero-restored"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    (dst / "proof-tx-fleet-rerun.log").unlink()
+    path = dst / "transaction-fleet.json"
+    data = json.loads(path.read_text())
+    fleet = data["fleet"]
+    def digest(n):
+        return hashlib.sha256("".join(f"{i}\n" for i in range(1, n + 1)).encode()).hexdigest()
+    fleet["restored"] = {"lengths": {"web": 5396, "db": 5396, "cache": 5396},
+                         "sha256": {"web": digest(5396), "db": digest(5396), "cache": digest(5396)},
+                         "equal": True}
+    fleet["post_orders"] = 7250
+    fleet["cut_window_acks"] = 10
+    fleet["cut_window_busy"] = 1
+    fleet["busy_replies"] = 1
+    fleet["cut_window_acks_in_restored"] = 0
+    fleet["cut_window_ack_times"] = [[order, 1000.0 + i * 0.05] for i, order in enumerate(range(5397, 5407))]
+    fleet["next"] = {"order": 5397, "reply": "ack 5397", "result": "accepted", "exit_code": 0,
+                     "lengths": {"web": 5397, "db": 5397, "cache": 5397},
+                     "sha256": {"web": digest(5397), "db": digest(5397), "cache": digest(5397)},
+                     "equal": True}
+    path.write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" not in result["failures"], result["failures"]
+
+
 
 
 def test_rules_13_missing_remaining_raw_log_fails(tmp_path):

@@ -4865,3 +4865,26 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Verifier hardening: `verify_film` now also checks that `REPORT.md` states the run's pre-cut, restored, next, missing counts, total seconds (1 dp) and cut-window seconds (3 dp) from `live-transaction-fleet.json`; tampering REPORT and rehashing the manifest fails under `REPORT.md`. Extended existing film test (no test-count change; 131 verifier tests pass). Markdown/repo scan found balanced code fences and valid JSON across all docs/evidence; "PLACEHOLDER" hits are intentional configuration placeholders in docs.
 
 - Additionally hard-healed shared-host load flakes observed during the cycle-646 gate: `test_bisect_keeps_points_when_asked` timed out an in-memory RPC at the 60 s default under load ~30; hermetic test client fixtures now connect with `timeout=300` (explicit deadline tests pass their own timeouts). Also raised remaining tight wall-clock bounds while keeping them far below injected stalls: failed-fence sleep 30/bound 15, slow-flush release.wait 60/client 8/elapsed 30/poll 20, hooks stall (all retries `calls >= stall_at`) timeout 8/bound 30, compat sleep 30/bound 15, platform-fidelity release.wait 40/bound 20, planner bound 30. Reviewer APPROVED. A first gate rerun failed only on `test_failed_fence_can_be_compensated[sleep 10]`; after hardening, full gate → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 392.2 s, exit 0.
+
+### Cycle 647 blind panel (on `b9afac3`)
+
+- Sponsor engineer **8/7/7 = 22/30** (package 7), veteran judge **8/7/8 = 23/30** (package 8), skeptical user **8/7/7 = 22/30** (package 7); mean **22.3/30**; rank unsupported.
+- Recurring structural limits only: single-worker hardware, self-attested manifests/logs, app-cooperative fence, Quiesce boundary, unpushed public links, multi-run counts, doc/media volume. No new corruption/broken-link defects found by docs scan (fences balanced, JSON valid, only intentional config PLACEHOLDER markers).
+- Delegated independent audits this cycle: verifier bypass/false-pass audit and headless-Chromium interaction audit of replay.html/fleet.html.
+
+### Cycle 647 (continued) — verifier independent-audit fixes; browser audit finds site UX bugs
+
+- Verifier bypass/false-pass audit fixes (reviewer APPROVED after one round):
+  - `verify()` now cross-checks `capacity-manifest.json` points/forks/demand/margin against `capacity-gate.json` for **both rules 10 and 13** (margin normalized `str`); previously equal-but-wrong fork counts passed.
+  - Cut-window timestamp pattern now skips the early/late timing heuristic when zero restored-prefix acks exist (fixes false-fail; count/order/non-decreasing/`cut_window_acks_in_restored` checks still enforced).
+  - `live_raw_log()` now parses all `ok <key> ours=... official=...` lines from `proof-live.log`, requires exactly the 14 differential keys with matching parsed values, and rejects duplicate key lines.
+  - `--film --dir DIR` now verifies DIR (fails when missing) instead of silently ignoring `--dir`; manifest and film-manifest loops reject symlinks and paths resolving outside the directory.
+  - Existing tests extended with capacity equal-but-wrong demand (rules 13 + rules 10), differential tamper, duplicate differential line, valid zero-restored-acks cut window, invalid `--film --dir`, and film symlink; 131 verifier tests pass, total suite remains 1,290 passed / 2 skipped / 1 xfailed.
+- Browser audit of `replay.html` / `fleet.html` (headless Chromium + CDP) found no console/HTTP errors or horizontal overflow and all fleet modes/controls match JSON, but reported real UX bugs queued for cycle 648:
+  1. Replay DAG with "show removed" off renders only the current step's nodes (1 node on steps 2/3/4/6 despite aria-label "created so far"); with removed shown, 38 nodes/69 duplicate `<g>` (31 duplicate at step 4) squash into 452×460 SVG at ~3px labels and do not scroll.
+  2. Duplicate DAG nodes double tab stops/selection outlines.
+  3. Stale node detail stays after unchecking "show removed".
+  4. Replay: clicking a step tab while playing keeps playback running; stale "Pause" label at end for one tick; Space on focused tab toggles playback instead of selecting tab.
+  5. Fleet: arrow keys/global Space do nothing (unlike replay); mobile 390px mode button "Independent captures" breaks mid-word.
+  6. Replay mobile tap targets below 44px (prev/next 35px, tabs 32px, speed 28px, scrub 16px, checkbox 13px).
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 149.1 s, exit 0. Verifier PASS 24 both bundles + film PASS 8 hashed files.

@@ -2,6 +2,7 @@
 """Check the published cluster claims offline using only Python's standard library."""
 
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -304,7 +305,7 @@ def transaction_fleet(ind, fleet, fast):
         # in-window ack, not independent clock proof): acks inside the restored
         # prefix happen early in the cut window, while acks beyond it
         # (post-Resume, inferred from timestamps) sit near cut return.
-        if ack_times:
+        if ack_times and in_restored:
             first_ts = ack_times[0][1]
             for order, ts in ack_times:
                 relative = ts - first_ts
@@ -1194,6 +1195,23 @@ def live_raw_log(directory, loaded, build):
         and f"rollback breaks at {horizon['first_rollback_failure']}" in text,
         "horizon summary differs from raw log",
     )
+    differential = loaded["differential"]["observations"]
+    logged = {}
+    for match in re.finditer(
+        r"^\s+ok\s+(\S+)\s+ours=(.+?)\s+official=(.+?)\s*$", text, re.M
+    ):
+        key, ours, official = match.groups()
+        require(key not in logged, f"differential {key}: duplicate log line")
+        try:
+            logged[key] = (ast.literal_eval(ours), ast.literal_eval(official))
+        except (SyntaxError, ValueError) as exc:
+            raise ValueError(f"differential {key}: unparsable log values") from exc
+    require(set(logged) == set(differential), "differential keys differ from raw log")
+    for key, pair in differential.items():
+        require(
+            logged[key] == (pair["ours"], pair["official"]),
+            f"differential {key} differs from raw log",
+        )
 
 
 
@@ -1259,6 +1277,8 @@ def verify_film(directory):
             )
             path = directory / name
             require(path.is_file(), f"manifest missing {name}")
+            require(not path.is_symlink(), f"manifest symlink {name}")
+            require(path.resolve().parent == directory.resolve(), f"manifest escape {name}")
             require(
                 isinstance(digest, str)
                 and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
@@ -1444,6 +1464,24 @@ def verify(directory, *, include_explanation=False):
                 AttributeError,
             ) as exc:
                 failures["proof-live.log"] = f"{type(exc).__name__}: {exc}"
+    if {"capacity-manifest", "capacity-gate"} <= set(loaded):
+        try:
+            manifest_data = loaded["capacity-manifest"]
+            gate = loaded["capacity-gate"]
+            manifest_points = {row["point"]: row["forks"] for row in manifest_data["points"]}
+            gate_points = {row["point"]: row["forks"] for row in gate["points"]}
+            require(manifest_points == gate_points, "capacity manifest points differ from gate")
+            require(
+                sum(manifest_points.values()) == gate["demand"],
+                "capacity manifest fork demand differs from gate demand",
+            )
+            require(
+                str(manifest_data["safety_margin_bytes"])
+                == str(gate["safety_margin_bytes"]),
+                "capacity manifest margin differs from gate",
+            )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            failures["capacity-manifest.json"] = f"{type(exc).__name__}: {exc}"
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:
@@ -1466,6 +1504,8 @@ def verify(directory, *, include_explanation=False):
                 )
                 path = directory / name
                 require(path.is_file(), f"manifest missing {name}")
+                require(not path.is_symlink(), f"manifest symlink {name}")
+                require(path.resolve().parent == directory.resolve(), f"manifest escape {name}")
                 require(
                     isinstance(digest, str)
                     and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
@@ -1487,13 +1527,14 @@ def verify(directory, *, include_explanation=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dir", type=Path, default=DEFAULT)
+    parser.add_argument("--dir", type=Path, default=None,
+                        help=f"evidence bundle directory (default {DEFAULT}); with --film, film directory")
     parser.add_argument("--film", action="store_true", help="verify the primary live-run film artifacts")
     parser.add_argument("--json", type=Path, help="write a verification report")
     parser.add_argument("--explain", action="store_true", help="show checked outcomes by experiment")
     args = parser.parse_args()
     if args.film:
-        report = verify_film(FILM_DEFAULT)
+        report = verify_film(args.dir if args.dir is not None else FILM_DEFAULT)
         for name, error in report["failures"].items():
             print(f"FAIL {name}: {error}")
         print(
@@ -1501,7 +1542,7 @@ def main():
             f"{len(report['checked'])} hashed files, build {report['build']}"
         )
     else:
-        report = verify(args.dir, include_explanation=args.explain)
+        report = verify(args.dir if args.dir is not None else DEFAULT, include_explanation=args.explain)
         for name, error in report["failures"].items():
             print(f"FAIL {name}: {error}")
         if "explanation" in report:

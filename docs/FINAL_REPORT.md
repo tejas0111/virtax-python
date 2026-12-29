@@ -105,6 +105,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 644 (make verify; log terminology; session-doc reconciliation) | 8/8/7 = 23 | 8/7/8 = 23 | 8/7/7 = 22 | 22.7 |
 | 645 (corrupted fence doc fixed; corruption scan; fresh guest-hooks recheck) | 7/7/5 = 19 | 8.5/8/8 = 24.5 | 9/8/7 = 24 | 22.5 |
 | 646 (film REPORT claims cross-checked against run JSON) | 8/8/7 = 23 | 9/8/8 = 25 | 7/6/6 = 19 | 22.3 |
+| 647 (verifier/site audits queued; clean tree) | 8/7/7 = 22 | 8/7/8 = 23 | 8/7/7 = 22 | 22.3 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
