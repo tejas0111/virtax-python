@@ -100,7 +100,7 @@ def test_live_guest_hooks_proof():
     assert "${{ inputs.guest_service_image }}" in install
     assert "[[cluster.guest_services]]" in install
     assert 'name = "virtax-flow"' in install
-    command = 'command = ["python3", "/opt/virtax-flow/guest_launcher.py"]'
+    command = 'command = ["/usr/local/bin/python3", "/virtax/services/virtax-flow/opt/virtax-flow/guest_launcher.py"]'
     assert command in install and command in (ROOT / "docs/GUEST_SERVICE.md").read_text()
     assert 'hooks = ["before-capture", "after-start-from-point", "after-wake"]' in install
     proof = workflow.split("- name: Record cluster information", 1)[1]

@@ -525,11 +525,15 @@ FILM = ROOT / "docs/demo/live-fleet-0125"
 
 @pytest.fixture
 def film(tmp_path):
+    if not FILM.exists():
+        pytest.skip("repository film assets are not in the installed source distribution")
     return shutil.copytree(FILM, tmp_path / "film", ignore=shutil.ignore_patterns("work", "__pycache__"))
 
 
 def test_real_film_artifacts_pass(tmp_path):
     """The primary live-run film has its own manifest, hashed files and checked run JSON."""
+    if not FILM.exists():
+        pytest.skip("repository film assets are not in the installed source distribution")
     report = tmp_path / "film-report.json"
     result = run("--film", "--json", report)
     assert result.returncode == 0, result.stdout + result.stderr

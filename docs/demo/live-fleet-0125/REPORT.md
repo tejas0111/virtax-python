@@ -36,7 +36,8 @@ write outside the captured point, rolled back by the restore — it is then the
 fresh-stack next order 5,457. The JSON records client timestamps, not an
 independent Resume timestamp (a consistency pattern). Fleet Cut protects
 orders acknowledged before admission closes at Quiesce; the horizon experiment
-measures the post-Resume rollback window.
+is a separate SQLite schema-migration compatibility check, not evidence about
+post-Resume writes.
 
 ## Editing disclosure
 

@@ -41,12 +41,14 @@ each machine from the point and removes them all at the end of the block.
             answer = client.machine.exec(branch.id, ["cat", "/srv/index.html"])
             print(branch.name, answer.text.strip())
 
-        # Route the public port to the candidate while it exists.
-        client.port.point(port.id, to=(careful.id, "eth0", 8080))
-        print(port.url, "->", careful.name)
-
-        # Production is untouched.
-        assert client.machine.exec(production.id, ["cat", "/srv/index.html"]).text == "checkout v1\n"
+        # Route the public port to the candidate while it exists, then restore
+        # production before the branch is removed with the block.
+        try:
+            client.port.point(port.id, to=(careful.id, "eth0", 8080))
+            print(port.url, "->", careful.name)
+            assert client.machine.exec(production.id, ["cat", "/srv/index.html"]).text == "checkout v1\n"
+        finally:
+            client.port.point(port.id, to=(production.id, "eth0", 8080))
 ```
 
 Output:
@@ -83,6 +85,7 @@ That is also the rollback: the old machine never stopped.
 The same code is a test, with the fake:
 
 ```python
+import virtax_flow
 from virtax_flow.testing import control
 
 def test_a_branch_cannot_change_production():
@@ -107,4 +110,6 @@ def test_a_branch_cannot_change_production():
 - Copies are copy-on-write: many branches share memory pages and disk layers
   until they write.
 - Clean up what you make: `branches()` does it for its machines; a point's
-  frozen disks go with `client.point.remove(point.id)`.
+  frozen disks go with `client.point.remove(point.id)`. On a real cluster,
+  remove the production machine, network and any allocated public port when
+  done, and close the client.

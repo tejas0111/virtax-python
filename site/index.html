@@ -51,12 +51,12 @@
       <span class="verified-badge">measured on a real single-node cluster</span>
       <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
       <h1>Can a restore accept the next order?</h1>
-      <p class="lede">Both methods kept all prior confirmations. Independent checkpoints left web, db and cache at 6 / 34 / 42. The restarted stack rejected order 7. Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.</p>
+      <p class="lede"><strong>virtax-flow</strong> is a Python SDK and guest service that coordinates checkpoints across networked virtax microVMs. On the checked 28 Dec run, both methods kept all prior confirmations, but independent checkpoints left web, db and cache at 6 / 34 / 42 and the restarted stack rejected order 7. Fleet Cut quiesced all three, restored equal ledgers at 5,404 and persisted order 5,405 on every tier. The 1:49 recording beside it is a separate live 29 Dec run (5,446 &rarr; 5,456 &rarr; 5,457).</p>
       <p class="cta cta-row">
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the live run</a>
         <a href="#result" class="ghost">Verify the results</a>
       </p>
-      <p class="facts"><span>24</span> JSON verifier pass &middot; <span>1,290</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
+      <p class="facts"><span>24</span> JSON verifier pass &middot; <span>1,295</span> tests &middot; <span>3</span> SIGKILL recovery drills &middot; <span>27/27</span> SDK checks</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Live Fleet Cut run &middot; actual screen recording &middot; 29 Dec 2026</p>
@@ -64,6 +64,7 @@
         <span class="overlay-badge">ACTUAL SCREEN RECORDING &middot; 1:49</span>
         <video controls preload="metadata" poster="assets/live-fleet-poster.jpg" playsinline aria-labelledby="film-title">
           <source src="assets/live-fleet-0125.mp4" type="video/mp4">
+          <track kind="captions" src="assets/live-fleet-0125.vtt" srclang="en" label="English captions">
           <a href="assets/live-fleet-0125.mp4">Download the live-run film</a>
         </video>
       </div>
@@ -113,7 +114,7 @@
       <div class="metric"><span class="bar"></span><div class="value">5,404</div><div class="label">restored on web, db and cache; fresh stack persisted order 5,405 on every tier. The matched 1.914 s cut window saw 10 acks and 1 busy refusal: 8 acks are in the restored ledgers (all 5,396 pre-snapshot acks kept); the final 2 (orders 5,405&ndash;5,406) arrive after Resume and appear among the 7,258 post-Resume orders. Client timestamps (<code>cut_window_ack_times</code>) place the 8 restored acks at cut start and the 2 late acks near cut return (1.911 s) &mdash; a consistency pattern, not independent clock proof. Guarantee boundary: Fleet Cut preserves orders acknowledged before admission closes at Quiesce; the 2 late acks are post-cut writes rolled back by the restore.</div></div>
       <div class="metric"><span class="bar"></span><div class="value">208 &rarr; 209</div><div class="label">real restored forks resumed stopped live processes via the guest service and accepted order 209 over TCP equally on all three tiers</div></div>
       <div class="metric"><span class="bar"></span><div class="value">171 &rarr; 183</div><div class="label">the restored fork continued one established TCP connection on local port 41222 from ack 171 to 183 (contiguous 172&ndash;183, total 183, no errors); restored ledgers stayed equal; the original kept serving to 251</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">24 / 1,290</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">24 / 1,295</div><div class="label">JSON verifier pass and hermetic tests passing; 3 SIGKILL recovery drills recovered</div></div>
     </div>
 
     <div class="restore-diagram" aria-label="Restore comparison">
@@ -152,7 +153,7 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
     </div>
     <div class="prose">
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Web, db and cache</a> ran in separate guests while a fourth guest sent orders.
-        Both methods kept all pre-capture acknowledgments: 6 of 6 independent and 5,396 of 5,396 Fleet Cut. During the 1.044 s independent capture window, 43 more orders were acknowledged and the earliest tier lacked all 43. In the matched 1.914 s Fleet Cut window (pre-snapshot to return) the client saw 10 further acks and 1 busy refusal: 8 of those 10 are in the restored ledgers (5,404 = 5,396 + 8); the final 2 (orders 5,405&ndash;5,406) arrived after Resume and are among the 7,258 post-Resume orders. Client timestamps (<code>cut_window_ack_times</code>) place the 8 restored acks at cut start and the 2 late acks near cut return (1.911 s) &mdash; a consistency pattern, not independent clock proof. Guarantee boundary: Fleet Cut preserves orders acknowledged before admission closes at Quiesce; writes accepted after Resume during the cut call's return are post-cut writes rolled back by a restore (the horizon experiment measures that window). The independent ledgers disagreed (6 / 34 / 42), and fresh services rejected order 7 without writing.</p>
+        Both methods kept all pre-capture acknowledgments: 6 of 6 independent and 5,396 of 5,396 Fleet Cut. During the 1.044 s independent capture window, 43 more orders were acknowledged and the earliest tier lacked all 43. In the matched 1.914 s Fleet Cut window (pre-snapshot to return) the client saw 10 further acks and 1 busy refusal: 8 of those 10 are in the restored ledgers (5,404 = 5,396 + 8); the final 2 (orders 5,405&ndash;5,406) arrived after Resume and are among the 7,258 post-Resume orders. Client timestamps (<code>cut_window_ack_times</code>) place the 8 restored acks at cut start and the 2 late acks near cut return (1.911 s) &mdash; a consistency pattern, not independent clock proof. Guarantee boundary: Fleet Cut preserves orders acknowledged before admission closes at Quiesce; writes accepted after Resume during the cut call's return are post-cut writes rolled back by a restore. In the checked run the restored ledgers retain all 5,396 pre-snapshot acknowledgments and 8 of the 10 cut-window acknowledgments; the 2 excluded acknowledgments are timestamped after Resume (a consistency pattern, not independent clock proof). The horizon experiment is a separate SQLite schema-migration compatibility check, not evidence about post-Resume writes. The independent ledgers disagreed (6 / 34 / 42), and fresh services rejected order 7 without writing.</p>
       <p><strong>Fleet Cut</strong> fenced new orders and drained admitted work. All three ledgers ended at 5,404,
         a strict prefix of 7,258 orders observed after Resume. A fresh stack persisted <strong>5,405</strong>
         on every tier. The fresh-stack check restarted all three services on one guest from restored ledger bytes; the separate restored-fork check resumes live stopped processes and accepts the next order over TCP.
@@ -166,7 +167,7 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">SQLite rollback</a> exposed a different failure. The forward reader always passed.
         The old reader missed acknowledged <code>order-42</code> at boundary 2, then passed at 3. A dual-write trigger
         closed the gap. Eight real points produced eight warm forks with inherited SQLite TEMP session markers.</p>
-      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> recovered in 0.55 s (preparing, 0 points), 0.75 s (capturing, 1 point) and 1.13 s (resuming, 2 points) after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded and certified its journaled point set; both writers advanced.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 0.55 s (preparing, 0 points), 0.75 s (capturing, 1 point) and 1.13 s (resuming, 2 points) as full drills (first recovery calls 0.084 s, 0.245 s, 0.211 s) after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded and certified its journaled point set; both writers advanced.</p>
       <p><strong>Capacity next steps:</strong> the read-only N−1 gate discovers ready same-memory points in one command (<code>capacity-gate --forks 4 --write-manifest …</code>) and returns an <code>advice</code> block alongside the min-cut proof — minimum missing slots, additional workers needed to survive one loss, points needing warm copies and compatible target workers, and workers safe to drain.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: arm order alternated by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.</p>
       <p><strong>Verify offline</strong> from the repo root with Python 3.10+:</p>
@@ -195,8 +196,9 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
     </div>
     <div class="player">
       <span class="overlay-badge sim">SIMULATION &middot; FAKE PLANE</span>
-      <video controls preload="metadata" poster="assets/cover-v2.jpg" playsinline>
+      <video controls preload="none" poster="assets/cover-v2.jpg" playsinline>
         <source src="assets/film-58s.mp4" type="video/mp4">
+        <track kind="captions" src="assets/film-58s.vtt" srclang="en" label="English captions">
         Your browser does not support the video tag.
         <a href="assets/film-58s.mp4">Download the film</a>.
       </video>
@@ -318,7 +320,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker).
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 latest reports</a>
         and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,290</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,295</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -439,7 +441,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,290 passed, 2 skipped, 1 xfailed</strong>
+        <strong>1,295 passed, 2 skipped, 1 xfailed</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>

@@ -79,6 +79,15 @@ async def test_async_phase_changes_and_fork(aclient):
     assert renamed.name == "renamed"
     fork = await aclient.machine.fork(machine.id, name="fork")
     assert fork.phase == "running" and fork.id != machine.id
+    kept = []
+    held = await aclient.machine.fork(
+        machine.id, name="kept-fork", keep_point=True, point_out=kept
+    )
+    assert len(kept) == 1 and "boot" in kept[0].disks
+    assert await aclient.point.get(kept[0].id)
+    await aclient.point.remove(kept[0].id)
+    await aclient.machine.stop(held.id)
+    await aclient.machine.remove(held.id, disks="all")
 
     watched = []
     async with aclosing(aclient.machine.watch(machine.id, timeout=30)) as changes:

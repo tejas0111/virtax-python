@@ -76,7 +76,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23 SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** `pytest -q` → **1,290 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** `pytest -q` → **1,295 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.23` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
@@ -266,7 +266,8 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   (client acks at cut return: 5,396 + 10 = 5,406 > restored 5,404). **Guarantee
   boundary:** no order acknowledged before admission closes at Quiesce is lost;
   the 2 late acks are post-Resume writes rolled back by the restore (client
-  timestamps only; see the horizon experiment). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments.
+  timestamps only; no independent server-side admission log; the horizon
+  experiment is a separate SQLite schema-migration compatibility check). Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments.
 - **Single-guest tiers:** `transaction-live` consistent, 61.02 s; independent
   points torn; Fleet Cut next order 65 accepted.
 - **Fleet Cut writer proof:** `fleet-cut` and `fleet-cut-fenced` consistent,

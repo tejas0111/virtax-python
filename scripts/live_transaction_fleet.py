@@ -162,8 +162,8 @@ def _parse_ack_times(text: str) -> dict[int, float]:
     return result
 
 
-def _client_status(client, client_mid: str) -> dict[str, Any]:
-    deadline = time.monotonic() + 60
+def _client_status(client, client_mid: str, timeout: float = 60.0) -> dict[str, Any]:
+    deadline = time.monotonic() + max(0.01, timeout)
     while time.monotonic() < deadline:
         try:
             return json.loads(client.machine.fs.read_text(client_mid, f"{BASE}/status.json"))
@@ -513,14 +513,22 @@ def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, 
         # Track all non-removed points before any later step can raise.
         point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         cut_returned_wall = time.time()
-        during = _client_status(client, machines["client"])
-        window = _window(len(pre["orders"]), pre.get("busy", 0), during)
         fleet = result["fleet"]
         fleet["cut_id"] = cut.cut_id
         fleet["status"] = cut.status
         fleet["quiesce_commands_executed"] = cut.quiesce_commands_executed
         pre_orders = pre["orders"]
         fleet["pre_orders"] = len(pre_orders)
+        if cut.status != "consistent":
+            errors.append(f"Fleet Cut: {cut.status}")
+            errors.extend(cut.errors)
+            cleanup.extend(cut.cleanup_errors)
+        try:
+            during = _client_status(client, machines["client"], min(timeout, 60.0))
+        except Exception as error:
+            errors.append(f"client status after Fleet Cut: {error}")
+            during = {"orders": list(pre_orders), "busy": pre.get("busy", 0)}
+        window = _window(len(pre["orders"]), pre.get("busy", 0), during)
         fleet.update(window)
         fleet["cut_window_seconds"] = time.monotonic() - cut_window_start
         note(
@@ -545,11 +553,7 @@ def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, 
             cut_returned_after_seconds = round(cut_returned_wall - cut_started_wall, 3)
         fleet["cut_window_ack_times"] = cut_window_ack_times
         fleet["cut_returned_after_seconds"] = cut_returned_after_seconds
-        if cut.status != "consistent":
-            errors.append(f"Fleet Cut: {cut.status}")
-            errors.extend(cut.errors)
-            cleanup.extend(cut.cleanup_errors)
-        else:
+        if cut.status == "consistent":
             fleet_raw: dict[str, str] = {}
             for tier in TIERS:
                 point = cut.points[machines[tier]]

@@ -9,6 +9,11 @@ dist/
 build/
 *.egg-info/
 .env
+.env.*
+!.env.example
+.virtax-state/
+*.pem
+*.key
 docs/demo/*.wav
 # generated stubs are committed on purpose: the SDK runs without protoc
 !src/virtax_flow/_pb/

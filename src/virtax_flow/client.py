@@ -1380,13 +1380,13 @@ class MachineOperations(_Group):
         if devices is not None:
             devices = list(devices)
         point = self.capture(source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout)
-        if "boot" not in point.disks:
-            raise VirtaxError(
-                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
-            )
         copies: list[str] = []
         forked = None
         try:
+            if "boot" not in point.disks:
+                raise VirtaxError(
+                    Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+                )
             boot_copy = ""
             branch_disks: dict[str, str] = {}
             for disk_name, disk_id in point.disks.items():

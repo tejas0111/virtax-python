@@ -3,7 +3,7 @@
 #   [[cluster.guest_services]]
 #   name = "virtax-flow"
 #   image = "registry.example.com/virtax-flow-guest:0.1.0"
-#   command = ["python3", "/opt/virtax-flow/guest_launcher.py"]
+#   command = ["/usr/local/bin/python3", "/virtax/services/virtax-flow/opt/virtax-flow/guest_launcher.py"]
 #   hooks = ["before-capture", "after-start-from-point", "after-wake"]
 #
 # Build from the repository root:

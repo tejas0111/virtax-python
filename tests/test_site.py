@@ -91,7 +91,11 @@ def test_mobile_layout_constrains_scrolling_children():
 
 
 def test_primary_live_film_and_site_copy_are_synced():
+    import pytest
+
     film = ROOT / "docs/demo/live-fleet-0125/live-fleet-0125.mp4"
+    if not film.exists():
+        pytest.skip("repository film assets are not in the installed source distribution")
     assert film.stat().st_size > 1_000_000
     assert (ROOT / "site/assets/live-fleet-0125.mp4").read_bytes() == film.read_bytes()
     index = (ROOT / "site/index.html").read_text()

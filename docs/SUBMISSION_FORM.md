@@ -90,8 +90,13 @@ orders; per-ack client timestamps match that sequence (a consistency pattern,
 not independent clock proof — full accounting in `README.md` and
 [`TRANSACTION.md`](TRANSACTION.md)). **Guarantee boundary:** Fleet Cut preserves
 orders acknowledged before admission closes at Quiesce; writes accepted after
-Resume are post-cut writes rolled back by a restore (the horizon experiment
-measures that window). Separately, real forks of all three cut
+Resume are post-cut writes rolled back by a restore. In the checked run the
+restored ledgers retain all 5,396 pre-snapshot acknowledgments and 8 of the 10
+cut-window acknowledgments; the 2 excluded acknowledgments are timestamped
+after Resume (a client-timestamp consistency pattern, not independent clock
+proof; there is no separate server-side admission log). The horizon experiment
+is a separate SQLite schema-migration compatibility check, not evidence about
+post-Resume writes. Separately, real forks of all three cut
 points resumed their stopped processes through the guest service and durably
 accepted order 209 equally on all three tiers. In a separate one-guest session
 test, one restored fork continued the same established TCP connection (local
@@ -103,8 +108,9 @@ acknowledged `order-42` at boundary 2 and recovered at 3; dual-write made both
 pass throughout.
 
 **Coordinator recovery:** after SIGKILL at the first Quiesce acknowledgment,
-first journaled point or first Resume acknowledgment, the three drills
-recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); all
+first journaled point or first Resume acknowledgment, the three full drills
+took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points) (first recovery
+calls 0.084 s, 0.245 s, 0.211 s); all
 replays succeeded. **Paired benchmark:** ten trials alternated arm order; at
 first read after restore, independent epochs diverged in 4/10 pairs and Fleet
 Cut matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95
@@ -144,7 +150,7 @@ copy 0.00205 s, start 0.0231 s; live dual-SDK differential 0 differences; bisect
 step 6; state-fidelity identical; schedules 2 pass / 4 fail; horizon 2 → 3;
 guest hooks verified; Fleet Cut and fleet-cut-fenced consistent (88.23 s fenced);
 Fleet Cut 5,404 equal / order 5,405 persisted; fork order 209 (208 → 209);
-session 171 → 183 on port 41222 (original to 251); recovery 0.55 / 0.75 / 1.13 s;
+session 171 → 183 on port 41222 (original to 251); full recovery drills 0.55 / 0.75 / 1.13 s (first calls 0.084 / 0.245 / 0.211 s);
 paired benchmark 4/10 divergence vs 0/10; rules-13 capacity gate `deficit`
 (`worker-0` `slots_exact=42`, `slots_known=12`, `slots_possible=12`; advice: 1
 additional 12-slot worker, conservative bound); cleanup ok.
@@ -175,7 +181,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1290 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1295 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -212,14 +218,14 @@ with waits omitted and labelled. See `evidence/` and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1290 passed, 2 skipped, 1 xfailed` without cluster credentials.
-- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,290 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 636).
+- [x] `pytest -q` → `1295 passed, 2 skipped, 1 xfailed` without cluster credentials.
+- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,295 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 651).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [ ] Push `site/` and host the live-run film (`site/assets/live-fleet-0125.mp4`) and summary film (`site/assets/winning-proof-0125.mp4`), then verify anonymous playback before filing (public URL needs `site/` pushed).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,290 tests, 24 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
+- [ ] Check form links and deployed site against the final revision (direct video links HTTP 200 `video/mp4`; live site shows 1,295 tests, 24 latest JSON / 24 pinned JSON, all three video badges; checked 28 Dec 2026).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

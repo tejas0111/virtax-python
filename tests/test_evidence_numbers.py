@@ -8,6 +8,8 @@ Run: .venv/bin/pytest -q tests/test_evidence_numbers.py
 import json
 from pathlib import Path
 
+import pytest
+
 
 def _load_json(path: str) -> dict:
     with open(Path(".") / path) as f:
@@ -22,7 +24,13 @@ tx = _load_json("evidence/cluster-2026-12-28-0125/transaction-fleet.json")
 fleet_paired = _load_json("evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json")
 fork_cont = _load_json("evidence/cluster-2026-12-28-0125/fork-continue-live.json")
 cap = _load_json("evidence/cluster-2026-12-28-0125/capacity-gate.json")
-sc = _load_json("docs/demo/winning-proof-0125/scenes.json")
+_SCENES = Path(".") / "docs" / "demo" / "winning-proof-0125" / "scenes.json"
+sc = _load_json(str(_SCENES)) if _SCENES.exists() else None
+
+
+def _need_scenes():
+    if sc is None:
+        pytest.skip("repository demo scenes are not in the installed source distribution")
 
 
 def test_back_to_back_lengths():
@@ -41,6 +49,7 @@ def test_back_to_back_43_of_43():
 
 
 def test_staggered_ledger_ends():
+    _need_scenes()
     """Staggered ledger ends: 2,672 / 3,347 / 4,011."""
     lens = sc["lengths"]
     got = f"{lens[0]:,d} / {lens[1]:,d} / {lens[2]:,d}"
@@ -49,12 +58,14 @@ def test_staggered_ledger_ends():
 
 
 def test_missing_count():
+    _need_scenes()
     """missing_count: 1,337."""
     assert sc["missing"] == 1337, f"Expected 1337, got {sc['missing']}"
     assert "1,337" in README, "1,337 missing from README.md"
 
 
 def test_missing_range():
+    _need_scenes()
     """range: 2,673-4,009."""
     got = f"{sc['missing_range'][0]:d}-{sc['missing_range'][1]:d}"
     assert got == "2673-4009", f"Expected '2673-4009', got '{got}'"
@@ -119,6 +130,7 @@ def test_capacity_slots():
 
 
 def test_film_scenes_json():
+    _need_scenes()
     """Film scenes.json: lengths==staggered ledger ends, missing==missing_count, etc."""
     assert sc["lengths"] == [2672, 3347, 4011], "scenes lengths mismatch"
     assert sc["missing"] == 1337, "scenes missing mismatch"

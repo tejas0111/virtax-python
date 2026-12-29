@@ -301,9 +301,7 @@ def register_simulated_service(cluster) -> None:
         def clone(self, *, keep_history: bool = False) -> GuestServiceCore:
             core = SimulatedCore(self.service)
             if keep_history:
-                with self._lock:
-                    core.audit.extend(self.audit)
-                    core.configures.extend(self.configures)
+                self._copy_history(core)
             return core
 
         def _run_command(self, command: str, remaining: float) -> int:

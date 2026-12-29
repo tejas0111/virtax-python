@@ -384,7 +384,6 @@ def _run_cut(
             client.point.ready(report.points[mid], timeout=budget, strict=True)
         report.status = "consistent"
         save("ready")
-        save("done")
     except Exception as error:
         report.errors.append(f"{phase} {mid}: {error}")
         if phase == "capture" and isinstance(error, (TimeoutError, UnavailableError)):

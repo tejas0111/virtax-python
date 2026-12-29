@@ -225,10 +225,10 @@ class FenceStore:
             try:
                 with open(self.state_path, encoding="utf-8") as handle:
                     data = json.load(handle)
-            except (OSError, json.JSONDecodeError):
-                return {}
+            except (OSError, json.JSONDecodeError) as error:
+                raise ValueError(f"corrupt fence state in {self.state_path}: {error}") from error
             if not isinstance(data, dict):
-                return {}
+                raise ValueError(f"invalid fence state in {self.state_path}")
             return data
 
     def save(self, state: dict[str, Any]) -> None:
@@ -274,6 +274,7 @@ class AdmissionFence:
         self._released: set[str] = set()
         self._token_counter: int = int(token_start)
         self._idempotent_cuts: set[str] = set()
+        self._quiescing: bool = False
 
         self._load_state()
 
@@ -283,29 +284,44 @@ class AdmissionFence:
     def _load_state(self) -> None:
         if self._store is None:
             return
-        state = self._store.load()
-        if not state:
-            return
-        self._token_counter = int(state.get("token_counter", self._token_counter))
-        released = state.get("released_cuts", [])
-        if isinstance(released, list):
+        try:
+            state = self._store.load()
+            if not state:
+                return
+            self._token_counter = int(state.get("token_counter", self._token_counter))
+            released = state.get("released_cuts", [])
+            if not isinstance(released, list):
+                raise ValueError("released_cuts must be a list")
             self._released = {str(item) for item in released}
-        participants = state.get("participants")
-        if isinstance(participants, list):
+            participants = state.get("participants")
+            if not isinstance(participants, list):
+                raise ValueError("participants must be a list")
             # Stored participants take precedence over constructor participants
             # for idempotency and consistency with persisted state.
             self._participants = tuple(str(item) for item in participants)
-        self._admission_open = bool(state.get("admission_open", True))
-        fenced = bool(state.get("fenced", False))
-        self._fenced = fenced
-        cut = state.get("cut")
-        self._cut = str(cut) if cut is not None else None
-        token = state.get("token")
-        self._token = int(token) if token is not None else None
-        seq = state.get("drained_seq")
-        self._drained_seq = int(seq) if seq is not None else None
-        qa = state.get("quiesced_at")
-        self._quiesced_at = float(qa) if qa is not None else None
+            fenced = state.get("fenced", False)
+            if not isinstance(fenced, bool):
+                raise ValueError("fenced must be a boolean")
+            self._fenced = fenced
+            cut = state.get("cut")
+            self._cut = str(cut) if cut is not None else None
+            token = state.get("token")
+            self._token = None if token is None else int(token)
+            seq = state.get("drained_seq")
+            self._drained_seq = None if seq is None else int(seq)
+            qa = state.get("quiesced_at")
+            self._quiesced_at = None if qa is None else float(qa)
+            self._admission_open = bool(state.get("admission_open", self._admission_open))
+        except (OSError, TypeError, ValueError):
+            # Unreadable or malformed durable state fails closed: refuse work
+            # rather than silently reopening admission during a restore.
+            self._admission_open = False
+            self._fenced = True
+            self._cut = None
+            self._token = None
+            self._drained_seq = None
+            self._quiesced_at = None
+            self._quiescing = False
 
     def _persist(self) -> None:
         if self._store is None:
@@ -399,13 +415,11 @@ class AdmissionFence:
         now = time.monotonic()
         if deadline is not None:
             try:
-                value = float(deadline)
+                # `deadline` is an absolute monotonic timestamp; an expired
+                # deadline means zero remaining budget, not a new relative wait.
+                return float(deadline)
             except (TypeError, ValueError):
-                value = now + 5.0
-            if value < now:
-                # Treat small / past values as relative seconds.
-                return now + max(0.0, value)
-            return value
+                return now + 5.0
         if timeout is not None:
             try:
                 return now + max(0.0, float(timeout))
@@ -559,8 +573,24 @@ class AdmissionFence:
                     idempotent=True,
                     error=None,
                 )
-            # Different cut while fenced -> conflict.
-            if self._cut is not None and self._cut != cut and self._fenced:
+            if cut in self._released:
+                return QuiesceResult(
+                    ok=False,
+                    cut=cut,
+                    participants=self._participants,
+                    active=self._active,
+                    error="cut already released",
+                )
+            if self._quiescing:
+                return QuiesceResult(
+                    ok=False,
+                    cut=cut,
+                    participants=self._participants,
+                    active=self._active,
+                    error="quiesce already in progress for a different cut",
+                )
+            # Different cut while closing/quiescing/fenced -> conflict.
+            if self._cut is not None and self._cut != cut:
                 return QuiesceResult(
                     ok=False,
                     cut=cut,
@@ -568,24 +598,27 @@ class AdmissionFence:
                     drained_seq=self._drained_seq,
                     participants=self._participants,
                     active=self._active,
-                    error="already fenced with a different cut",
+                    error="already closing or fenced with a different cut",
                 )
-            # Close admission.
+            # Close admission and persist before draining so a crash during
+            # quiesce cannot reopen admission on restart.
+            self._quiescing = True
             self._admission_open = False
             self._participants = participants_tuple or self._participants
             # Remember cut for retry tracking.
             self._cut = cut
             self._cond.notify_all()
+            self._persist()
 
         # Drain outside the lock wait (drain re-acquires lock internally).
         drain_result = self.drain(deadline=target_deadline)
         if not drain_result.ok:
             with self._lock:
                 self._fenced = True
-                # Preserve the last known token and drained_seq even on timeout,
-                # so that a subsequent resume can make progress rather than being
-                # permanently locked out with no certified state.
+                self._quiescing = False
+                # Preserve the last known token and drained_seq even on timeout.
                 self._quiesced_at = time.time()  # mark timeout epoch
+                self._persist()
             return QuiesceResult(
                 ok=False,
                 cut=cut,
@@ -603,7 +636,10 @@ class AdmissionFence:
         if not flush_result.ok:
             with self._lock:
                 self._fenced = True
+                self._quiescing = False
                 self._quiesced_at = None
+                self._token = None
+                self._drained_seq = None
                 self._persist()
             return QuiesceResult(
                 ok=False,
@@ -619,6 +655,12 @@ class AdmissionFence:
 
         # Publish token.
         with self._lock:
+            if not self._quiescing or self._cut != cut:
+                return QuiesceResult(
+                    ok=False, cut=cut, participants=self._participants,
+                    error="fence ownership changed during quiesce",
+                )
+            self._quiescing = False
             if token is None:
                 self._token_counter += 1
                 new_token = self._token_counter
@@ -669,8 +711,9 @@ class AdmissionFence:
                 if not isinstance(state, dict):
                     return collected, f"invalid state in {directory}"
                 if state.get("cut") is not None and str(state.get("cut")) != cut:
-                    # Allow reading states from participants that may carry the cut.
-                    pass
+                    return collected, (
+                        f"state dir {directory} belongs to cut {state.get('cut')}, not {cut}"
+                    )
                 token_value = state.get("token")
                 seq_value = state.get("drained_seq")
                 if token_value is None or seq_value is None:
@@ -868,12 +911,25 @@ class AdmissionFence:
                     idempotent=True,
                     error=None,
                 )
-            if self._fenced and self._cut == cut and self._token is not None and self._drained_seq is not None:
-                # Fence was quiesced with this cut and still has certified state.
-                # Allow idempotent resume to proceed to the agreement checks below.
-                pass  # fall through to normal resume flow
-            if self._cut is not None and self._cut != cut:
+            if self._quiescing:
+                return ResumeResult(ok=False, cut=cut, error="quiesce in progress")
+            if not self._fenced:
+                return ResumeResult(ok=False, cut=cut, error="not fenced")
+            if self._cut != cut:
                 return ResumeResult(ok=False, cut=cut, error="cut mismatch")
+            if self._token is None or self._drained_seq is None:
+                return ResumeResult(
+                    ok=False, cut=cut, error="not certified: quiesce published no token"
+                )
+            stored_participants = self._participants
+
+        # Membership is bound at quiesce: callers cannot shrink it at resume.
+        if stored_participants and participants_list != list(stored_participants):
+            return ResumeResult(
+                ok=False, cut=cut,
+                error="participant membership mismatch",
+                participants=tuple(participants_list),
+            )
 
         if state_dirs is not None and not isinstance(state_dirs, (list, tuple)):
             state_dirs = [state_dirs]
@@ -903,6 +959,14 @@ class AdmissionFence:
         if quorum_value < 1:
             quorum_value = 1
 
+        if stored_participants:
+            unknown = sorted(set(collected) - set(stored_participants))
+            if unknown:
+                return ResumeResult(
+                    ok=False, cut=cut,
+                    error=f"unknown participant(s): {', '.join(unknown)}",
+                    participants=tuple(collected.keys()),
+                )
         if len(collected) < quorum_value:
             return ResumeResult(
                 ok=False,
@@ -934,7 +998,7 @@ class AdmissionFence:
                     error="participant token/sequence mismatch",
                     agreed=0,
                 )
-            if not self._fenced and cut not in self._released and self._cut not in (None, cut):
+            if not self._fenced:
                 return ResumeResult(ok=False, cut=cut, error="not fenced")
 
         # Success: resume.
@@ -988,6 +1052,7 @@ class AdmissionFence:
             self._quiesced_at = None
             self._released.clear()
             self._token_counter = 0
+            self._quiescing = False
             if clear_store and self._store is not None:
                 self._store.clear()
             self._persist()

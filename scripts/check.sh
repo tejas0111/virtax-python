@@ -99,8 +99,11 @@ else
 fi
 
 echo "== secret scan =="
-if grep -rInE "(ghp_|github_pat_|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
-    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb --exclude=check.sh .; then
+secret_hits=$(grep -rIlE "(ghp_|github_pat_|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
+    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb --exclude=check.sh . || true)
+if [ -n "$secret_hits" ]; then
+  # Print file names only; never echo a matching line into CI logs.
+  printf '%s\n' "$secret_hits"
   echo "A SECRET-LIKE STRING WAS FOUND"; exit 1
 else
   echo "no secrets found"

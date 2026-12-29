@@ -27,7 +27,7 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,290 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,295 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -38,7 +38,7 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 | [Fleet Cut](evidence/cluster-2026-12-28-0125/transaction-fleet.json) | 5,404 / 5,404 / 5,404 | Persisted order 5,405 on all three tiers |
 | **Restored fork, established TCP session** | **Same connection on local port 41222, no errors** | **Restored ledgers equal; continued from ack 171 to 183 (contiguous 172–183, total 183; the original served to 251)** |
 
-The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorded 10 further acknowledgments and 1 `busy` refusal. The restored ledgers include 8 of those 10 (5,404 = 5,396 + 8) and every pre-snapshot acknowledgment; the other 2 (orders 5,405–5,406) follow the restored prefix and appear among the 7,258 orders observed after Resume. Per-ack client timestamps (`cut_window_ack_times`; `cut_window_acks_in_restored` = 8; `cut_returned_after_seconds` 1.911) place the first 8 at cut start and the last 2 after Resume — a consistency pattern, not independent clock proof. [Inspect the experiment](docs/TRANSACTION.md). Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop; admission stays closed until Resume. **Guarantee boundary:** Fleet Cut preserves every order acknowledged before admission closes at Quiesce. Writes accepted after Resume while the cut call is still returning are post-cut writes outside the captured point — restoring rolls them back; the [rollback horizon experiment](docs/HORIZON.md) measures that window and its dual-write repair. The fresh-stack test started fresh services from restored ledger bytes; the fork and session tests resume live processes and sockets.
+The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorded 10 further acknowledgments and 1 `busy` refusal. The restored ledgers include 8 of those 10 (5,404 = 5,396 + 8) and every pre-snapshot acknowledgment; the other 2 (orders 5,405–5,406) follow the restored prefix and appear among the 7,258 orders observed after Resume. Per-ack client timestamps (`cut_window_ack_times`; `cut_window_acks_in_restored` = 8; `cut_returned_after_seconds` 1.911) place the first 8 at cut start and the last 2 after Resume — a consistency pattern, not independent clock proof. [Inspect the experiment](docs/TRANSACTION.md). Admission control is real in that run: web checks the fence on every order, refuses new work with `busy`, and the hook waits for that refusal before stopping the request loop; admission stays closed until Resume. **Guarantee boundary:** Fleet Cut preserves every order acknowledged before admission closes at Quiesce. Writes accepted after Resume while the cut call is still returning are post-cut writes outside the captured point — restoring rolls them back. In the checked run the restored ledgers retain all 5,396 pre-snapshot acknowledgments and 8 of the 10 cut-window acknowledgments; the 2 excluded acknowledgments are timestamped after Resume (a client-timestamp consistency pattern, not independent clock proof; there is no separate server-side admission log). The [rollback horizon experiment](docs/HORIZON.md) is a separate SQLite schema-migration compatibility check, not evidence about post-Resume writes. The fresh-stack test started fresh services from restored ledger bytes; the fork and session tests resume live processes and sockets.
 
 **Restored forks resume live state.** Real forks of the three Fleet Cut points kept cut ownership, were confirmed stopped before Resume, then resumed through the guest service and accepted order **209 over TCP** on the restored web fork, with equal ledgers on all three tiers (208 → 209) — [fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json). In the separate session test, one restored fork continued the same established TCP connection (local port 41222, no client errors) from ack **171 to 183** while the original kept serving to **251**, with restored ledgers equal — [session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json).
 
@@ -56,7 +56,7 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md), the new reader passed throughout; the old reader missed acknowledged `order-42` at boundary 2 and recovered at 3. With a dual-write trigger, both passed all four boundaries. Eight real memory points produced eight warm forks, each inheriting its parent’s SQLite TEMP session marker.
 
-**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three drills recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points). All replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s respectively. All replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample — Fleet Cut costs **+0.797 s** median here for the coordinated fence/drain path, the reliability–latency trade-off. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
@@ -155,7 +155,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1290 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1295 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -178,7 +178,12 @@ machine = client.machine.create(
     devices=[client.machine.device.net("eth0", network.id)],
     wait=True,
 )
-print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
+try:
+    print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
+finally:
+    client.machine.remove(machine.id, disks="all")
+    client.network.remove(network.id)
+    client.close()
 ```
 
 ## Architecture
@@ -264,7 +269,7 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ```
 $ pytest -q
-1290 passed, 2 skipped, 1 xfailed
+1295 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

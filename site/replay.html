@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Replay a real run &middot; virtax-python</title>
-<meta name="description" content="Step through a recorded run of virtax-python: a real gRPC event log, memory points, forks, branch diffs, checkpointed bisect, and canary rollback.">
+<title>Replay a real run &middot; virtax-flow</title>
+<meta name="description" content="Step through a recorded run of virtax-flow: a real gRPC event log, memory points, forks, branch diffs, checkpointed bisect, and canary rollback.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -15,7 +15,7 @@
 
 <header class="top">
   <div class="top-inner">
-    <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>python</a>
+    <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="20" height="20"> virtax<span class="signal">-</span>flow</a>
     <nav aria-label="Main">
       <a href="index.html">Overview</a>
       <a href="replay.html" aria-current="page">Replay</a>
@@ -30,7 +30,7 @@
     <p class="eyebrow">Recorded execution &middot; not a mockup</p>
     <h1>One run, step by step.</h1>
     <p class="lede">Six workflow steps, <strong id="event-count">204</strong> control-plane events,
-      captured from an actual run of <code>virtax-python</code> over a real gRPC socket.
+      captured from an actual run of <code>virtax-flow</code> over a real gRPC socket.
       Scrub the timeline to watch memory points, forks, branch diffs, checkpointed bisect
       and canary rollback happen in order.</p>
     <p class="honest-badge"><span class="dot"></span>
@@ -97,7 +97,7 @@
           <label class="toggle"><input type="checkbox" id="show-removed"> show removed</label>
         </div>
         <div class="dag-scroll">
-          <svg id="dag" viewBox="0 0 680 460" role="img" aria-label="Graph of machines, points, disks and ports created so far"></svg>
+          <svg id="dag" viewBox="0 0 680 460" role="group" aria-label="Interactive graph of machines, points, disks, networks and ports created so far"></svg>
         </div>
         <div class="dag-legend">
           <span><i class="lg machine"></i> machine</span>

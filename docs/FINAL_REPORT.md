@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 29 December 2026 (cycle 636, HEAD 455462a)._ Written so the required
+_Last verified: 29 December 2026 (cycle 651)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -34,7 +34,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,290 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,295 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -58,7 +58,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 - Restored forks resumed stopped processes and accepted order **209** over TCP
   (208 → 209); an established TCP session continued on port 41222 from ack
   171 to 183 (original reached 251).
-- Three coordinator SIGKILL drills recovered (0.55 s / 0.75 s / 1.13 s).
+- Three coordinator SIGKILL full drills took 0.55 s / 0.75 s / 1.13 s (first recovery calls 0.084 / 0.245 / 0.211 s).
 - Paired benchmark (observational only; 10 trials, arm order alternating):
   first-read epoch divergence 4/10 independent vs 0/10 Fleet Cut; total
   median 1.423 s vs 2.220 s. It is a first-read metric, not a capture-time

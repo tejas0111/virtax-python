@@ -37,8 +37,11 @@ after Resume and appear among the 7,258 post-Resume orders (client
 acknowledgments at cut return: 5,396 + 10 = 5,406 > restored 5,404). **Guarantee
 boundary:** no order acknowledged before admission closes at Quiesce is lost;
 the 2 late acks are post-Resume writes outside the captured point and are
-rolled back by the restore (the horizon experiment measures that window), and
-the JSON records client timestamps, not an independent Resume clock. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments. The
+rolled back by the restore. The restored ledgers retain all 5,396 pre-snapshot
+acknowledgments and 8 of the 10 cut-window acknowledgments; the JSON records
+client timestamps, not an independent Resume clock or server-side admission
+log. The horizon experiment is a separate SQLite schema-migration compatibility
+check, not evidence about post-Resume writes. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s); the two late acks are timestamped after the gap, consistent with post-Resume acknowledgments. The
 transaction run took **205.4 s** (including cleanup).
 
 The three-machine Fleet Cut checks were `consistent` at 3 points; the fenced

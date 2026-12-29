@@ -84,12 +84,16 @@ def _resume(client, mid: str, cut_id: str, timeout: float) -> dict[str, Any]:
     return reply
 
 
-def _fork(client, point: str, timeout: float, disks: list[str]) -> str:
+def _fork(
+    client, point: str, timeout: float, disks: list[str],
+    fork_mids: dict[str, str], tier: str,
+) -> str:
     boot = client.point.get(point).disks["boot"]
     copy = client.disk.copy(boot).id
     disks.append(copy)
     client.disk.ready(copy, strict=True, timeout=timeout)
     fork = client.machine.create(point=point, point_disk=copy, wait=False, timeout=timeout).id
+    fork_mids[tier] = fork
     client.machine.until(fork, "running", timeout=timeout)
     return fork
 
@@ -289,15 +293,16 @@ def main() -> int:
         )
         result["cut_id"] = cut.cut_id
         result["points"] = {tier: cut.points[machines[tier]] for tier in TIERS}
-        point_ids.extend(cut.points.values())
+        point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         if cut.status != "consistent":
             errors.append(f"Fleet Cut: {cut.status}")
             errors.extend(cut.errors)
             cleanup.extend(cut.cleanup_errors)
         else:
             for tier in TIERS:
-                fork_mid = _fork(client, cut.points[machines[tier]], args.timeout, disks)
-                fork_mids[tier] = fork_mid
+                fork_mid = _fork(
+                    client, cut.points[machines[tier]], args.timeout, disks, fork_mids, tier
+                )
                 result["fork_ids"][tier] = fork_mid
                 result["fork_ips"][tier] = _ip(client, fork_mid)
 
@@ -452,12 +457,12 @@ def main() -> int:
                 ok = orig_before is not None and orig_after is not None
                 if ok:
                     ok = orig_after[: len(orig_before or [])] == orig_before
-                    ok = ok and len(orig_after) >= len(orig_before)
+                    ok = ok and len(orig_after) > len(orig_before)
                 try:
                     status = _client_status(client, machines["client"])
                     orders = status.get("orders", [])
                     ok = ok and orders == list(range(1, len(orders) + 1))
-                    ok = ok and len(orders) >= len(orig_before or [])
+                    ok = ok and len(orders) > len(orig_before or [])
                 except Exception as error:
                     errors.append(f"original client status unreadable: {error}")
                     ok = False

@@ -38,12 +38,21 @@ A timed-out quiesce never reports success and leaves the fence fenced/closed.
 6. **Resume requires agreement.** Resume succeeds only when at least the
    configured quorum (default: all) of participants report the same token and
    drained sequence. A mismatch rejects resume and leaves the fence fenced.
-7. **Idempotent.** Re-running quiesce with the same cut returns the same token;
-   re-running resume after success returns success.
+7. **Idempotent, not replayable.** Re-running quiesce with the same certified cut
+   returns the same token; re-running resume after success returns success.
+   Quiescing a cut name that was already released is rejected. Only one quiesce
+   transition may be in progress; a second cut cannot take over the fence.
 8. **Timeout honesty.** A timeout returns `ok=False`, `timed_out=True`, with no
-   token, and does not claim success.
-9. **Crash recovery.** State is written atomically with fsync; reopening the
-   store restores fenced/open status, token, sequence and participants.
+   token, and does not claim success. A timed-out, unflushed or otherwise
+   uncertified fence cannot be resumed with supplied tokens; retry quiesce for
+   the same cut to completion.
+9. **Membership is bound at quiesce.** Resume must use the stored participant
+   list; a subset (or unknown participant) is rejected. State directories from a
+   different cut are rejected too.
+10. **Crash recovery and fail-closed corruption.** State is written atomically
+   with fsync; reopening the store restores fenced/open status, token, sequence
+   and participants. Unreadable or malformed state fails closed (admission
+   refused, fence reported fenced) rather than silently reopening admission.
 
 ## CLI
 

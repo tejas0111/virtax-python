@@ -10,7 +10,7 @@
 
 **virtax-flow — checkpoint-native correctness and operations for virtax**
 
-**[Watch the Fleet Cut proof film](docs/demo/winning-proof-0125.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence from the **28 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** run (1080p H.264 + AAC neural narration). [Transcript](docs/demo/winning-proof-0125/transcript.txt) · [Captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [Production notes and sources](docs/demo/winning-proof-0125/REPORT.md). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept for comparison; its numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Site copy: `site/assets/winning-proof-0125.mp4`; `site/` needs pushing before the public site URL works.
+**[Watch the 1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — actual screen recording of one live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** single-node cluster (1080p H.264 + AAC narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). [Run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Notes and provenance](docs/demo/live-fleet-0125/REPORT.md). **[Companion 87 s summary film](docs/demo/winning-proof-0125.mp4)** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle ([transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md)). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept for comparison; its numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Site copies: `site/assets/live-fleet-0125.mp4` and `site/assets/winning-proof-0125.mp4`.
 
 ## Hook
 
@@ -20,14 +20,14 @@ Fleet Cut restored identical ledgers at **5,404** on all three tiers (same SHA-2
 
 The [restart test](docs/TRANSACTION.md) ran all three services on one fresh guest using restored ledger bytes. Separately, real forks of the three Fleet Cut points kept cut ownership, stayed stopped until Resume, resumed their live stopped processes through the real guest service, and accepted order **209 over TCP** on the restored web fork with identical ledgers on all three tiers (208 → 209); cleanup succeeded ([fork-continue-live.json](evidence/cluster-2026-12-28-0125/fork-continue-live.json), 107.86 s).
 
-**Session continuity: the established TCP connection persisted.** A real restored fork resumed the same established TCP connection (local port 41222, contiguous client acks 2–251 (251), no errors) with the restored ledgers equal. The restored process memory and its established TCP socket survived the fork alongside all three ledgers ([session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json), 37.36 s).
+**Session continuity: the established TCP connection persisted.** A real restored fork resumed the same established TCP connection (local port 41222, contiguous client acks 172–183 after the restore, total 183, no errors) with the restored ledgers equal; the original kept serving to 251. The restored process memory and its established TCP socket survived the fork alongside all three ledgers ([session-continue-live.json](evidence/cluster-2026-12-28-0125/session-continue-live.json), 37.36 s).
 
 **Rollback can fail and then recover.** On [eight real SQLite forks](evidence/cluster-2026-12-28-0125/horizon-sqlite.json),
 the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
-**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three drills recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points) respectively. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
+**[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Ten trials ran with arm order alternating by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
 
@@ -260,7 +260,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1,295 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
@@ -279,9 +279,9 @@ The hermetic suite recorded **1217 passed, 2 skipped, 1 xfailed**. The local exa
   2, recovery at 3; guest-hooks verified (and command-executing follow-up);
   Fleet Cut and fleet-cut-fenced consistent (3 points, fenced run 88.23 s);
   restored forks accepted order 209 over TCP (208 → 209); an established TCP
-  session continued on local port 41222 (contiguous client acks 2–251);
+  session continued on local port 41222 (contiguous restored-fork acks 172–183, total 183; original reached 251);
   paired benchmark 4/10 independent epoch divergence vs 0/10 Fleet Cut; three
-  SIGKILL recovery drills recovered in 0.55 / 0.75 / 1.13 s; cleanup ok.
+  SIGKILL recovery drills took 0.55 / 0.75 / 1.13 s full drill (first recovery calls 0.084 / 0.245 / 0.211 s); cleanup ok.
   Capacity: the rules-13 capacity gate returned `deficit` on two 640 MiB
   points (6 forks each, demand 12, 512 MiB margin, `issues=[]`); `worker-0`
   reported `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline

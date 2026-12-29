@@ -1339,16 +1339,57 @@ def verify_film(directory):
             fleet = run["fleet"]
             independent = run["independent"]
             report = (directory / "REPORT.md").read_text()
-            expected = [
-                f"{fleet['pre_orders']:,}",
-                f"{fleet['restored']['lengths']['web']:,}",
-                f"{fleet['next']['order']:,}",
-                f"{independent['missing_count']:,}",
-                f"{run['seconds']:.1f}",
-                f"{fleet['cut_window_seconds']:.3f}",
-            ]
-            missing = [value for value in expected if value not in report]
-            require(not missing, f"REPORT.md missing run values: {', '.join(missing)}")
+            rows = {}
+            for line in report.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("|") and stripped.endswith("|"):
+                    cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+                    if len(cells) == 2:
+                        rows[cells[0]] = cells[1]
+
+            def row(name, *parts):
+                require(name in rows, f"REPORT.md missing row {name}")
+                missing = [part for part in parts if part not in rows[name]]
+                require(not missing, f"REPORT.md row {name} missing {', '.join(missing)}")
+
+            b2b = run["back_to_back"]
+            n = fleet["restored"]["lengths"]["web"]
+            row(
+                "Status",
+                f"**{run['seconds']:.1f} s**",
+                f"{len(run['errors'])} errors",
+                "cleanup ok" if run["cleanup_ok"] else "cleanup failed",
+            )
+            row(
+                "Independent back-to-back points",
+                f"{b2b['lengths']['web']} / {b2b['lengths']['db']} / {b2b['lengths']['cache']}",
+                f"**{b2b['capture_span_ms'] / 1000:.3f} s**",
+                f"{b2b['capture_window_acks']} capture-window acks",
+                f"**{b2b['next']['order']:,} rejected**",
+            )
+            row(
+                "Staggered independent points",
+                f"**{independent['missing_count']:,}**",
+                f"{independent['missing_range'][0]:,}\u2013{independent['missing_range'][1]:,} range",
+                f"**{independent['next']['order']:,} rejected**",
+            )
+            row(
+                "Fleet Cut window",
+                f"**{fleet['cut_window_seconds']:.3f} s**",
+                f"**{fleet['cut_window_acks']}**",
+                f"**{fleet['cut_window_busy']}**",
+                f"**{fleet['cut_window_acks_in_restored']}**",
+                f"pre-cut {fleet['pre_orders']:,} → restored {n:,}",
+            )
+            row(
+                "Restored ledgers",
+                f"**{n:,}**",
+                f"strict prefix of **{fleet['post_orders']:,}** post-Resume orders",
+            )
+            row(
+                "Fresh stack after restore",
+                f"**{fleet['next']['order']:,}**",
+            )
         except (
             OSError,
             ValueError,

@@ -65,6 +65,7 @@ def fence_commands() -> tuple[str, str]:
         + """touch /run/tx.fence || exit 1
 i=0
 while [ ! -f /run/tx.refused ] && [ "$i" -lt 150 ]; do i=$((i+1)); sleep 0.02; done
+[ -f /run/tx.refused ] || exit 1
 kill -STOP "$w" "$d" "$c" "$cl" || exit 1
 i=0
 while [ "$i" -lt 120 ]; do
@@ -80,7 +81,7 @@ exit 1"""
     )
     resume = (
         _RESOLVE
-        + """rm -f /run/tx.fence /run/tx.refused
+        + """rm -f /run/tx.fence /run/tx.refused || exit 1
 kill -CONT "$w" "$d" "$c" "$cl" || exit 1"""
     )
     return stop, resume
@@ -348,6 +349,7 @@ def main() -> int:
 
         _wait_consistent(client, mid, 150, args.timeout)
         cut = fleet_cut(client, [mid], service=SERVICE, timeout=args.timeout)
+        point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         result["cut_id"] = cut.cut_id
         if cut.status != "consistent" or not cut.quiesce_commands_executed:
             errors.append(f"Fleet Cut: status={cut.status}")
@@ -355,7 +357,6 @@ def main() -> int:
             cleanup.extend(cut.cleanup_errors)
         else:
             point = cut.points[mid]
-            point_ids.append(point)
             result["point"] = point
 
             boot_disk = client.point.get(point).disks["boot"]

@@ -8,7 +8,16 @@ for (const block of document.querySelectorAll("pre.shell")) {
   button.className = "copy";
   button.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(block.firstChild.textContent);
+      // Shell blocks mix "$ command" lines with their output; copy only the
+      // executable command lines, without the "$ " prompt. Code-only blocks
+      // (Python, exports) are copied as-is.
+      const raw = block.firstChild.textContent || "";
+      const lines = raw.split("\n");
+      const commands = lines.filter((line) => line.startsWith("$ "));
+      const text = commands.length
+        ? commands.map((line) => line.slice(2)).join("\n")
+        : raw.trimEnd();
+      await navigator.clipboard.writeText(text);
       button.textContent = "copied";
       setTimeout(() => (button.textContent = "copy"), 1200);
     } catch {

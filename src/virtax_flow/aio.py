@@ -871,13 +871,13 @@ class AsyncMachineOperations(_AsyncGroup):
         point = await self.capture(
             source.id, name=name or f"fork of {source.name}", wait=True, timeout=timeout
         )
-        if "boot" not in point.disks:
-            raise VirtaxError(
-                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
-            )
         copies: list[str] = []
         forked = None
         try:
+            if "boot" not in point.disks:
+                raise VirtaxError(
+                    Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+                )
             boot_copy = ""
             branch_disks: dict[str, str] = {}
             for disk_name, disk_id in point.disks.items():
@@ -904,8 +904,11 @@ class AsyncMachineOperations(_AsyncGroup):
             answer = (
                 await self.until(forked.id, "running", timeout=timeout) if wait else forked
             )
-            with suppress(VirtaxError):
-                await self._client.point.remove(point.id)
+            if point_out is not None:
+                point_out.append(point)
+            if not keep_point:
+                with suppress(VirtaxError):
+                    await self._client.point.remove(point.id)
             return answer
         except BaseException:
             if forked is not None:
@@ -2342,6 +2345,9 @@ class AsyncProcess:
         self._ended = False
         self._closed = False
         self._ending = False
+        self._exit_code: int | None = None
+        self._exit_signal: str | None = None
+        self._saw_exit = False
         self._feeder: asyncio.Task[None] | None = None
 
     async def _send(self, request: inside_pb2.ExecRequest) -> None:
@@ -2403,6 +2409,11 @@ class AsyncProcess:
             return None
         if written.WhichOneof("written") == "exited":
             self._closed = True
+            self._saw_exit = True
+            if written.exited.WhichOneof("exited") == "code":
+                self._exit_code = written.exited.code
+            else:
+                self._exit_signal = written.exited.signal
             if not self._ended:
                 self._ended = True
                 await self._outgoing.put(None)
@@ -2429,6 +2440,8 @@ class AsyncProcess:
                 else:
                     signal = written.exited.signal
                 break
+        if code is None and signal is None and self._saw_exit:
+            code, signal = self._exit_code, self._exit_signal
         return models.ExecResult(bytes(output), bytes(errors), code, signal)
 
     def cancel(self) -> None:

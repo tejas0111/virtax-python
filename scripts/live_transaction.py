@@ -31,13 +31,14 @@ WORKLOAD = "/opt/transaction_workload.py"
 BASE = "/var/lib/virtax-flow-tx"
 TIERS = ("web", "db", "cache")
 _CONFIG = {"quiesce": [], "resume": [], "hook_timeout_seconds": 4}
-_STOP_WORKLOAD = """for entry in /proc/[0-9]*; do
+_STOP_WORKLOAD = """found=0
+for entry in /proc/[0-9]*; do
     other=${entry#/proc/}
     [ "$other" = "$$" ] && continue
     cmd=$(tr '\\0' ' ' < "$entry/cmdline" 2>/dev/null) || continue
-    case "$cmd" in *transaction_workload.py*serve*) kill -STOP "$other" 2>/dev/null || true ;; esac
+    case "$cmd" in *transaction_workload.py*serve*) kill -STOP "$other" || exit 1; found=1 ;; esac
 done
-true"""
+[ "$found" = 1 ] || exit 1"""
 
 
 def fence_commands() -> tuple[str, str]:
@@ -54,6 +55,7 @@ pid=$found
     stop = resolve + """touch /run/tx.fence || exit 1
 i=0
 while [ ! -f /run/tx.refused ] && [ "$i" -lt 150 ]; do i=$((i+1)); sleep 0.02; done
+[ -f /run/tx.refused ] || exit 1
 kill -STOP "$pid" || exit 1
 i=0
 while [ "$i" -lt 100 ]; do
@@ -65,7 +67,7 @@ while [ "$i" -lt 100 ]; do
     i=$((i+1)); sleep 0.02
 done
 exit 1"""
-    resume = resolve + """rm -f /run/tx.fence /run/tx.refused
+    resume = resolve + """rm -f /run/tx.fence /run/tx.refused || exit 1
 kill -CONT "$pid" || exit 1"""
     return stop, resume
 
@@ -148,11 +150,15 @@ def _fork_and_probe(
         client.machine.until(fork, "running", timeout=timeout)
         # An independent point contains a running workload on resume; stop it
         # before reading ledgers or starting fresh servers from restored bytes.
-        client.machine.exec(
+        stopped = client.machine.exec(
             fork,
             ["sh", "-c", _STOP_WORKLOAD],
             timeout=min(timeout, 30.0),
         )
+        if not stopped.ok:
+            raise RuntimeError(
+                f"could not stop restored workload: {stopped.error_text or stopped.text}"
+            )
         ledgers = _read_ledgers(client, fork)
         next_result = None
         if run_next:
@@ -255,6 +261,8 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
                 client, point, timeout, cleanup, run_next=True
             )
             parsed_one = {tier: _parse_or_none(ledgers.get(tier)) for tier in TIERS}
+            if None in parsed_one.values():
+                raise RuntimeError(f"unreadable independent ledgers: {parsed_one}")
             independent["points"].append(point)
             independent["ledgers"].append(ledgers)
             independent["parsed"].append(parsed_one)
@@ -275,6 +283,7 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
         # Coordinated Fleet Cut against the same continuously writing guest.
         pre = _wait_orders(client, mid, len(state["orders"]) + 1, timeout)
         cut = fleet_cut(client, [mid], service=SERVICE, timeout=timeout)
+        point_ids.extend(pid for pid in cut.points.values() if pid not in cut.removed)
         fleet = result["fleet"]
         fleet["cut_id"] = cut.cut_id
         fleet["status"] = cut.status
@@ -284,7 +293,6 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
             cleanup.extend(cut.cleanup_errors)
         else:
             point = cut.points[mid]
-            point_ids.append(point)
             ledgers, next_result = _fork_and_probe(
                 client, point, timeout, cleanup, run_next=True
             )
@@ -332,8 +340,10 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
         if mid:
             _remove_machine(client, mid, timeout, cleanup)
         if disk is not None:
-            with contextlib.suppress(Exception):
+            try:
                 client.disk.remove(disk.id)
+            except Exception as error:
+                cleanup.append(f"remove disk {disk.id}: {error}")
         if cleanup:
             result["status"] = "failed"
         result["cleanup_ok"] = not cleanup
