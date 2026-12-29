@@ -4804,4 +4804,5 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Sponsor engineer **8/7/7 = 22/30** (package 7), veteran judge **9/8/8 = 25/30** (package 8), skeptical user **8/6/7 = 21/30** (package 7); mean **22.7/30**; rank unsupported (veteran: only entry reviewed).
 - New actionable flaw fixed: site wordmark/docs title still said `virtax-python` instead of product name `virtax-flow` (URLs/repo slug unchanged) — updated `site/index.html` and `site/docs.html`; `SUBMISSION_FORM` gate line now cites cycle 636.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 253.3 s, exit 0. Reviewer flagged screenshot header; visually rechecked `docs/demo/screens/index.png` shows `virtax - flow` and 1,290 tests (no change needed).
 - Remaining flaws structural/user-gated: unpushed public repo/site (video URLs 404), single worker, cooperative app fence, Quiesce-boundary guarantee, self-generated manifests (raw-log cross-checks cover all four retained logs), synthetic sequential ledger workload, repo/doc size.
