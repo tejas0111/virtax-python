@@ -6,12 +6,11 @@ submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
-- **Repository:** <https://github.com/tejas0111/virtax-python> (working tree at
-  `main`; local `main` is ahead of `origin/main` and a local `gh-pages` branch
-  is synced from `site/` — both await the submitter's `git push`).
-- **Live site:** <https://tejas0111.github.io/virtax-python/> — the public
-  revision still shows the 26 Dec content and film until `site/` / `gh-pages`
-  is pushed.
+- **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
+  and `gh-pages` pushed on 29 Dec 2026; working tree synced.
+- **Live site:** <https://tejas0111.github.io/virtax-python/> — Pages build
+  complete (`status=built`); verified 29 Dec 2026 (site, docs, fleet, replay,
+  both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
   - 1:49 live-run film `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site
     copy `site/assets/live-fleet-0125.mp4`) — primary; actual screen recording
@@ -19,8 +18,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
   - 87 s summary film `docs/demo/winning-proof-0125.mp4` (site copy
     `site/assets/winning-proof-0125.mp4`) — companion; motion reconstruction of
     the 28 Dec 2026 virtax 0.1.25 / rules 13 run (build `14b855de77d891b0`),
-    scoped as such everywhere. `site/` must be pushed before the public site
-    URL works.
+    scoped as such everywhere; public site copy verified `200 video/mp4`.
   - Earlier 87 s proof film `docs/demo/winning-proof.mp4` (site copy
     `site/assets/winning-proof-87s.mp4`) — motion reconstruction of the 26 Dec
     2026 virtax 0.1.21 / rules 10 run; kept for comparison.

@@ -4930,3 +4930,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Verifier/film: `verify_film` now validates exact REPORT.md table-row values from the run JSON; film REPORT horizon wording fixed and its manifest digest updated; `--film` PASS 8 hashed files.
 - Packaging/CI: live workflow and guest-service docs use the verified image-mount launcher path; evidence included in sdist; tests skip repo-only demo assets when unpacked from sdist; OFL license files added for bundled fonts; `.gitignore` hardened; secret scan prints file names only; packaging test and extracted sdist collection verified.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,295 passed, 2 skipped, 1 xfailed** in 287.5 s, exit 0. Verifier PASS 24 both bundles and PASS film 8 hashed files.
+
+### Cycle 652 (29 Dec 2026) — public release pushed and verified
+
+- Pushed `main` (`e53f2e4`) and synced `gh-pages` (`8745f17`) to `origin`; GitHub Pages rebuilt (`status=built`) and public URLs verified: site/docs/fleet/replay `200 text/html`, live and summary MP4s `200 video/mp4`, poster `200 image/jpeg`, captions VTT `200 text/vtt`, GitHub repository `200`. README on `main` shows 1,295 tests and `virtax-flow`; film/site links resolve. Updated publication checkboxes and status in SUBMISSION_FORM/FINAL_REPORT/FINAL_HANDOFF/SUBMISSION/REVIEW.
+

@@ -37,18 +37,16 @@ and the full `proof3.log` transcript are in
 2 tests on the same cluster. The steps below reproduce the proof on another
 cluster or through GitHub Actions; they remain the operator guide for a re-run.
 
-## Publish from the local checkout (requires the submitter)
+## Published (29 Dec 2026)
 
-The local `main` branch holds the 28 Dec 0.1.25/rules-13 work and is ahead of
-`origin/main`; a local `gh-pages` branch is synced from `site/` and is ahead
-of `origin/gh-pages`. Nothing was pushed by the automated cycles.
+`main` and `gh-pages` were pushed on 29 Dec 2026 (cycle 651); GitHub Pages
+completed its build and the public site, docs, replay, fleet page, both MP4s
+(`200 video/mp4`), poster and captions VTT were verified. Re-run after any
+further commit:
 
 ```sh
 git push origin main gh-pages
 ```
-
-Then verify the public site shows the 28 Dec numbers and the submission form
-links resolve before filing.
 
 ## Reproduce all 24 evidence files
 
