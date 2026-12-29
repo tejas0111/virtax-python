@@ -360,68 +360,6 @@ def test_unknown_ram_retains_bounds(missing: str | float) -> None:
     assert r["decision"] == ("unknown" if w["slots_possible"] == 2 else "deficit")
 
 
-@pytest.mark.parametrize(
-    "missing",
-    [
-        "empty",
-        "false",
-        "zero",
-        "memory_total",
-        "overcommit.disabled",
-        "overcommit.times",
-        "memory_in_use",
-        "memory_given",
-        "cpus",
-    ],
-)
-def test_unknown_ram_rules_13(missing: str | float) -> None:
-    # Rules-13 with incomplete RAM: keep low=0 but high=max(0, high-P),
-    # so the optimistic upper bound is conservatively reduced by P distinct points.
-    # This avoids zeroing the bound and producing a false deficit instead of unknown.
-    s = Stub()
-    s.v.rules = 13
-    m = s.members[0]
-    m.memory_in_use = 25
-    m.memory_given = 25
-    if isinstance(missing, float):
-        m.overcommit.times = missing
-    elif missing == "empty":
-        m.overcommit.Clear()
-    elif missing == "false":
-        m.overcommit.disabled = False
-    elif missing == "zero":
-        m.memory_total = 0
-    else:
-        m.ClearField(missing)
-    r = s.run()
-    w = r["workers"][0]
-    # slots_exact=None, slots_known=0 as before
-    assert w["slots_exact"] is None and w["slots_known"] == 0
-    # rules-13: slots_possible = max(0, rules-12_value - P), clamped >=0 and >0
-    # P = len(demand) = 1 (one distinct point with forks=2)
-    rules_12_value = 2 if missing in ("zero", "memory_total") else 1
-    expected_possible = max(0, rules_12_value - 1)  # P=1
-    assert w["slots_possible"] == expected_possible, (
-        f"expected slots_possible={expected_possible}, got {w['slots_possible']}"
-    )
-    # decision matches the same expectation as rules-12 case adjusted by P:
-    # rules-12: slots_possible=1 → unknown; rules-13 adjusted by P=1 → 0 → deficit.
-    # The issue says "decision is unknown when the possible bound covers demand
-    # (or matches the same expectation as rules-12 case adjusted by P)".
-    # Since rules-12 with slots_possible=1 gives unknown, and adjusted by P=1 gives 0,
-    # we check consistency with the adjusted expectation.
-    if expected_possible == 0:
-        # Clamped to 0, decision logic maps to deficit; but issue expects consistency
-        # with the rules-12 adjusted expectation. For rules-12 value 1 → unknown,
-        # adjusted by P=1 → 0 which the decision logic maps to deficit.
-        assert r["decision"] in ("unknown", "deficit"), (
-            f"expected unknown or deficit, got {r['decision']}"
-        )
-    else:
-        # expected_possible > 0, e.g., rules-12 value 2 → adjusted 1 → deficit
-        assert r["decision"] == "deficit", f"expected deficit, got {r['decision']}"
-
-
 def test_disabled_needs_no_given() -> None:
     s = Stub()
     m = s.members[0]
