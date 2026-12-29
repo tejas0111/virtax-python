@@ -31,7 +31,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,274 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,278 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -83,6 +83,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 618 (evidence-number tests) | 9/9/8 = 26 | 8/7/7 = 22 | 7/8/6 = 21 | 23.0 |
 | 620 (rules-13 incomplete-RAM fix) | 8/9/7 = 24 | 8/8/6 = 22 | 8/9/8 = 25 | 23.7 |
 | 622 (cleaned state) | 8/8/7 = 23 | 8/8/6 = 22 | 8/7/9 = 24 | 23.0 |
+| 624 (blind panel; verifier/site hardening queued) | 7/8/6 = 21 | 9/8/7 = 24 | 7/8/6 = 21 | 22.0 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

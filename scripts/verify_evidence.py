@@ -288,6 +288,24 @@ def transaction_fleet(ind, fleet, fast):
             and cut_returned > 0,
             "invalid cut_returned_after_seconds",
         )
+        # Pattern check only (client-side timestamps, relative to the first
+        # in-window ack, not independent clock proof): acks inside the restored
+        # prefix happen early in the cut window, while acks beyond it
+        # (post-Resume, inferred from timestamps) sit near cut return.
+        if ack_times:
+            first_ts = ack_times[0][1]
+            for order, ts in ack_times:
+                relative = ts - first_ts
+                if order <= restored_n:
+                    require(
+                        relative <= 0.25 * cut_returned,
+                        f"restored ack {order} at +{relative:.3f}s is not early in the cut window",
+                    )
+                else:
+                    require(
+                        0.8 * cut_returned <= relative <= 1.05 * cut_returned,
+                        f"ack {order} beyond restored prefix at +{relative:.3f}s is not near cut return",
+                    )
     expect(fleet["next"], order=n + 1, reply=f"ack {n + 1}")
     for key, length in [("restored", n), ("next", n + 1)]:
         expect(
@@ -296,6 +314,43 @@ def transaction_fleet(ind, fleet, fast):
             lengths=dict.fromkeys(TIERS, length),
             sha256=dict.fromkeys(TIERS, digest(length)),
         )
+
+
+def transaction_fleet_raw_log(directory, data):
+    """Cross-check transaction-fleet.json against the retained raw run summary."""
+    path = directory / "proof-tx-fleet-rerun.log"
+    raw = json.loads(path.read_text())
+    require(isinstance(raw, dict), "raw log summary is not an object")
+    require(raw.get("status") == data["status"], "raw log status mismatch")
+    require(raw.get("independent_torn") is data["independent"]["torn"], "raw log torn mismatch")
+    require(
+        raw.get("independent_missing") == data["independent"]["missing_count"],
+        "raw log independent_missing mismatch",
+    )
+    require(
+        raw.get("independent_next") == data["independent"]["next"]["result"],
+        "raw log independent_next mismatch",
+    )
+    require(raw.get("fleet_consistent") is True, "raw log fleet_consistent")
+    require(
+        raw.get("fleet_restored") == data["fleet"]["restored"]["lengths"],
+        "raw log fleet_restored mismatch",
+    )
+    require(
+        raw.get("fleet_next") == data["fleet"]["next"]["reply"] == f"ack {data['fleet']['next']['order']}",
+        "raw log fleet_next mismatch",
+    )
+    require(
+        raw.get("cleanup_ok") is True and raw.get("errors") == [] and raw.get("cleanup_errors") == [],
+        "raw log cleanup mismatch",
+    )
+    seconds = raw.get("seconds")
+    require(
+        type(seconds) in (int, float)
+        and math.isfinite(seconds)
+        and abs(seconds - data["seconds"]) < 0.5,
+        "raw log seconds mismatch",
+    )
 
 
 def sqlite_horizon(d):
@@ -966,6 +1021,7 @@ def verify(directory, *, include_explanation=False):
     failures = {}
     checked = []
     artifacts = {}
+    loaded = {}
     try:
         info = (directory / "cluster-info.txt").read_text()
         (build,) = re.findall(r"^CLUSTER BUILD: (\S+)$", info, re.M)
@@ -991,6 +1047,7 @@ def verify(directory, *, include_explanation=False):
         try:
             data = json.loads(path.read_text())
             check(name, data, build)
+            loaded[name] = data
             if include_explanation and name in {
                 "transaction-fleet", "fleet-paired-benchmark", "fleet-recovery-live"
             }:
@@ -1007,6 +1064,17 @@ def verify(directory, *, include_explanation=False):
             RecursionError,
         ) as exc:
             failures[path.name] = f"{type(exc).__name__}: {exc}"
+    if rules == 13 and "transaction-fleet.json" not in failures and "transaction-fleet" in loaded:
+        try:
+            transaction_fleet_raw_log(directory, loaded["transaction-fleet"])
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+        ) as exc:
+            failures["proof-tx-fleet-rerun.log"] = f"{type(exc).__name__}: {exc}"
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:

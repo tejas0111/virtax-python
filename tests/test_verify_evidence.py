@@ -444,3 +444,58 @@ def test_tamper_cut_window_seconds_invalid(tmp_path):
     (dst / "transaction-fleet.json").write_text(json.dumps(data))
     result = verify(dst)
     assert "transaction-fleet.json" in result["failures"], f"Expected failure, got: {result['failures']}"
+
+
+def test_rules_13_raw_tx_fleet_log_cross_check(tmp_path):
+    """The retained raw rerun terminal summary must match transaction-fleet.json."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    log = json.loads((dst / "proof-tx-fleet-rerun.log").read_text())
+    log["fleet_restored"]["web"] = 9999
+    (dst / "proof-tx-fleet-rerun.log").write_text(json.dumps(log))
+    result = verify(dst)
+    assert "proof-tx-fleet-rerun.log" in result["failures"], result["failures"]
+
+
+def test_rules_13_missing_raw_tx_fleet_log_fails(tmp_path):
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    (dst / "proof-tx-fleet-rerun.log").unlink()
+    result = verify(dst)
+    assert "proof-tx-fleet-rerun.log" in result["failures"], result["failures"]
+
+
+def test_rules_13_cut_window_post_prefix_acks_must_be_late(tmp_path):
+    """Acks beyond the restored prefix must carry timestamps near cut return."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    first_ts = data["fleet"]["cut_window_ack_times"][0][1]
+    for entry in data["fleet"]["cut_window_ack_times"]:
+        if entry[0] > data["fleet"]["restored"]["lengths"]["web"]:
+            entry[1] = first_ts + 0.2
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], result["failures"]
+
+
+def test_rules_13_cut_window_restored_acks_must_be_early(tmp_path):
+    """An ack inside the restored prefix must carry an early timestamp."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-28-0125"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    (dst / "MANIFEST.json").unlink()
+    data = json.loads((dst / "transaction-fleet.json").read_text())
+    first_ts = data["fleet"]["cut_window_ack_times"][0][1]
+    data["fleet"]["cut_window_ack_times"][0][1] = (
+        first_ts + 0.9 * data["fleet"]["cut_returned_after_seconds"]
+    )
+    (dst / "transaction-fleet.json").write_text(json.dumps(data))
+    result = verify(dst)
+    assert "transaction-fleet.json" in result["failures"], result["failures"]

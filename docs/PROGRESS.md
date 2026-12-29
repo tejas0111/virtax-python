@@ -4679,3 +4679,21 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Host load dropped to ~1; `TMPDIR=/dev/shm bash scripts/check.sh` after the capacity cleanup (`d62e1bf`) → ALL CHECKS PASSED (1,274 passed, 2 skipped, 1 xfailed in 121 s); verifier PASS 24 build 14b855de77d891b0.
 - Clarified docs/CAPACITY.md per a judge misreading: for rules 13, `slots_exact` is the layer-adjusted physical count (not capped by demand; e.g. 42), while `slots_known`/`slots_possible` are capped at demand (12); with incomplete RAM `slots_exact` is null and the optimistic bound is retained (not zeroed).
+
+### Cycle 624 (29 Dec 2026) — blind panel on HEAD 84ddb3e
+
+- Gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED (1,274 passed, 2 skipped, 1 xfailed); verifier PASS 24 both bundles.
+- Fresh blind panel: sponsor **7/8/6 = 21/30**, veteran **9/8/7 = 24/30**, skeptical **7/8/6 = 21/30**; mean **22.0/30** (score variance across panels reflects rater harshness; same state as 622-624).
+- Flaws and responses queued:
+  1. Verifier is circular / logs contradict committed JSON → add cross-check of the retained raw rerun terminal log (`proof-tx-fleet-rerun.log`) against `transaction-fleet.json`, and tighten cut-window timestamp pattern checks (tests first).
+  2. Cut window: 10 acks vs 8 restored, last two inferred near cut return → verifier now asserts the restored/missing timestamp separation explicitly.
+  3. Site readability: "winning"/"verified" marketing and one dense caveat wall → rename heading, soften badge, split the scope banner into short scannable lines.
+
+### Cycle 625 (29 Dec 2026) — verifier provenance check + site readability
+
+- Addressed cycle-624 judge flaws:
+  - `scripts/verify_evidence.py`: for rules-13 bundles, cross-checks `transaction-fleet.json` against the retained raw summary `proof-tx-fleet-rerun.log` (status, restored lengths, next order, missing count, cleanup, timing within 0.5 s) and requires the raw log to exist; enforces the reported timestamp pattern (restored-prefix acks early, post-prefix acks near `cut_returned_after_seconds`, anchored to cut return, documented as a client-time pattern check not independent proof). 4 new tests in `tests/test_verify_evidence.py`, including restored-prefix tamper and missing-log failure paths.
+  - Reviewer subagent requested changes (anchor timestamp check to `cut_returned_after_seconds`, add restored-prefix branch test, fix table label); all addressed before commit.
+  - `site/index.html` + `site/style.css`: scope banner rewritten as a short 5-item list, "winning numbers" → "measured results", badge/kicker wording softened; no claim removed.
+- Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED, **1,278 passed, 2 skipped, 1 xfailed** (114 s), verifier PASS 24 for both bundles; test-count claims updated to 1,278 across README/docs/site.
+- Site synced to local `gh-pages` (`f5dcc09`); nothing pushed.

@@ -17,7 +17,14 @@ quiesce timeout), and `proof-remaining.log` (the paired benchmark retried from
 scratch, exit 0, plus the remaining steps). `proof-notes.txt` explains the
 sequence. The committed `fleet-paired-benchmark.json` is that complete
 10-trial run; the aborted attempt's partial data is not used. They contain no
-API keys.
+API keys. `proof-tx-fleet-rerun.log` is the raw stdout summary of the later
+transaction-fleet rerun (the run with per-ack timestamps, 205.4 s); for
+rules-13 bundles `scripts/verify_evidence.py` cross-checks its status, restored
+lengths, next order, missing count, cleanup fields and timing against
+`transaction-fleet.json`, and enforces that the reported client timestamps show
+restored-prefix acks early in the cut window and post-prefix acks near cut
+return (a consistency pattern over client-reported times, not an independent
+clock).
 
 The bundle includes rules-13 capacity artifacts (`capacity-gate.json`,
 `capacity-manifest.json`) produced by a live run on two points created for the
