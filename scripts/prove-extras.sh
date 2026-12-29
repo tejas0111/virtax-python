@@ -19,6 +19,7 @@ if [ -d .venv ]; then . .venv/bin/activate; fi
 PROOF_BENCHMARK_TRIALS="${PROOF_BENCHMARK_TRIALS:-10}"
 
 # Three networked tier guests plus an external client (~233 s).
+# Add --progress for timestamped stderr stage lines (stdout JSON unchanged).
 python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json || exit $?
 
 # Real restored forks of the three Fleet Cut points resume and accept the next order (~97 s).

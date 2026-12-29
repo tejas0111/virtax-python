@@ -67,6 +67,7 @@ The same commands as `scripts/prove-extras.sh`:
 ```bash
 # Rerun: this bundle's transaction-fleet.json comes from a later rerun with
 # per-ack timestamps
+# Optional: add --progress to print timestamped stage lines to stderr (stdout stays pure JSON)
 python scripts/live_transaction_fleet.py --api "$VIRTAX_API" --json transaction-fleet.json
 python scripts/live_fork_continue.py --api "$VIRTAX_API" --json fork-continue-live.json
 python scripts/live_session_continue.py --api "$VIRTAX_API" --json session-continue-live.json

@@ -22,6 +22,7 @@ import contextlib
 import hashlib
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,13 @@ from virtax_flow.fleet import fleet_cut
 from virtax_flow.fleet_live import _configured, _remove_machine
 
 SERVICE = "virtax-flow"
+
+
+def _progress_line(elapsed: float, message: str) -> str:
+    """Format one optional stderr progress line (keeps stdout pure JSON)."""
+    return f"[+{elapsed:6.1f}s] {message}"
+
+
 TIER_SCRIPT = "/opt/transaction_tier.py"
 WORKLOAD = "/opt/transaction_workload.py"
 BASE = "/var/lib/virtax-flow-tx"
@@ -316,8 +324,13 @@ def _reproduced_control(row):
     )
 
 
-def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
+def run(client, *, timeout: float = 300.0, progress: bool = False) -> dict[str, Any]:
     started = time.monotonic()
+
+    def note(message: str) -> None:
+        if progress:
+            print(_progress_line(time.monotonic() - started, message), file=sys.stderr, flush=True)
+
     build = ""
     with contextlib.suppress(Exception):
         build = str(client.cluster.version().build)
@@ -355,6 +368,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
     try:
         if result["backend"]["simulated"] or not build:
             raise ValueError("live_transaction_fleet requires a real cluster build")
+        note(f"connected: real cluster build {build}")
         if not any(s.name == SERVICE for s in client.guest_service.list()):
             result.update(
                 status="unavailable",
@@ -365,6 +379,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             return result
         network = client.network.create(name="tx3-net")
         result["network"] = network.id
+        note(f"network {network.id} created")
         configs = {tier: fence_commands(tier) for tier in TIERS}
         for name in (*TIERS, "client"):
             boot = client.disk.from_image("python:3.13-slim")
@@ -387,6 +402,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             result["machines"][name] = machine.id
         for name in (*TIERS, "client"):
             client.machine.until(machines[name], "running", timeout=timeout)
+        note("four guests running (web, db, cache, client)")
         addresses = {tier: _ip(client, machines[tier]) for tier in TIERS}
         result["addresses"] = addresses
         for tier in TIERS:
@@ -423,8 +439,15 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         processes.append(process)
         process.end()
         state = _wait_orders(client, machines["client"], 3, timeout)
+        note("tier services ready; external client is acknowledging orders")
 
         fast = _back_to_back(client, machines, point_ids, timeout, cleanup)
+        note(
+            "independent back-to-back points: ledgers "
+            f"{fast['lengths']}, next order {fast['next']['order']} {fast['next']['result']}, "
+            f"{fast['capture_window_missing_from_earliest']} of {fast['capture_window_acks']} "
+            "capture-window acks missing"
+        )
         result["back_to_back"] = fast
         if not _reproduced_control(fast):
             errors.append("back-to-back control did not reproduce the recorded split and rejection")
@@ -465,6 +488,10 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         ind["next"] = {**rejected, "unchanged": unchanged}
         if not ind["torn"] or not missing:
             errors.append("independent captures did not tear acknowledged orders")
+        note(
+            f"independent staggered points: torn={ind['torn']} missing={ind['missing_count']} "
+            f"next order rejected={rejected.get('result') == 'rejected'}"
+        )
         order = len(parsed_ind["web"] or []) + 1
         if (
             rejected.get("result") != "rejected"
@@ -477,6 +504,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         # Coordinated Fleet Cut across the three real tier guests.
         control_errors = len(errors)
         pre = _wait_orders(client, machines["client"], len(state["orders"]) + 1, timeout)
+        note(f"Fleet Cut starting: {len(pre['orders'])} acknowledged orders before the cut")
         cut_window_start = time.monotonic()
         cut_started_wall = time.time()
         cut = fleet_cut(
@@ -493,6 +521,10 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
         fleet["pre_orders"] = len(pre_orders)
         fleet.update(window)
         fleet["cut_window_seconds"] = time.monotonic() - cut_window_start
+        note(
+            f"Fleet Cut returned: status={cut.status} window={fleet['cut_window_seconds']:.3f}s "
+            f"acks={fleet['cut_window_acks']} busy={fleet['cut_window_busy']}"
+        )
 
         # Per-acknowledgment timestamps for cut-window measurement
         ack_log_path = f"{BASE}/ack-times.log"
@@ -525,6 +557,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             summary = _summary(fleet_raw)
             restored = summary.pop("parsed")["web"]
             fleet["restored"] = summary
+            note(f"restored ledgers: {summary['lengths']} equal={summary['equal']}")
             window_orders = during["orders"][len(pre_orders):]
             fleet["cut_window_acks_in_restored"] = sum(
                 1 for order in window_orders if order <= len(restored)
@@ -550,6 +583,10 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
                 persisted = next_summary.pop("parsed")
                 fleet["next"] = {**next_result, **next_summary}
                 expected_order = len(restored) + 1
+                note(
+                    f"fresh fleet stack: order {expected_order} {next_result.get('result')} "
+                    f"(exit {next_result.get('exit_code')})"
+                )
                 if (
                     next_result.get("result") != "accepted"
                     or next_result.get("exit_code") != 0
@@ -579,6 +616,7 @@ def run(client, *, timeout: float = 300.0) -> dict[str, Any]:
             result["status"] = "failed"
         result["cleanup_ok"] = not cleanup
         result["seconds"] = time.monotonic() - started
+        note(f"complete: status={result['status']} cleanup_ok={result['cleanup_ok']}")
     return result
 
 
@@ -588,11 +626,16 @@ def main() -> int:
     parser.add_argument("--api-key", default=os.getenv("VIRTAX_API_KEY"))
     parser.add_argument("--json", type=Path, default=None)
     parser.add_argument("--timeout", type=float, default=300.0)
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="print timestamped stage lines to stderr (stdout stays pure JSON)",
+    )
     args = parser.parse_args()
     if not args.api:
         parser.error("--api or VIRTAX_API is required")
     with virtax_flow.connect(args.api, args.api_key, timeout=args.timeout) as client:
-        result = run(client, timeout=args.timeout)
+        result = run(client, timeout=args.timeout, progress=args.progress)
     if args.json is not None:
         args.json.write_text(json.dumps(result, indent=2) + "\n")
     print(

@@ -8,7 +8,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.live_transaction_fleet import _parse_ack_times, _parse_or_none, _summary  # noqa: E402
+from scripts.live_transaction_fleet import (  # noqa: E402
+    _parse_ack_times,
+    _parse_or_none,
+    _progress_line,
+    _summary,
+)
 
 
 def test_parse_or_none():
@@ -107,3 +112,32 @@ def test_summary_equal_requires_identical_sequential_ledgers():
     summary = _summary({"web": ledger, "db": ledger, "cache": ledger})
     assert summary["equal"] is True
     assert summary["lengths"] == {"web": 3, "db": 3, "cache": 3}
+
+
+def test_progress_line_format():
+    line = _progress_line(12.34, "Fleet Cut returned")
+    assert line == "[+  12.3s] Fleet Cut returned"
+    assert _progress_line(0.0, "connected") == "[+   0.0s] connected"
+
+
+def test_progress_writes_stderr_only_when_enabled(capsys):
+    from types import SimpleNamespace
+
+    from scripts import live_transaction_fleet as tx
+
+    class FakeClient:
+        endpoint = SimpleNamespace(target="10.0.0.1:7400")
+        cluster = SimpleNamespace(version=lambda: SimpleNamespace(build="build-abc"))
+        guest_service = SimpleNamespace(list=lambda: [])
+
+    quiet = tx.run(FakeClient(), timeout=5)
+    assert quiet["status"] == "unavailable"
+    out = capsys.readouterr()
+    assert out.out == "" and out.err == ""
+
+    loud = tx.run(FakeClient(), timeout=5, progress=True)
+    assert loud["status"] == "unavailable"
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert "[+" in out.err and "connected: real cluster build build-abc" in out.err
+    assert "complete: status=unavailable cleanup_ok=True" in out.err
