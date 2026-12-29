@@ -132,3 +132,31 @@ def test_no_stale_figures():
     stale = ["5,559", "5,569", "6 / 40 / 47"]
     for s in stale:
         assert s not in README, f"Stale figure '{s}' found in README.md — doc drift!"
+
+def test_public_session_claims_match_latest_json():
+    root = Path(__file__).resolve().parents[1]
+    d = json.loads((root / "evidence/cluster-2026-12-28-0125/session-continue-live.json").read_text())
+    assert d["restored"]["lengths"] == {"web": 171, "db": 171, "cache": 171}
+    assert d["final"]["lengths"] == {"web": 183, "db": 183, "cache": 183}
+    assert d["original"]["lengths"] == {"web": 251, "db": 251, "cache": 251}
+    for name in ("docs/BENCHMARKS.md", "docs/UPGRADE_NOTES.md"):
+        text = (root / name).read_text()
+        assert "171" in text and "183" in text and "251" in text
+        assert "2\u2013251" not in text and "2-251" not in text
+
+
+def test_public_benchmark_medians_match_latest_json():
+    from statistics import median
+
+    root = Path(__file__).resolve().parents[1]
+    d = json.loads((root / "evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json").read_text())
+    ind = [p["independent_total_seconds"] for p in d["pairs"]]
+    fleet = [p["fleet_total_seconds"] for p in d["pairs"]]
+    assert round(median(ind), 3) == 1.423
+    assert round(median(fleet), 3) == 2.220
+    for name in ("README.md", "docs/BENCHMARKS.md"):
+        text = (root / name).read_text()
+        assert "1.423" in text and "2.220" in text
+        assert "+0.797" in text
+    bench = (root / "docs/BENCHMARKS.md").read_text()
+    assert "4/10" in bench and "0/10" in bench and "Overhead disclosure" in bench

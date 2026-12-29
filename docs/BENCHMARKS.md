@@ -22,8 +22,13 @@ results come from the transaction-fleet experiment below.
 | Median total | 1.423 s | 2.220 s |
 | p95 total | 1.663 s | 2.378 s |
 
-The sample is small and the ratio of sample medians is not a production
-overhead estimate. [Trial data and metric definition](../evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
+**Overhead disclosure.** On this sample Fleet Cut is slower: its median total
+time is **2.220 s vs 1.423 s** for independent points (**+0.797 s**, the cost of
+the coordinated fence, drain, capture and resume path), while independent
+first reads diverged in **4/10** trials and Fleet Cut's in **0/10**. That is the
+reliability–latency trade-off. The sample is small (10 trials, one three-guest
+trio) and the ratio of sample medians is not a production overhead estimate.
+[Trial data and metric definition](../evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
 Honest run note: the first paired-benchmark attempt stopped at pair 6 on a
 transient guest quiesce timeout (`proof-extras-partial.log`); the operator
@@ -63,9 +68,10 @@ window observed 1 busy reply.
   at boundary 2 and recovered at 3; dual-write repair passed all four.
 - Guest hooks: verified (default and command-executing follow-up).
 - Fleet Cut: consistent, 3 points; fenced run **88.23 s**. Restored forks
-  accepted order **209** over TCP (208 → 209 on all tiers). Established TCP
-  session continued on local port **41222** with contiguous client acks
-  **2–251 (251)** and restored ledgers equal.
+  accepted order **209** over TCP (208 → 209 on all tiers). A restored fork
+  continued the same established TCP session on local port **41222** from ack
+  **171 to 183** (contiguous 172–183, total 183, no client errors) with restored
+  ledgers equal (171 → 183); the original machine kept serving to **251**.
 - Coordinator recovery drills: **0.55 s** (preparing, 0 points), **0.75 s**
   (capturing, 1 point), **1.13 s** (resuming, 2 points); every journaled point
   set certified.

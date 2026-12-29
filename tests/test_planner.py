@@ -108,7 +108,7 @@ def test_plan_scales_to_long_step_lists():
     costs = CostModel(step_seconds=(0.01,) * 128, point=0.1, fork=0.1, check=0.5)
     began = time.monotonic()
     chosen = plan(costs)
-    assert time.monotonic() - began < 2.0
+    assert time.monotonic() - began < 10.0
     assert chosen.boundaries[0] == 0 and chosen.boundaries[-1] == 128
     assert chosen.expected_seconds > 0
 

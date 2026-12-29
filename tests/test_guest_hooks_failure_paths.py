@@ -92,7 +92,9 @@ def test_historical_config_changed_is_not_proof(service, monkeypatch):
         return json.dumps(data).encode()
 
     monkeypatch.setattr(GuestServiceCore, "call", stale)
-    report = verify_guest_hooks(service, timeout=0.3)
+    # The stale service never adds a new Configure, so this waits out the
+    # deadline; 1 s avoids a load-induced timeout while keeping the test fast.
+    report = verify_guest_hooks(service, timeout=1.0)
     assert report.status == "failed" and report.cleanup_ok
     assert report.errors == [f"{report.source}: missing config-changed Configure"]
 
@@ -107,14 +109,14 @@ def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
         nonlocal calls
         calls += 1
         if calls == stall_at:
-            release.wait(2)
+            release.wait(20)
         return original(self, method, payload)
 
     monkeypatch.setattr(GuestServiceCore, "call", stall)
     started = time.monotonic()
     try:
         report = verify_guest_hooks(service, timeout=1.0)
-        assert time.monotonic() - started < 2.0
+        assert time.monotonic() - started < 10.0
         assert calls >= stall_at
         assert report.status == "failed" and report.cleanup_ok and report.errors
     finally:

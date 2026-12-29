@@ -29,7 +29,7 @@ Both methods preserved every order acknowledged before capture: 6 of 6 for the i
 
 Earlier pinned 26 Dec numbers: independent 5 / 25 / 45 vs Fleet Cut 4,663 equal, next order 4,664 persisted; 110 of 111 capture-window acks missing; epoch agreement 5/10 vs 10/10; combined median 3.200 s vs 4.784 s, p95 3.473 s vs 8.260 s ([older trial data](evidence/cluster-2026-12-26/fleet-paired-benchmark.json)).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,281 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,283 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -62,7 +62,7 @@ The coordinated restore included **all 5,396 pre-snapshot acknowledgments** and 
 
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three drills recovered in 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points). All replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
 
-**[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
+**[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample — Fleet Cut costs **+0.797 s** median here for the coordinated fence/drain path, the reliability–latency trade-off. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
 **Verify evidence offline in one command** (Python 3.10+, no install or cluster). The latest 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24:
 
@@ -160,7 +160,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1281 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1283 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -361,7 +361,7 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ```
 $ pytest -q
-1281 passed, 2 skipped, 1 xfailed
+1283 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports:

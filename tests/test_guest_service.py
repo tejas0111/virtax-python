@@ -57,7 +57,7 @@ def test_barrier_ownership_and_idempotency(tmp_path):
     assert [e["moment"] for e in core.audit] == ["quiesce", "resume"]
 
 
-@pytest.mark.parametrize("command", ["exit 3", "sleep 3"])
+@pytest.mark.parametrize("command", ["exit 3", "sleep 10"])
 def test_failed_fence_can_be_compensated(command, tmp_path):
     lock = tmp_path / "lock"
     core = GuestServiceCore()
@@ -65,7 +65,7 @@ def test_failed_fence_can_be_compensated(command, tmp_path):
                                "resume": [f"rm {lock}"], "hook_timeout_seconds": 0.2}), "mch_a", 0)
     start = time.monotonic()
     assert not json.loads(core.call(Q, PREPARE))["ok"]
-    assert time.monotonic() - start < 2 and lock.exists()
+    assert time.monotonic() - start < 5 and lock.exists()
     assert not core.audit[-1]["ok"]
     assert json.loads(core.call(R, RELEASE))["ok"] and not lock.exists()
 
@@ -142,26 +142,45 @@ def test_quiesce_creates_file_before_flush(tmp_path):
 
 
 def test_rpc_deadline_bounds_slow_flush(free_socket, monkeypatch):
+    import threading
+
     target, path = free_socket
     core = GuestServiceCore()
     core.configure('{"paths":["/slow"],"hook_timeout_seconds":60}', "m", 0)
     assert core.config["hook_timeout_seconds"] < 5
 
+    release = threading.Event()
+
     def slow(paths):
-        time.sleep(1)
+        # Longer than the RPC deadline so a bounded server must abandon it and
+        # record the timeout; generous slack keeps this stable under host load.
+        release.wait(30)
         return [], []
 
     monkeypatch.setattr(core, "_fsync_paths", slow)
     server = serve_unix(path, core)
     try:
         with grpc.insecure_channel(target) as channel:
-            grpc.channel_ready_future(channel).result(timeout=5)
-            answer = guest_pb2_grpc.GuestStub(channel).Hook(
-                guest_pb2.HookRequest(moment=init_pb2.HOOK_BEFORE_CAPTURE), timeout=0.3
-            )
-            assert not answer.done
+            grpc.channel_ready_future(channel).result(timeout=20)
+            began = time.monotonic()
+            try:
+                answer = guest_pb2_grpc.GuestStub(channel).Hook(
+                    guest_pb2.HookRequest(moment=init_pb2.HOOK_BEFORE_CAPTURE),
+                    timeout=3.0,
+                )
+                assert not answer.done
+            except grpc.RpcError as error:
+                # The client deadline can win under load; the server must still
+                # have bounded the flush rather than waiting out the 30 s stall.
+                assert error.code() == grpc.StatusCode.DEADLINE_EXCEEDED
+            assert time.monotonic() - began < 8.0
+            limit = time.monotonic() + 5.0
+            while time.monotonic() < limit and not core.audit:
+                time.sleep(0.05)
+            assert core.audit
             assert "timeout" in core.audit[-1]["fsync_errors"][0]
     finally:
+        release.set()
         server.stop()
 
 

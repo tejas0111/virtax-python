@@ -76,7 +76,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23 SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** `pytest -q` → **1,281 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** `pytest -q` → **1,283 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.23` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
@@ -269,7 +269,9 @@ as the earlier 24-JSON run; the latest bundle is now also 24 JSON files.
   3 points; fenced run 88.23 s. **Fork continue:** restored 208 each, order 209
   accepted over TCP on the restored web fork, final ledgers 209 each equal.
   **Session continue:** one established TCP session survived fork restore on
-  local port 41222; contiguous client acks 2–251 (251); restored ledgers equal.
+  local port 41222; the restored fork continued from ack 171 to 183 (contiguous
+  172–183, total 183) with equal restored ledgers (171 → 183); the original
+  machine kept serving to 251.
 - **Recovery/Schedules/Horizon:** three SIGKILL drills recovered in 0.55 s
   (preparing, 0 points), 0.75 s (capturing, 1 point), 1.13 s (resuming, 2
   points). Schedules reported violation with 2 pass / 4 fail. Horizon was

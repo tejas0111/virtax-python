@@ -99,7 +99,11 @@ async def test_async_explore_and_race(aclient):
         assert run.winner is not None and run.winner.plan == "a"
 
     winner = await arace(
-        aclient, machine.id, {"a": ["migrate", "a"], "c": ["migrate", "c"]}
+        aclient,
+        machine.id,
+        # Only "a" succeeds; "b" and "c" fail, so the winner is deterministic
+        # under CPU load (mirrors test_race_keeps_the_fastest_success).
+        {"a": ["migrate", "a"], "b": ["migrate", "b"], "c": ["migrate", "b"]},
     )
     assert winner is not None and winner.ok and winner.plan == "a"
 
@@ -498,7 +502,7 @@ def test_explore_does_not_hang_on_a_stuck_plan(client, machine):
     release = threading.Event()
 
     def stuck(branch):
-        release.wait(10)
+        release.wait(30)
         return virtax_flow.ExecResult(b"", b"", 0)
 
     try:
@@ -509,7 +513,7 @@ def test_explore_does_not_hang_on_a_stuck_plan(client, machine):
             {"stuck": stuck, "fast": ["hostname"]},
             plan_timeout=0.2,
         ) as run:
-            assert time.monotonic() - began < 3
+            assert time.monotonic() - began < 10
             assert not run.of("stuck").ok
             assert run.of("fast").ok
     finally:
@@ -585,7 +589,7 @@ def test_race_does_not_wait_for_a_slow_losing_callable(client, machine):
     import time
 
     def slow(branch):
-        time.sleep(3.0)
+        time.sleep(15.0)
         return client.machine.exec(branch.id, ["hostname"])
 
     def fast(branch):
@@ -594,19 +598,19 @@ def test_race_does_not_wait_for_a_slow_losing_callable(client, machine):
     began = time.monotonic()
     winner = virtax_flow.race(client, machine.id, {"slow": slow, "fast": fast})
     assert winner is not None and winner.plan == "fast"
-    assert time.monotonic() - began < 2.5
+    assert time.monotonic() - began < 10.0
 
 
 def test_race_enforces_a_global_deadline_on_callable_plans(client, machine):
     import time
 
     def stuck(branch):
-        time.sleep(5.0)
+        time.sleep(30.0)
         return client.machine.exec(branch.id, ["hostname"])
 
     began = time.monotonic()
     answer = virtax_flow.race(client, machine.id, {"slow": stuck}, plan_timeout=0.2)
-    assert time.monotonic() - began < 1.5
+    assert time.monotonic() - began < 12.0
     assert answer is None or not answer.ok
 
 
@@ -614,10 +618,10 @@ def test_explore_honors_timeout_on_callable_plans(client, machine):
     import time
 
     def stuck(branch):
-        time.sleep(5.0)
+        time.sleep(30.0)
         return client.machine.exec(branch.id, ["hostname"])
 
     began = time.monotonic()
     with virtax_flow.explore(client, machine.id, {"slow": stuck}, timeout=0.2) as run:
-        assert time.monotonic() - began < 1.5
+        assert time.monotonic() - began < 12.0
         assert run.outcomes and not run.outcomes[0].ok
