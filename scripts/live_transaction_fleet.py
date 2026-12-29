@@ -324,7 +324,7 @@ def _reproduced_control(row):
     )
 
 
-def run(client, *, timeout: float = 300.0, progress: bool = False) -> dict[str, Any]:
+def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, Any]:
     started = time.monotonic()
 
     def note(message: str) -> None:
@@ -625,7 +625,7 @@ def main() -> int:
     parser.add_argument("--api", default=os.getenv("VIRTAX_API"))
     parser.add_argument("--api-key", default=os.getenv("VIRTAX_API_KEY"))
     parser.add_argument("--json", type=Path, default=None)
-    parser.add_argument("--timeout", type=float, default=300.0)
+    parser.add_argument("--timeout", type=float, default=480.0)
     parser.add_argument(
         "--progress",
         action="store_true",

@@ -10,7 +10,18 @@ from collections import Counter
 from pathlib import Path
 from statistics import median
 
-DEFAULT = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-26"
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT = ROOT / "evidence/cluster-2026-12-26"
+FILM_DEFAULT = ROOT / "docs/demo/live-fleet-0125"
+FILM_REQUIRED = {
+    "live-transaction-fleet.json",
+    "live-fleet-0125.mp4",
+    "REPORT.md",
+    "transcript.txt",
+    "captions.srt",
+    "captions.vtt",
+    "make_film.py",
+}
 REQUIRED = {
     "conformance",
     "benchmark",
@@ -1017,7 +1028,90 @@ def explain(artifacts):
     return "\n".join(lines)
 
 
+def verify_film(directory):
+    """Validate the primary live-run film's hashed artifacts and embedded run JSON."""
+    failures = {}
+    checked = []
+    build = None
+    try:
+        manifest = json.loads((directory / "MANIFEST.json").read_text())
+        require(
+            isinstance(manifest, dict)
+            and manifest.get("schema") == "virtax-flow-film-manifest-v1",
+            "manifest schema",
+        )
+        build = manifest.get("build")
+        require(
+            isinstance(build, str) and re.fullmatch(r"[0-9a-f]{12,64}", build),
+            "manifest build",
+        )
+        require(manifest.get("rules") == 13, "manifest rules")
+        files = manifest.get("files")
+        require(isinstance(files, dict) and bool(files), "manifest files")
+        for name, digest in files.items():
+            require(
+                isinstance(name, str)
+                and name == Path(name).name
+                and name != "MANIFEST.json",
+                f"manifest file name {name}",
+            )
+            path = directory / name
+            require(path.is_file(), f"manifest missing {name}")
+            require(
+                isinstance(digest, str)
+                and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+                f"manifest digest {name}",
+            )
+            checked.append(name)
+        missing = sorted(FILM_REQUIRED - set(files))
+        require(not missing, f"manifest missing entries: {', '.join(missing)}")
+        raw = manifest.get("raw_capture")
+        require(
+            isinstance(raw, dict)
+            and isinstance(raw.get("path"), str)
+            and bool(raw["path"])
+            and isinstance(raw.get("sha256"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", raw["sha256"]) is not None
+            and type(raw.get("bytes")) is int
+            and raw["bytes"] > 0
+            and raw.get("committed") is False,
+            "raw_capture metadata",
+        )
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+        ArithmeticError,
+        RecursionError,
+    ) as exc:
+        failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
+    if build is not None and "MANIFEST.json" not in failures:
+        try:
+            run = json.loads((directory / "live-transaction-fleet.json").read_text())
+            check("transaction-fleet", run, build)
+            require(
+                run["backend"]["simulated"] is False and run["backend"]["build"] == build,
+                "film run backend build",
+            )
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            IndexError,
+            AttributeError,
+            ArithmeticError,
+            RecursionError,
+        ) as exc:
+            failures["live-transaction-fleet.json"] = f"{type(exc).__name__}: {exc}"
+    return {"ok": not failures, "build": build, "checked": checked, "failures": failures}
+
+
 def verify(directory, *, include_explanation=False):
+
     failures = {}
     checked = []
     artifacts = {}
@@ -1119,17 +1213,27 @@ def verify(directory, *, include_explanation=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, default=DEFAULT)
+    parser.add_argument("--film", action="store_true", help="verify the primary live-run film artifacts")
     parser.add_argument("--json", type=Path, help="write a verification report")
     parser.add_argument("--explain", action="store_true", help="show checked outcomes by experiment")
     args = parser.parse_args()
-    report = verify(args.dir, include_explanation=args.explain)
-    for name, error in report["failures"].items():
-        print(f"FAIL {name}: {error}")
-    if "explanation" in report:
-        print(report["explanation"])
-    print(
-        f"{'PASS' if report['ok'] else 'FAIL'}: {len(report['checked'])} JSON files passed, build {report['build']}"
-    )
+    if args.film:
+        report = verify_film(FILM_DEFAULT)
+        for name, error in report["failures"].items():
+            print(f"FAIL {name}: {error}")
+        print(
+            f"{'PASS' if report['ok'] else 'FAIL'}: film artifacts, "
+            f"{len(report['checked'])} hashed files, build {report['build']}"
+        )
+    else:
+        report = verify(args.dir, include_explanation=args.explain)
+        for name, error in report["failures"].items():
+            print(f"FAIL {name}: {error}")
+        if "explanation" in report:
+            print(report["explanation"])
+        print(
+            f"{'PASS' if report['ok'] else 'FAIL'}: {len(report['checked'])} JSON files passed, build {report['build']}"
+        )
     if args.json:
         try:
             args.json.write_text(json.dumps(report, indent=2) + "\n")

@@ -47,6 +47,15 @@ recorded command. On this run (a separate live run from the checked
 - The 148-column xterm was captured at 1600×900 via `Xvfb :99` + `ffmpeg
   -f x11grab` on the host, then scaled and letterboxed to 1920×1080.
 
+## Integrity
+
+[`MANIFEST.json`](MANIFEST.json) records SHA-256 for the committed artifacts
+(run JSON, film, transcript, captions, this report, `make_film.py`) and the
+SHA-256/size of the gitignored raw capture. Verify with
+`python scripts/verify_evidence.py --film` → `PASS: film artifacts, 7 hashed
+files, build 14b855de77d891b0`; the command also runs the same
+`transaction-fleet` validation on this run's JSON as on the evidence bundles.
+
 ## Rebuild
 
 `work/` is ignored by git; put `raw-capture.mp4` (the x11grab recording) and

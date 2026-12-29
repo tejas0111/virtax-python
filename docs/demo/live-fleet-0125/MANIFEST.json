@@ -1,0 +1,22 @@
+{
+  "schema": "virtax-flow-film-manifest-v1",
+  "build": "14b855de77d891b0",
+  "rules": 13,
+  "run_date": "2026-12-29",
+  "files": {
+    "live-transaction-fleet.json": "1bc8ad86fe8d7644ac27b18c0458aad6413de770601b6a0476433f1a3cbf133d",
+    "live-fleet-0125.mp4": "8f46a8816894a515c6a033271cd1df5ab4d631fcfaf050e8f676c5be41c61bff",
+    "REPORT.md": "8be2e8a6962f7eaf91b00bc78ae4b76d4faf052048967ae563e70cd31609e078",
+    "transcript.txt": "378cc1125d329ae9add5505d3cca0696fb5c3ac330a7fea65ee133f32c3cc8a8",
+    "captions.srt": "f93dcaeb540772c8f9c380ecff97bec0a8c603ccb6061ef80a8b5cb7e2e71c90",
+    "captions.vtt": "8c53aa61fc179f6bd237fea4e64ea0341bf25b5bb5b45dfbd2826dee763b1bd3",
+    "make_film.py": "36f7cb27f8bf7253ebbb0c4fbda215448f794c451b6b007b77e3e71e341b7a2d"
+  },
+  "raw_capture": {
+    "path": "docs/demo/live-fleet-0125/work/raw-capture.mp4",
+    "sha256": "da7ca8c933cc2ccd61a1b55b800d808c17dc1aa6e792165669867ff28d435fe4",
+    "bytes": 8158560,
+    "committed": false,
+    "note": "gitignored local x11grab recording; the committed film is edited from it and all terminal output is unedited (see REPORT.md)"
+  }
+}

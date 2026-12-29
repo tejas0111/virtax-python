@@ -42,6 +42,7 @@ def test_real_bundle(tmp_path):
 
 
 verify = runpy.run_path(str(CLI))["verify"]
+verify_film = runpy.run_path(str(CLI))["verify_film"]
 
 
 def test_explain_distinguishes_orders_epochs_and_journaled_points():
@@ -499,3 +500,68 @@ def test_rules_13_cut_window_restored_acks_must_be_early(tmp_path):
     (dst / "transaction-fleet.json").write_text(json.dumps(data))
     result = verify(dst)
     assert "transaction-fleet.json" in result["failures"], result["failures"]
+
+
+FILM = ROOT / "docs/demo/live-fleet-0125"
+
+
+@pytest.fixture
+def film(tmp_path):
+    return shutil.copytree(FILM, tmp_path / "film", ignore=shutil.ignore_patterns("work", "__pycache__"))
+
+
+def test_real_film_artifacts_pass(tmp_path):
+    """The primary live-run film has its own manifest, hashed files and checked run JSON."""
+    report = tmp_path / "film-report.json"
+    result = run("--film", "--json", report)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS: film artifacts" in result.stdout
+    assert "14b855de77d891b0" in result.stdout
+    data = json.loads(report.read_text())
+    assert data["ok"] is True and data["build"] == "14b855de77d891b0"
+    assert "live-transaction-fleet.json" in data["checked"]
+    assert "live-fleet-0125.mp4" in data["checked"]
+
+
+def test_film_run_json_is_validated(film):
+    path = film / "live-transaction-fleet.json"
+    data = json.loads(path.read_text())
+    data["fleet"]["cut_window_acks"] = -1
+    path.write_text(json.dumps(data))
+    # Update the manifest digest so this tests run-JSON validation, not the hash check.
+    _rehash_manifest(film, "live-transaction-fleet.json")
+    result = verify_film(film)
+    assert "live-transaction-fleet.json" in result["failures"], result["failures"]
+
+
+def test_film_tampered_committed_file_fails(film):
+    (film / "transcript.txt").write_text("tampered transcript\n")
+    result = verify_film(film)
+    assert list(result["failures"]) == ["MANIFEST.json"], result["failures"]
+    assert "transcript.txt" in result["failures"]["MANIFEST.json"]
+
+
+def test_film_manifest_requires_core_entries(film):
+    path = film / "MANIFEST.json"
+    manifest = json.loads(path.read_text())
+    del manifest["files"]["REPORT.md"]
+    path.write_text(json.dumps(manifest))
+    result = verify_film(film)
+    assert "MANIFEST.json" in result["failures"], result["failures"]
+
+
+def test_film_manifest_rejects_bad_raw_capture_metadata(film):
+    path = film / "MANIFEST.json"
+    manifest = json.loads(path.read_text())
+    manifest["raw_capture"]["sha256"] = "not-a-hash"
+    path.write_text(json.dumps(manifest))
+    result = verify_film(film)
+    assert "MANIFEST.json" in result["failures"], result["failures"]
+
+
+def _rehash_manifest(film, changed):
+    path = film / "MANIFEST.json"
+    manifest = json.loads(path.read_text())
+    manifest["files"][changed] = hashlib.sha256((film / changed).read_bytes()).hexdigest()
+    path.write_text(json.dumps(manifest))
+
