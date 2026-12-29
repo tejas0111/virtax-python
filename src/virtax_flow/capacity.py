@@ -842,8 +842,9 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 if exact is not None:
                     exact = max(0, exact - P)
                     low = high = min(exact, total)
-                else:
-                    low = high = 0
+                # exact is None: _slots already returned its optimistic upper
+                # bound, capped at demand. Subtracting P here too would
+                # double-count the layer adjustment on an incomplete inventory.
             else:
                 low = max(0, low - (P if rules_13 else 0))
                 high = max(0, high - (P if rules_13 else 0))

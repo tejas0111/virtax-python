@@ -938,3 +938,44 @@ def test_socket_read_failure(method: str) -> None:
             manifest = parse_manifest(document())
             assert collect(client, manifest).error == "rpc_unavailable"
             assert collect(client, manifest).error is None
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "memory_total",
+        "memory_given",
+        "memory_in_use",
+        "overcommit",
+        "empty",
+        "false",
+        "zero",
+        0.0,
+        -1.0,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
+def test_rules_thirteen_incomplete_ram_keeps_optimistic_bound(missing: str | float) -> None:
+    """Rules 13 must not zero the possible-slot bound when inventory is incomplete."""
+    s = Stub()
+    s.v.rules = 13
+    m = s.members[0]
+    m.memory_in_use = 25
+    m.memory_given = 25
+    if isinstance(missing, float):
+        m.overcommit.times = missing
+    elif missing == "empty":
+        m.overcommit.Clear()
+    elif missing == "false":
+        m.overcommit.disabled = False
+    elif missing == "zero":
+        m.memory_total = 0
+    else:
+        m.ClearField(missing)
+    r = s.run()
+    w = r["workers"][0]
+    assert w["slots_exact"] is None and w["slots_known"] == 0
+    assert w["slots_possible"] == (2 if missing in ("zero", "memory_total") else 1)
+    assert r["decision"] == ("unknown" if w["slots_possible"] == 2 else "deficit")
