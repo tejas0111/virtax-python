@@ -9,7 +9,7 @@
     network: "#6e675c",
     port: "#c04014",
   };
-  const LANE = { machine: 110, network: 110, point: 290, disk: 470, port: 470 };
+  const LANE = { machine: 110, network: 560, point: 290, disk: 470, port: 470 };
 
   let trace = null;
   let state = { index: 0, playing: false, timer: null, selected: null };
@@ -43,6 +43,10 @@
     let lastPoint = null;
     let lastDisk = null;
     for (let s = 0; s <= index; s++) {
+      // Infer parents only within a workflow step: a disk from an earlier step
+      // (often removed) is not the parent of this step's first machine.
+      lastPoint = null;
+      lastDisk = null;
       for (const ev of trace.steps[s].events) {
         const d = ev.data || {};
         const entry = { ...ev, step: s + 1 };
@@ -112,11 +116,17 @@
       </div>`;
     }
     $("bisect-ruler").innerHTML = ruler;
+    const sequence = detail.probes
+      .map((p, i) => `#${i + 1} at ${p.at} ${p.ok ? "PASS" : "FAIL"}`)
+      .join(" &rarr; ");
+    const confirmation = detail.probes.length > detail.probe_order.length
+      ? ` (last probe confirms step ${detail.first_bad})` : "";
     $("bisect-probes").innerHTML =
       `<strong>First bad step: ${detail.first_bad} of ${n}</strong> &mdash; ` +
       `culprit <code>${esc((detail.culprit || []).join(" "))}</code>. ` +
       `${detail.steps} step executions, ${detail.checks_run} health checks ` +
-      `vs ${detail.naive_replay_steps} step executions replaying prefixes from cold.`;
+      `vs ${detail.naive_replay_steps} step executions replaying prefixes from cold. ` +
+      `Checks: ${sequence}${confirmation}.`;
   }
 
   function renderDag(graph, stepNo) {
@@ -156,7 +166,7 @@
       const dead = Boolean(node.removed);
       const sel = state.selected === node.id;
       const current = node.created === stepNo ? " current" : "";
-      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}${current}" data-id="${esc(node.id)}" tabindex="0">
+      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}${current}" data-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(node.kind + " " + node.id)}">
         <rect x="${pos.x - 12}" y="${pos.y - 12}" width="24" height="24" rx="5"
           fill="${dead ? "#f4f1ea" : color}" stroke="${sel ? "#161513" : color}" stroke-width="${sel ? 2.5 : 1.5}"/>
         <text x="${pos.x + 20}" y="${pos.y - 2}" class="dag-id">${esc(shortId(node.id))}</text>
@@ -172,9 +182,18 @@
         state.selected = g.dataset.id;
         renderDag(graph, stepNo);
         renderDetail(graph.nodes.get(state.selected));
+        const again = [...svg.querySelectorAll(".dag-node")]
+          .find((node) => node.dataset.id === state.selected);
+        if (again) again.focus();
       };
       g.addEventListener("click", show);
-      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          show();
+        }
+      });
     });
     if (state.selected && !byId.has(state.selected)) {
       state.selected = null;
