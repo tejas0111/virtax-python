@@ -4658,3 +4658,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Fresh blind panel on HEAD `05f8273` (rules-13 incomplete-inventory fix + consistency tests): sponsor **8/9/7 = 24/30**, veteran **8/8/6 = 22/30**, skeptical **8/9/8 = 25/30**; mean **23.7/30**.
 - Flaws raise the same inherent limits (single worker, cooperative fence, self-attested verifier/manifest, three transaction-fleet runs, two cut-window acks beyond restored prefix, conservative rules-13 capacity model). No new addressable code defect reported.
 - Full `scripts/check.sh` attempted again; shared host load ~19-24 from an unrelated workload made the suite crawl (>10 min, timeout). Targeted suites pass (352) and verifier PASS 24; gate re-run deferred until host load normal.
+
+### Cycle 621 (29 Dec 2026) — gate retry under shared-host load
+
+- Re-ran `TMPDIR=/dev/shm bash scripts/check.sh`: timed out at 700 s (~73 % through pytest) while the shared VM load averaged 12–24 from an unrelated workload. One `F` appeared mid-run; the same test files (`test_planner_defects.py`, `test_platform_fidelity.py`) pass in isolation (27 passed), and the identical code state passed the full gate earlier (1,274 passed, 2 skipped, 1 xfailed). Verifier PASS 24 (14b855de77d891b0).
+- No code changes this cycle; HEAD unchanged. Re-run the full gate once the host is idle.
