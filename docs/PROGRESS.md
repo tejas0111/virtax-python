@@ -4697,3 +4697,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
   - `site/index.html` + `site/style.css`: scope banner rewritten as a short 5-item list, "winning numbers" → "measured results", badge/kicker wording softened; no claim removed.
 - Full gate: `TMPDIR=/dev/shm bash scripts/check.sh` → ALL CHECKS PASSED, **1,278 passed, 2 skipped, 1 xfailed** (114 s), verifier PASS 24 for both bundles; test-count claims updated to 1,278 across README/docs/site.
 - Site synced to local `gh-pages` (`f5dcc09`); nothing pushed.
+
+### Cycle 626 (29 Dec 2026) — blind panel on verified-provenance build; site backtick/readability fix
+
+- Blind panel on `b0b3729`: sponsor **8/7/7 = 22/30**, veteran **8/8/7 = 23/30**, skeptical **6/7/6 = 19/30**; mean **21.3/30**. Recurring inherent limits (single worker, cooperative app fence, self-attested evidence, rerun provenance, 2 late acks explained by client timestamps). One new addressable flaw: literal Markdown backticks in site metric label and a giant dense cut-window paragraph.
+- Site fix: replaced all 12 literal backtick spans in `site/index.html`/`site/docs.html` with `<code>`; condensed the 5,404 metric label and the duplicated cut-window explanation into three short sentences keeping every number (10 acks / 8 restored / 2 post-Resume / 7,258 post / 1.911 s return) and the "consistency pattern, not independent clock proof" caveat.
+- Docs/site tests 18 passed.
