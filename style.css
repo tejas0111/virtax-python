@@ -409,6 +409,8 @@ footer p { margin: 0; }
   font-family: var(--sans); font-size: 13.5px; line-height: 1.5; color: #2c2823;
   border-radius: 0 var(--radius) var(--radius) 0;
 }
+.scope-banner ul { margin: 6px 0 0; padding-left: 18px; }
+.scope-banner li { margin: 2px 0; }
 
 /* permanent video content badges ---------------------------------------- */
 .player { position: relative; }
