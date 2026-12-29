@@ -107,6 +107,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 646 (film REPORT claims cross-checked against run JSON) | 8/8/7 = 23 | 9/8/8 = 25 | 7/6/6 = 19 | 22.3 |
 | 647 (verifier/site audits queued; clean tree) | 8/7/7 = 22 | 8/7/8 = 23 | 8/7/7 = 22 | 22.3 |
 | 648 (interactive replay/fleet UX fixes from browser audit) | 8/8/7 = 23 | 6/7/5 = 18 | 8/7/7 = 22 | 21.0 |
+| 649 (fresh recovery recheck; workspace cleanup; no code drift) | 9/9/7 = 25 | 8/8/7 = 23 | 8/8/7 = 23 | 23.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in

@@ -4898,3 +4898,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
   - Fleet gets body-level ArrowLeft/ArrowRight/Space controls ignoring focused controls, clamped position in `render()` (fixes reviewer-caught overrun at ends), mobile mode buttons stay single-line in a horizontal-scroll row, and `#scrub` is 44px tall on mobile; replay mobile tap targets (buttons/tabs/speed/scrub/toggle) are ≥44px.
   - Headless Chromium re-test confirmed: DAG steps 2/3/4/6 show each created node exactly once (e.g. step 4: 51 unique nodes, scrolls horizontally/vertically), stale detail clears, playback/tab/keyboard behavior correct, fleet keys correct, no overflow/console/network errors, tap targets pass (remaining two minor target heights fixed after test: replay toggle label and fleet scrub). Reviewer APPROVED.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 152.6 s, exit 0 (two earlier reruns failed only because `/dev/shm` filled with pytest temp copies from repeated runs — cleaned; no code issue).
+
+### Cycle 649 blind panel (on `61c1b5c`)
+
+- Sponsor engineer **9/9/7 = 25/30** (package 7.5), veteran judge **8/8/7 = 23/30** (package 7), skeptical user **8/8/7 = 23/30** (package 8); mean **23.7/30**; rank unsupported.
+- Fresh wide-bay recheck on current runtime: `live_fleet_recovery.py` → `status=consistent`, `simulated=false`, `cleanup_ok=true`, three drills (`preparing`, `capturing`, `resuming`), no errors; recorded in `evidence/README.md` source-delta note (alongside the fresh conformance, transaction-fleet and guest-hooks re-runs).
+- Removed stray untracked/ignored gate logs and `.coverage` from the workspace root (`rm -f .gate*.log .coverage`) after sponsor flagged them; `.gate*.log` already ignored.
+- Remaining flaws structural/user-gated: unpushed public repo/site (origin 90 commits behind, video URL 404), single worker, cooperative application fence, Quiesce-boundary rollback with client-time inference, self-attested manifests (logs cross-checked), ephemeral ttl.sh image, doc/process volume.
