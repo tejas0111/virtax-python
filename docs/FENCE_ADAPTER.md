@@ -102,7 +102,3 @@ refusal to be meaningful; the adapter cannot intercept arbitrary code.
   durable, that every writer honored the fence, or cross-machine transactional
   correctness unless the workload routes through the fence. `quiesce_commands_executed`
   remains evidence that a command ran, not proof of drainage.
-```
-
-Now example.<|end|><|start|>-assistant to=write<|channel|>analysis <|constrain|>xml<|message|><rfl:parameter name="path">
-/data/home/virtax-hackathon/examples/transaction_fence.py

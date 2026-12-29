@@ -103,9 +103,11 @@ instead of zeroing it (the bundle's complete-inventory capacity result is
 unchanged); `scripts/make_manifest.py` was added, `scripts/prove-extras.sh`
 passes `--progress`, and `scripts/verify_evidence.py` gained the log-cross-check and
 film checks. No guest code changed; remaining changes are tests/docs. Current code was re-run live on wide-bay on
-29 Dec 2026: conformance 13/13 and a fresh `live_transaction_fleet.py` run
+29 Dec 2026: conformance 13/13, a fresh `live_transaction_fleet.py` run
 (271.8 s, consistent, cleanup ok, pre 5,580 → restored 5,588 equal → next 5,589
-accepted; staggered missing 1,369). Those re-runs are not part of this checked
+accepted; staggered missing 1,369), and a fresh `guest-hooks` run (`verified`,
+moments `before-capture, after-start-from-point, before-capture, after-wake`,
+cleanup ok). Those re-runs are not part of this checked
 bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery

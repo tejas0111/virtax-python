@@ -91,6 +91,13 @@ if bad:
 print("0 broken local links")
 PY
 
+echo "== transcript-corruption scan =="
+if grep -rInE '<\|(end|start)\|>|<rfl:' --exclude-dir=.venv --exclude-dir=.git --exclude=check.sh --exclude=PROGRESS.md .; then
+  echo "CORRUPTED TRANSCRIPT TEXT WAS FOUND"; exit 1
+else
+  echo "no corrupted transcript text"
+fi
+
 echo "== secret scan =="
 if grep -rInE "(ghp_|github_pat_|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
     --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb --exclude=check.sh .; then

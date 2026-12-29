@@ -4851,3 +4851,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 
 - Sponsor engineer **8/8/7 = 23/30** (package 7), veteran judge **8/7/8 = 23/30** (package 8), skeptical user **8/7/7 = 22/30** (package 7); mean **22.7/30**; rank unsupported.
 - Fixes: added `make verify` target (scripts/check.sh + latest/pinned/film verifiers) and README mention; reworded evidence README "raw terminal logs" -> captured terminal-output logs/summaries (not wire traces or independent timestamps); corrected `REPRODUCE_ALL.md` session-continuity limitation to list both the checked 28 Dec values (port 41222, 171→183, original 251) and earlier pinned 26 Dec values (port 53518, 183→203) with note that the client port is OS-assigned. Remaining flaws structural/user-gated.
+
+### Cycle 645 blind panel (on `d423610`)
+
+- Sponsor engineer **7/7/5 = 19/30** (package 5), veteran judge **8.5/8/8 = 24.5/30** (package 8.5), skeptical user **9/8/7 = 24/30** (package 8); mean **22.5/30**; rank unsupported.
+- Significant found defect fixed: `docs/FENCE_ADAPTER.md` ended with leaked tool-call transcript text (`Now example.<|end|>...<rfl:parameter...>`) and a stray code fence; truncated to the clean end of "What it proves vs. what it does not". Added a transcript-corruption scan to `scripts/check.sh` (`<|end|>`, `<|start|>`, `<rfl:`) so it cannot recur; full repo grep confirms no other occurrences.
+- Fresh wide-bay live recheck: `guest-hooks --api ... --optional` → **verified**, moments `before-capture, after-start-from-point, before-capture, after-wake`, cleanup ok, 0 errors; recorded in `evidence/README.md` source-delta note.
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,290 passed, 2 skipped, 1 xfailed** in 184.5 s, exit 0; new transcript-corruption scan reports clean; reviewer APPROVED. Remaining flaws structural/user-gated (unpushed site/video 404, single worker, cooperative fence, Quiesce boundary, operator-generated evidence, doc/process sprawl).

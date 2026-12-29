@@ -103,6 +103,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 642 (primary narrative stripped of 26 Dec numbers) | 8/6/6 = 20 | 9/7/8 = 24 | 8/8/5 = 21 | 21.7 |
 | 643 (manifest regeneration note; no old-number drift) | 8/8/7 = 23 | 8/7/7 = 22 | 8/7/8 = 23 | 22.7 |
 | 644 (make verify; log terminology; session-doc reconciliation) | 8/8/7 = 23 | 8/7/8 = 23 | 8/7/7 = 22 | 22.7 |
+| 645 (corrupted fence doc fixed; corruption scan; fresh guest-hooks recheck) | 7/7/5 = 19 | 8.5/8/8 = 24.5 | 9/8/7 = 24 | 22.5 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
