@@ -16,8 +16,8 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 
 | Item | State | Evidence |
 | - | - | - |
-| Public repo | verified (last pushed `c588449`; current cycle uncommitted) | https://github.com/tejas0111/virtax-python |
-| Responsive site | hero/quickstart/result rewritten for v9 concurrent recovery; screenshots and deploy pending | https://tejas0111.github.io/virtax-python/ |
+| Public repo | verified, pushed `4c0e01c`; Pages `1efb6c1`; CI success | https://github.com/tejas0111/virtax-python |
+| Responsive site | hero/quickstart/result show v9 concurrent recovery; screenshots refreshed; Pages built, CI green at `4c0e01c` | https://tejas0111.github.io/virtax-python/ |
 | Launch film | verified, 8 hashed files, plays `video/mp4` 200 | `assets/live-fleet-0125.mp4`, `verify_evidence.py --film` |
 | Clean repo / tests | gate 1,297 passed, 2 skipped, 1 xfailed (cycle 661) | `scripts/check.sh` |
 | Proto/SDK parity | 30/30 descriptors byte-identical to official 0.1.27; 27/27 semantic checks | `scripts/check_proto_parity.py`, `scripts/differential.py` |
@@ -61,10 +61,8 @@ evidence overload and weak first command (next).
 1. ~~Finish v9 live recovery proof + docs/site update~~ done: live 99.24 s,
    306/306/306 recovery, hero/quickstart/results updated, offline verifier
    passes, focused 167 tests pass.
-2. **Merge fail-closed default + recovery changes**, run full gate
-   `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh`,
-   commit/push main + gh-pages, verify CI/Pages.
-3. **Fresh blind judge panel** on final HEAD; fix top actionable flaw.
+2. ~~Merge fail-closed default + recovery changes; full gate; push; verify CI/Pages~~ done (`4c0e01c`).
+3. **Fresh blind judge panel** on `4c0e01c` (subagent spawns currently permission-rejected; retry); fix top actionable flaw.
 4. **Refresh ttl.sh guest image tags** before expiry if needed; note digest.
 5. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
 
