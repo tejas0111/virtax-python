@@ -1,6 +1,6 @@
 # Orchestrator state
 
-_Updated: 30 Dec 2026 ~16:10 UTC. Deadline: 2 Jan 2027 23:59 CET / 22:59 UTC (~79 h)._
+_Updated: 30 Dec 2026 ~16:23 UTC. Deadline: 2 Jan 2027 23:59 CET / 22:59 UTC (~79 h)._
 
 ## Bet
 
@@ -16,7 +16,7 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 
 | Item | State | Evidence |
 | - | - | - |
-| Public repo | `main` pushed through `9a235c5`; final CI check pending after the cycle 667 log commit | https://github.com/tejas0111/virtax-python |
+| Public repo | `main` pushed through `9733e4f`; CI success; Pages built (site unchanged by docs-only commits) | https://github.com/tejas0111/virtax-python |
 | Responsive site | v10 concurrent recovery and 2/2 fair immediate splits; Pages built | https://tejas0111.github.io/virtax-python/ |
 | Launch film | verified, 8 hashed files, plays `video/mp4` 200 | `assets/live-fleet-0125.mp4`, `verify_evidence.py --film` |
 | Clean repo / tests | gate 1,297 passed, 2 skipped, 1 xfailed in 365.31 s (cycle 667) | `scripts/check.sh` |
@@ -65,7 +65,7 @@ is Astra/FreeAI only. Astra fixed the stale review guide and test counts in
 2. ~~Merge fail-closed default + recovery changes; full gate; push; verify CI/Pages~~ done (`4c0e01c`).
 3. ~~Fresh blind judge panel and judge-path fix~~ done (cycle 667): v10 report and offline verifier first; 1,297 passing tests across judge docs.
 4. ~~Refresh ttl.sh guest image tags~~ re-pushed 15:22 UTC same digest `18ce36ba…`; 4h/24h TTL extended.
-5. **Final CI**: check the run after the cycle 667 log commit is pushed.
+5. ~~Final CI~~ done: CI success at `9733e4f`.
 6. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
 
 ## Blockers
