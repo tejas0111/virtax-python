@@ -14,6 +14,7 @@ from statistics import median
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / "evidence/cluster-2026-12-26"
 FILM_DEFAULT = ROOT / "docs/demo/live-fleet-0125"
+CONCURRENT_DEFAULT = ROOT / "docs/demo/concurrent-2026-12-30"
 FILM_REQUIRED = {
     "live-transaction-fleet.json",
     "live-fleet-0125.mp4",
@@ -1248,6 +1249,122 @@ def explain(artifacts):
     return "\n".join(lines)
 
 
+def verify_concurrent(directory):
+    """Validate the concurrent SQLite workload run JSON and manifest."""
+    failures = {}
+    checked = []
+    build = None
+    try:
+        manifest = json.loads((directory / "MANIFEST.json").read_text())
+        require(
+            isinstance(manifest, dict)
+            and manifest.get("schema") == "virtax-flow-concurrent-manifest-v1",
+            "manifest schema",
+        )
+        build = manifest.get("build")
+        require(
+            isinstance(build, str) and re.fullmatch(r"[0-9a-f]{12,64}", build),
+            "manifest build",
+        )
+        require(manifest.get("rules") == 13, "manifest rules")
+        files = manifest.get("files")
+        require(isinstance(files, dict) and bool(files), "manifest files")
+        for name, digest in files.items():
+            require(
+                isinstance(name, str)
+                and name == Path(name).name
+                and name != "MANIFEST.json",
+                f"manifest file name {name}",
+            )
+            path = directory / name
+            require(path.is_file(), f"manifest missing {name}")
+            require(not path.is_symlink(), f"manifest symlink {name}")
+            require(path.resolve().parent == directory.resolve(), f"manifest escape {name}")
+            require(
+                isinstance(digest, str)
+                and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+                f"manifest digest {name}",
+            )
+            checked.append(name)
+        require(
+            {"concurrent-orders.json", "REPORT.md"} <= set(files),
+            "manifest missing core entries",
+        )
+    except (
+        OSError, ValueError, KeyError, TypeError, IndexError,
+        AttributeError, ArithmeticError, RecursionError,
+    ) as exc:
+        failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
+    if build is not None and "MANIFEST.json" not in failures:
+        try:
+            run = json.loads((directory / "concurrent-orders.json").read_text())
+            hexdigest = re.compile(r"[0-9a-f]{64}")
+            require(run.get("status") == "consistent", "run status")
+            require(run.get("errors") == [] and run.get("cleanup_errors") == [], "run errors")
+            require(run.get("cleanup_ok") is True, "cleanup")
+            require(run["backend"]["simulated"] is False, "simulated backend")
+            require(run["backend"]["build"] == build, "backend build")
+            require(run["thresholds"] == {"fresh_count": 64, "threads": 8}, "thresholds")
+            ind, fleet = run["independent"], run["fleet"]
+            require(ind["equal"] is False, "independent restore must be unequal")
+            require(ind["window_acks"] > 0 and ind["window_missing_from_web"] > 0, "window loss")
+            require(ind["covers_pre_web"] is True and ind["covers_pre_db"] is True, "pre coverage")
+            require(ind["counts"]["web"] == ind["counts"]["cache"], "independent web/cache")
+            require(ind["counts"]["db"] > ind["counts"]["web"], "independent db larger")
+            idig = ind["digests"]
+            require(
+                all(isinstance(v, str) and hexdigest.fullmatch(v) for v in idig.values())
+                and idig["web"] == idig["cache"] and idig["web"] != idig["db"],
+                "independent digests",
+            )
+            require(fleet["cut_status"] == "consistent", "fleet cut status")
+            require(fleet["quiesce_commands_executed"] is True, "fleet quiesce evidence")
+            require(fleet["equal"] is True and fleet["covers_pre"] is True, "fleet equal/coverage")
+            require(fleet["busy_window"] > 0, "busy window")
+            require(
+                fleet["client_busy_window"] == fleet["busy_window"],
+                "client/server busy mismatch",
+            )
+            require(len(set(fleet["counts"].values())) == 1, "fleet counts differ")
+            fdig = fleet["digests"]
+            require(len(set(fdig.values())) == 1, "fleet digests differ")
+            require(
+                all(isinstance(v, str) and hexdigest.fullmatch(v) for v in fdig.values()),
+                "fleet digest format",
+            )
+            fresh = fleet["fresh"]
+            require(fresh["count"] == run["thresholds"]["fresh_count"], "fresh count")
+            result = fresh["client_result"]
+            require(
+                result["acked"] == fresh["count"]
+                and result["errors"] == 0
+                and result["busy"] == 0,
+                "fresh client result",
+            )
+            require(fresh["equal"] is True and fresh["added"] is True, "fresh equality")
+            require(len(set(fresh["counts"].values())) == 1, "fresh counts differ")
+            require(
+                fresh["counts"]["web"] == fleet["counts"]["web"] + fresh["count"],
+                "fresh count growth",
+            )
+            frdig = fresh["digests"]
+            require(len(set(frdig.values())) == 1, "fresh digests differ")
+            require(
+                all(isinstance(v, str) and hexdigest.fullmatch(v) for v in frdig.values()),
+                "fresh digest format",
+            )
+            require(
+                fdig["web"] != idig["db"] and frdig["web"] not in {fdig["web"], idig["web"], idig["db"]},
+                "digest domains overlap",
+            )
+        except (
+            OSError, ValueError, KeyError, TypeError, IndexError,
+            AttributeError, ArithmeticError, RecursionError,
+        ) as exc:
+            failures["concurrent-orders.json"] = f"{type(exc).__name__}: {exc}"
+    return {"ok": not failures, "build": build, "checked": checked, "failures": failures}
+
+
 def verify_film(directory):
     """Validate the primary live-run film's hashed artifacts and embedded run JSON."""
     failures = {}
@@ -1579,6 +1696,7 @@ def main():
     parser.add_argument("--dir", type=Path, default=None,
                         help=f"evidence bundle directory (default {DEFAULT}); with --film, film directory")
     parser.add_argument("--film", action="store_true", help="verify the primary live-run film artifacts")
+    parser.add_argument("--concurrent", action="store_true", help="verify the concurrent SQLite workload artifacts")
     parser.add_argument("--json", type=Path, help="write a verification report")
     parser.add_argument("--explain", action="store_true", help="show checked outcomes by experiment")
     args = parser.parse_args()
@@ -1588,6 +1706,14 @@ def main():
             print(f"FAIL {name}: {error}")
         print(
             f"{'PASS' if report['ok'] else 'FAIL'}: film artifacts, "
+            f"{len(report['checked'])} hashed files, build {report['build']}"
+        )
+    elif args.concurrent:
+        report = verify_concurrent(args.dir if args.dir is not None else CONCURRENT_DEFAULT)
+        for name, error in report["failures"].items():
+            print(f"FAIL {name}: {error}")
+        print(
+            f"{'PASS' if report['ok'] else 'FAIL'}: concurrent workload, "
             f"{len(report['checked'])} hashed files, build {report['build']}"
         )
     else:

@@ -73,9 +73,10 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 python scripts/verify_evidence.py
 python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 python scripts/verify_evidence.py --film
+python scripts/verify_evidence.py --concurrent
 ```
 
-Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all three offline checks
+Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` · concurrent workload: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all three offline checks
 
 The latest 28 Dec procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
 

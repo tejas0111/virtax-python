@@ -26,6 +26,8 @@ Reproduce on a connected cluster:
 ```bash
 python scripts/live_concurrent_orders.py --api "$VIRTAX_API" \
   --json concurrent-orders.json
+python scripts/verify_evidence.py --concurrent
+# PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
 ```
 
 The script requires the `virtax-flow` guest service registered; it creates

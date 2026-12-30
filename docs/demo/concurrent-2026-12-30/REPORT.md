@@ -38,6 +38,11 @@ The fence check and active-request registration are one atomic lock section in
 request's admission check and its registration. `sha256` covers the id and
 payload of every SQLite row, not only identifiers.
 
+Verify offline with `python scripts/verify_evidence.py --concurrent` →
+`PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`
+(manifest `MANIFEST.json` hashes this report and run JSON; payload and
+count/equality invariants are checked against the run JSON).
+
 The independent control shows the failure mode on real SQLite tables: the
 earliest captured guest missed 143 of 154 acknowledged orders observed during
 the capture window and restored a 144-row set against the db guest's 281 rows.

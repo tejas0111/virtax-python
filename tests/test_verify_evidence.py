@@ -546,6 +546,19 @@ def test_real_film_artifacts_pass(tmp_path):
     missing = run("--film", "--dir", str(tmp_path / "missing"))
     assert missing.returncode == 1 and "FAIL" in missing.stdout
 
+    concurrent = run("--concurrent")
+    assert concurrent.returncode == 0, concurrent.stdout + concurrent.stderr
+    assert "PASS: concurrent workload" in concurrent.stdout
+    assert "14b855de77d891b0" in concurrent.stdout
+    conc_dir = tmp_path / "conc"
+    shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc_dir)
+    data = json.loads((conc_dir / "concurrent-orders.json").read_text())
+    data["fleet"]["busy_window"] = 0
+    (conc_dir / "concurrent-orders.json").write_text(json.dumps(data))
+    _rehash_manifest(conc_dir, "concurrent-orders.json")
+    tampered = run("--concurrent", "--dir", str(conc_dir))
+    assert tampered.returncode == 1 and "concurrent-orders.json" in tampered.stdout
+
 
 def test_film_run_json_is_validated(film):
     report = film / "REPORT.md"

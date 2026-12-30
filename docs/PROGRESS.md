@@ -4980,3 +4980,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Site first-screen clarifications from skeptic: added Start-here quickstart strip, separated the independent capture-window count from Fleet Cut pre-snapshot count in metric cards, stated application-cooperative drain beside the guarantee, added README window/drain note; screenshots re-captured.
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,296 passed, 2 skipped, 1 xfailed**, exit 0.
 
+### Cycle 659 (30 Dec 2026) — offline verifier covers the concurrent SQLite artifact
+
+- Added `docs/demo/concurrent-2026-12-30/MANIFEST.json` (hashes run JSON + REPORT) and `scripts/verify_evidence.py --concurrent`, which validates the manifest/symlink guards and payload-aware digests, independent inequality/window loss/pre coverage, Fleet Cut equality/quorum/busy/client-busy equality, and fresh restored-network batch growth; `make verify` includes it; README/CONCURRENT_SQLITE/REPORT document the command.
+- Extended the existing verifier test to run `--concurrent` and reject a tampered `busy_window` copy (no test-count change; 1,296 passed, 2 skipped, 1 xfailed).
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,296 passed, 2 skipped, 1 xfailed**, exit 0; verifier: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`.
+

@@ -19,6 +19,7 @@ verify:
 	python3 -I -S scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 	python3 -I -S scripts/verify_evidence.py
 	python3 -I -S scripts/verify_evidence.py --film
+	python3 -I -S scripts/verify_evidence.py --concurrent
 
 demo:
 	. .venv/bin/activate && python examples/demo.py
