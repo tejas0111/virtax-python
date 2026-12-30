@@ -1,13 +1,13 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026 (cycle 663)._ Written so the required
+_Last verified: 30 December 2026 (cycle 667)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  and `gh-pages` pushed through 30 Dec 2026 (cycle 663, `ef016e3`); working tree synced.
+  pushed through `9a235c5`; final CI check pending after the cycle 667 log commit.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — Pages build
   complete (`status=built`); verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
@@ -127,12 +127,14 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 657 (concurrent SQLite Fleet Cut workload live) | 9/9/8 = 26 | 9/8/8 = 25 | 8.3/10 (~25) | 25.3 |
 | 658 (concurrent hardening) | 9/9/8 = 26 | 8/7/8 = 23 | 8.3/10 (~25) | 24.7 |
 | 662 (before recovery/fail-closed/fair fixes) | 9.5/9/8.5 = 27 | 8/8/9 = 25 | 8.7/10 (~26) | 26.0 |
+| 667 (`a4a4fbb`, before judge-path fix) | 9/8/8 = 25 | 9/8/8 = 25 | 7.0/10 (~21) | 23.7 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Skeptic scores are overall /10 and approximated to /30 in the mean.
-Cycle-663 fresh judge spawns were permission-rejected; fixes since then are
-verified locally and on the live cluster (see Verification above). Earlier
-panels are in `docs/PROGRESS.md`.
+The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
+now points judges to the 30 Dec v10 concurrent-SQLite report and verifier,
+with **1,297 passed, 2 skipped, 1 xfailed** in 365.31 s. The scores above
+precede that fix. See `docs/PROGRESS.md` for panel details.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
@@ -155,11 +157,12 @@ judge and are not used as a ranking.
 6. Rules-13 capacity layer accounting is a conservative bound (inventory has
    no layer graph); incomplete inventory can yield `deficit` by tested design.
 7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
-8. The public repository/site lag the local commits until the submitter pushes.
+8. The v10 artifact includes raw rows but no raw execution log. The two fair
+   immediate trials do not establish a divergence rate.
 
 ## Submitter actions still needed
 
-1. `git push origin main gh-pages` (publication).
+1. Confirm final CI after the cycle 667 log commit is pushed.
 2. Verify the public site and links, then file the official form with
    `docs/SUBMISSION_FORM.md` values at <https://virtax.dev/hackathon/submit>.
 3. Optionally approve/provision a second boxd host for two-worker evidence.

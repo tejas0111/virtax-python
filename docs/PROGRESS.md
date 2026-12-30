@@ -5033,3 +5033,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Retried 3 fresh blind judge spawns on HEAD `22b9901`: all permission-rejected (platform block continues).
 - Wheel QA in a clean non-editable venv: installed `virtax_flow-0.1.0-py3-none-any.whl`; import path is site-packages; `virtax-flow --help` lists version/fleet-cut/capacity-gate/conformance/guest-hooks/etc.; `python -m virtax_flow guest-hooks --simulate` verified; `run_demo()` printed consistent [1,2,3] [3,3,3] [4,4,4].
 
+### Cycle 667 (30 Dec 2026) — fresh blind panel and judge-path repair
+
+- Three fresh blind judges reviewed `a4a4fbb`: sponsor **25/30** (9/8/8), veteran **25/30** (9/8/8), skeptic **7.0/10** overall (virtax 8, difficulty 8, build 7, usability 6, trust 6). All three used `general` because custom judge agent names remained permission-denied. The user subsequently required Astra/FreeAI only.
+- Top actionable flaw: the “For the judges” path was stale. `docs/REVIEW.md` led with the old 4,663/4,649 results and 1,296 tests; the README also said 1,296 while the site and gate showed 1,297.
+- Astra updated `README.md`, `docs/REVIEW.md`, `docs/SUBMISSION_FORM.md`, `docs/FINAL_HANDOFF.md` and `docs/UPGRADE_NOTES.md` to lead judges to the 30 Dec v10 concurrent-SQLite evidence and the 1,297-test gate. FreeAI verifier: **READY**. Focused docs/site/evidence tests: **33 passed**. Full gate: **ALL CHECKS PASSED** — **1,297 passed, 2 skipped, 1 xfailed** in 365.31 s. Pushed `9a235c5`.
+- Remaining limits: the evidence is self-attested (raw rows but no raw v10 execution log), the fair immediate control has only two trials, the fence requires application cooperation, and all live tests used a single worker.
