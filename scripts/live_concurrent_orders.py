@@ -179,12 +179,22 @@ def _dump(client: Any, mid: str, timeout: float) -> dict[str, Any]:
     )
 
 
-def _stop_fork_workload(client: Any, mid: str, timeout: float) -> None:
+def _read_status(client: Any, mid: str, name: str) -> dict[str, Any]:
+    with contextlib.suppress(Exception):
+        data = json.loads(client.machine.fs.read_text(mid, f"{BASE}/{name}"))
+        if isinstance(data, dict):
+            return data
+    return {}
+
+
+def _stop_fork_workload(client: Any, mid: str, timeout: float, *, kill: bool = False) -> None:
+    signal = "KILL" if kill else "STOP"
     code = (
         "for entry in /proc/[0-9]*; do "
         "other=${entry#/proc/}; [ \"$other\" = \"$$\" ] && continue; "
         "cmd=$(tr '\\0' ' ' < \"$entry/cmdline\" 2>/dev/null) || continue; "
-        "case \"$cmd\" in *\"concurrent_orders.py\"*) kill -STOP \"$other\" 2>/dev/null || true;; esac; "
+        "case \"$cmd\" in *\"concurrent_orders.py\"*) "
+        f"kill -{signal} \"$other\" 2>/dev/null || true;; esac; "
         "done; true"
     )
     client.machine.exec(mid, ["sh", "-c", code], timeout=min(timeout, 30.0))
@@ -319,7 +329,12 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
         ind_web = set(ind_web_dump["files"].get("web", []))
         ind_cache = set(ind_web_dump["files"].get("cache", []))
         ind_db = set(ind_db_dump["files"].get("db", []))
-        ind_equal = ind_web == ind_cache == ind_db
+        ind_digests = {
+            "web": ind_web_dump["sha256"].get("web"),
+            "cache": ind_web_dump["sha256"].get("cache"),
+            "db": ind_db_dump["sha256"].get("db"),
+        }
+        ind_equal = ind_web == ind_cache == ind_db and len(set(ind_digests.values())) == 1
         result["independent"] = {
             "points": {"web": web_point, "db": db_point},
             "pre_acked": len(pre_ind),
@@ -328,12 +343,10 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             "window_missing_from_db": len(set(window_ind) - ind_db),
             "counts": {"web": len(ind_web), "cache": len(ind_cache), "db": len(ind_db)},
             "equal": ind_equal,
-            "web_cache_equal": ind_web == ind_cache,
+            "web_cache_equal": ind_web == ind_cache and ind_digests["web"] == ind_digests["cache"],
             "covers_pre_web": pre_ind <= ind_web,
             "covers_pre_db": pre_ind <= ind_db,
-            "digests": {"web": ind_web_dump["sha256"].get("web"),
-                        "cache": ind_web_dump["sha256"].get("cache"),
-                        "db": ind_db_dump["sha256"].get("db")},
+            "digests": ind_digests,
         }
         if not window_ind:
             errors.append("independent window had no acknowledged orders")
@@ -346,9 +359,10 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
 
         # Fleet Cut: close admission, drain active concurrent requests, capture both.
         pre_cut = set(_acks(client, client_id))
-        with contextlib.suppress(Exception):
-            before_status = json.loads(client.machine.fs.read_text(web_id, f"{BASE}/web-status.json"))
-        busy_before = int(before_status.get("busy", 0)) if "before_status" in locals() else 0
+        before_client = _read_status(client, client_id, "client-status.json")
+        before_server = _read_status(client, web_id, "web-status.json")
+        busy_before = int(before_server.get("busy", 0))
+        client_busy_before = int(before_client.get("busy", 0))
         cut = fleet_cut(client, [web_id, db_id], service=SERVICE, timeout=timeout)
         result["fleet"]["cut_id"] = cut.cut_id
         result["fleet"]["cut_status"] = cut.status
@@ -361,42 +375,90 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             points.extend(pid for pid in cut.points.values() if pid not in cut.removed)
             post_cut = set(_acks(client, client_id))
             time.sleep(0.2)
-            with contextlib.suppress(Exception):
-                after_status = json.loads(client.machine.fs.read_text(web_id, f"{BASE}/web-status.json"))
-            busy_after = int(after_status.get("busy", 0)) if "after_status" in locals() else busy_before
+            after_server = _read_status(client, web_id, "web-status.json")
+            after_client = _read_status(client, client_id, "client-status.json")
+            busy_after = int(after_server.get("busy", 0))
+            client_busy_after = int(after_client.get("busy", 0))
             window_cut = sorted(post_cut - pre_cut)
             fork_cut_web = _fork(client, point_ids["web"], timeout, all_machine_ids, disks)
             fork_cut_db = _fork(client, point_ids["db"], timeout, all_machine_ids, disks)
             forks["fleet_web"] = fork_cut_web
             forks["fleet_db"] = fork_cut_db
+            _stop_fork_workload(client, fork_cut_web, timeout, kill=True)
+            _stop_fork_workload(client, fork_cut_db, timeout, kill=True)
+            time.sleep(0.05)
             cut_web_dump = _dump(client, fork_cut_web, timeout)
             cut_db_dump = _dump(client, fork_cut_db, timeout)
             cut_web = set(cut_web_dump["files"].get("web", []))
             cut_cache = set(cut_web_dump["files"].get("cache", []))
             cut_db = set(cut_db_dump["files"].get("db", []))
-            cut_equal = cut_web == cut_cache == cut_db
+            cut_digests = {
+                "web": cut_web_dump["sha256"].get("web"),
+                "cache": cut_web_dump["sha256"].get("cache"),
+                "db": cut_db_dump["sha256"].get("db"),
+            }
+            cut_equal = cut_web == cut_cache == cut_db and len(set(cut_digests.values())) == 1
             covered_cut = pre_cut <= cut_web
             window_in_cut = sum(1 for oid in window_cut if oid in cut_web)
-            # Fresh concurrent batch on the restored SQLite files in both forks.
-            fresh_web = _exec_json(
+            # Fresh restored network path: start fresh db + web servers on the
+            # restored SQLite files and drive them with a concurrent 64-order client.
+            restored_db_ip = _ip(client, fork_cut_db)
+            client.machine.fs.write(fork_cut_web, "/run/cx.db", restored_db_ip)
+            clean_web = client.machine.exec(
+                fork_cut_web,
+                ["sh", "-c",
+                 f"rm -f /run/cx.fence /run/cx.refused /run/cx.drained "
+                 f"{BASE}/ready-web {BASE}/ready-db {BASE}/web-status.json {BASE}/db-status.json; true"],
+                timeout=min(timeout, 30.0),
+            )
+            clean_db = client.machine.exec(
+                fork_cut_db,
+                ["sh", "-c", f"rm -f {BASE}/ready-db {BASE}/db-status.json; true"],
+                timeout=min(timeout, 30.0),
+            )
+            if not clean_web.ok or not clean_db.ok:
+                raise RuntimeError(
+                    f"fresh fork cleanup failed: {clean_web.error_text} {clean_db.error_text}"
+                )
+            db_fresh = client.machine.spawn(
+                fork_cut_db,
+                ["python3", GUEST, "db", "--workdir", BASE, "--port", str(DB_PORT + 100)],
+                keep=True,
+            )
+            processes.append(db_fresh)
+            db_fresh.end()
+            _wait_file(client, fork_cut_db, f"{BASE}/ready-db", timeout)
+            web_fresh = client.machine.spawn(
+                fork_cut_web,
+                ["python3", GUEST, "web", "--workdir", BASE, "--port", str(WEB_PORT + 100),
+                 "--db-port", str(DB_PORT + 100)],
+                keep=True,
+            )
+            processes.append(web_fresh)
+            web_fresh.end()
+            _wait_file(client, fork_cut_web, f"{BASE}/ready-web", timeout)
+            fresh_result = _exec_json(
                 client, fork_cut_web,
-                ["python3", GUEST, "fresh", "--workdir", BASE, "--role", "web",
-                 "--count", str(FRESH_COUNT), "--prefix", "fresh"],
-                timeout,
+                ["python3", GUEST, "client", "--workdir", f"{BASE}-fresh",
+                 "--web", "127.0.0.1", "--port", str(WEB_PORT + 100), "--threads", "8",
+                 "--prefix", "fresh", "--count", str(FRESH_COUNT), "--max-errors", "50"],
+                min(timeout, 180.0),
             )
-            fresh_db = _exec_json(
-                client, fork_cut_db,
-                ["python3", GUEST, "fresh", "--workdir", BASE, "--role", "db",
-                 "--count", str(FRESH_COUNT), "--prefix", "fresh"],
-                timeout,
-            )
+            _stop_fork_workload(client, fork_cut_web, timeout, kill=True)
+            _stop_fork_workload(client, fork_cut_db, timeout, kill=True)
+            time.sleep(0.1)
             fresh_web_dump = _dump(client, fork_cut_web, timeout)
             fresh_db_dump = _dump(client, fork_cut_db, timeout)
             f_web = set(fresh_web_dump["files"].get("web", []))
             f_cache = set(fresh_web_dump["files"].get("cache", []))
             f_db = set(fresh_db_dump["files"].get("db", []))
-            expected_fresh = {f"fresh-{i:04d}" for i in range(1, FRESH_COUNT + 1)}
-            fresh_equal = f_web == f_cache == f_db
+            f_digests = {
+                "web": fresh_web_dump["sha256"].get("web"),
+                "cache": fresh_web_dump["sha256"].get("cache"),
+                "db": fresh_db_dump["sha256"].get("db"),
+            }
+            expected_fresh = {f"fresh-{i:08d}" for i in range(1, FRESH_COUNT + 1)}
+            fresh_equal = f_web == f_cache == f_db and len(set(f_digests.values())) == 1
             fresh_added = expected_fresh <= f_web
             result["fleet"].update(
                 points=point_ids,
@@ -406,33 +468,36 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                 busy_before=busy_before,
                 busy_after=busy_after,
                 busy_window=busy_after - busy_before,
-                max_active=after_status.get("max_active") if "after_status" in locals() else None,
+                client_busy_before=client_busy_before,
+                client_busy_after=client_busy_after,
+                client_busy_window=client_busy_after - client_busy_before,
+                max_active=after_server.get("max_active"),
                 counts={"web": len(cut_web), "cache": len(cut_cache), "db": len(cut_db)},
                 equal=cut_equal,
                 covers_pre=covered_cut,
-                digests={"web": cut_web_dump["sha256"].get("web"),
-                         "cache": cut_web_dump["sha256"].get("cache"),
-                         "db": cut_db_dump["sha256"].get("db")},
+                digests=cut_digests,
                 fresh={
                     "count": FRESH_COUNT,
-                    "web_result": fresh_web,
-                    "db_result": fresh_db,
+                    "client_result": fresh_result,
                     "counts": {"web": len(f_web), "cache": len(f_cache), "db": len(f_db)},
                     "equal": fresh_equal,
                     "added": fresh_added,
-                    "digests": {"web": fresh_web_dump["sha256"].get("web"),
-                                "cache": fresh_web_dump["sha256"].get("cache"),
-                                "db": fresh_db_dump["sha256"].get("db")},
+                    "digests": f_digests,
                 },
             )
             if not cut_equal:
                 errors.append("Fleet Cut restored SQLite files disagree")
             if not covered_cut:
-                errors.append("Fleet Cut restore lost a pre-cost acknowledged order")
-            if busy_after <= busy_before:
+                errors.append("Fleet Cut restore lost a pre-cut acknowledged order")
+            if busy_after <= busy_before or client_busy_after <= client_busy_before:
                 errors.append("no client-visible busy refusal during Fleet Cut")
-            if not fresh_equal or not fresh_added:
-                errors.append("fresh concurrent batch failed or disagreed after restore")
+            if (
+                fresh_result.get("acked") != FRESH_COUNT
+                or fresh_result.get("errors") != 0
+                or not fresh_equal
+                or not fresh_added
+            ):
+                errors.append("fresh concurrent network batch failed or disagreed after restore")
         if not errors:
             result["status"] = "consistent"
     except Exception as error:

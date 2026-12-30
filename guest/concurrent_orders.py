@@ -65,17 +65,30 @@ def insert_order(path: Path, oid: str, payload: str) -> None:
     raise RuntimeError(f"sqlite busy: {last}")
 
 
-def dump_db(path: Path) -> list[str] | None:
+def dump_db(path: Path) -> list[tuple[str, str]] | None:
     if not path.is_file():
         return None
-    with contextlib.closing(sqlite3.connect(str(path), timeout=30.0)) as con:
-        return [row[0] for row in con.execute("SELECT id FROM orders ORDER BY id")]
+    last: Exception | None = None
+    for _ in range(200):
+        try:
+            with contextlib.closing(sqlite3.connect(str(path), timeout=30.0)) as con:
+                con.execute("PRAGMA busy_timeout=30000")
+                return list(con.execute("SELECT id, payload FROM orders ORDER BY id"))
+        except sqlite3.OperationalError as error:
+            last = error
+            if "locked" not in str(error) and "busy" not in str(error):
+                raise
+            time.sleep(0.05)
+    raise RuntimeError(f"sqlite dump busy: {last}")
 
 
-def digest(ids: list[str] | None) -> str | None:
-    if ids is None:
+def digest(rows: list[tuple[str, str]] | None) -> str | None:
+    if rows is None:
         return None
-    return hashlib.sha256(("\n".join(ids) + "\n").encode()).hexdigest()
+    h = hashlib.sha256()
+    for oid, payload in rows:
+        h.update(f"{oid}\0{payload}\n".encode())
+    return h.hexdigest()
 
 
 def _write_text_atomic(path: Path, text: str) -> None:
@@ -95,23 +108,25 @@ class TierState:
         self.served = 0
         self.db_host = ""
 
-    def enter(self, fenced: bool) -> bool:
+    def enter(self) -> bool:
+        # Checking the fence and registering the active request are one atomic
+        # step under this lock; the monitor also tests FENCE under the lock, so
+        # it cannot declare drained between the check and the registration.
         with self.lock:
-            self.active += 1
-            self.max_active = max(self.max_active, self.active)
-            if fenced:
+            if FENCE.exists():
                 self.busy += 1
                 return False
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
             return True
 
     def leave(self) -> None:
         with self.lock:
             if self.active > 0:
                 self.active -= 1
-            idle = self.active == 0
-        if idle and FENCE.exists():
-            with contextlib.suppress(OSError):
-                _write_text_atomic(DRAINED, str(self.active))
+            if self.active == 0 and FENCE.exists():
+                with contextlib.suppress(OSError):
+                    _write_text_atomic(DRAINED, "0")
 
     def status(self) -> dict[str, object]:
         with self.lock:
@@ -153,7 +168,7 @@ def serve_web(workdir: Path, port: int, db_port: int) -> None:
                 return
             oid = parts[1]
             payload = parts[2] if len(parts) > 2 else ""
-            admitted = state.enter(FENCE.exists())
+            admitted = state.enter()
             try:
                 if not admitted:
                     with contextlib.suppress(OSError):
@@ -188,14 +203,19 @@ def serve_web(workdir: Path, port: int, db_port: int) -> None:
 
     def monitor() -> None:
         while not stopped.wait(0.01):
-            with contextlib.suppress(OSError):
-                _write_text_atomic(status_path, json.dumps(state.status()))
-            if FENCE.exists():
-                with state.lock:
-                    idle = state.active == 0
+            with state.lock:
+                idle = state.active == 0 and FENCE.exists()
+                snapshot = {
+                    "active": state.active,
+                    "max_active": state.max_active,
+                    "busy": state.busy,
+                    "served": state.served,
+                }
                 if idle:
                     with contextlib.suppress(OSError):
                         _write_text_atomic(DRAINED, "0")
+            with contextlib.suppress(OSError):
+                _write_text_atomic(status_path, json.dumps(snapshot))
 
     threading.Thread(target=monitor, name="monitor", daemon=True).start()
     server.serve_forever(poll_interval=0.05)
@@ -215,7 +235,7 @@ def serve_db(workdir: Path, port: int) -> None:
             if len(parts) >= 2 and parts[0] == "apply":
                 oid = parts[1]
                 payload = parts[2] if len(parts) > 2 else ""
-                state.enter(False)
+                state.enter()
                 try:
                     insert_order(workdir / "db.sqlite", oid, payload)
                     reply = f"ok {oid}"
@@ -240,7 +260,10 @@ def serve_db(workdir: Path, port: int) -> None:
     server.serve_forever(poll_interval=0.05)
 
 
-def run_client(workdir: Path, web: str, port: int, threads: int) -> None:
+def run_client(
+    workdir: Path, web: str, port: int, threads: int, prefix: str = "run", count: int = 0,
+    max_errors: int = 0,
+) -> int:
     workdir.mkdir(parents=True, exist_ok=True)
     ack_log = workdir / "acks.log"
     ack_log.write_text("")
@@ -255,9 +278,11 @@ def run_client(workdir: Path, web: str, port: int, threads: int) -> None:
         while not stop.is_set():
             if oid is None:
                 with lock:
+                    if count and counter["next"] > count:
+                        return
                     number = counter["next"]
                     counter["next"] += 1
-                oid = f"run-{number:08d}"
+                oid = f"{prefix}-{number:08d}"
             try:
                 with socket.create_connection((web, port), timeout=5.0) as conn:
                     conn.sendall(f"order {oid} payload-{number}\n".encode())
@@ -269,6 +294,8 @@ def run_client(workdir: Path, web: str, port: int, threads: int) -> None:
                     _write_text_atomic(
                         status_path, json.dumps({**counter, "last": type(error).__name__})
                     )
+                    if max_errors and counter["errors"] >= max_errors:
+                        stop.set()
                 time.sleep(0.01)
                 continue
             if reply == f"ack {oid}":
@@ -291,6 +318,8 @@ def run_client(workdir: Path, web: str, port: int, threads: int) -> None:
                     _write_text_atomic(
                         status_path, json.dumps({**counter, "last": reply[:80]})
                     )
+                    if max_errors and counter["errors"] >= max_errors:
+                        stop.set()
                 time.sleep(0.01)
 
     workers = [
@@ -299,17 +328,30 @@ def run_client(workdir: Path, web: str, port: int, threads: int) -> None:
     ]
     for thread in workers:
         thread.start()
+    if count:
+        for thread in workers:
+            thread.join()
+        result = {
+            "prefix": prefix,
+            "count": count,
+            "acked": counter["acked"],
+            "busy": counter["busy"],
+            "errors": counter["errors"],
+            "next": counter["next"],
+        }
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return 0 if counter["acked"] == count and counter["errors"] == 0 else 1
     while True:
         time.sleep(60)
 
 
 def run_dump(workdir: Path) -> int:
     paths = _db_paths(workdir)
-    files = {name: dump_db(path) for name, path in paths.items() if path.is_file()}
+    rows = {name: dump_db(path) for name, path in paths.items() if path.is_file()}
     result = {
-        "files": {name: ids or [] for name, ids in files.items()},
-        "counts": {name: len(ids or []) for name, ids in files.items()},
-        "sha256": {name: digest(ids) for name, ids in files.items()},
+        "files": {name: [oid for oid, _ in data or []] for name, data in rows.items()},
+        "counts": {name: len(data or []) for name, data in rows.items()},
+        "sha256": {name: digest(data) for name, data in rows.items()},
     }
     print(json.dumps(result, sort_keys=True), flush=True)
     return 0
@@ -364,6 +406,9 @@ def main() -> int:
     client.add_argument("--web", required=True)
     client.add_argument("--port", type=int, default=18500)
     client.add_argument("--threads", type=int, default=8)
+    client.add_argument("--prefix", default="run")
+    client.add_argument("--count", type=int, default=0)
+    client.add_argument("--max-errors", type=int, default=0)
     dump = sub.add_parser("dump")
     dump.add_argument("--workdir", type=Path, default=WORK)
     fresh = sub.add_parser("fresh")
@@ -378,7 +423,10 @@ def main() -> int:
     elif args.mode == "db":
         serve_db(args.workdir, args.port)
     elif args.mode == "client":
-        run_client(args.workdir, args.web, args.port, args.threads)
+        return run_client(
+            args.workdir, args.web, args.port, args.threads, args.prefix, args.count,
+            args.max_errors,
+        )
     elif args.mode == "dump":
         return run_dump(args.workdir)
     elif args.mode == "fresh":

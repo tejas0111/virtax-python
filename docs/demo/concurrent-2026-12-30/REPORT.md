@@ -13,30 +13,39 @@ concurrent TCP client threads on a third guest. Every acknowledged order
 commits to all three SQLite files first; the web guest closes admission on
 `/run/cx.fence`, refuses new requests with `busy`, drains active requests to
 zero, and only then lets the guest-service hook `SIGSTOP` it. `max_active`
-observed during the run was **9** requests, so the workload is genuinely
+observed during the run was **8** requests, so the workload is genuinely
 concurrent rather than one-at-a-time.
 
 | Check | Result |
 | - | - |
-| Run status / cleanup | `consistent`, 0 errors, `cleanup_ok=true`, **97.14 s** |
-| Independent back-to-back (spaced) points | web/cache **137**, db **246** → unequal (`equal=false`) |
-| Acknowledged during the independent capture window | **148** acks; **139** missing from web, **30** missing from db |
+| Run status / cleanup | `consistent`, 0 errors, `cleanup_ok=true`, **97.26 s** |
+| Independent back-to-back (spaced) points | web/cache **140**, db **281** → unequal (`equal=false`) |
+| Acknowledged during the independent capture window | **154** acks; **143** missing from web, **4** missing from db |
 | Independent restores kept all pre-capture acks | yes (`covers_pre_web=true`, `covers_pre_db=true`) |
 | Fleet Cut quiesce commands executed | `true` (`quiesce_commands_executed=true`) |
-| Fleet Cut admitted pre-cut acks | **662** |
-| Fleet Cut window acks / busy refusals | **127** acks, **26** `busy` refusals |
-| Fleet Cut restored ledgers | **789 / 789 / 789** equal across web.sqlite, cache.sqlite and db.sqlite |
-| Fleet Cut covers pre-cut acks | `true`; all 127 window acks in restored SQLite (same-drain boundary) |
-| Fresh concurrent batch on restored files | **64** orders on 8 threads, **853 / 853 / 853** equal on all three tiers |
-| Restored set digests | web = cache = db `f61ecea6…`; after fresh batch web = cache = db `2af5c864…` |
+| Fleet Cut admitted pre-cut acks | **704** |
+| Fleet Cut window acks / busy refusals | **118** acks, **14** `busy` refusals both server-side and in client status |
+| Fleet Cut restored ledgers | **822 / 822 / 822** equal across web.sqlite, cache.sqlite and db.sqlite |
+| Fleet Cut covers pre-cut acks | `true`; all 118 window acks in restored SQLite (same-drain boundary) |
+| Restored payload-aware digests | web = cache = db `70a1d719…` (SHA-256 over id + payload rows) |
+| Fresh restored network path | fresh db + web servers started on restored SQLite files; 8-thread client sent **64** orders through restored network path (`acked=64, errors=0`) → **886 / 886 / 886** equal on all three tiers, digest `560c2618…` |
+
+Before starting the fresh servers on the restored forks, the inherited stopped
+workload processes are killed so no captured SQLite handle can remain open.
+The fence check and active-request registration are one atomic lock section in
+`guest/concurrent_orders.py`; the drain monitor tests the fence and
+`active == 0` under the same lock, so it cannot declare drainage between a
+request's admission check and its registration. `sha256` covers the id and
+payload of every SQLite row, not only identifiers.
 
 The independent control shows the failure mode on real SQLite tables: the
-earliest captured guest missed 139 of 148 acknowledged orders observed during
-the capture window and restored a 137-row set against the db guest's 246 rows.
-Fleet Cut closed admission, drained the 9 overlapping requests, refused new
-work, and restored the same 789-row set with an identical SHA-256 in all
-three SQLite files; a fresh concurrent 64-order batch on the restored files
-kept all three equal at 853 rows.
+earliest captured guest missed 143 of 154 acknowledged orders observed during
+the capture window and restored a 144-row set against the db guest's 281 rows.
+Fleet Cut closed admission, drained the 8 observed concurrent active requests
+(with 14 client-visible busy refusals), and restored the same 822-row payload
+set across all three SQLite files; fresh web/db servers started on those
+restored files then served a concurrent 64-order batch over the restored
+network path, leaving all three equal at 886 rows.
 
 Limit: one physical worker, two data guests (three logical SQLite tiers), and
 a deliberately application-cooperative fence. The SQLite tables are the real

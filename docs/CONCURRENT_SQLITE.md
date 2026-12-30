@@ -8,16 +8,18 @@ records a fresh real-cluster run on the wide-bay box (virtax 0.1.25, build
   `synchronous=FULL` (web + cache on one guest, db on a second guest), driven
   by eight concurrent TCP clients on a third guest. Every acknowledged order
   commits to all three SQLite files; max concurrent active requests observed
-  was **9**.
+  was **8**.
 - **Independent control:** spaced independent captures restored web/cache at
-  **137** rows and db at **246** rows; of **148** orders acknowledged during
-  the capture window, **139** were missing from web and **30** from db.
-- **Fleet Cut:** closed admission, saw **26** client-visible `busy` refusals,
-  drained active requests, and restored **789 / 789 / 789** equal rows with the
-  same SHA-256 in all three SQLite files, covering all **662** pre-cut and all
-  **127** window acknowledgments.
-- **Fresh stack after restore:** a 64-order concurrent batch ran against the
-  restored SQLite files on 8 threads and left **853 / 853 / 853** equal rows.
+  **140** rows and db at **281** rows; of **154** orders acknowledged during
+  the capture window, **143** were missing from web and **4** from db.
+- **Fleet Cut:** atomic lock check/registration (no drain race), closed
+  admission, saw **14** client-visible `busy` refusals, drained active
+  requests, and restored **822 / 822 / 822** equal rows with the same
+  payload-aware SHA-256 in all three SQLite files, covering all **704** pre-cut
+  and all **118** window acknowledgments.
+- **Fresh restored network path:** fresh db + web servers started on the
+  restored SQLite files; a 64-order 8-thread client completed over the restored
+  network path (`acked=64, errors=0`), leaving **886 / 886 / 886** equal rows.
 
 Reproduce on a connected cluster:
 

@@ -11,87 +11,86 @@
   },
   "independent": {
     "points": {
-      "web": "pnt_4bb533cfbb1d1da8290b",
-      "db": "pnt_106bb0761451081f07d2"
+      "web": "pnt_9984103d6aff29083c72",
+      "db": "pnt_6e30440a19be823e1483"
     },
-    "pre_acked": 128,
-    "window_acks": 148,
-    "window_missing_from_web": 139,
-    "window_missing_from_db": 30,
+    "pre_acked": 129,
+    "window_acks": 154,
+    "window_missing_from_web": 143,
+    "window_missing_from_db": 4,
     "counts": {
-      "web": 137,
-      "cache": 137,
-      "db": 246
+      "web": 140,
+      "cache": 140,
+      "db": 281
     },
     "equal": false,
     "web_cache_equal": true,
     "covers_pre_web": true,
     "covers_pre_db": true,
     "digests": {
-      "web": "e65dd87abbaf647360dc320829f31d013bc2eaaf0c34dd9e5b5e5989cf556cca",
-      "cache": "e65dd87abbaf647360dc320829f31d013bc2eaaf0c34dd9e5b5e5989cf556cca",
-      "db": "795aa1b35e4425ed8d3f8841e9c6a21dc0a73f75fb3963800c9ac91bf91e85eb"
+      "web": "29f3e22a7913ce474265ff94d598be122e17d7c5ad6cf3b493e39b2bb4ae2d93",
+      "cache": "29f3e22a7913ce474265ff94d598be122e17d7c5ad6cf3b493e39b2bb4ae2d93",
+      "db": "26a7cb77c7f8c80cf94541fad4a2a6a3fe45e59f58b444cdefdd60275b86b2c2"
     }
   },
   "fleet": {
-    "cut_id": "e0da57b2e6064a468ef03089a02fb8b7",
+    "cut_id": "d9c853fa13d645eea4e0720e44be8d8b",
     "cut_status": "consistent",
     "quiesce_commands_executed": true,
     "points": {
-      "web": "pnt_f4efb104d2fb7ca5eaa0",
-      "db": "pnt_0a0726c618ed5fc3599d"
+      "web": "pnt_164686a3255600cb47c2",
+      "db": "pnt_cf4255365a1a5d3ad33b"
     },
-    "pre_acked": 662,
-    "window_acks": 127,
-    "window_acks_in_restored": 127,
+    "pre_acked": 704,
+    "window_acks": 118,
+    "window_acks_in_restored": 118,
     "busy_before": 0,
-    "busy_after": 26,
-    "busy_window": 26,
-    "max_active": 9,
+    "busy_after": 14,
+    "busy_window": 14,
+    "client_busy_before": 0,
+    "client_busy_after": 14,
+    "client_busy_window": 14,
+    "max_active": 8,
     "counts": {
-      "web": 789,
-      "cache": 789,
-      "db": 789
+      "web": 822,
+      "cache": 822,
+      "db": 822
     },
     "equal": true,
     "covers_pre": true,
     "digests": {
-      "web": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40",
-      "cache": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40",
-      "db": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40"
+      "web": "70a1d719d2cbe91868a846cf16fa82b438237fbb386105a6e3a43b928bdf0602",
+      "cache": "70a1d719d2cbe91868a846cf16fa82b438237fbb386105a6e3a43b928bdf0602",
+      "db": "70a1d719d2cbe91868a846cf16fa82b438237fbb386105a6e3a43b928bdf0602"
     },
     "fresh": {
       "count": 64,
-      "web_result": {
+      "client_result": {
+        "acked": 64,
+        "busy": 0,
         "count": 64,
-        "errors": [],
-        "role": "web",
-        "threads": 8
-      },
-      "db_result": {
-        "count": 64,
-        "errors": [],
-        "role": "db",
-        "threads": 8
+        "errors": 0,
+        "next": 65,
+        "prefix": "fresh"
       },
       "counts": {
-        "web": 853,
-        "cache": 853,
-        "db": 853
+        "web": 886,
+        "cache": 886,
+        "db": 886
       },
       "equal": true,
       "added": true,
       "digests": {
-        "web": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9",
-        "cache": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9",
-        "db": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9"
+        "web": "560c2618f3043a9cfd16c8e336c0b06c2735f6a876ed298ac15fa3189f7fa0a7",
+        "cache": "560c2618f3043a9cfd16c8e336c0b06c2735f6a876ed298ac15fa3189f7fa0a7",
+        "db": "560c2618f3043a9cfd16c8e336c0b06c2735f6a876ed298ac15fa3189f7fa0a7"
       }
     }
   },
   "errors": [],
   "cleanup_errors": [],
   "cleanup_ok": true,
-  "seconds": 97.13545768198674,
+  "seconds": 97.26116911298595,
   "addresses": {
     "db": "10.64.0.2",
     "web": "10.64.0.3",
