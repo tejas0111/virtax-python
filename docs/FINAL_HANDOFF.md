@@ -1,9 +1,17 @@
 # Final hand-in: live proof and submission
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers and a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
+> **Run scope:** this page is the operator guide for the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The current judge path and primary live evidence are in [REVIEW.md](REVIEW.md) and the **30 Dec 2026** concurrent-SQLite run ([report](demo/concurrent-2026-12-30/REPORT.md)); the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
 
-**Verify the published bundle offline:** `python scripts/verify_evidence.py` →
-`PASS: 24 JSON files passed, build 8c7846ee18fee6db`. See [tamper tests](../tests/test_verify_evidence.py).
+**Verify the published evidence offline (from the repo root, standard library only), current first:**
+
+```sh
+python scripts/verify_evidence.py --concurrent --explain   # PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
+python scripts/verify_evidence.py --film                   # PASS: film artifacts, 8 hashed files, build 14b855de77d891b0
+python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain   # PASS: 24 JSON files passed, build 14b855de77d891b0
+python scripts/verify_evidence.py                          # PASS: 24 JSON files passed, build 8c7846ee18fee6db (26 Dec pinned bundle)
+```
+
+See [tamper tests](../tests/test_verify_evidence.py).
 
 - [Fleet Cut](TRANSACTION.md): three networked tiers plus an external client on
   one worker. Back-to-back independent points (~4.1 s apart) restored 5 / 25 / 45
@@ -25,7 +33,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q`: 1296 passed, 2 skipped, 1 xfailed.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q` (current suite, 30 Dec 2026): 1,297 passed, 2 skipped, 1 xfailed.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
@@ -80,12 +88,8 @@ and record the two points as `capacity-manifest.json` (version 1,
 `capacity-gate --api … --forks 3 --write-manifest capacity-manifest.json`.
 Do not fabricate point IDs or RAM values.
 
-Final check:
-
-```bash
-python scripts/verify_evidence.py
-# PASS: 24 JSON files passed, build <build>
-```
+For the current evidence checks, use the [judge guide](REVIEW.md). The default
+`python scripts/verify_evidence.py` checks only the pinned 26 Dec bundle.
 
 Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
 fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for 10 trials,
@@ -188,7 +192,7 @@ the real cluster with two equal-640 MiB points discovered from the cluster and
 returned `deficit` (exit 1; baseline pool and warm both 6/6 fit with both points
 pinned/copied to `worker-0`, loss scenario 6 missing; advice: 1 additional
 worker, no remaining warm copies;
-`evidence/cluster-2026-12-26/capacity-gate.json`). The latest 28 Dec rules-13
+`evidence/cluster-2026-12-26/capacity-gate.json`). The 28 Dec rules-13
 run on two equal-640 MiB points (6 forks each, demand 12, 512 MiB margin)
 also returned `deficit` (`issues=[]`, `layer_accounting=conservative_shared_layers`;
 `worker-0` `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline
@@ -214,8 +218,8 @@ after each single candidate worker loss without reserving capacity.
 ## 2. Evidence already attached
 
 The twelve core JSON reports, additional runs and `cluster-info.txt` are under
-[`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/), and
-`SUBMISSION.md` plus the README quote only numbers present in those files.
+[`evidence/cluster-2026-12-26/`](../evidence/cluster-2026-12-26/). These files
+support the 26 Dec figures only; see [REVIEW.md](REVIEW.md) for later runs.
 Cluster build `8c7846ee18fee6db`, rules 10, 2 members; job finished 2026-12-26
 12:41 UTC (commit `9f60e37`). The 58 s / 89 s films and 204-event replay use the fake plane.
 

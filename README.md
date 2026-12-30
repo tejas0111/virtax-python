@@ -1,12 +1,16 @@
 # virtax-flow — Can a restore keep every pre-cut order and equal ledgers?
 
-**Quick path:** [watch the 1:49 live run](docs/demo/live-fleet-0125/live-fleet-0125.mp4) · [verify the evidence offline](#verify-evidence-offline) · [read the 60-second quick start](#quick-start-60-seconds) · [real vs simulated](#limitations-and-prior-art)
+**[For the judges](docs/REVIEW.md)** · [Live site](https://tejas0111.github.io/virtax-python/) · [1:49 film (29 Dec)](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4) · [Verify offline](#verify-evidence-offline) · [Quick start](#quick-start-60-seconds) · [Real vs simulated](#limitations-and-prior-art)
 
-**On virtax 0.1.25 (build `14b855de77d891b0`, rules 13), independent checkpoints restored web, db and cache at 6 / 34 / 42 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.**
+**[30 Dec 2026: concurrent SQLite](docs/demo/concurrent-2026-12-30/REPORT.md).** With eight clients writing orders, independent checkpoints restored different row sets in both immediate trials. Fleet Cut closed admission, drained active requests and restored **2,617 matching rows on each tier**. Fresh servers accepted **64 more orders** and all three databases still matched at **2,681 rows**.
 
-There are two real runs here and their counts differ slightly because a client keeps sending orders while each run executes: the **checked evidence bundle** is the 28 Dec run (Fleet Cut restored **5,404**, next order **5,405**), while the **primary 1:49 screen-recording film** is a separate live 29 Dec run (pre-cut **5,446**, restored **5,456**, next order **5,457**). Both show Fleet Cut restoring equal ledgers with every pre-cut acknowledgement retained; the raw film output is in [`docs/demo/live-fleet-0125/live-transaction-fleet.json`](docs/demo/live-fleet-0125/live-transaction-fleet.json).
+```sh
+python scripts/verify_evidence.py --concurrent --explain
+```
 
-Both methods kept every order acknowledged before capture: 6 of 6 for the independent points and 5,396 of 5,396 for Fleet Cut. They differed in whether the restored ledgers agreed. All 43 orders acknowledged **during** the 1.044 s independent capture window were absent from the earliest tier; Fleet Cut restored 5,404 equal on all tiers and persisted order 5,405. The full cut-window accounting is in the table below and [docs/TRANSACTION.md](docs/TRANSACTION.md).
+**Prior transaction run — 28 Dec 2026, on virtax 0.1.25 (build `14b855de77d891b0`, rules 13):** independent checkpoints restored web, db and cache at 6 / 34 / 42 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.
+
+In that 28 Dec run, both methods kept every order acknowledged before capture: 6 of 6 for the independent points and 5,396 of 5,396 for Fleet Cut. They differed in whether the restored ledgers agreed. All 43 orders acknowledged **during** the 1.044 s independent capture window were absent from the earliest tier; Fleet Cut restored 5,404 equal on all tiers and persisted order 5,405. The full cut-window accounting is in the table below and [docs/TRANSACTION.md](docs/TRANSACTION.md).
 
 **[Watch the live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — **1:49 actual screen recording** of a live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** cluster: four microVMs, independent checkpoints, then Fleet Cut. This run reported pre-cut **5,446** acknowledged orders, restored ledgers equal at **5,456**, fresh-stack order **5,457** accepted on every tier, and **1,306** acknowledged orders missing with staggered independent points — [run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json). 1080p H.264 + AAC neural narration, burned captions; real-time boot wait skipped (labelled), 1.5× then 2.5× speed, terminal output unedited. [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Production notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
 
@@ -22,7 +26,8 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 | Component | Version |
 | --- | --- |
 | Source, vendored protos and SDK adapter | **virtax 0.1.27** source sync (rules 15); descriptors byte-identical to official **0.1.27** (30/30), 27/27 dual-SDK checks against official 0.1.27, live 0.1.25 differential 0 differences ([upgrade notes](docs/UPGRADE_NOTES.md)) |
-| Latest real-cluster evidence bundle (24 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; includes a rules-13 capacity-gate run with conservative shared-layer accounting |
+| [Concurrent SQLite run (30 Dec 2026)](docs/demo/concurrent-2026-12-30/REPORT.md) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13, one worker; client synced to 0.1.27 |
+| Prior real-cluster evidence bundle (24 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; includes a rules-13 capacity-gate run with conservative shared-layer accounting |
 | Earlier pinned bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | [Separate client check, 27 Dec](evidence/client-2026-12-27/conformance.json) | **13/13** with 0.1.23-synced virtax-flow source against the **0.1.21 server**, not a rules-12 or rules-13 run |
 | Fake control plane, local demos, 58 s / 89 s films | simulated and labelled |
@@ -31,7 +36,7 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 
 ![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,297 tests](docs/demo/screens/index.png)
 
-[Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
+[Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [28 Dec real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
 | Restore | Last order on web / db / cache | Fresh services from restored ledger bytes |
 | --- | --- | --- |
@@ -67,18 +72,18 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample — Fleet Cut costs **+0.797 s** median here for the coordinated fence/drain path, the reliability–latency trade-off. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
 <a id="verify-evidence-offline"></a>
-**Verify evidence offline** (Python 3.10+, no install or cluster). The latest 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24; the primary 29 Dec live-run film has its own hashed manifest and checked run JSON:
+**Verify evidence offline** (Python 3.10+, no install or cluster). The current primary evidence is the 30 Dec concurrent-SQLite workload (`docs/demo/concurrent-2026-12-30/`, hashed manifest); the 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24; the 29 Dec live-run film has its own hashed manifest and checked run JSON:
 
 ```sh
-python scripts/verify_evidence.py
-python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+python scripts/verify_evidence.py --concurrent --explain
 python scripts/verify_evidence.py --film
-python scripts/verify_evidence.py --concurrent
+python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+python scripts/verify_evidence.py
 ```
 
-Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · latest bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` · concurrent workload: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all three offline checks
+Current concurrent workload: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · 28 Dec bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · earlier pinned 26 Dec 0.1.21 bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all offline checks
 
-The latest 28 Dec procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
+The 28 Dec bundle procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
 
 `virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev) 0.1.27 Python SDK (protos synced to 0.1.27; do not mix a different official proto version in the same process). The [guest service](docs/GUEST_SERVICE.md) runs capture commands and audits hooks. A durable journal supports `fleet-cut --recover`.
 
@@ -163,7 +168,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1296 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1297 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -277,9 +282,11 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
+The 30 Dec gate recorded **1,297 passing tests** without a cluster.
+
 ```
 $ pytest -q
-1296 passed, 2 skipped, 1 xfailed
+1297 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

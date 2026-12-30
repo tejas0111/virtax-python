@@ -40,7 +40,7 @@ current revision:
 > to official 0.1.27; 27/27 differential checks). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and offline verifiers for 24 JSON reports, the film, and the
-> concurrent SQLite artifact (`python scripts/verify_evidence.py --concurrent`
+> concurrent SQLite artifact (`python scripts/verify_evidence.py --concurrent --explain`
 > → `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`).
 
 The primary film is the [1:49 live-run film](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4): an actual screen recording of one live Fleet Cut run on 29 Dec 2026 against the real 0.1.25/rules-13 cluster (separate run JSON in `docs/demo/live-fleet-0125/`; 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). The [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-0125.mp4) depicts the checked **28 Dec 2026 virtax 0.1.25/rules-13** bundle (build `14b855de77d891b0`, numbers in `evidence/cluster-2026-12-28-0125/`) and is the companion summary. The earlier [26 Dec 2026 0.1.21/rules-10 film](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) is kept for comparison as the 26 Dec run. `site/` is published; GitHub blob pages remain available as a fallback. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
@@ -53,7 +53,8 @@ The primary film is the [1:49 live-run film](https://tejas0111.github.io/virtax-
 - **Live site:** https://tejas0111.github.io/virtax-python/
 - **Interactive Fleet Cut demo:** https://tejas0111.github.io/virtax-python/fleet.html
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
-- **Latest real-cluster evidence (24 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
+- **Current judge path:** [Review guide](REVIEW.md) · [30 Dec concurrent SQLite report](demo/concurrent-2026-12-30/REPORT.md)
+- **Prior real-cluster bundle (24 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
 - **Earlier pinned real-cluster evidence (24 JSON files + transcript, 26 Dec 2026, virtax 0.1.21 / rules 10):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
 - **[Watch the live-run film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — 1:49 **actual screen recording** of one live Fleet Cut run on 29 Dec 2026 against the real virtax 0.1.25 (rules 13) cluster (separate run JSON: 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). 1080p H.264 + AAC neural narration, burned captions. [Transcript](demo/live-fleet-0125/transcript.txt) · [Captions SRT](demo/live-fleet-0125/captions.srt) / [VTT](demo/live-fleet-0125/captions.vtt) · [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Notes and provenance](demo/live-fleet-0125/REPORT.md) · public site copy `site/assets/live-fleet-0125.mp4` (published and verified, HTTP 200 video/mp4)
 - **[Companion 87 s summary film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125.mp4)** — motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25 (rules 13) evidence bundle (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof-0125/transcript.txt) · [Captions SRT](demo/winning-proof-0125/captions.srt) / [VTT](demo/winning-proof-0125/captions.vtt) · [Production notes and sources](demo/winning-proof-0125/REPORT.md) · public site copy `site/assets/winning-proof-0125.mp4` (published and verified, HTTP 200 video/mp4)
@@ -137,7 +138,7 @@ errors=0`), leaving 2,681/2,681/2,681 equal rows. Run JSON embeds raw rows and
 ack ids; the offline verifier recomputes digests, counts, coverage, equality
 and retained payloads. See `docs/demo/concurrent-2026-12-30/REPORT.md`.
 
-Verify offline: `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
+Verify offline: `python scripts/verify_evidence.py --concurrent --explain` for the 30 Dec run and `python scripts/verify_evidence.py --film` for the separate 29 Dec recording. Prior bundle: `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
 → `PASS: 24 JSON files passed, build 14b855de77d891b0`; the pinned 0.1.21
 bundle via `python scripts/verify_evidence.py`
 → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`. See
@@ -164,7 +165,7 @@ shared-layer bound, not exact cluster fit. The earlier 24-report bundle remains
 pinned on **virtax 0.1.21 / rules 10** (build `8c7846ee18fee6db`) — see
 [UPGRADE_NOTES.md](UPGRADE_NOTES.md).
 
-**Latest real-cluster evidence (28 Dec 2026, `evidence/cluster-2026-12-28-0125/`):**
+**Prior real-cluster bundle (28 Dec 2026, `evidence/cluster-2026-12-28-0125/`):**
 24 reports on a fresh single-node virtax 0.1.25 cluster (KVM host 8 vCPU / 32 GiB,
 build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`, one
 worker): conformance 13/13; medians cold boot 1.848 s, capture 0.0946 s, disk
@@ -203,7 +204,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1296 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1,297 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -234,20 +235,21 @@ with waits omitted and labelled. See `evidence/` and
 
 ## Before filing: verify and disclose
 
-- [x] Latest real-cluster run completed (28 Dec 2026, virtax 0.1.25 / rules 13):
+- [x] Latest real-cluster run: [30 Dec concurrent SQLite](demo/concurrent-2026-12-30/REPORT.md), verified offline with `python scripts/verify_evidence.py --concurrent --explain`.
+- [x] Prior bundle completed (28 Dec 2026, virtax 0.1.25 / rules 13):
       24 JSON reports + `cluster-info.txt` + `MANIFEST.json` committed in
       `evidence/cluster-2026-12-28-0125/`; earlier 26 Dec 0.1.21 / rules-10
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1296 passed, 2 skipped, 1 xfailed` without cluster credentials.
-- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,297 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 651).
+- [x] `pytest -q` → `1297 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
+- [x] Full gate `scripts/check.sh` (30 Dec 2026; ALL CHECKS PASSED, 1,297 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 664).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [x] Pushed `main` and `gh-pages` on 29 Dec 2026 and verified public URLs: site, docs, fleet, replay, both MP4s (`200 video/mp4`), poster, captions VTT, and GitHub repository; Pages build completed (`status=built`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [x] Checked form links and deployed site against the final revision on 29 Dec 2026 (direct video links HTTP 200 `video/mp4`; live site shows 1,297 tests, 24 latest JSON / 24 pinned JSON, all three video badges).
+- [x] Checked form links and deployed site on 29 Dec 2026 (direct video links HTTP 200 `video/mp4`). Recheck after any deployment.
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 
