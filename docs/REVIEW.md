@@ -3,9 +3,9 @@
 [Live site](https://tejas0111.github.io/virtax-python/) · [Concurrent SQLite report](demo/concurrent-2026-12-30/REPORT.md) · [1:49 screen recording of a separate 29 Dec run](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4)
 
 With eight clients writing orders, independent checkpoints restored different
-row sets in both immediate trials. Fleet Cut restored **2,617 matching rows per
+row sets in all five immediate trials. Fleet Cut restored **42,112 matching rows per
 tier**. Fresh servers accepted another **64 orders** and all three databases
-still matched. This was a single-worker virtax **0.1.25** cluster, not a
+still matched at **42,176** rows per tier. This was a single-worker virtax **0.1.25** cluster, not a
 0.1.27 server. The client matches the official **0.1.27** SDK (30/30 protobuf
 descriptors, 27/27 semantic checks on the fake control plane).
 
@@ -17,7 +17,7 @@ no cluster, credentials or network. It checks the recorded data, not a new run.
 ```bash
 git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -B scripts/verify_evidence.py --concurrent --explain
-# PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
+# PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
 ```
 
 To test the SDK as well, install the development dependencies (requires network):
@@ -28,13 +28,13 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Recorded gate result (30 Dec, 265.53 s): **ALL CHECKS PASSED** —
-**1,302 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
+v11 gate: **ALL CHECKS PASSED** in 211.70 s. Of 1,309 collected tests,
+**1,306 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
 `make verify` also checks all four evidence sets.
 
-## 2. Read the results (30 Dec, v10)
+## 2. Read the results (30 Dec, v11)
 
-[Report](demo/concurrent-2026-12-30/REPORT.md) · [run JSON](demo/concurrent-2026-12-30/concurrent-orders.json) · [manifest](demo/concurrent-2026-12-30/MANIFEST.json) · [detail](CONCURRENT_SQLITE.md) · [workload](../guest/concurrent_orders.py) · [driver](../scripts/live_concurrent_orders.py)
+[Report](demo/concurrent-2026-12-30/REPORT.md) · [run JSON](demo/concurrent-2026-12-30/concurrent-orders.json) · [raw driver output](demo/concurrent-2026-12-30/raw-run.log) · [manifest](demo/concurrent-2026-12-30/MANIFEST.json) · [detail](CONCURRENT_SQLITE.md) · [workload](../guest/concurrent_orders.py) · [driver](../scripts/live_concurrent_orders.py)
 
 Real single-node virtax **0.1.25** cluster (build `14b855de77d891b0`, rules 13,
 one worker, KVM 8 vCPU / 32 GiB), driven by the current repository source synced
@@ -47,38 +47,39 @@ its fail-closed default (`require_quiesce_commands=True`).
 
 | Check | Result |
 | - | - |
-| Run status / cleanup | `consistent`, 0 errors, `cleanup_ok=true`, **149.37 s** |
-| Spaced independent captures | web/cache **146** rows vs db **289** rows (`equal=false`) |
-| Capture-window acknowledgments | **184** acks; **173 missing from web**, 30 missing from db |
-| Pre-capture acknowledgments kept | yes (`covers_pre_web=true`, `covers_pre_db=true`) |
-| Fair immediate back-to-back control | **2 trials, 2 diverged** (no forced gap): web/cache **1,137** vs db **1,275**; **1,752** vs **1,916** |
-| Transaction repair from the restored db log | restored web/cache **146** replayed from restored db **289** over the restored network → **289 / 289 / 289** equal, same payload digest `530a02ac…`; **143** rows repaired into each derived tier, 0 conflicts |
+| Run status / cleanup | `consistent`, 0 errors, `cleanup_ok=true`, **230.917 s** |
+| Spaced independent captures | web/cache **135** rows vs db **276** rows (`equal=false`) |
+| Capture-window acknowledgments | **154** acks; **145 missing from web**, 4 missing from db |
+| Pre-capture acknowledgments kept | all 126 (`covers_pre_web=true`, `covers_pre_db=true`) |
+| Fair immediate back-to-back control | **5/5 diverged** (no forced gap), web/cache vs db: 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774 |
+| Transaction repair from the restored db log | restored web/cache **135** replayed from restored db **276** over the restored network → **276 / 276 / 276** equal, same payload digest `264cd695…`; **141** rows repaired into each derived tier, 0 conflicts |
 | Fleet Cut quiesce commands executed | `true` (`quiesce_commands_executed=true`) |
-| Fleet Cut pre-cut acknowledgments | **2,480** admitted |
-| Fleet Cut window acks / busy refusals | **137** acks, **36** `busy` refusals (server-side and client-visible) |
-| Fleet Cut restored ledgers | **2,617 / 2,617 / 2,617** equal, same payload-aware digest `ef42bb4f…`; covers all 2,480 pre-cut and 137 window acks |
-| Fresh restored network path | fresh db + web servers on the restored SQLite files served a **64-order** 8-thread batch (`acked=64, errors=0`) → **2,681 / 2,681 / 2,681** equal, digest `8b8f6044…` |
+| Fleet Cut pre-cut acknowledgments | **41,984** admitted |
+| Fleet Cut window acks / busy refusals | **128** acks, **27** `busy` refusals (server-side and client-visible) |
+| Fleet Cut restored ledgers | **42,112 / 42,112 / 42,112** equal, same payload-aware digest `5f3206dd…`; covers all 41,984 pre-cut and 128 window acks |
+| Fresh restored network path | fresh db + web servers on the restored SQLite files served a **64-order** 8-thread batch (`acked=64, errors=0`) → **42,176 / 42,176 / 42,176** equal, digest `4e6c6ac4…` |
 
 **Equal tiers do not mean every acknowledgment survived.** Idempotent replay
 brings web and cache up to the restored db's durable state. In the spaced run,
-**30 of 184** IDs acknowledged during capture were absent from db too and
+**4 of 154** IDs acknowledged during capture were absent from db too and
 remain unrecovered. To protect pre-cut orders, coordinate admission and drain
-with Fleet Cut: all **2,480** pre-cut acknowledgments survived in that run.
+with Fleet Cut: all **41,984** pre-cut acknowledgments survived in that run.
 
 The run JSON embeds the raw `(id, payload)` rows and acknowledged id sets, and
 `verify_evidence.py --concurrent` **recomputes** every digest, count, coverage
 boolean and missing-window count from those rows instead of trusting the summary
-fields; the manifest hashes both the report and the run JSON (operator-run
-integrity hashes, not an external attestation).
+fields; the manifest hashes the report, run JSON and raw driver log. The
+operator captured stdout and timestamped stderr and generated the hashes;
+this is not external attestation.
 
-What this shows: on real SQLite tables, independent captures — even two fair
-back-to-back ones with no injected wait — restored different prefixes and lost
+What this shows: on real SQLite tables, independent captures — including all five
+back-to-back pairs with no injected wait — restored different prefixes and lost
 window acknowledgments, while a fail-closed Fleet Cut restored one equal,
 payload-identical set across all three tiers and fresh processes on those files
 kept serving. **Limits:** one physical worker, two data guests (three logical
 tiers), a deliberately application-cooperative fence, and a small synthetic
 `payload`. The spaced arm is a deterministic baseline for the failure mode; the
-fair arm is two trials, not a frequency estimate. Recovery uses the db tier as a
+fair arm is five trials on one stream, not a frequency estimate. Recovery uses the db tier as a
 single-writer durable redo log, not multi-master consensus.
 
 ## 3. Prior runs and simulations
@@ -175,7 +176,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#tests). The suite is
-hermetic: 1,302 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
+hermetic. 1,306 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace
 verifier, film checks, proto parity (30/30 against official 0.1.27) and fake-plane SDK
 differential are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
@@ -195,7 +196,7 @@ JSON, the film manifest and both cluster bundles.
   admission, refuses new requests with `busy`, drains active requests and only
   then lets the guest-service hook stop it; without an admission fence, a
   `consistent` cut certifies the protocol, not transactional invariants. The
-  fair immediate control is two trials, not a frequency estimate; recovery is
+  fair immediate control is five trials, not a frequency estimate; recovery is
   single-writer redo from the db tier, not multi-master consensus.
 - **Fleet Cut scope.** It preserves every order acknowledged before admission
   closes at Quiesce; writes accepted after Resume are post-cut writes rolled

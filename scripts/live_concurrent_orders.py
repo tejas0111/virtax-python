@@ -15,7 +15,9 @@ import argparse
 import contextlib
 import json
 import os
+import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +32,19 @@ SOURCE = Path(__file__).resolve().parents[1] / "guest" / "concurrent_orders.py"
 WEB_PORT = 18500
 DB_PORT = 18502
 FRESH_COUNT = 64
-FAIR_TRIALS = 2
+FAIR_TRIALS = 5
+
+
+def _progress(phase: str, **metrics: Any) -> None:
+    stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    print(stamp, phase, json.dumps(metrics), file=sys.stderr, flush=True)
+
+
+def _capture_progress(phase: str, capture: dict[str, Any]) -> None:
+    _progress(phase, **{key: capture[key] for key in (
+        "counts", "equal", "pre_acked", "window_acks", "window_missing_from_web",
+        "window_missing_from_db",
+    )})
 
 
 def _communicate_script(role: str) -> str:
@@ -216,6 +230,7 @@ def _fork(
 
 def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
     started = time.monotonic()
+    _progress("start", timeout=timeout, fair_trials=FAIR_TRIALS)
     build = ""
     with contextlib.suppress(Exception):
         build = str(client.cluster.version().build)
@@ -239,7 +254,6 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
     disks: list[str] = []
     points: list[str] = []
     processes: list[Any] = []
-    forks: dict[str, str] = {}
 
     try:
         if not build or build == "virtax-fake":
@@ -309,8 +323,9 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
         processes.append(client_process)
         client_process.end()
         _wait_acks(client, client_id, 120, timeout)
+        _progress("guests-ready", build=build, guests=list(machines), threads=8)
 
-        # Independent back-to-back control: capture web, keep writing, then db.
+        # Spaced independent control: capture web, keep writing, then db.
         pre_ind = set(_wait_acks(client, client_id, 120, timeout))
         web_point = client.machine.capture(web_id, name="cx-ind-web", wait=True, timeout=timeout).id
         points.append(web_point)
@@ -321,8 +336,6 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
         window_ind = sorted(post_ind - pre_ind)
         fork_web = _fork(client, web_point, timeout, all_machine_ids, disks)
         fork_db = _fork(client, db_point, timeout, all_machine_ids, disks)
-        forks["independent_web"] = fork_web
-        forks["independent_db"] = fork_db
         _stop_fork_workload(client, fork_web, timeout)
         _stop_fork_workload(client, fork_db, timeout)
         time.sleep(0.1)
@@ -357,8 +370,8 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                 "db": ind_db_dump.get("rows", {}).get("db", []),
             },
         }
-        # Transaction repair: the independent restores disagree (web 132 vs db
-        # 247 in the committed run). Start the restored db guest's server and
+        _capture_progress("independent", result["independent"])
+        # Transaction repair: start the restored db guest's server and
         # replay its durable order log into the restored web/cache SQLite files
         # over the restored network. Partial commits from the capture window
         # converge to one payload-equal ledger.
@@ -410,6 +423,8 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                 "db": rec_db_dump.get("rows", {}).get("db", []),
             },
         }
+        _progress("recovery", before=result["independent"]["counts"], after=rec_counts,
+                  equal=rec_equal, conflicts=len(recovery_report["conflicts"]))
         if not rec_equal:
             errors.append("independent partial-commit recovery did not converge all tiers")
         if int((recovery_report.get("repaired") or {}).get("web", 0)) <= 0:
@@ -441,8 +456,6 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             window_fair = sorted(post_fair - pre_fair)
             fork_fair_web = _fork(client, fair_web_point, timeout, all_machine_ids, disks)
             fork_fair_db = _fork(client, fair_db_point, timeout, all_machine_ids, disks)
-            forks[f"fair_web_{trial}"] = fork_fair_web
-            forks[f"fair_db_{trial}"] = fork_fair_db
             _stop_fork_workload(client, fork_fair_web, timeout)
             _stop_fork_workload(client, fork_fair_db, timeout)
             time.sleep(0.05)
@@ -489,6 +502,11 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                     },
                 }
             )
+            _capture_progress(f"fair-{trial + 1}", result["fair"]["trials"][-1])
+            # Release inspected forks before allocating the next pair on one worker.
+            for mid in (fork_fair_web, fork_fair_db):
+                _remove_machine(client, mid, timeout, cleanup)
+                all_machine_ids.remove(mid)
             if not fair_equal and not (pre_fair <= fair_web and pre_fair <= fair_db):
                 errors.append(f"fair trial {trial} lost a pre-capture acknowledgment")
             if not (pre_fair <= fair_web and pre_fair <= fair_db):
@@ -519,8 +537,6 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             window_cut = sorted(post_cut - pre_cut)
             fork_cut_web = _fork(client, point_ids["web"], timeout, all_machine_ids, disks)
             fork_cut_db = _fork(client, point_ids["db"], timeout, all_machine_ids, disks)
-            forks["fleet_web"] = fork_cut_web
-            forks["fleet_db"] = fork_cut_db
             _stop_fork_workload(client, fork_cut_web, timeout, kill=True)
             _stop_fork_workload(client, fork_cut_db, timeout, kill=True)
             time.sleep(0.05)
@@ -537,6 +553,10 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             cut_equal = cut_web == cut_cache == cut_db and len(set(cut_digests.values())) == 1
             covered_cut = pre_cut <= cut_web
             window_in_cut = sum(1 for oid in window_cut if oid in cut_web)
+            _progress("fleet-cut", busy=busy_after - busy_before,
+                      client_busy=client_busy_after - client_busy_before, pre_acked=len(pre_cut),
+                      window_acks=len(window_cut), window_restored=window_in_cut,
+                      web=len(cut_web), cache=len(cut_cache), db=len(cut_db), equal=cut_equal)
             # Fresh restored network path: start fresh db + web servers on the
             # restored SQLite files and drive them with a concurrent 64-order client.
             restored_db_ip = _ip(client, fork_cut_db)
@@ -634,6 +654,8 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                     },
                 },
             )
+            _progress("fresh", counts=result["fleet"]["fresh"]["counts"], equal=fresh_equal,
+                      acked=fresh_result.get("acked"), errors=fresh_result.get("errors"))
             if not cut_equal:
                 errors.append("Fleet Cut restored SQLite files disagree")
             if not covered_cut:
@@ -652,11 +674,13 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
     except Exception as error:
         errors.append(f"{type(error).__name__}: {error}")
     finally:
+        _progress("cleanup", status=result["status"], seconds=time.monotonic() - started)
         for process in processes:
             with contextlib.suppress(Exception):
                 process.cancel()
-        for mid in list(forks.values()):
-            _remove_machine(client, mid, timeout, cleanup)
+        for mid in all_machine_ids:
+            if mid not in machines.values():
+                _remove_machine(client, mid, timeout, cleanup)
         for point in dict.fromkeys(points):
             _remove(client, "point", point, cleanup)
         for mid in machines.values():
@@ -669,6 +693,8 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             result["status"] = "failed"
         result["cleanup_ok"] = not cleanup
         result["seconds"] = time.monotonic() - started
+        _progress("done", status=result["status"], seconds=result["seconds"],
+                  cleanup_ok=result["cleanup_ok"], errors=len(errors), cleanup_errors=len(cleanup))
     return result
 
 

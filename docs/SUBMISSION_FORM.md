@@ -24,15 +24,15 @@ current revision:
 > restored application can safely accept its next write. On 30 Dec, eight
 > concurrent TCP clients wrote three real SQLite WAL databases on a real
 > virtax 0.1.25/rules-13 cluster (0.1.27-synced source): spaced independent
-> checkpoints restored 146 web/cache rows vs 289 db rows, and two fair
+> checkpoints restored 135 web/cache rows vs 276 db rows, and all five
 > immediate back-to-back trials also diverged; replaying the restored db order
-> log over the restored network repaired the fork to 289/289/289 equal
-> payload-digested rows (143 repaired per derived tier, 0 conflicts) but could
-> not recover 30 of 184 capture-window IDs absent from db itself. Fail-closed
-> Fleet Cut quiesced every guest, drained active requests with 36 client-visible
-> busy refusals and restored 2,617 equal rows per tier including all 2,480
+> log over the restored network repaired the fork to 276/276/276 equal
+> payload-digested rows (141 repaired per derived tier, 0 conflicts) but could
+> not recover 4 of 154 capture-window IDs absent from db itself. Fail-closed
+> Fleet Cut quiesced every guest, drained active requests with 27 client-visible
+> busy refusals and restored 42,112 equal rows per tier including all 41,984
 > pre-cut acknowledgments; fresh servers on those restored files accepted a
-> 64-order concurrent batch over the restored network path (2,681 equal rows,
+> 64-order concurrent batch over the restored network path (42,176 equal rows,
 > 0 errors). Under the hood it drives `Machine/Capture`, `Point/Ready`,
 > `Disk/Copy`, `Machine/Create` from a point, `Inside/Call`, streaming
 > `Inside/Exec`, `Fs/Read`/`Fs/Write`, `Cluster/Events`, and guest-service
@@ -42,7 +42,7 @@ current revision:
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and offline verifiers for 24 JSON reports, the film, and the
 > concurrent SQLite artifact (`python3 -B scripts/verify_evidence.py --concurrent --explain`
-> → `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`).
+> → `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`).
 
 The primary film is the [1:49 live-run film](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4): an actual screen recording of one live Fleet Cut run on 29 Dec 2026 against the real 0.1.25/rules-13 cluster (separate run JSON in `docs/demo/live-fleet-0125/`; 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). The [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-0125.mp4) depicts the checked **28 Dec 2026 virtax 0.1.25/rules-13** bundle (build `14b855de77d891b0`, numbers in `evidence/cluster-2026-12-28-0125/`) and is the companion summary. The earlier [26 Dec 2026 0.1.21/rules-10 film](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) is kept for comparison as the 26 Dec run. `site/` is published; GitHub blob pages remain available as a fallback. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
 “a file link we can open” works without a GitHub login or download step.
@@ -124,22 +124,24 @@ observational sample, not a capture-time consistency rate.
 
 **Concurrent SQLite (30 Dec 2026):** eight TCP clients kept several requests
 in flight across three real SQLite WAL databases (`web`/`cache` on one guest,
-`db` on a second). Spaced independent captures restored 146 web/cache rows vs
-289 db rows, missing 173 of 184 capture-window acknowledgments from web; a fair
-immediate back-to-back control (two trials, no forced wait) also diverged 2/2
-(1,137 vs 1,275; 1,752 vs 1,916). Replaying the restored db durable order log
+`db` on a second). Spaced independent captures restored 135 web/cache rows vs
+276 db rows, missing 145 of 154 capture-window acknowledgments from web; a fair
+immediate back-to-back control (no forced wait) also diverged 5/5
+(921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774). Replaying the restored db durable order log
 into the restored web/cache files over the restored network repaired the fork
-to 289/289/289 equal payload-digested rows (143 per derived tier, 0 conflicts;
+to 276/276/276 equal payload-digested rows (141 per derived tier, 0 conflicts;
 idempotent, conflicts reported). Replay restores only the db checkpoint's
-state: 30 of the 184 window IDs were missing from db too and remain
+state: 4 of the 154 window IDs were missing from db too and remain
 unrecovered. Fail-closed Fleet Cut (quiesce commands
-executed on every guest) saw 36 client-visible busy refusals, drained, and
-restored 2,617/2,617/2,617 equal rows covering all 2,480 pre-cut and 137 window
+executed on every guest) saw 27 client-visible busy refusals, drained, and
+restored 42,112/42,112/42,112 equal rows covering all 41,984 pre-cut and 128 window
 acknowledgments; fresh web/db servers on the restored SQLite files then served
 a 64-order concurrent batch over the restored network path (`acked=64,
-errors=0`), leaving 2,681/2,681/2,681 equal rows. Run JSON embeds raw rows and
+errors=0`), leaving 42,176/42,176/42,176 equal rows. Run JSON embeds raw rows and
 ack ids; the offline verifier recomputes digests, counts, coverage, equality
-and retained payloads. See `docs/demo/concurrent-2026-12-30/REPORT.md`.
+and retained payloads. The v11 manifest covers the JSON, report and operator-
+captured `raw-run.log`, not external attestation. These five pairs came from
+one stream, not independent experiments. See `docs/demo/concurrent-2026-12-30/REPORT.md`.
 
 Verify offline: `python3 -B scripts/verify_evidence.py --concurrent --explain` for the 30 Dec run and `python3 -B scripts/verify_evidence.py --film` for the separate 29 Dec recording. Prior bundle: `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
 → `PASS: 24 JSON files passed, build 14b855de77d891b0`; the pinned 0.1.21
@@ -207,7 +209,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1,302 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1,306 passed, 2 skipped, 1 xfailed;
   30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -245,8 +247,8 @@ with waits omitted and labelled. See `evidence/` and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1302 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
-- [x] Full gate `scripts/check.sh` (30 Dec 2026; ALL CHECKS PASSED, 1,302 passed / 2 skipped / 1 xfailed in 265.53 s).
+- [x] `pytest -q` → `1306 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
+- [x] Full gate `scripts/check.sh`: ALL CHECKS PASSED in 211.70 s. Secret scan clean.
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [x] Pushed `main` and `gh-pages` on 29 Dec 2026 and verified public URLs: site, docs, fleet, replay, both MP4s (`200 video/mp4`), poster, captions VTT, and GitHub repository; Pages build completed (`status=built`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

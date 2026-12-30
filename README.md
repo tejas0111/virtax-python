@@ -2,7 +2,7 @@
 
 **[For the judges](docs/REVIEW.md)** · [Live site](https://tejas0111.github.io/virtax-python/) · [1:49 film (29 Dec)](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4) · [Verify offline](#verify-evidence-offline) · [Quick start](#quick-start-60-seconds) · [Real vs simulated](#limitations-and-prior-art)
 
-**[30 Dec 2026: concurrent SQLite](docs/demo/concurrent-2026-12-30/REPORT.md).** With eight clients writing orders, independent checkpoints restored different row sets in both immediate trials. Fleet Cut closed admission, drained active requests and restored **2,617 matching rows on each tier**, including all **2,480 pre-cut acknowledgments**. Fresh servers accepted **64 more orders** and all three databases still matched at **2,681 rows**.
+**[30 Dec 2026: concurrent SQLite v11](docs/demo/concurrent-2026-12-30/REPORT.md).** With eight clients writing orders, independent checkpoints restored different row sets in all five immediate trials. Fleet Cut closed admission, drained active requests and restored **42,112 matching rows on each tier**, including all **41,984 pre-cut acknowledgments**. Fresh servers accepted **64 more orders** and all three databases still matched at **42,176 rows**.
 
 ```sh
 python3 -B scripts/verify_evidence.py --concurrent --explain
@@ -34,7 +34,7 @@ In that 28 Dec run, both methods kept every order acknowledged before capture: 6
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,302 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; v11 verifier pass; 1,306 tests passed](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [28 Dec real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -65,18 +65,18 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md), the new reader passed throughout; the old reader missed acknowledged `order-42` at boundary 2 and recovered at 3. With a dual-write trigger, both passed all four boundaries. Eight real memory points produced eight warm forks, each inheriting its parent’s SQLite TEMP session marker.
 
-**Concurrent SQLite workload (30 Dec 2026).** On the same real cluster with the 0.1.27-synced source, eight concurrent clients drove three real SQLite WAL databases (`web` + `cache` on one guest, `db` on a second; max 9 active requests; payload-aware digests). Spaced independent captures restored web/cache at **146** rows and db at **289**, missing **173 of 184** acknowledged orders from the earliest tier. Two fair immediate back-to-back concurrent trials (no forced gap) also diverged (web/cache 1,137 vs db 1,275; 1,752 vs 1,916).
+**Concurrent SQLite v11 (30 Dec 2026, 230.917 s).** On the same real cluster with the 0.1.27-synced source, eight concurrent clients drove three real SQLite WAL databases (`web` + `cache` on one guest, `db` on a second; max 9 active requests; payload-aware digests). Spaced independent captures restored web/cache at **135** rows and db at **276**, keeping all 126 pre-capture acknowledgments but missing **145 of 154** window orders from web. All five immediate back-to-back concurrent trials (no forced gap) also diverged (web/cache vs db: 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774). These are five observations on one stream, not a failure-rate estimate.
 
-**Repair stops at the restored db.** Replaying its durable order log over the restored network brought web and cache into agreement with db: **289 / 289 / 289** equal rows (143 rows repaired per derived tier, 0 conflicts, one payload SHA-256). Replay is idempotent, but **30 of the 184 window acknowledgments** were for IDs missing from db too. Those orders remain unrecovered.
+**Repair stops at the restored db.** Replaying its durable order log over the restored network brought web and cache into agreement with db: **276 / 276 / 276** equal rows (141 rows repaired per derived tier, 0 conflicts, one payload SHA-256). Replay is idempotent, but **4 of the 154 window acknowledgments** were for IDs missing from db too. Those orders remain unrecovered.
 
-**To preserve pre-cut orders, coordinate before capture.** Fleet Cut saw **36** client-visible `busy` refusals, drained, and restored **2,617 / 2,617 / 2,617** equal rows (same SHA-256 over id+payload) covering all **2,480** pre-cut and **137** window acknowledgments; fresh web/db servers on the restored files then served a **64-order** concurrent batch over the restored network path, leaving all three at **2,681 / 2,681 / 2,681** (`acked=64, errors=0`). [Report](docs/demo/concurrent-2026-12-30/REPORT.md) · [run JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json) · [detail](docs/CONCURRENT_SQLITE.md).
+**To preserve pre-cut orders, coordinate before capture.** Fleet Cut saw **27** client-visible `busy` refusals, drained, and restored **42,112 / 42,112 / 42,112** equal rows (same SHA-256 over id+payload) covering all **41,984** pre-cut and **128** window acknowledgments; fresh web/db servers on the restored files then served a **64-order** concurrent batch over the restored network path, leaving all three at **42,176 / 42,176 / 42,176** (`acked=64, errors=0`). [Report](docs/demo/concurrent-2026-12-30/REPORT.md) · [run JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json) · [detail](docs/CONCURRENT_SQLITE.md).
 
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s respectively. All replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample — Fleet Cut costs **+0.797 s** median here for the coordinated fence/drain path, the reliability–latency trade-off. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
 <a id="verify-evidence-offline"></a>
-**Verify evidence offline** (Python 3.10+, no install or cluster). The current primary evidence is the 30 Dec concurrent-SQLite workload (`docs/demo/concurrent-2026-12-30/`, hashed manifest); the 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24; the 29 Dec live-run film has its own hashed manifest and checked run JSON:
+**Verify evidence offline** (Python 3.10+, no install or cluster). The current primary evidence is the 30 Dec concurrent-SQLite workload (`docs/demo/concurrent-2026-12-30/`, hashed manifest covering the report, JSON and [raw driver log](docs/demo/concurrent-2026-12-30/raw-run.log); operator-captured output and integrity hashes, not external attestation); the 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24; the 29 Dec live-run film has its own hashed manifest and checked run JSON:
 
 ```sh
 python3 -B scripts/verify_evidence.py --concurrent --explain
@@ -85,7 +85,7 @@ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --e
 python3 -B scripts/verify_evidence.py
 ```
 
-Current concurrent workload: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · 28 Dec bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · earlier pinned 26 Dec 0.1.21 bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all offline checks
+Current concurrent workload: `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0` · live-run film: `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0` ([film manifest](docs/demo/live-fleet-0125/MANIFEST.json), including the committed raw x11grab capture) · 28 Dec bundle: `PASS: 24 JSON files passed, build 14b855de77d891b0` · earlier pinned 26 Dec 0.1.21 bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · [Coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · `make verify` runs the full gate plus all offline checks
 
 The 28 Dec bundle procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
 
@@ -173,7 +173,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python3 -m virtax_flow guest-hooks --simulate
 python3 examples/memory_live_state.py
-pytest -q                        # 1302 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1306 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -287,11 +287,12 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-The 30 Dec gate recorded **1,302 passing tests** without a cluster.
+v11 gate: **ALL CHECKS PASSED** — **1,306 passed, 2 skipped, 1 xfailed** in 211.70 s. The secret scan was clean.
+The suite collected 1,309 tests without cluster credentials:
 
-```
-$ pytest -q
-1302 passed, 2 skipped, 1 xfailed
+```sh
+pytest -q
+# 1306 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

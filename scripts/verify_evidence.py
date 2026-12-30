@@ -1314,9 +1314,10 @@ def verify_concurrent(directory):
             )
             checked.append(name)
         require(
-            {"concurrent-orders.json", "REPORT.md"} <= set(files),
+            {"concurrent-orders.json", "REPORT.md", "raw-run.log"} <= set(files),
             "manifest missing core entries",
         )
+        require((directory / "raw-run.log").stat().st_size > 0, "empty raw-run.log")
     except (
         OSError, ValueError, KeyError, TypeError, IndexError,
         AttributeError, ArithmeticError, RecursionError,
@@ -1332,7 +1333,7 @@ def verify_concurrent(directory):
             require(run["backend"]["simulated"] is False, "simulated backend")
             require(run["backend"]["build"] == build, "backend build")
             require(
-                run["thresholds"] == {"fresh_count": 64, "threads": 8, "fair_trials": 2},
+                run["thresholds"] == {"fresh_count": 64, "threads": 8, "fair_trials": 5},
                 "thresholds",
             )
             ind, fleet = run["independent"], run["fleet"]
@@ -1422,7 +1423,7 @@ def verify_concurrent(directory):
             require(isinstance(fair, dict) and isinstance(fair.get("trials"), list),
                     "fair concurrent control")
             trials = fair["trials"]
-            require(len(trials) >= 2, "fair trials count")
+            require(len(trials) == run["thresholds"]["fair_trials"], "fair trials count")
             for idx_t, trial in enumerate(trials):
                 require(isinstance(trial, dict), f"fair trial {idx_t}")
                 t_ids, _ = _checked_rows(trial, f"fair trial {idx_t}")

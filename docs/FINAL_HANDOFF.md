@@ -1,11 +1,11 @@
 # Final hand-in: live proof and submission
 
-> **Run scope:** this page is the operator guide for the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The current judge path and primary live evidence are in [REVIEW.md](REVIEW.md) and the **30 Dec 2026** concurrent-SQLite run ([report](demo/concurrent-2026-12-30/REPORT.md)); the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
+> **Run scope:** this page is the operator guide for the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The current judge path and primary live evidence are in [REVIEW.md](REVIEW.md) and the **30 Dec 2026** concurrent-SQLite v11 run ([report](demo/concurrent-2026-12-30/REPORT.md)); the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has a 24-JSON bundle including rules-13 capacity artifacts (see [README](../README.md)).
 
 **Verify the published evidence offline (from the repo root, standard library only), current first:**
 
 ```sh
-python3 -B scripts/verify_evidence.py --concurrent --explain   # PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
+python3 -B scripts/verify_evidence.py --concurrent --explain   # PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
 python3 -B scripts/verify_evidence.py --film                   # PASS: film artifacts, 8 hashed files, build 14b855de77d891b0
 python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain   # PASS: 24 JSON files passed, build 14b855de77d891b0
 python3 -B scripts/verify_evidence.py                          # PASS: 24 JSON files passed, build 8c7846ee18fee6db (26 Dec pinned bundle)
@@ -33,7 +33,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q` (current suite, 30 Dec 2026): 1,302 passed, 2 skipped, 1 xfailed.
+Run the benchmark and recovery scripts separately from the core proof. v11 gate: ALL CHECKS PASSED in 211.70 s. `pytest -q`: 1,306 passed, 2 skipped, 1 xfailed.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,

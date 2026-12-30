@@ -71,10 +71,10 @@ keeps its own rules-10 capacity measurement and is also 24 JSON files.
 Final verification for both bundles:
 
 ```bash
-python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 # PASS: 24 JSON files passed, build 14b855de77d891b0
 
-python scripts/verify_evidence.py
+python3 -B scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build 8c7846ee18fee6db
 ```
 
@@ -124,18 +124,22 @@ errors: one established TCP session on local port 39026 continued on the
 restored fork from ack 162 to 166 while the original reached 260; restored
 ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
 in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
-`live_fleet_cut.py` was **consistent** with 3 points, and the new concurrent
+`live_fleet_cut.py` was **consistent** with 3 points, and the v11 concurrent
 SQLite workload (`scripts/live_concurrent_orders.py`) was **consistent** in
-149.37 s (8 clients, max 9 active requests; independent web/cache 146 vs db 289
-rows, 173 of 184 capture-window acks missing from web and 30 from db; fair
-immediate back-to-back trials 2/2 diverged: 1,137 vs 1,275 and 1,752 vs 1,916;
+230.917 s (8 clients, max 9 active requests; independent web/cache 135 vs db 276
+rows, 145 of 154 capture-window acks missing from web and 4 from db; fair
+immediate back-to-back trials 5/5 diverged: 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774;
 restored db log replayed over the restored network repaired the independent
-fork to 289/289/289 equal payload-digested rows (143 repaired per derived tier,
-0 conflicts); Fleet Cut 36 client-visible busy refusals, restored equal 2,617
-rows with payload-aware digests covering 2,480 pre-cut and 137 window acks;
+fork to 276/276/276 equal payload-digested rows (141 repaired per derived tier,
+0 conflicts; the 4 IDs absent from db remain unrecovered); Fleet Cut 27 client-visible busy refusals, restored equal 42,112
+rows with payload-aware digests covering 41,984 pre-cut and 128 window acks;
 fresh servers on the restored files served a 64-order concurrent batch over the
-restored network path to equal 2,681 rows, cleanup ok; see
-`docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
+restored network path to equal 42,176 rows, cleanup ok; see
+[v11 report](../docs/demo/concurrent-2026-12-30/REPORT.md)). Run
+`python3 -B scripts/verify_evidence.py --concurrent --explain` to check the
+report, JSON and [raw driver log](../docs/demo/concurrent-2026-12-30/raw-run.log).
+The operator captured the log and generated the hashes; this is not external
+attestation. The five pairs share a write stream. Those re-runs are not part of this
 checked bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
@@ -189,7 +193,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the current suite is **1,302 passed, 2 skipped,
+(the two cluster tests); the v11 gate recorded **1,306 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
@@ -268,14 +272,14 @@ IDs or RAM values.
 Final verification (earlier pinned bundle):
 
 ```bash
-python scripts/verify_evidence.py
+python3 -B scripts/verify_evidence.py
 # PASS: 24 JSON files passed, build <build>
 ```
 
 For the latest 24-JSON rules-13 bundle, run:
 
 ```bash
-python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 # PASS: 24 JSON files passed, build 14b855de77d891b0
 ```
 

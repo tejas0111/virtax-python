@@ -124,7 +124,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** `pytest -q` → **1,302 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** v11 gate: ALL CHECKS PASSED in 211.70 s. `pytest -q` → **1,306 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.27` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
@@ -144,7 +144,7 @@ official Python SDK wheels:
   0.1.22/0.1.23 features (for example, real rules-12 `DiskLost` handling is
   unit/fake-tested only).
 - If you upgrade a cluster to 0.1.23 and want to re-baseline evidence: run
-  `python scripts/verify_evidence.py` for the old bundle, then re-run
+  `python3 -B scripts/verify_evidence.py` for the old bundle, then re-run
   `docs/REPRODUCE_ALL.md` against the upgraded cluster. Expect the build hash
   and rules number to change and `verify_evidence.py` to reject the old build
   until the verifier's pinned build is updated with fresh reports.
@@ -221,14 +221,14 @@ The 26 Dec bundle stays pinned on 0.1.21 / rules 10 (the 28 Dec live
    `scripts/verify_evidence.py` for the new bundle: the rules literals
    (`require("RULES: 10" ...)`, `rules=10` in the capacity-gate check) and any
    bundle-specific measured values that changed (ledger numbers, timings,
-   capacities). `python scripts/verify_evidence.py --dir <new dir>` reports each
+   capacities). `python3 -B scripts/verify_evidence.py --dir <new dir>` reports each
    mismatch by name.
 5. **Update public claims and labels**: build/rules strings in README,
    SUBMISSION, `docs/` and the site, film labels if they show the old build,
    the `.github/workflows/live.yml` default `version`, and the test counts if
    tests change. Keep the old bundle's commit hash so the 0.1.21 run remains
    reproducible.
-6. **Verify offline and in CI**: `python scripts/verify_evidence.py --dir
+6. **Verify offline and in CI**: `python3 -B scripts/verify_evidence.py --dir
    <new dir>` (expect `PASS: 24 ...`), `./scripts/check.sh`, commit/push, and
    confirm CI and the live site.
 
@@ -275,7 +275,7 @@ rules 13) ran on a new boxd box (`wide-bay`): KVM host with 8 vCPU / 32 GiB,
 the prior 24-JSON bundle. The 26 Dec 0.1.21 / rules-10 bundle remains pinned
 as the earlier 24-JSON run.
 
-- **Verification:** `python scripts/verify_evidence.py --dir
+- **Verification:** `python3 -B scripts/verify_evidence.py --dir
   evidence/cluster-2026-12-28-0125 --explain` → **PASS: 24 JSON files passed,
   build `14b855de77d891b0`**. The bundle includes `capacity-gate.json` and
   `capacity-manifest.json` from a live rules-13 capacity run, and the verifier

@@ -7,9 +7,9 @@ submitter at <https://virtax.dev/hackathon/submit>.
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  pushed through `a4a6260`; GitHub Actions CI verified `success`.
+  last verified at `a4a6260` (before v11); GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
-  through `ae87c78`; Pages verified `built`. Previously verified 29 Dec 2026 (site, docs, fleet, replay,
+  through `ae87c78` (before v11); Pages verified `built`. Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
   - 1:49 live-run film `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site
@@ -33,26 +33,26 @@ submitter at <https://virtax.dev/hackathon/submit>.
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
   - `python3 scripts/verify_evidence.py --concurrent` →
-    `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`
-    (v10 artifact: raw-row digests/counts/coverage, recovery section, two fair
-    trials, retained-payload check, manifest hashes).
+    `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`
+    (v11: raw-row digests/counts/coverage, recovery, five fair trials,
+    retained payloads and hashes of the report, JSON and `raw-run.log`).
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,302 tests passed,
-    2 skipped, 1 xfailed in 265.53 s, demo, differential against official 0.1.27, 30/30
-    proto parity, trace verify, media, site links, secret scan. (Run with a
-    roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
+  - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
+    **1,306 passed, 2 skipped, 1 xfailed** in 211.70 s. Secret scan clean.
+    Use a roomy `TMPDIR`, e.g. `/dev/shm`, if `/tmp` is small.
   - Fresh 30 Dec live rechecks on the same 0.1.25 cluster with 0.1.27-synced
     source: conformance 13/13, guest-hooks verified, recovery consistent,
     transaction-fleet consistent in 204.42 s (5,399 equal → 5,400 accepted),
     fork-continue consistent (205 → 206 over TCP, 107.998 s), session-continue
     consistent (channel 162 → 166, original 260, 37.789 s), concurrent SQLite
-    workload consistent in 149.37 s (8 clients/max 9 active; independent 146 vs
-    289 rows, 173/184 window acks missing from web; fair immediate back-to-back
-    trials diverged 2/2; db-log replay restored web/cache to the db checkpoint
-    (289/289/289 equal), leaving 30 of 184 window IDs absent from db unrecovered;
-    Fleet Cut 36 busy refusals, equal 2,617 rows including all 2,480 pre-cut acks,
-    fresh 64-order batch to equal 2,681 rows), all cleanup ok.
+    workload consistent in 230.917 s (8 clients/max 9 active; independent 135 vs
+    276 rows, 145/154 window acks missing from web; fair immediate back-to-back
+    trials diverged 5/5; db-log replay restored web/cache to the db checkpoint
+    (276/276/276 equal), leaving 4 of 154 window IDs absent from db unrecovered;
+    Fleet Cut 27 busy refusals, equal 42,112 rows including all 41,984 pre-cut
+    and 128 window acks,
+    fresh 64-order batch to equal 42,176 rows), all cleanup ok.
 
 ## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 
@@ -137,8 +137,7 @@ The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
 pointed judges to the 30 Dec v10 concurrent-SQLite report and verifier.
 Cycle 668 reviewed that judge path before `69cd4d8` tightened Fleet Cut
 acknowledgment checks and clarified the limits of db-log repair.
-The latest gate recorded **1,302 passed,
-2 skipped, 1 xfailed** in 265.53 s. See `docs/PROGRESS.md` for panel details.
+The v11 gate passed. See `docs/PROGRESS.md` for panel details.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
@@ -161,16 +160,16 @@ judge and are not used as a ranking.
 6. Rules-13 capacity layer accounting is a conservative bound (inventory has
    no layer graph); incomplete inventory can yield `deficit` by tested design.
 7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
-8. The v10 artifact includes raw rows but no raw execution log. The two fair
-   immediate trials do not establish a divergence rate.
-9. The recorded v10 run used monotonic unique IDs. Cycle 669 fixed false
-   acknowledgments for duplicate IDs with different payloads (`a4a6260`),
-   verified locally over TCP, not in a fresh live run. See `docs/CONCURRENT_SQLITE.md`.
-   Next: evaluate a live rerun with a raw execution log and more fair trials.
+8. The v11 artifact includes raw rows and an operator-captured driver log,
+   not external attestation. Five immediate pairs on one write stream do
+   not establish a divergence rate.
+9. Cycle 669 fixed false acknowledgments for duplicate IDs with different
+   payloads (`a4a6260`). Local TCP tests exercise conflicting payloads;
+   v11 uses unique IDs. See `docs/CONCURRENT_SQLITE.md`.
 
 ## Submitter actions still needed
 
-1. ~~Confirm CI and Pages~~ verified: CI `success` for `a4a6260`, Pages `built` for `ae87c78`.
+1. Publish v11 and verify deployment. Prior cycle: CI `success` for `a4a6260`, Pages `built` for `ae87c78`.
 2. Verify the public site and links, then file the official form with
    `docs/SUBMISSION_FORM.md` values at <https://virtax.dev/hackathon/submit>.
 3. Optionally approve/provision a second boxd host for two-worker evidence.

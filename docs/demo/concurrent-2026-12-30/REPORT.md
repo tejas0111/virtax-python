@@ -1,8 +1,24 @@
 # Concurrent SQLite order workload — real cluster, 30 Dec 2026
 
-Run JSON: [`concurrent-orders.json`](concurrent-orders.json) ·
-Workload: [`guest/concurrent_orders.py`](../../../guest/concurrent_orders.py) ·
-Driver: [`scripts/live_concurrent_orders.py`](../../../scripts/live_concurrent_orders.py)
+[Run JSON](concurrent-orders.json) · [Raw driver output](raw-run.log) ·
+[SHA-256 manifest](MANIFEST.json) · [Guest workload](../../../guest/concurrent_orders.py) ·
+[Driver](../../../scripts/live_concurrent_orders.py)
+
+**Provenance:** operator-run integrity hashes and operator-captured log, not external attestation.
+`raw-run.log` combines UTC progress events on stderr with the driver's final JSON
+summary on stdout. The summary includes the spaced control, recovery and Fleet Cut
+(including fresh writes); the five immediate trials appear in the progress events.
+For the full rows and acknowledgment IDs from every trial, use `concurrent-orders.json`.
+
+**All five immediate independent capture pairs restored unequal ledgers.**
+Fleet Cut restored **42,112 matching rows per tier**, including all **41,984**
+pre-cut acknowledgments. Fresh servers accepted **64** more orders and all
+three files still agreed at **42,176** rows.
+
+Run: 17:22:12–17:26:03 UTC, **230.92 s** including cleanup. Driver exit 0,
+`status=consistent`, no driver or cleanup errors, `cleanup_ok=true`.
+
+## Workload
 
 Real single-node virtax **0.1.25** cluster (build `14b855de77d891b0`, rules 13,
 one worker, KVM 8 vCPU / 32 GiB; boxd box `wide-bay`), with the current
@@ -19,78 +35,69 @@ one-at-a-time. `fleet_cut()` runs with its fail-closed default
 (`require_quiesce_commands=True`), so capture is allowed only after every guest
 reports executing its quiesce command.
 
-| Check | Result |
-| - | - |
-| Run status / cleanup | `consistent`, 0 errors, `cleanup_ok=true`, **149.37 s** |
-| Independent back-to-back (spaced) points | web/cache **146**, db **289** → unequal (`equal=false`) |
-| Acknowledged during the independent capture window | **184** acks; **173** missing from web, **30** missing from db |
-| Independent restores kept all pre-capture acks | yes (`covers_pre_web=true`, `covers_pre_db=true`) |
-| Transaction repair from the restored db log | restored independent web/cache **146** replayed from restored db **289** over the restored network → **289 / 289 / 289** equal, same payload digest `530a02ac…`; repaired **143** rows into each derived tier, 0 conflicts |
-| Fair immediate back-to-back concurrent control | **2 trials, 2 diverged** (no forced wait between the web and db captures): trial 1 web/cache **1,137** vs db **1,275**; trial 2 web/cache **1,752** vs db **1,916**; window missing from web 189 of 229 and 208 of 241 |
-| Fleet Cut quiesce commands executed | `true` (`quiesce_commands_executed=true`) |
-| Fleet Cut admitted pre-cut acks | **2,480** |
-| Fleet Cut window acks / busy refusals | **137** acks, **36** `busy` refusals both server-side and in client status |
-| Fleet Cut restored ledgers | **2,617 / 2,617 / 2,617** equal across web.sqlite, cache.sqlite and db.sqlite |
-| Fleet Cut covers pre-cut acks | `true`; all 137 window acks in restored SQLite (same-drain boundary) |
-| Restored payload-aware digests | web = cache = db `ef42bb4f…` (SHA-256 over id + payload rows) |
-| Fresh restored network path | fresh db + web servers started on restored SQLite files; 8-thread client sent **64** orders through restored network path (`acked=64, errors=0`) → **2,681 / 2,681 / 2,681** equal on all three tiers, digest `8b8f6044…` |
+## Independent captures under load
 
-Before starting the fresh servers on the restored forks, the inherited stopped
-workload processes are killed so no captured SQLite handle can remain open.
-The fence check and active-request registration are one atomic lock section in
-`guest/concurrent_orders.py`; the drain monitor tests the fence and
-`active == 0` under the same lock, so it cannot declare drainage between a
-request's admission check and its registration. Refused `busy` requests return
-before the `try/finally`, so they never decrement the active counter (covered
-by a deterministic SIGSTOP regression test). `sha256` covers the id and payload
-of every SQLite row, not only identifiers.
+For each pair the driver sampled acknowledged IDs, captured web (including
+cache), then db, then sampled acknowledgments again. “Window” means IDs added
+between those samples; “missing” counts window IDs absent from the indicated
+restored file. All pairs kept every pre-capture acknowledgment. Web and cache
+agreed in each pair, but neither matched db.
 
-The run JSON embeds the acknowledged id sets and the `(id, payload)` rows of
-all restored SQLite files for the spaced, fair and Fleet Cut arms; `--concurrent`
-recomputes each digest, count, coverage boolean and missing-window count from
-those rows rather than trusting the summary fields, and also checks that
-retained rows keep their original payloads across the fresh batch.
+| Pair | Pre-capture acks | Web/cache rows each | Db rows | All equal? | Window acks | Missing web | Missing db |
+| --- | ---: | ---: | ---: | :---: | ---: | ---: | ---: |
+| Spaced | 126 | 135 | 276 | No | 154 | 145 | 4 |
+| Immediate 1 | 891 | 921 | 1,091 | No | 260 | 230 | 60 |
+| Immediate 2 | 8,910 | 8,938 | 9,138 | No | 273 | 245 | 45 |
+| Immediate 3 | 17,124 | 17,151 | 17,296 | No | 228 | 201 | 56 |
+| Immediate 4 | 25,120 | 25,152 | 25,315 | No | 296 | 264 | 102 |
+| Immediate 5 | 33,503 | 33,537 | 33,774 | No | 337 | 303 | 66 |
 
-Verify offline with `python3 -B scripts/verify_evidence.py --concurrent` →
-`PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`
-(manifest `MANIFEST.json` hashes this report and run JSON; payload and
-count/equality invariants are checked against the run JSON).
+The spaced control required at least 12 acknowledgments beyond the initial
+sample before the db capture. The immediate trials requested db capture as
+soon as web capture returned, without a growth check or deliberate delay.
+The driver inspected and removed each pair of immediate forks before the
+next trial while the original clients kept writing. These are five observations
+on one stream, not independent experiments or a failure-rate estimate.
+Independent forks can advance before their workload is stopped for inspection;
+these counts describe restored files, not a timestamped capture boundary.
 
-The spaced independent control shows the capture-window failure mode on real
-SQLite tables: the earliest captured guest missed 173 of 184 acknowledged
-orders observed during the window and restored a 146-row set against the db
-guest's 289 rows. The **fair immediate back-to-back control** removes the
-deliberate gap — two captures launched one after the other while eight clients
-keep writing — and still restored different prefixes in both trials (1,137 vs
-1,275; 1,752 vs 1,916). The spaced arm is therefore a deterministic baseline
-for a failure mode; the fair arm shows it also occurs without an injected wait
-on this workload (two trials only, not a frequency estimate).
+## Repair stops at the restored db
 
-**Partial-commit recovery:** a real restored db server on the db fork serves
-the durable order log over the restored network; `recover` on the web fork
-replays missing rows into web.sqlite and cache.sqlite, reporting 143 repaired
-rows per derived tier and converging all three to 289 rows with one payload
-digest. **Equal files reflect only the restored db's durable state.** Of 184
-IDs acknowledged during the spaced capture, 30 were missing from db too
-(`independent.window_missing_from_db`) and remain unrecovered.
+On the spaced forks, a new db server sent its durable order log over the
+restored network. Replay added **141 rows each** to web and cache, taking
+web/cache/db from **135 / 135 / 276** to **276 / 276 / 276**, with **0 conflicts**
+and one SHA-256 over IDs and payloads (`264cd695…`). **Four of the 154 window
+acknowledgments were missing from db too and remain unrecovered.** Matching
+files do not prove all acknowledged orders survived. This is single-source
+redo, not multi-master consensus.
 
-Local process tests show that replay is idempotent (second run repairs 0)
-and reports conflicting local payloads instead of overwriting them. It can
-also repair a partial commit if db committed a row before web or cache
-crashed. An order is never acknowledged before all three commits.
+## Fleet Cut and fresh writes
 
-**To preserve pre-cut orders, coordinate before capture.** Fleet Cut retained
-all 2,480 pre-cut acknowledgments. It closed admission, drained active requests
-(with 36 client-visible busy refusals), and restored the same 2,617-row payload
-set across all three SQLite files; fresh web/db servers started on those
-restored files then served a concurrent 64-order batch over the restored
-network path, leaving all three equal at 2,681 rows.
+The web handler checks the fence and registers active work under one lock.
+The drain monitor checks the fence and active count under that same lock.
+Refusals do not decrement the count. The driver recorded **27 `busy` replies**
+on both client and server and `quiesce_commands_executed=true`.
 
-Limit: one physical worker, two data guests (three logical SQLite tiers), and
-a deliberately application-cooperative fence. The SQLite tables are the real
-database state; `payload` is a small synthetic order payload. The spaced
-independent control deliberately lets acknowledgments accrue between the web
-and db captures to exercise the capture-window failure mode; the fair control
-uses two immediate trials and is not a frequency estimate. The db tier is the
-durable commit log for recovery; this is single-writer redo recovery, not
-multi-master consensus.
+The three restored files held **42,112 / 42,112 / 42,112** matching rows:
+all **41,984** pre-cut IDs plus **128 of 128** IDs acknowledged in the measured
+window. Their common ID-and-payload SHA-256 was
+`5f3206dd5ece7d51697a226b0490d9b605dcce9e7c467236c5cd616cd23db669`.
+The window includes the cut call's return; this observation does not guarantee
+that writes accepted after Resume will be present in a restored point.
+
+The driver killed inherited processes and started fresh db and web servers
+on the restored SQLite files. An eight-thread client on the web fork sent
+orders to local web, which contacted db across the restored network.
+**64 acknowledged, 0 errors, 0 busy**; web/cache/db finished at
+**42,176 / 42,176 / 42,176**, with equal payload digests (`4e6c6ac4…`).
+This tests fresh processes, not continuity of an existing TCP connection.
+
+## Verify offline
+
+From the repository root, run `python3 -B scripts/verify_evidence.py --concurrent --explain`.
+The verifier checks all three file hashes and requires a nonempty log. It
+recomputes counts, payload digests and acknowledgment coverage from the JSON,
+including all five immediate pairs, and checks retained payloads after fresh
+writes. It does not authenticate the operator or independently observe the
+cluster. Results are limited to one worker, two data guests, small synthetic
+order payloads and an application that cooperates with the admission fence.

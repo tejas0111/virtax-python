@@ -27,7 +27,9 @@ the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
-**Concurrent SQLite workload (30 Dec 2026).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests; payload-aware digests). Spaced independent captures restored 146 rows on web/cache vs 289 on db and missed 173 of 184 capture-window acknowledgments from the earliest tier; two fair immediate back-to-back concurrent trials (no forced gap) also diverged (1,137 vs 1,275; 1,752 vs 1,916). Replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to **289 / 289 / 289** equal rows (143 repaired per derived tier, 0 conflicts, one payload digest; idempotent, conflicts reported). Fleet Cut produced 36 client-visible busy refusals, drained, and restored **2,617 / 2,617 / 2,617** equal rows (same SHA-256 over id+payload) covering all 2,480 pre-cut and 137 window acks; fresh web/db servers on the restored files then served a 64-order concurrent batch over the restored network path (`acked=64, errors=0`), leaving **2,681 / 2,681 / 2,681** equal rows ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+**Concurrent SQLite v11 (30 Dec 2026, 230.917 s).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests; payload-aware digests). Spaced independent captures restored 135 rows on web/cache vs 276 on db and missed 145 of 154 capture-window acknowledgments from the earliest tier; all five immediate back-to-back concurrent trials (no forced gap) also diverged (921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774). Replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to **276 / 276 / 276** equal rows (141 repaired per derived tier, 0 conflicts, one payload digest; idempotent, conflicts reported). **4 of 154** window IDs were missing from db too and remain unrecovered. Fleet Cut produced 27 client-visible busy refusals, drained, and restored **42,112 / 42,112 / 42,112** equal rows (same SHA-256 over id+payload) covering all 41,984 pre-cut and 128 window acks; fresh web/db servers on the restored files then served a 64-order concurrent batch over the restored network path (`acked=64, errors=0`), leaving **42,176 / 42,176 / 42,176** equal rows ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+
+Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The operator captured the log and generated the hashes; this is not external attestation. Five immediate trials on one stream are not a failure-rate estimate.
 
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
@@ -38,9 +40,9 @@ readers pass at all four boundaries. Each fork inherited the SQLite TEMP session
 | All timed phases per trial | 1.423 / 1.663 | 2.220 / 2.378 |
 
 **Verify offline:** latest rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
-`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` →
+`python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` →
 `PASS: 24 JSON files passed, build 14b855de77d891b0`.
-Earlier pinned rules-10 bundle (24 JSON): `python scripts/verify_evidence.py` →
+Earlier pinned rules-10 bundle (24 JSON): `python3 -B scripts/verify_evidence.py` →
 `PASS: 24 JSON files passed, build 8c7846ee18fee6db`.
 [Verification scope](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py).
 
@@ -262,7 +264,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1,302 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+v11 gate: **ALL CHECKS PASSED** in 211.70 s. Hermetic result: **1,306 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

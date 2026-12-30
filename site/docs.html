@@ -60,8 +60,11 @@
     <section id="start">
       <p class="kicker">Getting started</p>
       <h2>Test a checkpoint before you rely on it.</h2>
+      <p><strong>30 Dec 2026 · concurrent SQLite v11.</strong> All five immediate checkpoint pairs diverged. In the spaced trial, replay restored web and cache to db’s 276 rows but could not recover 4 of 154 window orders missing from db. Fleet Cut retained all 41,984 pre-cut acknowledgments among 42,112 matching rows per tier. Fresh servers accepted 64 more orders, leaving 42,176 matching rows.</p>
+      <p><code>python3 -B scripts/verify_evidence.py --concurrent --explain</code></p>
+      <p>Verify three hashed files: the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">report</a>, run JSON and <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/raw-run.log">raw driver log</a>. The operator captured the log and generated the hashes; this is not external attestation.</p>
       <p><strong>What is real vs simulated:</strong> the verified results below and the latest 24 JSON reports in <code>evidence/cluster-2026-12-28-0125/</code> come from a real single-node virtax 0.1.25 cluster (build <code>14b855de77d891b0</code>, rules 13, 8 vCPU / 32 GiB, 2 members, one worker); the earlier pinned 24-report 26 Dec bundle in <code>evidence/cluster-2026-12-26/</code> came from a real virtax 0.1.21 cluster (build <code>8c7846ee18fee6db</code>, rules 10). The primary 1:49 film is an <strong>actual screen recording</strong> of a live Fleet Cut run on 29 Dec 2026 (virtax 0.1.25/rules-13; boot wait skipped, 1.5&times;/2.5&times; speed, output unedited). The 87 s summary film is a motion reconstruction of saved evidence from the checked 28 Dec 2026 virtax 0.1.25/rules-13 run (its numbers are 28 Dec data, in <code>evidence/cluster-2026-12-28-0125/</code> and above; the earlier 26 Dec 2026 0.1.21/rules-10 film is kept as the 26 Dec run) and the 139.87 s archive is an actual capture of an earlier 26 Dec run whose recovery failed (disclosed). The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local <code>examples/</code> use the in-process fake control plane and are labeled simulations.</p>
-      <h3>Check the real-cluster results offline</h3>
+      <h3>Earlier real-cluster results (28 Dec)</h3>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 5,396 pre-snapshot acknowledgments on three networked guests.
         A fourth guest sent orders. Back-to-back independent points (1.044 s span) restored 6 / 34 / 42 and lost all 43 capture-window acknowledgments from the earliest tier; a separate staggered run restored 2,672 / 3,347 / 4,011 and missed 1,337 acknowledged orders (range 2,673–4,009).
         A fresh stack rejected 7 without writing. The cut restored 5,404 on each tier; fresh services persisted 5,405 on all three. In the matched 1.914 s cut window (pre-snapshot to return) the client saw 10 further acks and 1 busy refusal: 8 of those 10 are in the restored ledgers (5,404 = 5,396 + 8); the final 2 (orders 5,405&ndash;5,406) arrived after Resume and are among the 7,258 post-Resume orders. Client timestamps (<code>cut_window_ack_times</code>) place the 8 restored acks at cut start and the 2 late acks near cut return (1.911 s) &mdash; a consistency pattern, not independent clock proof. Guarantee boundary: Fleet Cut preserves orders acknowledged before admission closes at Quiesce; writes accepted after Resume during the cut call's return are post-cut writes rolled back by a restore. In the checked run the restored ledgers retain all 5,396 pre-snapshot acknowledgments and 8 of the 10 cut-window acknowledgments; the 2 excluded acknowledgments are timestamped after Resume (a consistency pattern, not independent clock proof). The horizon experiment is a separate SQLite schema-migration compatibility check, not evidence about post-Resume writes.
@@ -99,15 +102,15 @@
         <a href="assets/live-run.mp4">View uncut archive (2:20)</a>
       </details>
       <p>From the repository root run the verification commands (standard library only):
-        <code>python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain</code>
+        <code>python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain</code>
         expects <code>PASS: 24 JSON files passed, build 14b855de77d891b0</code> (including the
         rules-13 capacity artifacts), the default
-        <code>python scripts/verify_evidence.py --explain</code> checks the earlier pinned 26 Dec bundle
+        <code>python3 -B scripts/verify_evidence.py --explain</code> checks the earlier pinned 26 Dec bundle
         and expects <code>PASS: 24 JSON files passed, build 8c7846ee18fee6db</code>, and
-        <code>python scripts/verify_evidence.py --film</code> checks the 29 Dec live-run film manifest
+        <code>python3 -B scripts/verify_evidence.py --film</code> checks the 29 Dec live-run film manifest
         and run JSON (<code>PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code>).
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>Local suite: 1,302 passed, 2 skipped, 1 xfailed.</p>
+      <p>v11 gate: ALL CHECKS PASSED in 211.70 s. Local suite: 1,306 passed, 2 skipped, 1 xfailed.</p>
       <h3>Run the examples</h3>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>

@@ -599,6 +599,41 @@ def test_real_film_artifacts_pass(tmp_path):
 @pytest.mark.parametrize(
     "change, reason",
     [
+        ("omit", "manifest missing core entries"),
+        ("modify", "manifest digest raw-run.log"),
+        ("empty", "empty raw-run.log"),
+        ("drop-trial", "fair trials count"),
+    ],
+)
+def test_concurrent_run_provenance(tmp_path, change, reason):
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    log = bundle / "raw-run.log"
+    if change == "omit":
+        path = bundle / "MANIFEST.json"
+        manifest = json.loads(path.read_text())
+        del manifest["files"][log.name]
+        path.write_text(json.dumps(manifest))
+    elif change == "modify":
+        log.write_text("replaced")
+    elif change == "empty":
+        log.write_bytes(b"")
+        _rehash_manifest(bundle, log.name)
+    else:
+        path = bundle / "concurrent-orders.json"
+        data = json.loads(path.read_text())
+        data["fair"]["trials"].pop()
+        path.write_text(json.dumps(data))
+        _rehash_manifest(bundle, path.name)
+    result = run("--concurrent", "--dir", str(bundle))
+    assert result.returncode == 1 and reason in result.stdout, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    "change, reason",
+    [
         ("overlap", "pre_acked_ids and window_ack_ids overlap"),
         ("duplicate", "duplicate window_ack_ids"),
         ("unrestored", "window_ack_ids missing from restored rows"),
