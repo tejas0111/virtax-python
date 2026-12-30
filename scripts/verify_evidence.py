@@ -1331,7 +1331,10 @@ def verify_concurrent(directory):
             require(run.get("cleanup_ok") is True, "cleanup")
             require(run["backend"]["simulated"] is False, "simulated backend")
             require(run["backend"]["build"] == build, "backend build")
-            require(run["thresholds"] == {"fresh_count": 64, "threads": 8}, "thresholds")
+            require(
+                run["thresholds"] == {"fresh_count": 64, "threads": 8, "fair_trials": 2},
+                "thresholds",
+            )
             ind, fleet = run["independent"], run["fleet"]
             require(ind["equal"] is False, "independent restore must be unequal")
             require(ind["window_acks"] > 0 and ind["window_missing_from_web"] > 0, "window loss")
@@ -1415,6 +1418,49 @@ def verify_concurrent(directory):
                 ),
                 "independent recovery payload equality",
             )
+            fair = run.get("fair")
+            require(isinstance(fair, dict) and isinstance(fair.get("trials"), list),
+                    "fair concurrent control")
+            trials = fair["trials"]
+            require(len(trials) >= 2, "fair trials count")
+            for idx_t, trial in enumerate(trials):
+                require(isinstance(trial, dict), f"fair trial {idx_t}")
+                t_ids, _ = _checked_rows(trial, f"fair trial {idx_t}")
+                t_pre = trial.get("pre_acked_ids")
+                t_window = trial.get("window_ack_ids")
+                require(
+                    isinstance(t_pre, list) and isinstance(t_window, list)
+                    and all(isinstance(v, str) for v in t_pre)
+                    and all(isinstance(v, str) for v in t_window),
+                    f"fair trial {idx_t} ack id lists",
+                )
+                t_pre_set, t_win_set = set(t_pre), set(t_window)
+                require(
+                    len(t_pre_set) == len(t_pre) == trial["pre_acked"] > 0
+                    and len(t_win_set) == len(t_window) == trial["window_acks"] >= 0
+                    and not (t_pre_set & t_win_set),
+                    f"fair trial {idx_t} ack counts",
+                )
+                require(
+                    t_pre_set <= t_ids["web"] and t_pre_set <= t_ids["db"]
+                    and trial["covers_pre_web"] is True and trial["covers_pre_db"] is True,
+                    f"fair trial {idx_t} pre coverage",
+                )
+                require(
+                    trial["window_missing_from_web"] == len(t_win_set - t_ids["web"])
+                    and trial["window_missing_from_db"] == len(t_win_set - t_ids["db"]),
+                    f"fair trial {idx_t} window loss recompute",
+                )
+                equal_set = t_ids["web"] == t_ids["cache"] == t_ids["db"]
+                equal_digest = len(set(trial["digests"].values())) == 1
+                require(
+                    trial["equal"] is bool(equal_set and equal_digest)
+                    and trial["web_cache_equal"] is bool(
+                        t_ids["web"] == t_ids["cache"]
+                        and trial["digests"]["web"] == trial["digests"]["cache"]
+                    ),
+                    f"fair trial {idx_t} equality flags",
+                )
             require(ind["counts"]["web"] == ind["counts"]["cache"], "independent web/cache")
             require(ind["counts"]["db"] > ind["counts"]["web"], "independent db larger")
             idig = ind["digests"]

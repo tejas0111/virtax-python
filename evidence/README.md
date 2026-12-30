@@ -126,14 +126,15 @@ ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
 in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
 `live_fleet_cut.py` was **consistent** with 3 points, and the new concurrent
 SQLite workload (`scripts/live_concurrent_orders.py`) was **consistent** in
-99.24 s (8 clients, max 9 active requests; independent web/cache 144 vs db 306
-rows, 162 of 172 capture-window acks missing from web and 0 from db; restored
-db log replayed over the restored network repaired the independent fork to
-306/306/306 equal payload-digested rows (162 repaired per derived tier, 0
-conflicts); Fleet Cut 38 client-visible busy refusals, restored equal 1,163
-rows with payload-aware digests covering 1,043 pre-cut and 120 window acks;
+149.37 s (8 clients, max 9 active requests; independent web/cache 146 vs db 289
+rows, 173 of 184 capture-window acks missing from web and 30 from db; fair
+immediate back-to-back trials 2/2 diverged: 1,137 vs 1,275 and 1,752 vs 1,916;
+restored db log replayed over the restored network repaired the independent
+fork to 289/289/289 equal payload-digested rows (143 repaired per derived tier,
+0 conflicts); Fleet Cut 36 client-visible busy refusals, restored equal 2,617
+rows with payload-aware digests covering 2,480 pre-cut and 137 window acks;
 fresh servers on the restored files served a 64-order concurrent batch over the
-restored network path to equal 1,227 rows, cleanup ok; see
+restored network path to equal 2,681 rows, cleanup ok; see
 `docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
 checked bundle; the bundle's own numbers stay as recorded.
 

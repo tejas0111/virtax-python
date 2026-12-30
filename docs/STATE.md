@@ -22,7 +22,7 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 | Clean repo / tests | gate 1,297 passed, 2 skipped, 1 xfailed (cycle 661) | `scripts/check.sh` |
 | Proto/SDK parity | 30/30 descriptors byte-identical to official 0.1.27; 27/27 semantic checks | `scripts/check_proto_parity.py`, `scripts/differential.py` |
 | Real 28 Dec bundle | 24 JSON verified; conformance 13/13; Fleet Cut 5,404/5,404/5,404 | `evidence/cluster-2026-12-28-0125/` |
-| Concurrent SQLite v9 + recovery | live verified 99.24 s, cleanup ok; independent 144 vs 306, 162/172 missing web, db-log recovery -> 306/306/306 equal (162 repaired/tier), Fleet Cut 38 busy, 1,163/1,163/1,163 equal, fresh network 1,227/1,227/1,227 | `docs/demo/concurrent-2026-12-30/` |
+| Concurrent SQLite v10 + recovery + fair control | live verified 149.37 s, cleanup ok; independent 146 vs 289, 173/184 missing web; fair immediate back-to-back diverged 2/2; db-log recovery -> 289/289/289 equal (143 repaired/tier); Fleet Cut 36 busy, 2,617/2,617/2,617 equal; fresh network 2,681/2,681/2,681 | `docs/demo/concurrent-2026-12-30/` |
 | Fail-closed flock / recovery verifier | verifier passes concurrent artifact; focused tests 167 passed | `scripts/verify_evidence.py --concurrent` |
 | Fail-closed Fleet Cut default | code + tests + docs + recording regenerated; reviewer signed off | `src/virtax_flow/fleet.py`, `docs/FLEET_CUT.md`, `tests/test_fleet_cut.py` |
 | Submission package | draft ready; user must file official form (never auto-submit) | `docs/SUBMISSION_FORM.md` |
@@ -58,9 +58,9 @@ evidence overload and weak first command (next).
 
 ## Backlog (ranked by expected judge gain)
 
-1. ~~Finish v9 live recovery proof + docs/site update~~ done: live 99.24 s,
-   306/306/306 recovery, hero/quickstart/results updated, offline verifier
-   passes, focused 167 tests pass.
+1. ~~v9 recovery + v10 fair immediate concurrent control~~ done: live 149.37 s,
+   fair 2/2 diverged, recovery 146/146/289 -> 289/289/289, Fleet Cut 2,617
+   equal, fresh batch 2,681 equal; gate 1,297 passed.
 2. ~~Merge fail-closed default + recovery changes; full gate; push; verify CI/Pages~~ done (`4c0e01c`).
 3. **Fresh blind judge panel** on `4c0e01c` (subagent spawns currently permission-rejected; retry); fix top actionable flaw.
 4. **Refresh ttl.sh guest image tags** before expiry if needed; note digest.

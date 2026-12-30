@@ -41,10 +41,11 @@ submitter at <https://virtax.dev/hackathon/submit>.
     transaction-fleet consistent in 204.42 s (5,399 equal → 5,400 accepted),
     fork-continue consistent (205 → 206 over TCP, 107.998 s), session-continue
     consistent (channel 162 → 166, original 260, 37.789 s), concurrent SQLite
-    workload consistent in 99.24 s (8 clients/max 9 active; independent 144 vs
-    306 rows, 162/172 window acks missing from web; db-log recovery repaired
-    the restored fork to 306/306/306 equal; Fleet Cut 38 busy refusals, equal
-    1,163 rows restored, fresh 64-order batch to equal 1,227 rows), all cleanup ok.
+    workload consistent in 149.37 s (8 clients/max 9 active; independent 146 vs
+    289 rows, 173/184 window acks missing from web; fair immediate back-to-back
+    trials diverged 2/2; db-log recovery repaired the restored fork to
+    289/289/289 equal; Fleet Cut 36 busy refusals, equal 2,617 rows restored,
+    fresh 64-order batch to equal 2,681 rows), all cleanup ok.
 
 ## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 

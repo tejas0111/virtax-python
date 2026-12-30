@@ -30,6 +30,7 @@ SOURCE = Path(__file__).resolve().parents[1] / "guest" / "concurrent_orders.py"
 WEB_PORT = 18500
 DB_PORT = 18502
 FRESH_COUNT = 64
+FAIR_TRIALS = 2
 
 
 def _communicate_script(role: str) -> str:
@@ -221,8 +222,9 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
     result: dict[str, Any] = {
         "status": "failed",
         "backend": {"build": build, "simulated": build == "virtax-fake", "endpoint": client.endpoint.target},
-        "thresholds": {"fresh_count": FRESH_COUNT, "threads": 8},
+        "thresholds": {"fresh_count": FRESH_COUNT, "threads": 8, "fair_trials": FAIR_TRIALS},
         "independent": {},
+        "fair": {"trials": []},
         "fleet": {},
         "errors": [],
         "cleanup_errors": [],
@@ -420,6 +422,77 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             errors.append("independent restores unexpectedly agreed across all tiers")
         if not (pre_ind <= ind_web and pre_ind <= ind_db):
             errors.append("independent restore lost a pre-capture acknowledgment")
+
+        # Fair back-to-back control: capture web then immediately capture db
+        # during the same concurrent write stream, with no forced wait between
+        # the two captures. This measures the natural incidence of divergence
+        # under concurrent writes without the spaced arm's injected gap.
+        for trial in range(FAIR_TRIALS):
+            pre_fair = set(_acks(client, client_id))
+            fair_web_point = client.machine.capture(
+                web_id, name=f"cx-fair-web-{trial}", wait=True, timeout=timeout
+            ).id
+            points.append(fair_web_point)
+            fair_db_point = client.machine.capture(
+                db_id, name=f"cx-fair-db-{trial}", wait=True, timeout=timeout
+            ).id
+            points.append(fair_db_point)
+            post_fair = set(_acks(client, client_id))
+            window_fair = sorted(post_fair - pre_fair)
+            fork_fair_web = _fork(client, fair_web_point, timeout, all_machine_ids, disks)
+            fork_fair_db = _fork(client, fair_db_point, timeout, all_machine_ids, disks)
+            forks[f"fair_web_{trial}"] = fork_fair_web
+            forks[f"fair_db_{trial}"] = fork_fair_db
+            _stop_fork_workload(client, fork_fair_web, timeout)
+            _stop_fork_workload(client, fork_fair_db, timeout)
+            time.sleep(0.05)
+            fair_web_dump = _dump(client, fork_fair_web, timeout)
+            fair_db_dump = _dump(client, fork_fair_db, timeout)
+            fair_web = set(fair_web_dump["files"].get("web", []))
+            fair_cache = set(fair_web_dump["files"].get("cache", []))
+            fair_db = set(fair_db_dump["files"].get("db", []))
+            fair_digests = {
+                "web": fair_web_dump["sha256"].get("web"),
+                "cache": fair_web_dump["sha256"].get("cache"),
+                "db": fair_db_dump["sha256"].get("db"),
+            }
+            fair_equal = (
+                fair_web == fair_cache == fair_db
+                and len(set(fair_digests.values())) == 1
+            )
+            result["fair"]["trials"].append(
+                {
+                    "points": {"web": fair_web_point, "db": fair_db_point},
+                    "pre_acked": len(pre_fair),
+                    "window_acks": len(window_fair),
+                    "window_missing_from_web": len(set(window_fair) - fair_web),
+                    "window_missing_from_db": len(set(window_fair) - fair_db),
+                    "covers_pre_web": pre_fair <= fair_web,
+                    "covers_pre_db": pre_fair <= fair_db,
+                    "counts": {
+                        "web": len(fair_web),
+                        "cache": len(fair_cache),
+                        "db": len(fair_db),
+                    },
+                    "equal": fair_equal,
+                    "web_cache_equal": (
+                        fair_web == fair_cache
+                        and fair_digests["web"] == fair_digests["cache"]
+                    ),
+                    "digests": fair_digests,
+                    "pre_acked_ids": sorted(pre_fair),
+                    "window_ack_ids": window_fair,
+                    "rows": {
+                        "web": fair_web_dump.get("rows", {}).get("web", []),
+                        "cache": fair_web_dump.get("rows", {}).get("cache", []),
+                        "db": fair_db_dump.get("rows", {}).get("db", []),
+                    },
+                }
+            )
+            if not fair_equal and not (pre_fair <= fair_web and pre_fair <= fair_db):
+                errors.append(f"fair trial {trial} lost a pre-capture acknowledgment")
+            if not (pre_fair <= fair_web and pre_fair <= fair_db):
+                errors.append(f"fair trial {trial} pre-capture coverage failed")
 
         # Fleet Cut: close admission, drain active concurrent requests, capture both.
         pre_cut = set(_acks(client, client_id))
