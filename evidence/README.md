@@ -39,7 +39,7 @@ keeps its own rules-10 capacity measurement and is also 24 JSON files.
 | - | - |
 | Cluster build | `14b855de77d891b0` (rules 13) |
 | Members | 2 (`worker-0` + `ingress-0`), one worker |
-| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; mirrored at `:24h`). The 28 Dec bundle was captured with image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`; both tags were refreshed 30 Dec 2026 13:03 UTC from current source with rebuilt digest `sha256:18ce36badf0f51722699726f7d27b9a090d0e1350b1b468f776610acfff0feee` (856-byte manifest list; ttl.sh tags expire). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
+| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; mirrored at `:24h`). The 28 Dec bundle was captured with image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`; both tags were refreshed 30 Dec 2026 13:03 UTC from current source with rebuilt digest `sha256:18ce36badf0f51722699726f7d27b9a090d0e1350b1b468f776610acfff0feee` and re-pushed at 15:22 UTC (same digest) to extend the temporary tag TTL (856-byte manifest list; ttl.sh tags expire). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
 | Host | single-node KVM, 8 vCPU / 32 GiB |
 | Manifest generated | 2026-12-28T19:51:28Z |
 

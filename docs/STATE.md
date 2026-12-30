@@ -33,7 +33,8 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 | Cycle / HEAD | Sponsor (30) | Veteran (30) | Skeptic |
 | - | - | - | - |
 | 658 `4553cda` | 26 (9/9/8) | 23 (8/7/8) | 8.3/10 |
-| 661 `c588449` | 25 (9/9/7) / 27 (9/9/8.5) | 21-23 (7/8/6) | 8.7/10 |
+| 662 `c588449` | 27 (9.5/9/8.5) | 25 (8/8/9) | 8.7/10 |
+| 663 `0e40a0b` | judge spawn permission-rejected; pending retry | — | — |
 
 Recurring flaws being addressed this cycle: drain accounting bug (fixed cycle
 661), self-attested evidence (`verify_evidence.py` now recomputes from raw
