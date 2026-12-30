@@ -1,16 +1,16 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026, ~18:13 UTC (cycle 671)._ Written so the required
+_Last verified: 30 December 2026, ~18:55 UTC (cycle 672)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  verified at `5db081c`; GitHub Actions CI verified `success`.
+  verified at `6371348`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
-  through `c0d48d9`; Pages verified `built`. Live homepage checked 30 Dec:
-  42,112 rows, 5/5 splits, `raw-run.log` and the `python3` command.
+  through `5d07e72`; Pages verified `built`. Live homepage checked 30 Dec:
+  1,317 tests, 42,112 rows, 5/5 splits, `raw-run.log` and timestamp checks.
   Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
@@ -40,16 +40,16 @@ submitter at <https://virtax.dev/hackathon/submit>.
     retained payloads and hashes of the report, JSON and `raw-run.log`).
     `verify_concurrent()` checks all 13 progress events against the run JSON
     for phase order and metrics. ISO-8601 timestamps must include a time zone
-    and be non-decreasing. The trailing stdout JSON summary is checked against
-    the run for status, elapsed seconds, cleanup, independent checkpoints,
+    and be non-decreasing. The verifier discards row arrays while parsing the
+    trailing stdout JSON summary and checks it against the run for status, elapsed seconds, cleanup, independent checkpoints,
     Fleet Cut and fresh writes. The seven-line `--explain` output covers the split,
     five immediate trials, recovery, Fleet Cut, fresh writes and log agreement.
     Seven new regression tests cover invalid and out-of-order timestamps,
     summary mismatches and missing or malformed summaries (1,320 tests collected
     across the suite).
     The operator captured driver stdout/stderr (20,446,685 bytes, SHA-256
-    `ab467120…`). `tests/test_verify_evidence.py`: 149 passed. In cycle 671,
-    before this hardening, FreeAI approved the tree after 175 focused tests passed.
+    `ab467120…`). `tests/test_verify_evidence.py`: 149 passed. FreeAI verifier:
+    READY, no defects found.
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
@@ -148,6 +148,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 667 (`a4a4fbb`, before judge-path fix) | 9/8/8 = 25 | 9/8/8 = 25 | 7.0/10 (~21) | 23.7 |
 | 668 (`8f15b42`, before verifier and recovery wording fixes) | 9/9/8 = 26 | 7/8/7 = 22 | 8.3/10 (~25) | 24.3 |
 | 670 (`8cc3703`, v11 before log and chronology fixes) | 9.5/9/9 = 27.5 | 8/7/8 = 23 | 8.4/10 (~25) | 25.2 |
+| 672 (`8dc50f1`, final panel before timestamp and stdout checks) | 9/9/8 = 26 | 8/7/8 = 23 | 8.6/10 (~25.8) | 24.9 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Skeptic scores are overall /10 and approximated to /30 in the mean.
@@ -157,7 +158,11 @@ Cycle 668 reviewed that judge path before `69cd4d8` tightened Fleet Cut
 acknowledgment checks and clarified the limits of db-log repair.
 The cycle 670 panel reviewed v11 before `5db081c` added the semantic log
 check and seven-line explanation, corrected submission chronology and made
-the v11 report and raw log the homepage focus. See `docs/PROGRESS.md`.
+the v11 report and raw log the homepage focus. All three final reviewers
+verified v11 results, docs and site on `8dc50f1`. The sponsor reran pytest
+(1,310 passed before hardening), and the veteran verified all evidence sets
+with `make verify`. The skeptic's feedback led to the timestamp and stdout
+checks in `6371348`. See `docs/PROGRESS.md`.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
@@ -182,7 +187,10 @@ judge and are not used as a ranking.
 7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
 8. The v11 artifact includes raw rows and an operator-captured driver log,
    not external attestation. The comparison is asymmetric: five immediate
-   pairs on one write stream do not establish a divergence rate.
+   independent pairs on one write stream versus one coordinated cut do not
+   establish a divergence rate. This workload requires `busy` refusals at
+   the fence. Replay cannot recover the 4 of 154 window acknowledgments
+   whose orders were absent from the restored db.
 9. Cycle 669 fixed false acknowledgments for duplicate IDs with different
    payloads (`a4a6260`). Local TCP tests exercise conflicting payloads;
    v11 uses unique IDs. See `docs/CONCURRENT_SQLITE.md`.
