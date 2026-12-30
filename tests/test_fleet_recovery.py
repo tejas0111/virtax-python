@@ -448,3 +448,17 @@ def test_recovery_certifies_removed_point_on_second_pass(fleet):
         "issues": [],
         "certified": True,
     }
+    # A point that had already vanished before its first cleanup pass was never
+    # ownership-verified and must not become certified on the next pass.
+    missing = client.machine.capture(
+        machines[0], labels={"virtax_flow.fleet_cut": "mine"}, wait=True
+    ).id
+    client.point.remove(missing)
+    journal(path, machines, phase="capturing", prepared=machines, points={machines[0]: missing})
+    first_missing = recover_fleet_cut(client, path, cleanup_points=True)
+    assert first_missing.point_set["certified"] is False
+    assert first_missing.point_set["issues"] == [{"point": missing, "code": "missing"}]
+    second_missing = recover_fleet_cut(client, path, cleanup_points=True)
+    assert second_missing.point_set["certified"] is False
+    assert second_missing.point_set["verified"] == []
+    assert second_missing.point_set["issues"] == [{"point": missing, "code": "missing"}]

@@ -122,8 +122,10 @@ restored forks accepted order 206 over TCP, final equal 206 each); and
 `live_session_continue.py` was **consistent** in 37.789 s (cleanup ok, 0
 errors: one established TCP session on local port 39026 continued on the
 restored fork from ack 162 to 166 while the original reached 260; restored
-ledgers equal and advanced to 166). Those re-runs are not part of this checked
-bundle; the bundle's own numbers stay as recorded.
+ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
+in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
+`live_fleet_cut.py` was **consistent** with 3 points. Those re-runs are not
+part of this checked bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
 failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate

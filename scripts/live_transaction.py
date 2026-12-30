@@ -343,7 +343,9 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
             try:
                 client.disk.remove(disk.id)
             except Exception as error:
-                cleanup.append(f"remove disk {disk.id}: {error}")
+                # _remove_machine(..., disks="all") already removes its boot disk.
+                if getattr(error, "code", None) != "no-such-disk":
+                    cleanup.append(f"remove disk {disk.id}: {error}")
         if cleanup:
             result["status"] = "failed"
         result["cleanup_ok"] = not cleanup

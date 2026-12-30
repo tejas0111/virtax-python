@@ -36,6 +36,11 @@ submitter at <https://virtax.dev/hackathon/submit>.
     2 skipped, 1 xfailed, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
+  - Fresh 30 Dec live rechecks on the same 0.1.25 cluster with 0.1.27-synced
+    source: conformance 13/13, guest-hooks verified, recovery consistent,
+    transaction-fleet consistent in 204.42 s (5,399 equal → 5,400 accepted),
+    fork-continue consistent (205 → 206 over TCP, 107.998 s), session-continue
+    consistent (channel 162 → 166, original 260, 37.789 s), all cleanup ok.
 
 ## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 

@@ -120,6 +120,17 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
         or not set(invalid_removed) <= set(data.get("removed", []))
     ):
         raise ValueError("invalid journal removed_invalid")
+    unverified_removed = data.get("removed_unverified", [])
+    if (
+        not isinstance(unverified_removed, list)
+        or any(
+            not isinstance(v, str) or v not in set(points.values())
+            for v in unverified_removed
+        )
+        or len(set(unverified_removed)) != len(unverified_removed)
+        or not set(unverified_removed) <= set(data.get("removed", []))
+    ):
+        raise ValueError("invalid journal removed_unverified")
     return data
 
 
@@ -474,8 +485,10 @@ def _recover_point(
     cleanup: bool,
     report: FleetRecoveryReport,
     invalid_removed: set[str],
+    unverified_removed: set[str],
 ) -> None:
     mismatch = False
+    never_seen = False
     try:
         point = client.point.get(pid)
         if point.id != pid or point.of != mid:
@@ -499,6 +512,8 @@ def _recover_point(
         if pid in report.removed:
             if pid in invalid_removed:
                 _note_point(report, pid, "cut_label_mismatch")
+            elif pid in unverified_removed:
+                _note_point(report, pid, "missing")
             else:
                 report.point_set["verified"].append(pid)
             report.points.pop(mid, None)
@@ -507,6 +522,7 @@ def _recover_point(
         if not cleanup and pid not in report.removed:
             report.errors.append(f"point {pid}: missing")
             return
+        never_seen = True
     except Exception as error:
         errors = report.cleanup_errors if cleanup else report.errors
         errors.append(f"point {pid}: {error}")
@@ -516,6 +532,8 @@ def _recover_point(
         report.removed.append(pid)
     if mismatch:
         invalid_removed.add(pid)
+    if never_seen:
+        unverified_removed.add(pid)
 
 
 def recover_fleet_cut(
@@ -541,6 +559,7 @@ def recover_fleet_cut(
             data["cut_id"], data["machines"], removed=data.get("removed", [])
         )
         invalid_removed: set[str] = set(data.get("removed_invalid", []))
+        unverified_removed: set[str] = set(data.get("removed_unverified", []))
 
         write_errors: list[OSError] = []
 
@@ -549,7 +568,8 @@ def recover_fleet_cut(
             try:
                 _write(
                     path, data, phase, recovery=recovery, removed=report.removed,
-                    removed_invalid=sorted(invalid_removed), pending=pending
+                    removed_invalid=sorted(invalid_removed),
+                    removed_unverified=sorted(unverified_removed), pending=pending
                 )
             except OSError as error:
                 # The validated journal is in memory: a full disk must not block
@@ -563,7 +583,9 @@ def recover_fleet_cut(
             _recover_guest(client, mid, service, budget, report)
         for mid, pid in data["points"].items():
             save("recovering", pid)
-            _recover_point(bounded, mid, pid, cleanup_points, report, invalid_removed)
+            _recover_point(
+                bounded, mid, pid, cleanup_points, report, invalid_removed, unverified_removed
+            )
         report.point_set["journaled"] = len(data["points"])
         report.point_set["verified"] = sorted(set(report.point_set["verified"]))
         report.point_set["certified"] = not report.point_set["issues"] and len(

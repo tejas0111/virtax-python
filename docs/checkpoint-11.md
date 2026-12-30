@@ -32,7 +32,8 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
   5,399 equal → next 5,400 accepted; independent missing 1,313; cleanup ok).
   `live_fork_continue.py` consistent in 107.998 s (205 → 206 over TCP) and
   `live_session_continue.py` consistent in 37.789 s (session continued 162 →
-  166 while the original reached 260).
+  166 while the original reached 260); `live_transaction.py` consistent
+  61.58 s; `live_fleet_cut.py` consistent with 3 points.
 
 ## Cycle 651–654 changes
 
@@ -62,7 +63,7 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
 - Skeptical user: overall **8/10** (use 9, difficulty 9, quality 8.5, usability/
   trust 6) — worst flaws: guarantee wording ahead of evidence; proof combines
   distinct experiments; presentation buries product; live site clarity.
-- Veteran judge: pending (result to be appended).
+- Veteran judge (replacement): **9/8/9 = 26/30**; original veteran **8/8/8 = 24/30** (both from scratch; 0.1.27 source sync included).
 
 ## Highest-value next targets
 
