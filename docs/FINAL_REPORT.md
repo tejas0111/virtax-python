@@ -10,7 +10,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
   verified at `5db081c`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
   through `c0d48d9`; Pages verified `built`. Live homepage checked 30 Dec:
-  1,310 tests, 42,112 rows, 5/5 splits, `raw-run.log` and the `python3` command.
+  42,112 rows, 5/5 splits, `raw-run.log` and the `python3` command.
   Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
@@ -38,17 +38,22 @@ submitter at <https://virtax.dev/hackathon/submit>.
     `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`
     (v11: raw-row digests/counts/coverage, recovery, five fair trials,
     retained payloads and hashes of the report, JSON and `raw-run.log`).
-    `verify_concurrent()` checks all 13 timestamped progress events against
-    the JSON for phase order and metrics. `--explain` prints the checked split,
+    `verify_concurrent()` checks all 13 progress events against the run JSON
+    for phase order and metrics. ISO-8601 timestamps must include a time zone
+    and be non-decreasing. The trailing stdout JSON summary is checked against
+    the run for status, elapsed seconds, cleanup, independent checkpoints,
+    Fleet Cut and fresh writes. The seven-line `--explain` output covers the split,
     five immediate trials, recovery, Fleet Cut, fresh writes and log agreement.
-    Four new verifier tests bring the suite to 1,313 collected tests.
+    Seven new regression tests cover invalid and out-of-order timestamps,
+    summary mismatches and missing or malformed summaries (1,320 tests collected
+    across the suite).
     The operator captured driver stdout/stderr (20,446,685 bytes, SHA-256
-    `ab467120…`). The verifier suite passed 142 tests. FreeAI approved the
-    stable tree after 175 focused tests passed.
+    `ab467120…`). `tests/test_verify_evidence.py`: 149 passed. In cycle 671,
+    before this hardening, FreeAI approved the tree after 175 focused tests passed.
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
-    **1,310 passed, 2 skipped, 1 xfailed** in 272.89 s. Secret scan clean.
+    **1,317 passed, 2 skipped, 1 xfailed** in 339.97 s. Secret scan clean.
     Use a roomy `TMPDIR`, e.g. `/dev/shm`, if `/tmp` is small.
   - Fresh 30 Dec live rechecks on the same 0.1.25 cluster with 0.1.27-synced
     source: conformance 13/13, guest-hooks verified, recovery consistent,

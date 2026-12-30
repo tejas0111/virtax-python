@@ -16,7 +16,7 @@ Eight clients wrote to three SQLite WAL databases on a single-worker virtax 0.1.
 - **Repair.** Replaying the restored db log over the restored network repaired 141 rows per derived tier with 0 conflicts. All three tiers matched at 276 rows with one payload digest. Replay is idempotent and reports conflicts, but **4 of 154** window orders were missing from db too and remain unrecovered.
 - **Fleet Cut.** The guest refused 27 requests as busy and drained active requests. All three tiers matched at **42,112** rows with the same SHA-256 over IDs and payloads, covering all 41,984 pre-cut and 128 window acknowledgments. Fresh web/db servers accepted a 64-order batch over the restored network (`acked=64, errors=0`), leaving **42,176** matching rows per tier ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
 
-Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.
+Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.
 
 ## Earlier runs and films
 
@@ -274,7 +274,7 @@ not ours).
 
 ## Honest notes
 
-v11 gate: **ALL CHECKS PASSED** in 272.89 s. Hermetic result: **1,310 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+v11 gate: **ALL CHECKS PASSED** in 339.97 s. Hermetic result: **1,317 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

@@ -5,7 +5,7 @@
 [Report](../docs/demo/concurrent-2026-12-30/REPORT.md) · [Raw driver log](../docs/demo/concurrent-2026-12-30/raw-run.log)
 
 Run `python3 -B scripts/verify_evidence.py --concurrent --explain` from the repository root.
-The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; the hashes and checks do not provide external attestation.
+The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; the hashes and checks do not provide external attestation.
 
 ## Earlier bundle — 28 December 2026 (virtax 0.1.25, rules 13)
 
@@ -200,7 +200,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the v11 gate recorded **1,310 passed, 2 skipped,
+(the two cluster tests); the v11 gate recorded **1,317 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

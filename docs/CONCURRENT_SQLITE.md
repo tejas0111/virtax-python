@@ -84,8 +84,16 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 The verifier checks hashes for the report, run JSON and
 [raw driver log](demo/concurrent-2026-12-30/raw-run.log) (20,446,685 bytes;
 SHA-256 `ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac`).
-`verify_concurrent()` also parses the timestamps and checks the sequence and
-metrics of all 13 progress events against the JSON. `--explain` prints the
+`verify_concurrent()` checks the sequence and metrics of all 13 progress
+events against the run JSON. Each ISO-8601 timestamp must include a time zone.
+Ties are allowed, but timestamps cannot move backwards. After the events,
+the verifier reads the driver's stdout JSON summary and checks status, elapsed
+seconds, cleanup and errors, independent checkpoints, Fleet Cut and fresh-write
+metrics against the run JSON. This compares summary fields, not a second copy
+of every row. Seven regression tests cover invalid or out-of-order timestamps,
+summary mismatches and missing or malformed summaries.
+
+`--concurrent --explain` still prints seven lines covering the
 checked split, five immediate trials, recovery, Fleet Cut, fresh writes and
 log agreement. See the [full output](REVIEW.md).
 

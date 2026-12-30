@@ -1323,21 +1323,68 @@ def _concurrent_progress(run):
     }
 
 
-def _check_concurrent_log(path, progress):
-    # Skip stdout's pretty-printed row arrays; only stderr progress has timestamps.
-    pending = iter(progress)
+def _check_concurrent_summary(stream, run, progress):
+    # Drop the large ledger copies as each section decodes. Only compare summary fields.
+    def discard_rows(section):
+        section.pop("rows", None)
+        return section
+
+    try:
+        summary = json.load(stream, object_hook=discard_rows)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"missing or malformed stdout summary: {exc}") from exc
+
+    def check(section, source, fields, prefix=""):
+        require(isinstance(section, dict), f"stdout summary {prefix or 'root'}: expected object")
+        for key in fields:
+            field = f"{prefix}.{key}" if prefix else key
+            label = f"stdout summary {field}"
+            require(key in section and key in source, f"{label}: missing field")
+            actual, expected = section[key], source[key]
+            if key == "seconds":
+                require(type(actual) in (int, float)
+                        and math.isclose(actual, expected, rel_tol=0, abs_tol=1e-6),
+                        f"{label}: expected {expected}")
+            elif isinstance(expected, dict):
+                check(actual, expected, expected.keys(), field)
+                require(actual.keys() == expected.keys(), f"{label}: unexpected keys")
+            else:
+                require(type(actual) is type(expected) and actual == expected,
+                        f"{label}: expected {expected!r}")
+
+    check(summary, run, ("status", "seconds", "cleanup_ok", "errors", "cleanup_errors"))
+    check(summary.get("independent"), run["independent"], progress["independent"], "independent")
+    fleet = summary.get("fleet")
+    check(fleet, run["fleet"], (
+        "cut_id", "cut_status", "quiesce_commands_executed", "pre_acked", "window_acks",
+        "window_acks_in_restored", "busy_window", "client_busy_window", "counts", "equal",
+    ), "fleet")
+    if "fresh" in fleet:
+        check(fleet["fresh"], run["fleet"]["fresh"], (
+            "count", "client_result", "counts", "equal", "added", "digests",
+        ), "fleet.fresh")
+
+
+def _check_concurrent_log(path, progress, run):
+    previous = None
     with path.open("rb") as stream:
-        for line in stream:
-            if not line.startswith(b"2026-"):
-                continue
-            expected = next(pending, None)
-            parts = line.split(maxsplit=2)
+        for expected in progress:
+            parts = stream.readline().split(maxsplit=2)
             require(len(parts) == 3, f"malformed progress line; expected {expected}")
             stamp, phase, payload = parts
             name = phase.decode()
-            require(name == expected, f"expected {expected or 'end of progress'}, got {name}")
+            require(name == expected, f"expected {expected}, got {name}")
             try:
-                datetime.fromisoformat(stamp.decode())
+                # The driver emits timezone-aware ISO timestamps, sometimes tied to the ms.
+                require(re.fullmatch(rb"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:[0-5]\d)", stamp),
+                        "expected ISO-8601 date, time and offset")
+                timestamp = datetime.fromisoformat(stamp.decode().replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError(f"{name}: invalid timestamp {stamp!r}: {exc}") from exc
+            require(previous is None or timestamp >= previous,
+                    f"{name}: timestamp out of order: {timestamp} precedes {previous}")
+            previous = timestamp
+            try:
                 metrics = json.loads(payload)
                 require(isinstance(metrics, dict), "expected metrics object")
                 for field, value in progress[name].items():
@@ -1358,8 +1405,7 @@ def _check_concurrent_log(path, progress):
                         expect(metrics, **{field: value})
             except (KeyError, ValueError) as exc:
                 raise ValueError(f"{name}: {exc}") from exc
-    missing = next(pending, None)
-    require(missing is None, f"missing {missing} progress event")
+        _check_concurrent_summary(stream, run, progress)
 
 
 def _explain_concurrent(progress):
@@ -1690,7 +1736,7 @@ def verify_concurrent(directory, *, include_explanation=False):
             )
             progress = _concurrent_progress(run)
             artifact = "raw-run.log"
-            _check_concurrent_log(directory / artifact, progress)
+            _check_concurrent_log(directory / artifact, progress, run)
         except (
             OSError, ValueError, KeyError, TypeError, IndexError,
             AttributeError, ArithmeticError, RecursionError,

@@ -607,7 +607,7 @@ def test_concurrent_explain():
         assert outcome in result.stdout
 
 
-@pytest.mark.parametrize("change", ["mismatch", "missing", "duplicate"])
+@pytest.mark.parametrize("change", ["mismatch", "missing", "duplicate", "backwards", "invalid"])
 def test_concurrent_rehashed_progress(tmp_path, change):
     src = ROOT / "docs/demo/concurrent-2026-12-30"
     if not src.exists():
@@ -621,6 +621,9 @@ def test_concurrent_rehashed_progress(tmp_path, change):
                     continue
                 if change == "duplicate":
                     altered.write(line)
+                elif change in ("backwards", "invalid"):
+                    day = b"29" if change == "backwards" else b"32"
+                    line = line.replace(b"2026-12-30T", b"2026-12-" + day + b"T")
                 else:
                     prefix, payload = line.split(b" fair-1 ")
                     metrics = json.loads(payload)
@@ -633,7 +636,36 @@ def test_concurrent_rehashed_progress(tmp_path, change):
     assert "FAIL raw-run.log:" in result.stdout and "fair-1" in result.stdout
     if change == "mismatch":
         assert "window_acks" in result.stdout
+    if change in ("backwards", "invalid"):
+        assert "timestamp" in result.stdout
     assert "42,112" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    "before, after, reason",
+    [
+        (b'"web": 135', b'"web": 136', "independent.counts.web"),
+        (b'"acked": 64', b'"acked": 63', "fleet.fresh.client_result.acked"),
+        (b'"cleanup_ok": true', b'"cleanup_ok": 1', "cleanup_ok"),
+        (b"{", b"", ""),
+        (b"{", b"{broken", ""),
+    ],
+)
+def test_concurrent_rehashed_stdout_summary(tmp_path, before, after, reason):
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    log = bundle / "raw-run.log"
+    progress, separator, body = log.read_bytes().partition(b"\n{")
+    assert separator and before in b"{" + body
+    summary = (b"{" + body).replace(before, after, 1) if after else b""
+    log.write_bytes(progress + b"\n" + summary)
+    _rehash_manifest(bundle, log.name)
+    result = run("--concurrent", "--dir", bundle)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "FAIL raw-run.log:" in result.stdout and "stdout summary" in result.stdout
+    assert reason in result.stdout
 
 
 @pytest.mark.parametrize(

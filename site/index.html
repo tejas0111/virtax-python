@@ -57,7 +57,7 @@
         <a href="#result" class="solid">Verify v11</a>
         <a href="#film" class="ghost" id="play-proof" data-play="#film video">Watch 29 Dec film</a>
       </p>
-      <p class="facts"><span>135 &rarr; 276</span> web/cache repair &middot; <span>5/5</span> immediate splits &middot; <span>42,112</span> equal Fleet Cut rows &middot; <span>42,176</span> fresh rows &middot; <span>1,310</span> tests passed</p>
+      <p class="facts"><span>135 &rarr; 276</span> web/cache repair &middot; <span>5/5</span> immediate splits &middot; <span>42,112</span> equal Fleet Cut rows &middot; <span>42,176</span> fresh rows &middot; <span>1,317</span> tests passed</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Earlier run &middot; 29 Dec 2026 &middot; not the v11 trial</p>
@@ -124,7 +124,7 @@
       <div class="metric"><span class="bar"></span><div class="value">42,112 per tier</div><div class="label">Fleet Cut restored equal payload-digested rows across web, cache and db, covering all 41,984 pre-cut acknowledgments and all 128 window acknowledgments. Admission saw 27 client-visible <code>busy</code> refusals; the 8 concurrent clients reached max 9 active requests.</div></div>
       <div class="metric"><span class="bar"></span><div class="value">42,176 per tier</div><div class="label">fresh db + web servers started on the restored SQLite files accepted a 64-order 8-thread concurrent batch over the restored network path (<code>acked=64, errors=0</code>), leaving all three SQLite files equal. Workload JSON embeds raw rows and ack id sets; the offline verifier recomputes digests, counts, coverage and retained payloads.</div></div>
     </div>
-    <p>On 30 Dec, v11 completed in 230.917 s with no errors and successful cleanup. The five immediate pairs came from one write stream, not five independent experiments. Beyond the three file hashes, the verifier checks the order and metrics of all 13 timestamped progress events against the JSON. <code>--explain</code> prints the checked outcomes below. The operator captured the log and generated the hashes; this is not external attestation.</p>
+    <p>On 30 Dec, v11 completed in 230.917 s with no errors and successful cleanup. The five immediate pairs came from one write stream, not five independent experiments. Beyond the three file hashes, the verifier checks the order and metrics of all 13 progress events against the run JSON. ISO-8601 timestamps must include a time zone and never move backwards. The verifier also compares the trailing stdout JSON summary with the run for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. <code>--explain</code> prints the checked outcomes below. The operator captured the log and generated the hashes; this is not external attestation.</p>
     <p class="cta"><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">Concurrent SQLite report</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CONCURRENT_SQLITE.md">Workload details</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/concurrent-orders.json">Run JSON</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/raw-run.log">Raw driver log (20 MB)</a></p>
@@ -341,7 +341,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker).
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 reports from 28 Dec</a>
         and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,310</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,317</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -462,8 +462,8 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,310 passed, 2 skipped, 1 xfailed</strong>
-        <p>ALL CHECKS PASSED in 272.89 s. Hermetic checks over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
+        <strong>1,317 passed, 2 skipped, 1 xfailed</strong>
+        <p>ALL CHECKS PASSED in 339.97 s. Hermetic checks over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
     </div>

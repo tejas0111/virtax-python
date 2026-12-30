@@ -11,7 +11,7 @@ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --e
 python3 -B scripts/verify_evidence.py                          # PASS: 24 JSON files passed, build 8c7846ee18fee6db (26 Dec pinned bundle)
 ```
 
-For the first command, the verifier compares all 13 timestamped progress events (order and metrics) with the run JSON. `--explain` reports the checked split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; this is not external attestation. See [tamper tests](../tests/test_verify_evidence.py).
+The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` reports the checked split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; this is not external attestation. See [tamper tests](../tests/test_verify_evidence.py).
 
 - [Fleet Cut](TRANSACTION.md): three networked tiers plus an external client on
   one worker. Back-to-back independent points (~4.1 s apart) restored 5 / 25 / 45
@@ -33,7 +33,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. v11 gate: ALL CHECKS PASSED in 272.89 s. `pytest -q`: 1,310 passed, 2 skipped, 1 xfailed.
+Run the benchmark and recovery scripts separately from the core proof. v11 gate: ALL CHECKS PASSED in 339.97 s. `pytest -q`: 1,317 passed, 2 skipped, 1 xfailed.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,

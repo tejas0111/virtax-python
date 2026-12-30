@@ -8,7 +8,7 @@
 python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
-The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The log is operator-captured, not external attestation.
+The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The log is operator-captured, not external attestation.
 
 **Prior transaction run — 28 Dec 2026, on virtax 0.1.25 (build `14b855de77d891b0`, rules 13):** independent checkpoints restored web, db and cache at 6 / 34 / 42 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.
 
@@ -36,7 +36,7 @@ In that 28 Dec run, both methods kept every order acknowledged before capture: 6
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; v11 verifier pass; 1,310 tests passed](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; v11 verifier pass; 1,317 tests passed](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [28 Dec real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -175,7 +175,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python3 -m virtax_flow guest-hooks --simulate
 python3 examples/memory_live_state.py
-pytest -q                        # 1310 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1317 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -289,12 +289,12 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-v11 gate: **ALL CHECKS PASSED** — **1,310 passed, 2 skipped, 1 xfailed** in 272.89 s. The secret scan was clean.
-The suite collected 1,313 tests without cluster credentials:
+v11 gate: **ALL CHECKS PASSED** — **1,317 passed, 2 skipped, 1 xfailed** in 339.97 s. The secret scan was clean.
+The suite collected 1,320 tests without cluster credentials:
 
 ```sh
 pytest -q
-# 1310 passed, 2 skipped, 1 xfailed
+# 1317 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).
