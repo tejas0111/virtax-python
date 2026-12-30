@@ -98,7 +98,7 @@
     <strong>Scope and versions.</strong>
     <ul>
       <li><strong>Hardware:</strong> every real-cluster number below was measured on a <strong>single-node, one-worker</strong> KVM host (8 vCPU / 32 GiB, 2 members <code>worker-0</code> + <code>ingress-0</code>); multi-worker placement/failover is untested on real hardware.</li>
-      <li><strong>Two live runs:</strong> the checked evidence bundle is the 28 Dec 2026 <strong>virtax 0.1.25</strong> run (build <code>14b855de77d891b0</code>, rules&nbsp;13, 24 checked JSON reports; Fleet Cut restored 5,404, next 5,405). The primary 1:49 screen-recording film is a separate live 29 Dec run (pre-cut 5,446, restored 5,456, next 5,457). Counts differ slightly because orders keep arriving during each run; both restore equal ledgers with every pre-cut acknowledgement. The SDK adapter tracks 0.1.23 and the vendored protos are byte-identical to official 0.1.23–0.1.25 (30/30).</li>
+      <li><strong>Two live runs:</strong> the checked evidence bundle is the 28 Dec 2026 <strong>virtax 0.1.25</strong> run (build <code>14b855de77d891b0</code>, rules&nbsp;13, 24 checked JSON reports; Fleet Cut restored 5,404, next 5,405). The primary 1:49 screen-recording film is a separate live 29 Dec run (pre-cut 5,446, restored 5,456, next 5,457). Counts differ slightly because orders keep arriving during each run; both restore equal ledgers with every pre-cut acknowledgement. The source and vendored protos are synced to 0.1.27 (rules 15) and byte-identical to official 0.1.27 (30/30); the real-cluster evidence above was captured on 0.1.25 (rules 13).</li>
       <li><strong>Earlier pinned run:</strong> 26 Dec 2026, <strong>virtax 0.1.21</strong> (build <code>8c7846ee18fee6db</code>, rules&nbsp;10), kept for reproducibility.</li>
       <li><strong>Capacity:</strong> rules&nbsp;13 uses conservative shared-layer accounting (<code>layer_accounting="conservative_shared_layers"</code>) because node inventory exposes no layer graph — see the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">upgrade notes</a>.</li>
       <li><strong>Media:</strong> the primary 1:49 film is an <strong>actual screen recording</strong> of a live 29 Dec Fleet Cut run (boot wait skipped, 1.5×/2.5× speed, output unedited); the 87 s summary film is a <strong>motion reconstruction</strong> of the 28 Dec checked bundle; the 139.87 s archive is an actual capture of an earlier 26 Dec run whose recovery failed (disclosed); the 58 s / 89 s overview films and 204-event replay are labeled fake-plane simulations.</li>
@@ -429,7 +429,7 @@ with explore(client, machine.id, plans) as run:
     <div class="evidence-grid">
       <div>
         <strong>27 / 27</strong>
-        <p>semantic checks agree between this SDK and the official <code>virtax</code> 0.1.23/0.1.25 SDKs
+        <p>semantic checks agree between this SDK and the official <code>virtax</code> 0.1.27 SDK (and earlier 0.1.23/0.1.25 runs)
           against the same fake — and caught a real interop defect in bidi stream metadata.
           This checks the two clients against each other on the fake, <em>not</em> fidelity to a
           real cluster.</p>
