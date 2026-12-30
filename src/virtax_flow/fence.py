@@ -285,8 +285,11 @@ class AdmissionFence:
         if self._store is None:
             return
         try:
+            exists = self._store.state_path.exists()
             state = self._store.load()
             if not state:
+                if exists:
+                    raise ValueError("empty fence state")
                 return
             self._token_counter = int(state.get("token_counter", self._token_counter))
             released = state.get("released_cuts", [])
@@ -434,9 +437,14 @@ class AdmissionFence:
     def drain(self, timeout: Any = None, *, deadline: Any = None) -> DrainResult:
         target = self._normalize_deadline(deadline, timeout)
         with self._lock:
-            if not self._cond.wait_for(lambda: self._active == 0, timeout=max(0.0, target - time.monotonic())):
+            remaining = target - time.monotonic()
+            if remaining <= 0:
+                return DrainResult(ok=False, active=self._active, timed_out=True, error="deadline expired")
+            if not self._cond.wait_for(lambda: self._active == 0, timeout=remaining):
                 active = self._active
                 return DrainResult(ok=False, active=active, timed_out=True, error="drain timeout")
+            if time.monotonic() > target:
+                return DrainResult(ok=False, active=0, timed_out=True, error="deadline expired")
             return DrainResult(ok=True, active=0, timed_out=False, error=None)
 
     def flush(
@@ -649,7 +657,7 @@ class AdmissionFence:
                 participants=self._participants,
                 active=0,
                 flushed=False,
-                timed_out=False,
+                timed_out=flush_result.error == "flush timeout",
                 error=flush_result.error or "flush failed",
             )
 
@@ -1248,7 +1256,11 @@ def _cli_status(args: argparse.Namespace) -> int:
     fence = AdmissionFence(state_dir=state_dir)
     status = fence.status()
     store = FenceStore(state_dir)
-    data = {"state": store.load(), "status": status.as_dict()}
+    try:
+        raw_state: Any = store.load()
+    except ValueError as error:
+        raw_state = {"error": str(error)}
+    data = {"state": raw_state, "status": status.as_dict()}
     print(json.dumps(data, sort_keys=True, indent=2))
     return 0
 

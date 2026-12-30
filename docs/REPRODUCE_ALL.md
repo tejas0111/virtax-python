@@ -115,14 +115,13 @@ python3 scripts/make_manifest.py evidence/cluster-2026-12-28-0125 \
 
 `make_manifest.py` writes `MANIFEST.json` with the SHA-256 of every file in the
 bundle (excluding `MANIFEST*`), the Dockerfile digest and bundle metadata; it
-reproduces the committed MANIFEST file map. Copy raw logs into the bundle if
-desired before generating it. **Note:** `make_manifest.py` generates integrity
+reproduces the committed MANIFEST file map. The retained terminal logs (`proof-live.log`, `proof-remaining.log`, `proof-tx-fleet-rerun.log`, `proof-extras-partial.log`) are required by the rules-13 verifier: copy the generated reports and those raw logs into `evidence/cluster-2026-12-28-0125/` (overwriting the committed copies) before generating `MANIFEST.json`; `verify_evidence.py --dir .` verifies the staged checkout. **Note:** `make_manifest.py` generates integrity
 hashes only; it is operator-run and is not an external attestation.
 
 ### 8. Verify
 
 ```bash
-python3 scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+python3 scripts/verify_evidence.py --dir . --explain
 # PASS: 24 JSON files passed, build 14b855de77d891b0
 python3 scripts/verify_evidence.py --film
 # PASS: film artifacts, 8 hashed files, build 14b855de77d891b0

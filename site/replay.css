@@ -94,7 +94,7 @@
 .toggle { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .toggle input { accent-color: var(--signal); }
 .dag-scroll { max-height: 460px; overflow: auto; border: 1px solid var(--rule); border-radius: 4px; }
-#dag { display: block; width: 680px; max-width: none; height: auto; }
+#dag { display: block; width: 780px; max-width: none; height: auto; }
 .dag-node { cursor: pointer; }
 .dag-node:hover rect { stroke-width: 3; }
 .dag-node.dead rect { stroke-dasharray: 3 2; }
@@ -108,6 +108,7 @@
 }
 .dag-legend .lg { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .lg.machine { background: var(--ink); }
+.lg.network { background: #6e675c; }
 .lg.point { background: var(--signal); }
 .lg.disk { background: var(--sage); }
 .lg.port { background: var(--signal); }

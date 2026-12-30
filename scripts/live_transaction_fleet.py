@@ -578,7 +578,7 @@ def run(client, *, timeout: float = 480.0, progress: bool = False) -> dict[str, 
                 post_orders = post["orders"]
                 fleet["post_orders"] = len(post_orders)
                 fleet["busy_replies"] = post["busy"] - pre["busy"]
-                if not cut.quiesce_commands_executed or not fleet["busy_replies"]:
+                if not cut.quiesce_commands_executed or fleet["busy_replies"] <= 0:
                     errors.append("missing hook or client fence evidence")
                 fleet["prefix_of_post"] = post_orders[: len(restored)] == restored
                 if not fleet["prefix_of_post"]:

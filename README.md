@@ -135,7 +135,7 @@ python -m http.server -d site  # landing page, interactive replay and docs on :8
 
 **Capacity gate without editing a manifest:** `python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json` discovers ready same-memory points (read-only `Point.List`), runs the N−1 proof and saves the generated manifest; use `--points pnt_a,pnt_b` to choose explicitly.
 
-**Actions → "live cluster proof" → Run workflow** defaults to `mode=remote` with `VIRTAX_API` and `VIRTAX_API_KEY` secrets; no KVM needed. `mode=install` needs a KVM-capable `runner` with kernel 6.17+ to provision single-node virtax 0.1.21, plus a pullable [guest service image](docs/FINAL_HANDOFF.md) via `guest_service_image`. Both modes and `./scripts/prove-live.sh` produce twelve reports: `conformance`, `benchmark`, `differential`, `bisect`, `state-fidelity`, `lineage`, `schedules`, `horizon`, `guest-hooks`, `fleet-cut`, `transaction-live` (single guest) and `transaction-fleet` (three networked guests + client), plus `cluster-info.txt`. Fleet Cut creates three machines when `virtax-flow` is registered, verifies quiesce/resume audits, labels and cleanup, or writes an honest `unavailable` report. Schedules/horizon must exit 1 with successful cleanup; `guest-hooks --optional` reports `verified` only with hook evidence. See [cluster setup](docs/RUNNING_ON_A_CLUSTER.md).
+**Actions → "live cluster proof" → Run workflow** defaults to `mode=remote` with `VIRTAX_API` and `VIRTAX_API_KEY` secrets; no KVM needed. `mode=install` needs a KVM-capable `runner` with kernel 6.17+ to provision single-node virtax 0.1.21, plus a pullable [guest service image](docs/FINAL_HANDOFF.md) via `guest_service_image`. Both modes and `./scripts/prove-live.sh` produce twelve reports: `conformance`, `benchmark`, `differential`, `bisect`, `state-fidelity`, `lineage`, `schedules`, `horizon`, `guest-hooks`, `fleet-cut`, `transaction-live` (single guest) and `transaction-fleet` (three networked guests + client), plus `cluster-info.txt` in Actions (the local script writes the twelve JSON reports; add metadata per [Reproduce all](docs/REPRODUCE_ALL.md)). Fleet Cut creates three machines when `virtax-flow` is registered, verifies quiesce/resume audits, labels and cleanup, or writes an honest `unavailable` report. Schedules/horizon must exit 1 with successful cleanup; `guest-hooks --optional` reports `verified` only with hook evidence. See [cluster setup](docs/RUNNING_ON_A_CLUSTER.md).
 
 `python -m virtax_flow doctor` checks address, connection, build and leader (never prints the key); `conformance` runs 13 semantic checks with `--json report.json`; `state-fidelity --json state-fidelity.json` measures real `/proc` processes, sockets, memory and hashes across a point and warm fork ([state fidelity](docs/GUEST_STATE.md), [guest service](docs/GUEST_SERVICE.md)). Use the [N-1 capacity gate](docs/CAPACITY.md) with [example point IDs](examples/capacity-fleet.json) for fits now and after one worker loss. `scripts/differential.py` runs both SDKs on the fake: 27/27 checks agree ([report](docs/research/competition/differential-report.md)), validating client agreement, not cluster fidelity; it caught a real bidi-stream initial-metadata interop defect.
 
@@ -181,6 +181,8 @@ machine = client.machine.create(
 try:
     print(client.machine.exec(machine.id, ["hostname"]).text)   # web-1
 finally:
+    client.machine.stop(machine.id)
+    client.machine.until(machine.id, "stopped", timeout=60)
     client.machine.remove(machine.id, disks="all")
     client.network.remove(network.id)
     client.close()
@@ -291,4 +293,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security: [SECURITY.md](SECURITY.md). Ch
 
 ## License
 
-Apache-2.0. The vendored protos are from [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax), under its own license; kept verbatim apart from the three documented name fixes.
+Apache-2.0. The vendored protos are from [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) (upstream license terms apply, see its repository); kept verbatim apart from the one remaining documented name fix in `proto/README.md`.

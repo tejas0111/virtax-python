@@ -154,13 +154,20 @@ def benchmark(
     rounds: int = 3,
 ) -> int:
     """Measure fork steps on a real cluster; refuse timings from a fake."""
+    if rounds < 1:
+        print("benchmark  FAIL  --rounds must be at least 1")
+        return 2
     try:
         client = Client(endpoint, api_key, timeout=600)
     except BadEndpoint as error:
         print(f"benchmark  FAIL  {error}")
         return 1
     try:
-        result = run_benchmark(client, rounds=rounds)
+        try:
+            result = run_benchmark(client, rounds=rounds)
+        except VirtaxError as error:
+            print(f"benchmark  FAIL  {error}")
+            return 1
     finally:
         client.close()
     print(result.format())
@@ -1143,10 +1150,16 @@ def guest_service_cmd(
 
     core = GuestServiceCore("virtax-flow")
     if config is not None or paths:
-        data = json.loads(config) if config else {}
-        if paths:
-            data["paths"] = [str(path) for path in paths]
-        core.configure(json.dumps(data), os.environ.get("VIRTAX_MACHINE", ""), 0)
+        try:
+            data = json.loads(config) if config else {}
+            if not isinstance(data, dict):
+                raise ValueError("config must be a JSON object")
+            if paths:
+                data["paths"] = [str(path) for path in paths]
+            core.configure(json.dumps(data), os.environ.get("VIRTAX_MACHINE", ""), 0)
+        except (json.JSONDecodeError, ValueError) as error:
+            print(f"guest-service: invalid configuration: {error}", file=sys.stderr)
+            return 2
     target = socket_path or "/run/virtax/services/virtax-flow.sock"
     print(f"virtax-flow guest service listening on {target}", flush=True)
     return serve_forever(target, core)

@@ -32,6 +32,10 @@ def test_timed_out_quiesce_can_finish_after_late_drain() -> None:
     retried = fence.quiesce("late", drained_seq=4, timeout=1)
     assert retried.ok
     assert retried.drained_seq == 4
+    expired = AdmissionFence().quiesce(
+        "expired", drained_seq=1, deadline=time.monotonic() - 1
+    )
+    assert not expired.ok and expired.timed_out and expired.token is None
 
 
 def test_corrupt_state_file_fails_closed(tmp_path) -> None:
@@ -45,6 +49,10 @@ def test_corrupt_state_file_fails_closed(tmp_path) -> None:
     assert reopened.fenced
     assert not reopened.admit().allowed
     assert not reopened.resume("cut", tokens=[1], seqs=[3]).ok
+    # An empty-but-present state file is also corrupt, not a fresh store.
+    (state_dir / "state.json").write_text("{}")
+    empty = AdmissionFence(state_dir=state_dir)
+    assert empty.fenced and not empty.admit().allowed
     # An operator can still start a fresh, explicitly named cut to recover.
     assert reopened.quiesce("recovered", drained_seq=3).ok
 

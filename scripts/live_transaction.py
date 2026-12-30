@@ -273,7 +273,7 @@ def run(client, *, timeout: float = 180.0) -> dict[str, Any]:
             if torn or independent["next"] is None:
                 independent["next"] = next_result
                 independent["next_point"] = point
-            independent["torn"] = torn
+            independent["torn"] = independent["torn"] or torn
             if independent["torn"] and attempt >= 1:
                 break
         independent.setdefault("parsed", [])

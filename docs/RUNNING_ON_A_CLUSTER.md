@@ -131,7 +131,7 @@ disks, machines, `until`, points and forks, ports, typed failures and secrets.
 Each check cleans up after itself and reports its own failure.
 
 `python -m virtax_flow benchmark` measures cold boot, capture, disk copy and
-starting from a point on a real cluster and saves `benchmark.json`. It refuses
+starting from a point on a real cluster and with `--json benchmark.json` saves `benchmark.json`. It refuses
 to report timings from the fake, since a fake has no hypervisor.
 
 ## Run it from GitHub Actions
@@ -158,6 +158,7 @@ machine = client.machine.create(boot.id, args=["httpd", "-f", "-p", "8080"],
 print(machine.id, machine.phase, machine.on)
 print(client.machine.exec(machine.id, ["hostname"]).text)
 client.machine.stop(machine.id)
+client.machine.until(machine.id, "stopped", timeout=60)
 client.machine.remove(machine.id, disks="boot")
 client.network.remove(network.id)
 client.close()
@@ -199,7 +200,7 @@ Record the two points as `capacity-manifest.json` (version 1,
 Final verification:
 
 ```bash
-python scripts/verify_evidence.py
+python scripts/verify_evidence.py --dir .
 # PASS: 24 JSON files passed, build <build>
 ```
 

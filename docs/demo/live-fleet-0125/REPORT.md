@@ -31,10 +31,12 @@ Guarantee boundary: the cut window recorded 11 acknowledgements; 10 are in the
 restored ledgers (orders 5,447–5,456, timestamps 0.000–0.177 s after the first
 in-window ack) and the 11th (order 5,457, timestamped 1.939 s after the first
 in-window ack and 0.019 s before the cut call's 1.958 s return) is outside the
-restored prefix. Admission is closed until Resume, so this is a post-Resume
-write outside the captured point, rolled back by the restore — it is then the
-fresh-stack next order 5,457. The JSON records client timestamps, not an
-independent Resume timestamp (a consistency pattern). Fleet Cut protects
+restored prefix. (The 1.939 s and 1.958 s figures come from different time
+origins, so their small difference is not an independent Resume timestamp.)
+Admission is closed until Resume, so this is a post-Resume write outside the
+captured point, rolled back by the restore — it is then the fresh-stack next
+order 5,457. The JSON records client timestamps, not an independent Resume
+timestamp (a consistency pattern). Fleet Cut protects
 orders acknowledged before admission closes at Quiesce; the horizon experiment
 is a separate SQLite schema-migration compatibility check, not evidence about
 post-Resume writes.

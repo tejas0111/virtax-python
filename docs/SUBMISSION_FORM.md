@@ -30,8 +30,8 @@ current revision:
 > the hood it drives `Machine/Capture`, `Point/Ready`, `Disk/Copy`,
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
 > `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
-> `Configure`/`Hook` over Unix-socket gRPC through a vendored official Python SDK
-> adapter synced to virtax 0.1.23 (descriptors byte-identical to official 0.1.23 through 0.1.25, 30/30 each; 0 live 0.1.25 differential differences; 13/13
+> `Configure`/`Hook` over Unix-socket gRPC through a Python SDK adapter whose vendored
+> protos are synced to virtax 0.1.23 (descriptors byte-identical to official 0.1.23 through 0.1.25, 30/30 each; 0 live 0.1.25 differential differences; 13/13
 > conformance against the live 0.1.25 cluster). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and a 24-file offline verifier for the latest bundle
