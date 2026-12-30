@@ -1,16 +1,16 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026, ~17:44 UTC (cycle 670)._ Written so the required
+_Last verified: 30 December 2026, ~18:13 UTC (cycle 671)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  verified at `cae74d2`; GitHub Actions CI verified `success`.
+  verified at `5db081c`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
-  through `b226d54`; Pages verified `built`. Live homepage checked 30 Dec:
-  135 → 276, 4 of 154, 5/5, 42,112, 42,176 and `python3` commands.
+  through `c0d48d9`; Pages verified `built`. Live homepage checked 30 Dec:
+  1,310 tests, 42,112 rows, 5/5 splits, `raw-run.log` and the `python3` command.
   Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
@@ -43,7 +43,8 @@ submitter at <https://virtax.dev/hackathon/submit>.
     five immediate trials, recovery, Fleet Cut, fresh writes and log agreement.
     Four new verifier tests bring the suite to 1,313 collected tests.
     The operator captured driver stdout/stderr (20,446,685 bytes, SHA-256
-    `ab467120…`). Cycle 670 (before the log cross-check): FreeAI verifier READY; 142 focused tests passed.
+    `ab467120…`). The verifier suite passed 142 tests. FreeAI approved the
+    stable tree after 175 focused tests passed.
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
@@ -141,6 +142,7 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 662 (before recovery/fail-closed/fair fixes) | 9.5/9/8.5 = 27 | 8/8/9 = 25 | 8.7/10 (~26) | 26.0 |
 | 667 (`a4a4fbb`, before judge-path fix) | 9/8/8 = 25 | 9/8/8 = 25 | 7.0/10 (~21) | 23.7 |
 | 668 (`8f15b42`, before verifier and recovery wording fixes) | 9/9/8 = 26 | 7/8/7 = 22 | 8.3/10 (~25) | 24.3 |
+| 670 (`8cc3703`, v11 before log and chronology fixes) | 9.5/9/9 = 27.5 | 8/7/8 = 23 | 8.4/10 (~25) | 25.2 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Skeptic scores are overall /10 and approximated to /30 in the mean.
@@ -148,7 +150,9 @@ The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
 pointed judges to the 30 Dec v10 concurrent-SQLite report and verifier.
 Cycle 668 reviewed that judge path before `69cd4d8` tightened Fleet Cut
 acknowledgment checks and clarified the limits of db-log repair.
-Cycle 668 remains the latest blind panel; v11 has not been scored. See `docs/PROGRESS.md` for panel details.
+The cycle 670 panel reviewed v11 before `5db081c` added the semantic log
+check and seven-line explanation, corrected submission chronology and made
+the v11 report and raw log the homepage focus. See `docs/PROGRESS.md`.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
@@ -172,8 +176,8 @@ judge and are not used as a ranking.
    no layer graph); incomplete inventory can yield `deficit` by tested design.
 7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
 8. The v11 artifact includes raw rows and an operator-captured driver log,
-   not external attestation. Five immediate pairs on one write stream do
-   not establish a divergence rate.
+   not external attestation. The comparison is asymmetric: five immediate
+   pairs on one write stream do not establish a divergence rate.
 9. Cycle 669 fixed false acknowledgments for duplicate IDs with different
    payloads (`a4a6260`). Local TCP tests exercise conflicting payloads;
    v11 uses unique IDs. See `docs/CONCURRENT_SQLITE.md`.
