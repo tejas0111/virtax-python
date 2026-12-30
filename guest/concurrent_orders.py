@@ -169,28 +169,29 @@ def serve_web(workdir: Path, port: int, db_port: int) -> None:
             oid = parts[1]
             payload = parts[2] if len(parts) > 2 else ""
             admitted = state.enter()
+            if not admitted:
+                # Refused requests never registered as active: never call leave().
+                with contextlib.suppress(OSError):
+                    REFUSED.write_text(oid)
+                    self.wfile.write(f"busy {oid}\n".encode())
+                return
             try:
-                if not admitted:
-                    with contextlib.suppress(OSError):
-                        REFUSED.write_text(oid)
-                    reply = f"busy {oid}"
+                host = DB_HOST_FILE.read_text().strip() if DB_HOST_FILE.is_file() else state.db_host
+                db_reply = ""
+                for _ in range(5):
+                    try:
+                        db_reply = _send_db(host, db_port, oid, payload)
+                        break
+                    except OSError:
+                        time.sleep(0.02)
+                if db_reply != f"ok {oid}":
+                    reply = f"error db {db_reply}"
                 else:
-                    host = DB_HOST_FILE.read_text().strip() if DB_HOST_FILE.is_file() else state.db_host
-                    db_reply = ""
-                    for _ in range(5):
-                        try:
-                            db_reply = _send_db(host, db_port, oid, payload)
-                            break
-                        except OSError:
-                            time.sleep(0.02)
-                    if db_reply != f"ok {oid}":
-                        reply = f"error db {db_reply}"
-                    else:
-                        insert_order(workdir / "web.sqlite", oid, payload)
-                        insert_order(workdir / "cache.sqlite", oid, payload)
-                        with state.lock:
-                            state.served += 1
-                        reply = f"ack {oid}"
+                    insert_order(workdir / "web.sqlite", oid, payload)
+                    insert_order(workdir / "cache.sqlite", oid, payload)
+                    with state.lock:
+                        state.served += 1
+                    reply = f"ack {oid}"
                 with contextlib.suppress(OSError):
                     self.wfile.write((reply + "\n").encode())
             finally:
@@ -352,6 +353,7 @@ def run_dump(workdir: Path) -> int:
         "files": {name: [oid for oid, _ in data or []] for name, data in rows.items()},
         "counts": {name: len(data or []) for name, data in rows.items()},
         "sha256": {name: digest(data) for name, data in rows.items()},
+        "rows": {name: [[oid, payload] for oid, payload in data or []] for name, data in rows.items()},
     }
     print(json.dumps(result, sort_keys=True), flush=True)
     return 0

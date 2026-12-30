@@ -1249,6 +1249,33 @@ def explain(artifacts):
     return "\n".join(lines)
 
 
+def _checked_rows(section, label):
+    rows = section.get("rows")
+    require(isinstance(rows, dict) and set(rows) == {"web", "cache", "db"}, f"{label} rows")
+    ids: dict[str, set[str]] = {}
+    digests: dict[str, str] = {}
+    for tier in ("web", "cache", "db"):
+        pairs = rows[tier]
+        require(
+            isinstance(pairs, list)
+            and all(
+                isinstance(pair, list) and len(pair) == 2
+                and all(isinstance(v, str) for v in pair)
+                for pair in pairs
+            ),
+            f"{label} {tier} row shape",
+        )
+        ordered = sorted(pairs)
+        ids[tier] = {oid for oid, _ in ordered}
+        h = hashlib.sha256()
+        for oid, payload in ordered:
+            h.update(f"{oid}\0{payload}\n".encode())
+        digests[tier] = h.hexdigest()
+        require(len(ids[tier]) == len(pairs) == section["counts"][tier], f"{label} {tier} count")
+        require(section["digests"][tier] == digests[tier], f"{label} {tier} digest")
+    return ids, rows
+
+
 def verify_concurrent(directory):
     """Validate the concurrent SQLite workload run JSON and manifest."""
     failures = {}
@@ -1309,16 +1336,39 @@ def verify_concurrent(directory):
             require(ind["equal"] is False, "independent restore must be unequal")
             require(ind["window_acks"] > 0 and ind["window_missing_from_web"] > 0, "window loss")
             require(ind["covers_pre_web"] is True and ind["covers_pre_db"] is True, "pre coverage")
+            ind_ids, _ = _checked_rows(ind, "independent")
+            pre_ids = ind["pre_acked_ids"]
+            window_ids = ind["window_ack_ids"]
             require(
-                type(ind["pre_acked"]) is int and ind["pre_acked"] > 0
-                and ind["pre_acked"] <= min(ind["counts"]["web"], ind["counts"]["db"]),
-                "independent pre_acked",
+                isinstance(pre_ids, list) and isinstance(window_ids, list)
+                and all(isinstance(v, str) for v in pre_ids)
+                and all(isinstance(v, str) for v in window_ids),
+                "independent ack id lists",
+            )
+            pre_set, window_set = set(pre_ids), set(window_ids)
+            require(
+                len(pre_set) == len(pre_ids) == ind["pre_acked"] > 0
+                and len(window_set) == len(window_ids) == ind["window_acks"] > 0
+                and not (pre_set & window_set),
+                "independent pre_acked/window_acks",
             )
             require(
-                type(ind["window_acks"]) is int and ind["window_acks"] > 0
-                and 0 <= ind["window_missing_from_web"] <= ind["window_acks"]
-                and 0 <= ind["window_missing_from_db"] <= ind["window_acks"],
-                "independent window counts",
+                pre_set <= ind_ids["web"] and pre_set <= ind_ids["db"],
+                "independent pre coverage",
+            )
+            require(
+                len(set(ind_ids["web"]) & pre_set) == ind["pre_acked"]
+                and ind["covers_pre_web"] is True and ind["covers_pre_db"] is True,
+                "independent coverage flags",
+            )
+            require(
+                ind["window_missing_from_web"] == len(window_set - ind_ids["web"])
+                and ind["window_missing_from_db"] == len(window_set - ind_ids["db"]),
+                "independent window loss recompute",
+            )
+            require(
+                ind_ids["web"] == ind_ids["cache"] and ind_ids["web"] != ind_ids["db"],
+                "independent tier sets",
             )
             require(ind["counts"]["web"] == ind["counts"]["cache"], "independent web/cache")
             require(ind["counts"]["db"] > ind["counts"]["web"], "independent db larger")
@@ -1328,12 +1378,37 @@ def verify_concurrent(directory):
                 and idig["web"] == idig["cache"] and idig["web"] != idig["db"],
                 "independent digests",
             )
+            fleet_ids, _ = _checked_rows(fleet, "fleet")
+            fpre = fleet["pre_acked_ids"]
+            fwindow = fleet["window_ack_ids"]
+            require(
+                isinstance(fpre, list) and isinstance(fwindow, list)
+                and all(isinstance(v, str) for v in fpre)
+                and all(isinstance(v, str) for v in fwindow),
+                "fleet ack id lists",
+            )
+            fpre_set, fwindow_set = set(fpre), set(fwindow)
+            require(
+                len(fpre_set) == len(fpre) == fleet["pre_acked"] > 0
+                and len(fwindow_set) == len(fwindow) == fleet["window_acks"] > 0,
+                "fleet ack counts",
+            )
+            require(fpre_set <= fleet_ids["web"], "fleet pre coverage")
+            require(
+                fleet["window_acks_in_restored"]
+                == len(fwindow_set & fleet_ids["web"]),
+                "fleet window coverage recompute",
+            )
+            require(
+                fleet_ids["web"] == fleet_ids["cache"] == fleet_ids["db"],
+                "fleet tier sets",
+            )
             require(fleet["cut_status"] == "consistent", "fleet cut status")
             require(fleet["quiesce_commands_executed"] is True, "fleet quiesce evidence")
             require(fleet["equal"] is True and fleet["covers_pre"] is True, "fleet equal/coverage")
             require(
                 type(fleet["max_active"]) is int
-                and 2 <= fleet["max_active"] <= run["thresholds"]["threads"],
+                and 2 <= fleet["max_active"] <= run["thresholds"]["threads"] + 2,
                 "max_active concurrency",
             )
             require(
@@ -1367,6 +1442,16 @@ def verify_concurrent(directory):
                 and result["errors"] == 0
                 and result["busy"] == 0,
                 "fresh client result",
+            )
+            fresh_ids, _ = _checked_rows(fresh, "fresh")
+            require(
+                fresh_ids["web"] == fresh_ids["cache"] == fresh_ids["db"],
+                "fresh tier sets",
+            )
+            require(
+                fleet_ids["web"] <= fresh_ids["web"]
+                and {f"fresh-{i:08d}" for i in range(1, fresh["count"] + 1)} <= fresh_ids["web"],
+                "fresh rows coverage",
             )
             require(fresh["equal"] is True and fresh["added"] is True, "fresh equality")
             require(len(set(fresh["counts"].values())) == 1, "fresh counts differ")

@@ -347,6 +347,13 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
             "covers_pre_web": pre_ind <= ind_web,
             "covers_pre_db": pre_ind <= ind_db,
             "digests": ind_digests,
+            "pre_acked_ids": sorted(pre_ind),
+            "window_ack_ids": window_ind,
+            "rows": {
+                "web": ind_web_dump.get("rows", {}).get("web", []),
+                "cache": ind_web_dump.get("rows", {}).get("cache", []),
+                "db": ind_db_dump.get("rows", {}).get("db", []),
+            },
         }
         if not window_ind:
             errors.append("independent window had no acknowledged orders")
@@ -476,6 +483,13 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                 equal=cut_equal,
                 covers_pre=covered_cut,
                 digests=cut_digests,
+                pre_acked_ids=sorted(pre_cut),
+                window_ack_ids=window_cut,
+                rows={
+                    "web": cut_web_dump.get("rows", {}).get("web", []),
+                    "cache": cut_web_dump.get("rows", {}).get("cache", []),
+                    "db": cut_db_dump.get("rows", {}).get("db", []),
+                },
                 fresh={
                     "count": FRESH_COUNT,
                     "client_result": fresh_result,
@@ -483,6 +497,11 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                     "equal": fresh_equal,
                     "added": fresh_added,
                     "digests": f_digests,
+                    "rows": {
+                        "web": fresh_web_dump.get("rows", {}).get("web", []),
+                        "cache": fresh_web_dump.get("rows", {}).get("cache", []),
+                        "db": fresh_db_dump.get("rows", {}).get("db", []),
+                    },
                 },
             )
             if not cut_equal:

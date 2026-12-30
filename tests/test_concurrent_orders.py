@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -18,6 +19,14 @@ def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def _read_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _wait(predicate, timeout: float, message: str) -> None:
@@ -67,10 +76,10 @@ def test_concurrent_sqlite_drain_and_equality(tmp_path: Path) -> None:
             20, "fence did not drain or refuse",
         )
         _wait(
-            lambda: json.loads((work / "web-status.json").read_text()).get("active") == 0,
+            lambda: _read_json(work / "web-status.json").get("active") == 0,
             5, "web status did not settle to active=0",
         )
-        status = json.loads((work / "web-status.json").read_text())
+        status = _read_json(work / "web-status.json")
         assert status["active"] == 0 and status["busy"] > 0
         dump = subprocess.run(
             [sys.executable, str(GUEST), "dump", "--workdir", str(work)],
@@ -80,6 +89,60 @@ def test_concurrent_sqlite_drain_and_equality(tmp_path: Path) -> None:
         assert data["counts"]["web"] == data["counts"]["cache"] == data["counts"]["db"]
         assert len(set(data["sha256"].values())) == 1
         assert before <= set(data["files"]["web"])
+
+        # A busy refusal while an admitted request is in flight must not
+        # decrement the admitted active counter or signal drainage.
+        run2, work2 = tmp_path / "run2", tmp_path / "work2"
+        run2.mkdir()
+        work2.mkdir()
+        (run2 / "cx.db").write_text("127.0.0.1")
+        db_port2, web_port2 = _free_port(), _free_port()
+        env2 = {**os.environ, "CX_RUN": str(run2), "CX_WORK": str(work2)}
+        second = []
+        try:
+            p_db = subprocess.Popen(
+                [sys.executable, str(GUEST), "db", "--workdir", str(work2),
+                 "--port", str(db_port2)], env=env2,
+            )
+            second.append(p_db)
+            _wait(lambda: (work2 / "ready-db").exists(), 20, "db2 not ready")
+            p_web = subprocess.Popen(
+                [sys.executable, str(GUEST), "web", "--workdir", str(work2),
+                 "--port", str(web_port2), "--db-port", str(db_port2)], env=env2,
+            )
+            second.append(p_web)
+            _wait(lambda: (work2 / "ready-web").exists(), 20, "web2 not ready")
+            os.kill(p_db.pid, signal.SIGSTOP)
+            held = socket.create_connection(("127.0.0.1", web_port2), timeout=5)
+            held.sendall(b"order held payload\n")
+            _wait(
+                lambda: _read_json(work2 / "web-status.json").get("active") == 1,
+                5, "admitted request not active",
+            )
+            (run2 / "cx.fence").write_text("")
+            for i in range(3):
+                with socket.create_connection(("127.0.0.1", web_port2), timeout=5) as conn:
+                    conn.sendall(f"order busy-{i} p\n".encode())
+                    assert conn.recv(64).startswith(b"busy ")
+            _wait(
+                lambda: _read_json(work2 / "web-status.json").get("busy", 0) >= 3,
+                5, "busy refusals not recorded",
+            )
+            assert _read_json(work2 / "web-status.json")["active"] == 1
+            assert not (run2 / "cx.drained").exists()
+            os.kill(p_db.pid, signal.SIGCONT)
+            held.settimeout(10)
+            assert held.recv(64) == b"ack held\n"
+            held.close()
+            _wait(lambda: (run2 / "cx.drained").exists(), 5, "drain never completed")
+        finally:
+            for proc in reversed(second):
+                proc.terminate()
+            for proc in reversed(second):
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
     finally:
         for proc in reversed(procs):
             proc.terminate()

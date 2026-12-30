@@ -126,12 +126,12 @@ ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
 in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
 `live_fleet_cut.py` was **consistent** with 3 points, and the new concurrent
 SQLite workload (`scripts/live_concurrent_orders.py`) was **consistent** in
-97.26 s (8 clients, max 8 active requests; independent web/cache 140 vs db 281
-rows, 143 of 154 capture-window acks missing from earliest; Fleet Cut 14
-client-visible busy refusals, restored equal 822 rows with payload-aware
-digests covering 704 pre-cut and 118 window acks; fresh servers on the restored
+98.75 s (8 clients, max 9 active requests; independent web/cache 132 vs db 247
+rows, 132 of 141 capture-window acks missing from earliest; Fleet Cut 24
+client-visible busy refusals, restored equal 845 rows with payload-aware
+digests covering 687 pre-cut and 158 window acks; fresh servers on the restored
 files served a 64-order concurrent batch over the restored network path to
-equal 886 rows, cleanup ok; see `docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
+equal 909 rows, cleanup ok; see `docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
 checked bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
