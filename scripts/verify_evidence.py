@@ -1370,6 +1370,51 @@ def verify_concurrent(directory):
                 ind_ids["web"] == ind_ids["cache"] and ind_ids["web"] != ind_ids["db"],
                 "independent tier sets",
             )
+            recovered = ind.get("recovered")
+            require(isinstance(recovered, dict), "independent recovery section")
+            rep = recovered.get("report")
+            require(isinstance(rep, dict), "independent recovery report")
+            rec_ids, _ = _checked_rows(recovered, "recovered")
+            require(
+                rec_ids["web"] == rec_ids["cache"] == rec_ids["db"] == ind_ids["db"],
+                "independent recovery convergence",
+            )
+            require(
+                recovered.get("equal") is True and rep.get("equal") is True
+                and not rep.get("conflicts")
+                and rep.get("after_counts") == {
+                    "web": ind["counts"]["db"],
+                    "cache": ind["counts"]["db"],
+                    "db": ind["counts"]["db"],
+                },
+                "independent recovery report",
+            )
+            require(
+                rep.get("before_counts")
+                == {"web": ind["counts"]["web"], "cache": ind["counts"]["cache"],
+                    "db": ind["counts"]["db"]}
+                and rep.get("repaired")
+                == {"web": ind["counts"]["db"] - ind["counts"]["web"],
+                    "cache": ind["counts"]["db"] - ind["counts"]["cache"]}
+                and rep.get("db_rows") == ind["counts"]["db"],
+                "independent recovery repair accounting",
+            )
+            require(
+                recovered["digests"] == rep.get("digests")
+                and recovered["digests"]["web"]
+                == recovered["digests"]["cache"]
+                == recovered["digests"]["db"]
+                == ind["digests"]["db"],
+                "independent recovery digests",
+            )
+            db_map = {oid: payload for oid, payload in ind["rows"]["db"]}
+            require(
+                all(
+                    {oid: payload for oid, payload in recovered["rows"][tier]} == db_map
+                    for tier in ("web", "cache", "db")
+                ),
+                "independent recovery payload equality",
+            )
             require(ind["counts"]["web"] == ind["counts"]["cache"], "independent web/cache")
             require(ind["counts"]["db"] > ind["counts"]["web"], "independent db larger")
             idig = ind["digests"]
@@ -1443,10 +1488,23 @@ def verify_concurrent(directory):
                 and result["busy"] == 0,
                 "fresh client result",
             )
-            fresh_ids, _ = _checked_rows(fresh, "fresh")
+            fresh_ids, fresh_rows = _checked_rows(fresh, "fresh")
             require(
                 fresh_ids["web"] == fresh_ids["cache"] == fresh_ids["db"],
                 "fresh tier sets",
+            )
+            fleet_map = {oid: payload for oid, payload in fleet["rows"]["web"]}
+            fresh_maps = {
+                tier: {oid: payload for oid, payload in fresh_rows[tier]}
+                for tier in ("web", "cache", "db")
+            }
+            require(
+                all(
+                    fresh_maps[tier].get(oid) == payload
+                    for tier in ("web", "cache", "db")
+                    for oid, payload in fleet_map.items()
+                ),
+                "fresh batch changed a retained payload",
             )
             require(
                 fleet_ids["web"] <= fresh_ids["web"]

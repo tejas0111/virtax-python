@@ -302,14 +302,16 @@ def fleet_cut(
     poll: float = 0.05,
     cut_id: str | None = None,
     journal: str | os.PathLike[str] | None = None,
-    require_quiesce_commands: bool = False,
+    require_quiesce_commands: bool = True,
 ) -> FleetCutReport:
     """Fence all writers before capturing. Each RPC gets its own timeout in seconds.
 
     Point.Ready blocks server-side, so ``poll`` is reserved for polling backends.
     A cut ID must never be reused for a different attempt.
-    With require_quiesce_commands, abort before capture unless every guest
-    reports running commands. Even then, verify application invariants separately.
+    By default, abort before capture unless every guest reports running quiesce
+    commands. Pass ``require_quiesce_commands=False`` (CLI ``--checkpoint-only``)
+    for protocol-only cuts. Even with commands, verify application invariants
+    separately: a command count is execution evidence, not proof of consistency.
     """
     participants = validate_participants(list(machines))
     cut = validate_cut(uuid4().hex if cut_id is None else cut_id)

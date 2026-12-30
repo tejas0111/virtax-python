@@ -41,12 +41,12 @@ def test_prepare_lost_reply_resumes_attempted_only(fleet, monkeypatch):
         return reply
 
     monkeypatch.setattr(client.machine, "call", lose)
-    report = fleet_cut(client, machines)
+    report = fleet_cut(client, machines, require_quiesce_commands=False)
     assert report.status == "prepare-failed" and report.cleanup_ok
     assert report.prepared == machines[:1] and report.resumed == machines[:2]
     assert not client.point.list()
     monkeypatch.setattr(client.machine, "call", call)
-    assert fleet_cut(client, machines).status == "consistent"
+    assert fleet_cut(client, machines, require_quiesce_commands=False).status == "consistent"
 
 
 @pytest.mark.parametrize("keep", [True, False])
@@ -55,7 +55,7 @@ def test_strict_failure_only_rolls_back_owned_points(fleet, keep, tmp_path):
     borrowed = client.machine.capture(machines[0], wait=True)
     cluster.fail_next_point("broken")
     path = tmp_path / "cut.json"
-    report = fleet_cut(client, machines, keep_on_failure=keep, cut_id="sample", journal=path)
+    report = fleet_cut(client, machines, keep_on_failure=keep, cut_id="sample", journal=path, require_quiesce_commands=False)
     data = json.loads(path.read_text())
     assert data["phase"] == "aborted" and data["removed"] == report.removed
     assert data["errors"] == report.errors and data["points"] == report.points
@@ -75,7 +75,7 @@ def test_resume_failure_preserves_points_and_continues(fleet, monkeypatch):
         return call(mid, service, method, *args, **kwargs)
 
     monkeypatch.setattr(client.machine, "call", fail)
-    report = fleet_cut(client, machines)
+    report = fleet_cut(client, machines, require_quiesce_commands=False)
     assert report.status == "resume-incomplete" and report.resumed == machines[1:]
     assert report.points_ready and report.application_consistency == "unverified"
     assert "locked" in str(report.errors)
@@ -100,7 +100,7 @@ def test_capture_timeout_reports_uncertain_outcome_and_rolls_back_known_ids(flee
         return point
 
     monkeypatch.setattr(client.machine, "capture", lose)
-    report = fleet_cut(client, machines, cut_id="test")
+    report = fleet_cut(client, machines, cut_id="test", require_quiesce_commands=False)
     assert report.status == "capture-failed" and report.resumed == machines
     assert report.removed == [report.points[machines[0]]]
     assert not report.cleanup_ok and machines[1] in report.cleanup_errors[0]
@@ -120,7 +120,7 @@ def test_rollback_continues_after_failed_removal(fleet, monkeypatch):
         return remove(pid)
 
     monkeypatch.setattr(client.point, "remove", fail_once)
-    report = fleet_cut(client, machines)
+    report = fleet_cut(client, machines, require_quiesce_commands=False)
     assert not report.cleanup_ok and "pinned" in report.cleanup_errors[0]
     assert report.resumed == machines and report.removed == attempted[1:]
     assert [p.id for p in client.point.list()] == attempted[:1]
@@ -161,11 +161,15 @@ def test_cli_target_and_json(tmp_path, fleet, monkeypatch, capsys):
 
 def test_quiesce_commands_executed_distinguishes_empty_commands(fleet):
     _, client, machines = fleet
-    report = fleet_cut(client, machines)
+    # Fails closed by default: a missing command count never reaches capture.
+    blocked = fleet_cut(client, machines)
+    assert blocked.status == "prepare-failed" and not blocked.points_ready
+    assert blocked.quiesce_commands_executed is False and not client.point.list()
+    report = fleet_cut(client, machines, require_quiesce_commands=False)
     assert report.status == "consistent" and report.quiesce_commands_executed is False
     for mid in machines:
         client.machine.services(mid, [("virtax-flow", {"quiesce": ["true"], "resume": ["true"]})])
-    fenced = fleet_cut(client, machines, require_quiesce_commands=True)
+    fenced = fleet_cut(client, machines)
     assert fenced.status == "consistent" and fenced.quiesce_commands_executed is True
     assert fenced.points_ready and fenced.application_consistency == "unverified"
     assert "application consistency: unverified" in fenced.format()
@@ -191,7 +195,7 @@ def test_legacy_reply_without_commands_keeps_journal_valid(fleet, tmp_path, monk
     blocked = fleet_cut(client, machines, require_quiesce_commands=True)
     assert blocked.status == "prepare-failed" and blocked.resumed == machines
     assert not client.point.list()
-    report = fleet_cut(client, machines, journal=path)
+    report = fleet_cut(client, machines, journal=path, require_quiesce_commands=False)
     assert report.status == "consistent" and report.quiesce_commands_executed is None
     journal = json.loads(path.read_text())
     assert journal["version"] == 1 and journal["phase"] == "done"

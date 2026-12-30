@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026 (cycle 661)._ Written so the required
+_Last verified: 30 December 2026 (cycle 662)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -32,7 +32,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,296 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,297 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -41,9 +41,10 @@ submitter at <https://virtax.dev/hackathon/submit>.
     transaction-fleet consistent in 204.42 s (5,399 equal → 5,400 accepted),
     fork-continue consistent (205 → 206 over TCP, 107.998 s), session-continue
     consistent (channel 162 → 166, original 260, 37.789 s), concurrent SQLite
-    workload consistent in 97.14 s (8 clients/max 9 active; independent 137 vs
-    246 rows, 139/148 window acks missing; Fleet Cut 26 busy refusals, equal
-    789 rows restored, fresh 64-order batch to equal 853 rows), all cleanup ok.
+    workload consistent in 99.24 s (8 clients/max 9 active; independent 144 vs
+    306 rows, 162/172 window acks missing from web; db-log recovery repaired
+    the restored fork to 306/306/306 equal; Fleet Cut 38 busy refusals, equal
+    1,163 rows restored, fresh 64-order batch to equal 1,227 rows), all cleanup ok.
 
 ## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 

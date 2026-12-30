@@ -25,7 +25,7 @@ def record():
         machines = []
         for tier in TIERS:
             boot = client.image.oci("alpine")
-            mid = client.machine.create(boot.id, name=tier, services=[(SERVICE, {})], wait=True).id
+            mid = client.machine.create(boot.id, name=tier, services=[(SERVICE, {"quiesce": ["true"], "resume": ["true"]})], wait=True).id
             machines.append(mid)
             core = FleetDemoCore(SERVICE, cluster.files(mid), race)
             cluster.register_guest_service(SERVICE, core, machine=mid)

@@ -415,11 +415,12 @@ the outcome for each original machine.
 
 The CLI defaults to refusing a live cut unless every guest confirms at least one
 configured quiesce command; use `--checkpoint-only` for an infrastructure-only
-barrier. `fleet_cut()` itself remains permissive by default so tests, examples and
-older journal readers can reproduce protocol behavior; pass
-`require_quiesce_commands=True` when the run must fail before capture without
-that evidence. `application_consistency` is always `unverified` because a generic
-barrier cannot inspect application invariants.
+barrier. `fleet_cut()` now defaults to requiring quiesce commands from every guest
+(fail-closed: without positive quiesce command counts from every guest, it aborts
+before capture as prepare-failed with a ValueError error); callers can pass
+`require_quiesce_commands=False` or use `--checkpoint-only` for protocol-only
+cuts that skip the quiesce command check. `application_consistency` is always
+`unverified` because a generic barrier cannot inspect application invariants.
 
 ```python
 import virtax_flow

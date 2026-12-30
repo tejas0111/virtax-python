@@ -1,0 +1,77 @@
+# Orchestrator state
+
+_Updated: 30 Dec 2026 ~14:45 UTC. Deadline: 2 Jan 2027 23:59 CET / 22:59 UTC (~56 h)._
+
+## Bet
+
+Win the virtax holiday hackathon by proving **consistent, application-aware
+checkpoint/restore of concurrent stateful workloads across networked
+microVMs** on real virtax clusters: Fleet Cut + transactional fence +
+concurrent SQLite recovery, verified by reproducible offline artifacts and a
+real single-node cluster, packaged with an SDK, site, film and submission.
+
+Official rules summary: `docs/brief.md`. No STOP file present.
+
+## Release status
+
+| Item | State | Evidence |
+| - | - | - |
+| Public repo | verified (last pushed `c588449`; current cycle uncommitted) | https://github.com/tejas0111/virtax-python |
+| Responsive site | hero/quickstart/result rewritten for v9 concurrent recovery; screenshots and deploy pending | https://tejas0111.github.io/virtax-python/ |
+| Launch film | verified, 8 hashed files, plays `video/mp4` 200 | `assets/live-fleet-0125.mp4`, `verify_evidence.py --film` |
+| Clean repo / tests | gate 1,297 passed, 2 skipped, 1 xfailed (cycle 661) | `scripts/check.sh` |
+| Proto/SDK parity | 30/30 descriptors byte-identical to official 0.1.27; 27/27 semantic checks | `scripts/check_proto_parity.py`, `scripts/differential.py` |
+| Real 28 Dec bundle | 24 JSON verified; conformance 13/13; Fleet Cut 5,404/5,404/5,404 | `evidence/cluster-2026-12-28-0125/` |
+| Concurrent SQLite v9 + recovery | live verified 99.24 s, cleanup ok; independent 144 vs 306, 162/172 missing web, db-log recovery -> 306/306/306 equal (162 repaired/tier), Fleet Cut 38 busy, 1,163/1,163/1,163 equal, fresh network 1,227/1,227/1,227 | `docs/demo/concurrent-2026-12-30/` |
+| Fail-closed flock / recovery verifier | verifier passes concurrent artifact; focused tests 167 passed | `scripts/verify_evidence.py --concurrent` |
+| Fail-closed Fleet Cut default | code + tests + docs + recording regenerated; reviewer signed off | `src/virtax_flow/fleet.py`, `docs/FLEET_CUT.md`, `tests/test_fleet_cut.py` |
+| Submission package | draft ready; user must file official form (never auto-submit) | `docs/SUBMISSION_FORM.md` |
+| Useful extra | CLI, SDK, verifier `--film`/`--concurrent`, reconciler/fence/capacity tools | `README.md`, `src/virtax_flow/` |
+
+## Recent judges (fresh blind panels)
+
+| Cycle / HEAD | Sponsor (30) | Veteran (30) | Skeptic |
+| - | - | - | - |
+| 658 `4553cda` | 26 (9/9/8) | 23 (8/7/8) | 8.3/10 |
+| 661 `c588449` | 25 (9/9/7) / 27 (9/9/8.5) | 21-23 (7/8/6) | 8.7/10 |
+
+Recurring flaws being addressed this cycle: drain accounting bug (fixed cycle
+661), self-attested evidence (`verify_evidence.py` now recomputes from raw
+rows), default `require_quiesce_commands=False` (now fail-closed), sequential
+commit without transaction repair (db redo-log recovery added), homepage
+evidence overload and weak first command (next).
+
+## Decisions
+
+- Protos/stubs synced to official **virtax 0.1.27 (rules 15)**; live evidence
+  remains pinned to historical 0.1.25/rules-13 and 0.1.21/rules-10 bundles and
+  clearly labeled.
+- `fleet_cut()` now defaults `require_quiesce_commands=True` (fail-closed);
+  protocol-only callers must pass `require_quiesce_commands=False` /
+  `--checkpoint-only`. Commands still prove execution, not app consistency.
+- Concurrent workload stores raw `(id, payload)` rows + ack id sets in run JSON;
+  verifier independently recomputes digests, counts, coverage and retained
+  payloads.
+- Transaction recovery: db is the durable write-ahead log; restored web/cache
+  replay missing rows over the restored network (idempotent, conflict-reporting).
+- Never auto-submit; never expose secrets; no fabricated metrics.
+
+## Backlog (ranked by expected judge gain)
+
+1. ~~Finish v9 live recovery proof + docs/site update~~ done: live 99.24 s,
+   306/306/306 recovery, hero/quickstart/results updated, offline verifier
+   passes, focused 167 tests pass.
+2. **Merge fail-closed default + recovery changes**, run full gate
+   `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh`,
+   commit/push main + gh-pages, verify CI/Pages.
+3. **Fresh blind judge panel** on final HEAD; fix top actionable flaw.
+4. **Refresh ttl.sh guest image tags** before expiry if needed; note digest.
+5. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
+
+## Blockers
+
+- Single physical worker on boxd org (third machine refused without payment
+  method): multi-worker failover untested on real hardware; documented.
+- Application-cooperative fence remains required for certified drains;
+  documented.
+- Official submission form requires the user to file it.

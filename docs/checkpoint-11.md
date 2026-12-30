@@ -15,7 +15,7 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
 - Evidence: 24 JSON reports on real 0.1.25/rules-13 (build `14b855de77d891b0`)
   and earlier pinned 0.1.21/rules-10 bundle; both pass offline verifier; film
   manifest passes 8 hashed files (exact REPORT row validation).
-- Test suite: **1,296 passed, 2 skipped, 1 xfailed** (1,298 collected); gate
+- Test suite: **1,297 passed, 2 skipped, 1 xfailed** (1,298 collected); gate
   `scripts/check.sh` ALL CHECKS PASSED at cycle 654 in 215.4 s.
 
 ## Source sync
@@ -34,11 +34,14 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
   `live_session_continue.py` consistent in 37.789 s (session continued 162 →
   166 while the original reached 260); `live_transaction.py` consistent
   61.58 s; `live_fleet_cut.py` consistent with 3 points; new concurrent SQLite
-  workload consistent in 98.75 s (8 clients/max 9 active; independent 132 vs
-  247 rows with 132/141 window acks missing; Fleet Cut 24 client-visible busy
-  refusals, restored equal 845 payload-digested rows, fresh restored network
-  path 64-order batch to equal 909 rows; run JSON embeds raw rows and drain-race
-  regression is tested).
+  workload consistent in 99.24 s (8 clients/max 9 active; independent 144 vs
+  306 rows with 162/172 window acks missing from web and 0 from db; restored db
+  log replayed over the restored network repaired the fork to 306/306/306 equal
+  payload-digested rows (162 repaired per derived tier, 0 conflicts); Fleet Cut
+  38 client-visible busy refusals, restored equal 1,163 payload-digested rows,
+  fresh restored network path 64-order batch to equal 1,227 rows; run JSON
+  embeds raw rows and drain-race regression is tested; recovery idempotence and
+  conflict reporting tested locally).
 
 ## Cycle 651–654 changes
 
@@ -65,9 +68,10 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
   = 25/30**, skeptic **8.3/10** after the concurrent SQLite addition; top flaws
   fixed in cycle 658 (atomic fence lock, payload digests, client-visible busy
   count, fresh restored network path) and rerun live: 8 clients/max 9 active,
-  independent 132 vs 247 rows with 132/141 window acks missing, Fleet Cut 24
-  client-visible busy refusals and equal 845 payload-digested rows, fresh
-  restored network path 64-order batch to equal 909 rows.
+  independent 144 vs 306 rows with 162/172 window acks missing from web and 0
+  from db, db-log recovery repaired 144/144/306 -> 306/306/306 equal, Fleet
+  Cut 38 client-visible busy refusals and equal 1,163 payload-digested rows,
+  fresh restored network path 64-order batch to equal 1,227 rows.
 - Cycle 658 panel: sponsor **26/30** (9/9/8), veteran **23/30** (8/7/8), skeptic **8.3/10** overall; verifier checks, payload-digest test, report contradiction and demo output fixed in cycle 660.
 - Cycle 654 sponsor engineer: **25/30** (use 9, difficulty 8, build 8) — strongest: Fleet
   Cut + 208→209 restored-fork continuation. Worst flaws: workload too
@@ -83,7 +87,8 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
 1. ~~Real concurrent/multi-writer database workload on the real cluster~~ —
    shipped cycle 657 and hardened cycles 658/661: eight concurrent clients,
    three SQLite WAL files, atomic drain, raw-row verifier evidence, equal
-   845-row restore and fresh restored-network 64-order batch to 909 rows.
+   1,163-row restore and fresh restored-network 64-order batch to 1,227 rows;
+   recovery from restored db log repairs partial commits (144/144/306 -> 306).
 2. Finish fresh fork/session live rechecks and record in `evidence/README.md`
    source-delta note.
 3. Reduce first-screen overload on README/site (one primary proof path, less

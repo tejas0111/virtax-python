@@ -27,7 +27,7 @@ the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
-**Concurrent SQLite workload (30 Dec 2026).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests; payload-aware digests). Spaced independent captures restored 132 rows on web/cache vs 247 on db and missed 132 of 141 capture-window acknowledgments from the earliest tier; Fleet Cut produced 24 client-visible busy refusals, drained, and restored **845 / 845 / 845** equal rows (same SHA-256 over id+payload) covering all 687 pre-cut and 158 window acks; fresh web/db servers on the restored files then served a 64-order concurrent batch over the restored network path (`acked=64, errors=0`), leaving **909 / 909 / 909** equal rows ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+**Concurrent SQLite workload (30 Dec 2026).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests; payload-aware digests). Spaced independent captures restored 144 rows on web/cache vs 306 on db and missed 162 of 172 capture-window acknowledgments from the earliest tier. Replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to **306 / 306 / 306** equal rows (162 repaired per derived tier, 0 conflicts, one payload digest; idempotent, conflicts reported). Fleet Cut produced 38 client-visible busy refusals, drained, and restored **1,163 / 1,163 / 1,163** equal rows (same SHA-256 over id+payload) covering all 1,043 pre-cut and 120 window acks; fresh web/db servers on the restored files then served a 64-order concurrent batch over the restored network path (`acked=64, errors=0`), leaving **1,227 / 1,227 / 1,227** equal rows ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
 
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
@@ -262,7 +262,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1,296 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1,297 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

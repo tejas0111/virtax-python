@@ -558,6 +558,25 @@ def test_real_film_artifacts_pass(tmp_path):
     _rehash_manifest(conc_dir, "concurrent-orders.json")
     tampered = run("--concurrent", "--dir", str(conc_dir))
     assert tampered.returncode == 1 and "concurrent-orders.json" in tampered.stdout
+    # Retained rows must keep their original payloads across the fresh batch.
+    conc2 = tmp_path / "conc2"
+    shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc2)
+    data = json.loads((conc2 / "concurrent-orders.json").read_text())
+    fresh_rows = data["fleet"]["fresh"]["rows"]["web"]
+    first_old = next(pair for pair in fresh_rows if pair[0].startswith("run-"))
+    first_old[1] = "tampered-payload"
+    # Recompute the reported digest so only retained-payload comparison fails.
+    import hashlib as _hash
+    for tier in ("web", "cache", "db"):
+        rows = sorted(data["fleet"]["fresh"]["rows"][tier])
+        h = _hash.sha256()
+        for oid, payload in rows:
+            h.update(f"{oid}\0{payload}\n".encode())
+        data["fleet"]["fresh"]["digests"][tier] = h.hexdigest()
+    (conc2 / "concurrent-orders.json").write_text(json.dumps(data))
+    _rehash_manifest(conc2, "concurrent-orders.json")
+    broken = run("--concurrent", "--dir", str(conc2))
+    assert broken.returncode == 1 and "retained payload" in broken.stdout
 
 
 def test_film_run_json_is_validated(film):

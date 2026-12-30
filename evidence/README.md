@@ -126,12 +126,15 @@ ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
 in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
 `live_fleet_cut.py` was **consistent** with 3 points, and the new concurrent
 SQLite workload (`scripts/live_concurrent_orders.py`) was **consistent** in
-98.75 s (8 clients, max 9 active requests; independent web/cache 132 vs db 247
-rows, 132 of 141 capture-window acks missing from earliest; Fleet Cut 24
-client-visible busy refusals, restored equal 845 rows with payload-aware
-digests covering 687 pre-cut and 158 window acks; fresh servers on the restored
-files served a 64-order concurrent batch over the restored network path to
-equal 909 rows, cleanup ok; see `docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
+99.24 s (8 clients, max 9 active requests; independent web/cache 144 vs db 306
+rows, 162 of 172 capture-window acks missing from web and 0 from db; restored
+db log replayed over the restored network repaired the independent fork to
+306/306/306 equal payload-digested rows (162 repaired per derived tier, 0
+conflicts); Fleet Cut 38 client-visible busy refusals, restored equal 1,163
+rows with payload-aware digests covering 1,043 pre-cut and 120 window acks;
+fresh servers on the restored files served a 64-order concurrent batch over the
+restored network path to equal 1,227 rows, cleanup ok; see
+`docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
 checked bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
@@ -185,7 +188,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the current suite is **1,296 passed, 2 skipped,
+(the two cluster tests); the current suite is **1,297 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

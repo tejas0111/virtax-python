@@ -26,7 +26,9 @@ def fleet(tmp_path):
         cluster.register_guest_service(SERVICE, GuestServiceCore())
         machines = [
             client.machine.create(
-                client.image.oci("alpine").id, services=[(SERVICE, {})], wait=True
+                client.image.oci("alpine").id,
+                services=[(SERVICE, {"quiesce": ["true"], "resume": ["true"]})],
+                wait=True,
             ).id
             for _ in range(3)
         ]

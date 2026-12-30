@@ -150,6 +150,77 @@ def _send_db(host: str, port: int, oid: str, payload: str) -> str:
             return stream.readline(128).decode().strip()
 
 
+def _read_db_rows(host: str, port: int) -> list[tuple[str, str]]:
+    """Fetch the durable authoritative order log from the db tier."""
+    with socket.create_connection((host, port), timeout=30.0) as conn:
+        conn.sendall(b"rows\n")
+        with conn.makefile("rb") as stream:
+            line = stream.readline().decode().strip()
+    if not line.startswith("rows "):
+        raise RuntimeError(f"unexpected db reply: {line[:120]}")
+    raw = json.loads(line[5:])
+    return [(str(oid), str(payload)) for oid, payload in raw]
+
+
+def recover_tiers(workdir: Path, db_host: str, db_port: int) -> dict[str, object]:
+    """Repair web/cache materializations from the db durable log.
+
+    Orders are committed to db first and acknowledged only after all three
+    tiers hold the row. A crash between the db commit and the local commits
+    leaves db ahead; replaying its log into web and cache is idempotent and
+    converges all three files to the same payload set. The db tier may live on
+    another guest; its rows are fetched over the restored network.
+    """
+    for name in ("web", "cache"):
+        init_db(workdir / f"{name}.sqlite")
+    authoritative = sorted(_read_db_rows(db_host, db_port))
+    auth_map = dict(authoritative)
+    before = {
+        name: {oid: payload for oid, payload in dump_db(workdir / f"{name}.sqlite") or []}
+        for name in ("web", "cache")
+    }
+    conflicts: list[str] = []
+    repaired: dict[str, int] = {}
+    for name in ("web", "cache"):
+        missing = [(oid, payload) for oid, payload in authoritative if oid not in before[name]]
+        for oid, payload in missing:
+            insert_order(workdir / f"{name}.sqlite", oid, payload)
+        repaired[name] = len(missing)
+        for oid, payload in before[name].items():
+            if oid in auth_map and auth_map[oid] != payload:
+                conflicts.append(f"{name}:{oid}")
+    after = {
+        name: dump_db(workdir / f"{name}.sqlite") or []
+        for name in ("web", "cache")
+    }
+    after_sets = {name: {oid for oid, _ in rows} for name, rows in after.items()}
+    auth_set = set(auth_map)
+    digests = {name: digest(after[name]) for name in after}
+    digests["db"] = digest(authoritative)
+    equal = (
+        after_sets["web"] == after_sets["cache"] == auth_set
+        and len(set(digests.values())) == 1
+        and not conflicts
+    )
+    return {
+        "db_rows": len(authoritative),
+        "before_counts": {
+            "web": len(before["web"]),
+            "cache": len(before["cache"]),
+            "db": len(authoritative),
+        },
+        "after_counts": {
+            "web": len(after["web"]),
+            "cache": len(after["cache"]),
+            "db": len(authoritative),
+        },
+        "repaired": repaired,
+        "conflicts": conflicts,
+        "equal": equal,
+        "digests": digests,
+    }
+
+
 def serve_web(workdir: Path, port: int, db_port: int) -> None:
     for name in ("web", "cache"):
         init_db(workdir / f"{name}.sqlite")
@@ -233,7 +304,12 @@ def serve_db(workdir: Path, port: int) -> None:
             line = self.rfile.readline(4096).decode().strip()
             parts = line.split(maxsplit=2)
             reply = "error bad-request"
-            if len(parts) >= 2 and parts[0] == "apply":
+            if parts and parts[0] == "rows":
+                try:
+                    reply = "rows " + json.dumps(dump_db(workdir / "db.sqlite") or [])
+                except Exception as error:  # keep serving for diagnosis
+                    reply = f"error {type(error).__name__}: {error}"
+            elif len(parts) >= 2 and parts[0] == "apply":
                 oid = parts[1]
                 payload = parts[2] if len(parts) > 2 else ""
                 state.enter()
@@ -419,6 +495,10 @@ def main() -> int:
     fresh.add_argument("--count", type=int, default=64)
     fresh.add_argument("--prefix", default="fresh")
     fresh.add_argument("--threads", type=int, default=8)
+    rec = sub.add_parser("recover")
+    rec.add_argument("--workdir", type=Path, default=WORK)
+    rec.add_argument("--db-host", required=True)
+    rec.add_argument("--db-port", type=int, default=18502)
     args = parser.parse_args()
     if args.mode == "web":
         serve_web(args.workdir, args.port, args.db_port)
@@ -433,6 +513,10 @@ def main() -> int:
         return run_dump(args.workdir)
     elif args.mode == "fresh":
         return run_fresh(args.workdir, args.role, args.count, args.prefix, args.threads)
+    elif args.mode == "recover":
+        report = recover_tiers(args.workdir, args.db_host, args.db_port)
+        print(json.dumps(report, sort_keys=True), flush=True)
+        return 0 if report["equal"] else 1
     return 0
 
 

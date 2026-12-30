@@ -355,6 +355,63 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
                 "db": ind_db_dump.get("rows", {}).get("db", []),
             },
         }
+        # Transaction repair: the independent restores disagree (web 132 vs db
+        # 247 in the committed run). Start the restored db guest's server and
+        # replay its durable order log into the restored web/cache SQLite files
+        # over the restored network. Partial commits from the capture window
+        # converge to one payload-equal ledger.
+        restored_db_ip = _ip(client, fork_db)
+        client.machine.exec(
+            fork_db, ["sh", "-c", f"rm -f {BASE}/ready-db {BASE}/db-status.json; true"],
+            timeout=min(timeout, 30.0),
+        )
+        db_recover = client.machine.spawn(
+            fork_db,
+            ["python3", GUEST, "db", "--workdir", BASE, "--port", str(DB_PORT + 200)],
+            keep=True,
+        )
+        processes.append(db_recover)
+        db_recover.end()
+        _wait_file(client, fork_db, f"{BASE}/ready-db", timeout)
+        recovery_report = _exec_json(
+            client, fork_web,
+            ["python3", GUEST, "recover", "--workdir", BASE,
+             "--db-host", restored_db_ip, "--db-port", str(DB_PORT + 200)],
+            min(timeout, 180.0),
+        )
+        _stop_fork_workload(client, fork_db, timeout, kill=True)
+        rec_web_dump = _dump(client, fork_web, timeout)
+        rec_db_dump = _dump(client, fork_db, timeout)
+        rec_digests = {
+            "web": rec_web_dump["sha256"].get("web"),
+            "cache": rec_web_dump["sha256"].get("cache"),
+            "db": rec_db_dump["sha256"].get("db"),
+        }
+        rec_counts = {
+            "web": rec_web_dump["counts"].get("web"),
+            "cache": rec_web_dump["counts"].get("cache"),
+            "db": rec_db_dump["counts"].get("db"),
+        }
+        rec_equal = (
+            recovery_report.get("equal") is True
+            and len(set(rec_counts.values())) == 1
+            and len(set(rec_digests.values())) == 1
+        )
+        result["independent"]["recovered"] = {
+            "report": recovery_report,
+            "counts": rec_counts,
+            "digests": rec_digests,
+            "equal": rec_equal,
+            "rows": {
+                "web": rec_web_dump.get("rows", {}).get("web", []),
+                "cache": rec_web_dump.get("rows", {}).get("cache", []),
+                "db": rec_db_dump.get("rows", {}).get("db", []),
+            },
+        }
+        if not rec_equal:
+            errors.append("independent partial-commit recovery did not converge all tiers")
+        if int((recovery_report.get("repaired") or {}).get("web", 0)) <= 0:
+            errors.append("independent recovery repaired no missing web rows")
         if not window_ind:
             errors.append("independent window had no acknowledged orders")
         if not set(window_ind) - ind_web:
@@ -370,7 +427,7 @@ def run(client: Any, *, timeout: float = 480.0) -> dict[str, Any]:
         before_server = _read_status(client, web_id, "web-status.json")
         busy_before = int(before_server.get("busy", 0))
         client_busy_before = int(before_client.get("busy", 0))
-        cut = fleet_cut(client, [web_id, db_id], service=SERVICE, timeout=timeout)
+        cut = fleet_cut(client, [web_id, db_id], service=SERVICE, timeout=timeout, require_quiesce_commands=True)
         result["fleet"]["cut_id"] = cut.cut_id
         result["fleet"]["cut_status"] = cut.status
         result["fleet"]["quiesce_commands_executed"] = cut.quiesce_commands_executed

@@ -6,6 +6,7 @@ import json
 import os
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import time
@@ -151,3 +152,57 @@ def test_concurrent_sqlite_drain_and_equality(tmp_path: Path) -> None:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+
+
+def test_partial_commit_recovery_from_db_log(tmp_path: Path) -> None:
+    run = tmp_path / "run"
+    work = tmp_path / "work"
+    run.mkdir()
+    work.mkdir()
+    (run / "cx.db").write_text("127.0.0.1")
+    for name, count in (("db", 3), ("web", 2), ("cache", 2)):
+        with sqlite3.connect(work / f"{name}.sqlite") as con:
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("CREATE TABLE orders(id TEXT PRIMARY KEY, payload TEXT)")
+            for i in range(1, count + 1):
+                con.execute("INSERT INTO orders VALUES (?, ?)", (f"o-{i}", f"p-{i}"))
+            con.commit()
+    port = _free_port()
+    env = {**os.environ, "CX_RUN": str(run), "CX_WORK": str(work)}
+    proc = subprocess.Popen(
+        [sys.executable, str(GUEST), "db", "--workdir", str(work), "--port", str(port)],
+        env=env,
+    )
+    try:
+        _wait(lambda: (work / "ready-db").exists(), 20, "db did not become ready")
+        recover = [
+            sys.executable, str(GUEST), "recover", "--workdir", str(work),
+            "--db-host", "127.0.0.1", "--db-port", str(port),
+        ]
+        first = subprocess.run(recover, env=env, capture_output=True, text=True)
+        assert first.returncode == 0, first.stderr or first.stdout
+        report = json.loads(first.stdout)
+        assert report["before_counts"] == {"web": 2, "cache": 2, "db": 3}
+        assert report["after_counts"] == {"web": 3, "cache": 3, "db": 3}
+        assert report["repaired"] == {"web": 1, "cache": 1}
+        assert report["equal"] is True
+        assert len(set(report["digests"].values())) == 1
+        # Idempotent on a second run.
+        second = subprocess.run(recover, env=env, capture_output=True, text=True)
+        assert second.returncode == 0
+        again = json.loads(second.stdout)
+        assert again["equal"] is True and again["repaired"] == {"web": 0, "cache": 0}
+        # Conflicting local payload is reported, never silently overwritten.
+        with sqlite3.connect(work / "web.sqlite") as con:
+            con.execute("UPDATE orders SET payload = 'corrupt' WHERE id = 'o-1'")
+            con.commit()
+        conflict = subprocess.run(recover, env=env, capture_output=True, text=True)
+        assert conflict.returncode == 1
+        bad = json.loads(conflict.stdout)
+        assert bad["equal"] is False and "web:o-1" in bad["conflicts"]
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
