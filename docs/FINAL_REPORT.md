@@ -1,15 +1,17 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026, ~17:20 UTC (cycle 669)._ Written so the required
+_Last verified: 30 December 2026, ~17:44 UTC (cycle 670)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  last verified at `a4a6260` (before v11); GitHub Actions CI verified `success`.
+  verified at `cae74d2`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
-  through `ae87c78` (before v11); Pages verified `built`. Previously verified 29 Dec 2026 (site, docs, fleet, replay,
+  through `b226d54`; Pages verified `built`. Live homepage checked 30 Dec:
+  1,306 tests, 135 → 276, 4 of 154, 5/5, 42,112, 42,176 and `python3` commands.
+  Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
   - 1:49 live-run film `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site
@@ -36,6 +38,8 @@ submitter at <https://virtax.dev/hackathon/submit>.
     `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`
     (v11: raw-row digests/counts/coverage, recovery, five fair trials,
     retained payloads and hashes of the report, JSON and `raw-run.log`).
+    The operator captured driver stdout/stderr (20,446,685 bytes, SHA-256
+    `ab467120…`). FreeAI independent evidence verifier: READY; 142 focused tests passed.
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
@@ -45,16 +49,19 @@ submitter at <https://virtax.dev/hackathon/submit>.
     source: conformance 13/13, guest-hooks verified, recovery consistent,
     transaction-fleet consistent in 204.42 s (5,399 equal → 5,400 accepted),
     fork-continue consistent (205 → 206 over TCP, 107.998 s), session-continue
-    consistent (channel 162 → 166, original 260, 37.789 s), concurrent SQLite
-    workload consistent in 230.917 s (8 clients/max 9 active; independent 135 vs
+    consistent (channel 162 → 166, original 260, 37.789 s). All cleanup ok.
+  - Concurrent SQLite v11 on `wide-bay` (single worker, hardened guest):
+    consistent in 230.917 s (0 errors, 8 clients/max 9 active; all 126
+    pre-capture acknowledgments retained; independent web/cache 135 vs db
     276 rows, 145/154 window acks missing from web; fair immediate back-to-back
     trials diverged 5/5; db-log replay restored web/cache to the db checkpoint
-    (276/276/276 equal), leaving 4 of 154 window IDs absent from db unrecovered;
+    (276/276/276 equal, 141 repaired per derived tier, 0 conflicts),
+    leaving 4 of 154 window IDs absent from db unrecovered;
     Fleet Cut 27 busy refusals, equal 42,112 rows including all 41,984 pre-cut
-    and 128 window acks,
-    fresh 64-order batch to equal 42,176 rows), all cleanup ok.
+    and 128 window acks (digest `5f3206dd…`); fresh batch over the restored
+    network: 64 acknowledged, 0 errors, 42,176 equal rows per tier), cleanup ok.
 
-## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
+## Earlier evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 
 One single-node KVM host (8 vCPU / 32 GiB), one `virtax-worker` (`worker-0`),
 one ingress (`ingress-0`); three tier guests plus an external client.
@@ -137,7 +144,7 @@ The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
 pointed judges to the 30 Dec v10 concurrent-SQLite report and verifier.
 Cycle 668 reviewed that judge path before `69cd4d8` tightened Fleet Cut
 acknowledgment checks and clarified the limits of db-log repair.
-The v11 gate passed. See `docs/PROGRESS.md` for panel details.
+Cycle 668 remains the latest blind panel; v11 has not been scored. See `docs/PROGRESS.md` for panel details.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
@@ -169,7 +176,6 @@ judge and are not used as a ranking.
 
 ## Submitter actions still needed
 
-1. Publish v11 and verify deployment. Prior cycle: CI `success` for `a4a6260`, Pages `built` for `ae87c78`.
-2. Verify the public site and links, then file the official form with
+1. Recheck the public links, then file the official form with
    `docs/SUBMISSION_FORM.md` values at <https://virtax.dev/hackathon/submit>.
-3. Optionally approve/provision a second boxd host for two-worker evidence.
+2. Optionally approve/provision a second boxd host for two-worker evidence.
