@@ -183,7 +183,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1295 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1296 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -220,14 +220,14 @@ with waits omitted and labelled. See `evidence/` and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1295 passed, 2 skipped, 1 xfailed` without cluster credentials.
-- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,295 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 651).
+- [x] `pytest -q` → `1296 passed, 2 skipped, 1 xfailed` without cluster credentials.
+- [x] Run `./scripts/check.sh` on the final revision (re-run 29 Dec 2026; ALL CHECKS PASSED, 1,296 passed / 2 skipped / 1 xfailed; see `docs/PROGRESS.md` cycle 651).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [x] Pushed `main` and `gh-pages` on 29 Dec 2026 and verified public URLs: site, docs, fleet, replay, both MP4s (`200 video/mp4`), poster, captions VTT, and GitHub repository; Pages build completed (`status=built`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
       labelled, one fresh doctor call) at `docs/demo/real-cluster-proof.mp4`
       with transcript/notes; the 58 s / 89 s films remain fake-plane overviews.
-- [x] Checked form links and deployed site against the final revision on 29 Dec 2026 (direct video links HTTP 200 `video/mp4`; live site shows 1,295 tests, 24 latest JSON / 24 pinned JSON, all three video badges).
+- [x] Checked form links and deployed site against the final revision on 29 Dec 2026 (direct video links HTTP 200 `video/mp4`; live site shows 1,296 tests, 24 latest JSON / 24 pinned JSON, all three video badges).
 - [ ] Submit manually before **2 Jan 2027 23:59 CET**. This repository never
       submits or publishes on your behalf.
 

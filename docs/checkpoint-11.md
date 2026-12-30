@@ -15,7 +15,7 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
 - Evidence: 24 JSON reports on real 0.1.25/rules-13 (build `14b855de77d891b0`)
   and earlier pinned 0.1.21/rules-10 bundle; both pass offline verifier; film
   manifest passes 8 hashed files (exact REPORT row validation).
-- Test suite: **1,295 passed, 2 skipped, 1 xfailed** (1,298 collected); gate
+- Test suite: **1,296 passed, 2 skipped, 1 xfailed** (1,298 collected); gate
   `scripts/check.sh` ALL CHECKS PASSED at cycle 654 in 215.4 s.
 
 ## Source sync
@@ -33,7 +33,10 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
   `live_fork_continue.py` consistent in 107.998 s (205 → 206 over TCP) and
   `live_session_continue.py` consistent in 37.789 s (session continued 162 →
   166 while the original reached 260); `live_transaction.py` consistent
-  61.58 s; `live_fleet_cut.py` consistent with 3 points.
+  61.58 s; `live_fleet_cut.py` consistent with 3 points; new concurrent SQLite
+  workload consistent in 97.14 s (8 clients/max 9 active; independent 137 vs
+  246 rows with 139/148 window acks missing; Fleet Cut 26 busy refusals,
+  restored equal 789 rows, fresh 64-order batch to equal 853 rows).
 
 ## Cycle 651–654 changes
 
@@ -67,8 +70,9 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
 
 ## Highest-value next targets
 
-1. Real concurrent/multi-writer database workload on the real cluster (SQLite
-   WAL or equivalent) so the application consistency claim is not serial-only.
+1. ~~Real concurrent/multi-writer database workload on the real cluster~~ —
+   shipped cycle 657: eight concurrent clients, three SQLite WAL files, 26 busy
+   refusals, equal 789-row restore and fresh 64-order batch to 853 rows.
 2. Finish fresh fork/session live rechecks and record in `evidence/README.md`
    source-delta note.
 3. Reduce first-screen overload on README/site (one primary proof path, less

@@ -29,7 +29,7 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,295 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,296 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -57,6 +57,8 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 **Bring your own app fence.** [`virtax_flow.fence`](docs/FENCE_ADAPTER.md) is a stdlib-only reference adapter — `AdmissionFence.admit()`, `close_admission()`, `drain()`, durable `FenceStore`, quiesce timeout tokens and participant resume agreement — runnable in guest hooks or tests (`examples/transaction_fence.py`).
 
 **Can a rollback hide an order?** In a separate [SQLite migration](docs/HORIZON.md), the new reader passed throughout; the old reader missed acknowledged `order-42` at boundary 2 and recovered at 3. With a dual-write trigger, both passed all four boundaries. Eight real memory points produced eight warm forks, each inheriting its parent’s SQLite TEMP session marker.
+
+**Concurrent SQLite workload (30 Dec 2026).** On the same real cluster with the 0.1.27-synced source, eight concurrent clients drove three real SQLite WAL databases (`web` + `cache` on one guest, `db` on a second; max 9 active requests). Spaced independent captures restored web/cache at **137** rows and db at **246**, missing **139 of 148** acknowledged orders from the earliest tier; Fleet Cut saw **26** `busy` refusals, drained, and restored **789 / 789 / 789** equal rows (same SHA-256) covering all **662** pre-cut and **127** window acknowledgments; a fresh **64-order** concurrent batch on the restored files left all three at **853 / 853 / 853**. [Report](docs/demo/concurrent-2026-12-30/REPORT.md) · [run JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json) · [detail](docs/CONCURRENT_SQLITE.md).
 
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s respectively. All replays succeeded, and every recovery pass certifies its journaled point set (present or already removed, owned by the journal machine, cut-labeled).
 
@@ -158,7 +160,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python -m virtax_flow guest-hooks --simulate
 python examples/memory_live_state.py
-pytest -q                        # 1295 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1296 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -274,7 +276,7 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ```
 $ pytest -q
-1295 passed, 2 skipped, 1 xfailed
+1296 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

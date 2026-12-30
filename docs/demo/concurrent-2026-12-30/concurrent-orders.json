@@ -1,0 +1,100 @@
+{
+  "status": "consistent",
+  "backend": {
+    "build": "14b855de77d891b0",
+    "simulated": false,
+    "endpoint": "10.39.196.57:7400"
+  },
+  "thresholds": {
+    "fresh_count": 64,
+    "threads": 8
+  },
+  "independent": {
+    "points": {
+      "web": "pnt_4bb533cfbb1d1da8290b",
+      "db": "pnt_106bb0761451081f07d2"
+    },
+    "pre_acked": 128,
+    "window_acks": 148,
+    "window_missing_from_web": 139,
+    "window_missing_from_db": 30,
+    "counts": {
+      "web": 137,
+      "cache": 137,
+      "db": 246
+    },
+    "equal": false,
+    "web_cache_equal": true,
+    "covers_pre_web": true,
+    "covers_pre_db": true,
+    "digests": {
+      "web": "e65dd87abbaf647360dc320829f31d013bc2eaaf0c34dd9e5b5e5989cf556cca",
+      "cache": "e65dd87abbaf647360dc320829f31d013bc2eaaf0c34dd9e5b5e5989cf556cca",
+      "db": "795aa1b35e4425ed8d3f8841e9c6a21dc0a73f75fb3963800c9ac91bf91e85eb"
+    }
+  },
+  "fleet": {
+    "cut_id": "e0da57b2e6064a468ef03089a02fb8b7",
+    "cut_status": "consistent",
+    "quiesce_commands_executed": true,
+    "points": {
+      "web": "pnt_f4efb104d2fb7ca5eaa0",
+      "db": "pnt_0a0726c618ed5fc3599d"
+    },
+    "pre_acked": 662,
+    "window_acks": 127,
+    "window_acks_in_restored": 127,
+    "busy_before": 0,
+    "busy_after": 26,
+    "busy_window": 26,
+    "max_active": 9,
+    "counts": {
+      "web": 789,
+      "cache": 789,
+      "db": 789
+    },
+    "equal": true,
+    "covers_pre": true,
+    "digests": {
+      "web": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40",
+      "cache": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40",
+      "db": "f61ecea65f97004488a91e84883ef1b2c88bf39028651ebbc7f865ece1bf9d40"
+    },
+    "fresh": {
+      "count": 64,
+      "web_result": {
+        "count": 64,
+        "errors": [],
+        "role": "web",
+        "threads": 8
+      },
+      "db_result": {
+        "count": 64,
+        "errors": [],
+        "role": "db",
+        "threads": 8
+      },
+      "counts": {
+        "web": 853,
+        "cache": 853,
+        "db": 853
+      },
+      "equal": true,
+      "added": true,
+      "digests": {
+        "web": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9",
+        "cache": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9",
+        "db": "2af5c8648750084cfc9b7a306bac6e2608de3e6c549bcb6827debb6ffabccee9"
+      }
+    }
+  },
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 97.13545768198674,
+  "addresses": {
+    "db": "10.64.0.2",
+    "web": "10.64.0.3",
+    "client": "10.64.0.4"
+  }
+}

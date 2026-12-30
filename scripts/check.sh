@@ -6,7 +6,7 @@ if [ -d .venv ]; then . .venv/bin/activate; fi
 unset VIRTAX_API VIRTAX_API_KEY VIRTAX_CA
 
 echo "== ruff =="
-ruff check src tests examples scripts
+ruff check src tests examples scripts guest
 
 echo "== mypy =="
 mypy src/virtax_flow

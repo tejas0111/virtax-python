@@ -124,8 +124,14 @@ errors: one established TCP session on local port 39026 continued on the
 restored fork from ack 162 to 166 while the original reached 260; restored
 ledgers equal and advanced to 166); `live_transaction.py` was **consistent**
 in 61.58 s (independent points torn; Fleet Cut consistent; cleanup ok); and
-`live_fleet_cut.py` was **consistent** with 3 points. Those re-runs are not
-part of this checked bundle; the bundle's own numbers stay as recorded.
+`live_fleet_cut.py` was **consistent** with 3 points, and the new concurrent
+SQLite workload (`scripts/live_concurrent_orders.py`) was **consistent** in
+97.14 s (8 clients, max 9 active requests; independent web/cache 137 vs db 246
+rows, 139 of 148 capture-window acks missing from earliest; Fleet Cut 26 busy
+refusals, restored equal 789 rows covering 662 pre-cut and 127 window acks;
+fresh 64-order batch to equal 853 rows; cleanup ok; see
+`docs/demo/concurrent-2026-12-30/`). Those re-runs are not part of this
+checked bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery
 failed with `wrong-phase` at 01:43; successful SIGKILL drills are a separate
@@ -178,7 +184,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the current suite is **1,295 passed, 2 skipped,
+(the two cluster tests); the current suite is **1,296 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

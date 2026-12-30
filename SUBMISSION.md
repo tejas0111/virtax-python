@@ -27,6 +27,8 @@ the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
+**Concurrent SQLite workload (30 Dec 2026).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests). Spaced independent captures restored 137 rows on web/cache vs 246 on db and missed 139 of 148 capture-window acknowledgments from the earliest tier; Fleet Cut produced 26 client-visible busy refusals, drained, and restored **789 / 789 / 789** equal rows (same SHA-256) covering all 662 pre-cut and 127 window acks; a fresh 64-order concurrent batch then left all three at **853 / 853 / 853** ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Ten trials ran with arm order alternating by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
@@ -260,7 +262,7 @@ not ours).
 
 ## Honest notes
 
-The hermetic suite recorded **1,295 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+The hermetic suite recorded **1,296 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
