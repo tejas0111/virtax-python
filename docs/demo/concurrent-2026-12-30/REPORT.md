@@ -51,7 +51,7 @@ recomputes each digest, count, coverage boolean and missing-window count from
 those rows rather than trusting the summary fields, and also checks that
 retained rows keep their original payloads across the fresh batch.
 
-Verify offline with `python scripts/verify_evidence.py --concurrent` →
+Verify offline with `python3 -B scripts/verify_evidence.py --concurrent` →
 `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`
 (manifest `MANIFEST.json` hashes this report and run JSON; payload and
 count/equality invariants are checked against the run JSON).
@@ -70,13 +70,17 @@ on this workload (two trials only, not a frequency estimate).
 the durable order log over the restored network; `recover` on the web fork
 replays missing rows into web.sqlite and cache.sqlite, reporting 143 repaired
 rows per derived tier and converging all three to 289 rows with one payload
-digest. Recovery is idempotent (second run repairs 0) and reports conflicting
-local payloads instead of overwriting them; both are covered by local process
-tests. This repairs the sequential-commit window where db committed but web or
-cache crashed before materializing the row; an order is never acknowledged
-before all three commits.
+digest. **Equal files reflect only the restored db's durable state.** Of 184
+IDs acknowledged during the spaced capture, 30 were missing from db too
+(`independent.window_missing_from_db`) and remain unrecovered.
 
-Fleet Cut closed admission, drained the 9 observed concurrent active requests
+Local process tests show that replay is idempotent (second run repairs 0)
+and reports conflicting local payloads instead of overwriting them. It can
+also repair a partial commit if db committed a row before web or cache
+crashed. An order is never acknowledged before all three commits.
+
+**To preserve pre-cut orders, coordinate before capture.** Fleet Cut retained
+all 2,480 pre-cut acknowledgments. It closed admission, drained active requests
 (with 36 client-visible busy refusals), and restored the same 2,617-row payload
 set across all three SQLite files; fresh web/db servers started on those
 restored files then served a concurrent 64-order batch over the restored

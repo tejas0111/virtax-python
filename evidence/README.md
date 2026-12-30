@@ -189,7 +189,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the current suite is **1,297 passed, 2 skipped,
+(the two cluster tests); the current suite is **1,300 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

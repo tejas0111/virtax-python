@@ -596,6 +596,37 @@ def test_real_film_artifacts_pass(tmp_path):
     assert bad_window.returncode == 1 and "fair trial" in bad_window.stdout
 
 
+@pytest.mark.parametrize(
+    "change, reason",
+    [
+        ("overlap", "pre_acked_ids and window_ack_ids overlap"),
+        ("duplicate", "duplicate window_ack_ids"),
+        ("unrestored", "window_ack_ids missing from restored rows"),
+    ],
+)
+def test_concurrent_fleet_ack_ids(tmp_path, change, reason):
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    path = bundle / "concurrent-orders.json"
+    data = json.loads(path.read_text())
+    fleet = data["fleet"]
+    if change == "overlap":
+        fleet["window_ack_ids"][0] = fleet["pre_acked_ids"][0]
+    elif change == "duplicate":
+        fleet["window_ack_ids"][0] = fleet["window_ack_ids"][1]
+    else:
+        # Keep the reported intersection accurate while claiming an extra ack.
+        fleet["window_ack_ids"].append("not-restored")
+        fleet["window_acks"] += 1
+    path.write_text(json.dumps(data))
+    _rehash_manifest(bundle, path.name)
+    result = run("--concurrent", "--dir", str(bundle))
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert f"Fleet Cut {reason}" in result.stdout
+
+
 def test_film_run_json_is_validated(film):
     report = film / "REPORT.md"
     original_report = report.read_text()

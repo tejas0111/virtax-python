@@ -1469,30 +1469,37 @@ def verify_concurrent(directory):
                 and idig["web"] == idig["cache"] and idig["web"] != idig["db"],
                 "independent digests",
             )
-            fleet_ids, _ = _checked_rows(fleet, "fleet")
-            fpre = fleet["pre_acked_ids"]
-            fwindow = fleet["window_ack_ids"]
-            require(
-                isinstance(fpre, list) and isinstance(fwindow, list)
-                and all(isinstance(v, str) for v in fpre)
-                and all(isinstance(v, str) for v in fwindow),
-                "fleet ack id lists",
-            )
-            fpre_set, fwindow_set = set(fpre), set(fwindow)
-            require(
-                len(fpre_set) == len(fpre) == fleet["pre_acked"] > 0
-                and len(fwindow_set) == len(fwindow) == fleet["window_acks"] > 0,
-                "fleet ack counts",
-            )
-            require(fpre_set <= fleet_ids["web"], "fleet pre coverage")
-            require(
-                fleet["window_acks_in_restored"]
-                == len(fwindow_set & fleet_ids["web"]),
-                "fleet window coverage recompute",
-            )
+            fleet_ids, _ = _checked_rows(fleet, "Fleet Cut")
             require(
                 fleet_ids["web"] == fleet_ids["cache"] == fleet_ids["db"],
-                "fleet tier sets",
+                "Fleet Cut restored ID sets differ across tiers",
+            )
+            restored_ids = fleet_ids["web"]
+            ack_sets = {}
+            for field, count in (("pre_acked_ids", "pre_acked"), ("window_ack_ids", "window_acks")):
+                ack_ids = fleet.get(field)
+                require(
+                    isinstance(ack_ids, list) and all(isinstance(v, str) for v in ack_ids),
+                    f"Fleet Cut {field} must be a list of strings",
+                )
+                ack_sets[field] = set(ack_ids)
+                require(len(ack_sets[field]) == len(ack_ids), f"Fleet Cut duplicate {field}")
+                require(
+                    type(fleet.get(count)) is int and len(ack_ids) == fleet[count] > 0,
+                    f"Fleet Cut {field} length must equal positive {count}",
+                )
+                require(
+                    ack_sets[field] <= restored_ids,
+                    f"Fleet Cut {field} missing from restored rows",
+                )
+            require(
+                ack_sets["pre_acked_ids"].isdisjoint(ack_sets["window_ack_ids"]),
+                "Fleet Cut pre_acked_ids and window_ack_ids overlap",
+            )
+            require(
+                type(fleet.get("window_acks_in_restored")) is int
+                and fleet["window_acks_in_restored"] == len(ack_sets["window_ack_ids"] & restored_ids),
+                "Fleet Cut window_acks_in_restored does not match restored window IDs",
             )
             require(fleet["cut_status"] == "consistent", "fleet cut status")
             require(fleet["quiesce_commands_executed"] is True, "fleet quiesce evidence")
@@ -1503,15 +1510,8 @@ def verify_concurrent(directory):
                 "max_active concurrency",
             )
             require(
-                type(fleet["pre_acked"]) is int and fleet["pre_acked"] > 0
-                and type(fleet["window_acks"]) is int and fleet["window_acks"] > 0
-                and type(fleet["window_acks_in_restored"]) is int
-                and 0 < fleet["window_acks_in_restored"] <= fleet["window_acks"],
-                "fleet acknowledgment counts",
-            )
-            require(
-                fleet["counts"]["web"] == fleet["pre_acked"] + fleet["window_acks_in_restored"],
-                "fleet restored count accounting",
+                len(restored_ids) == fleet["pre_acked"] + fleet["window_acks"],
+                "Fleet Cut restored row count does not equal pre_acked + window_acks",
             )
             require(fleet["busy_window"] > 0, "busy window")
             require(

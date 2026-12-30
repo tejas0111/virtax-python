@@ -51,12 +51,12 @@
       <span class="verified-badge">measured on a real single-node cluster &middot; concurrent SQLite + recovery</span>
       <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
       <h1>Can a restore accept the next order?</h1>
-      <p class="lede"><strong>virtax-flow</strong> is a Python SDK and guest service that coordinates checkpoints across networked virtax microVMs. On the 30 Dec live run, eight concurrent TCP clients wrote three real SQLite WAL databases. Spaced independent checkpoints restored web/cache at 146 rows and db at 289, and two fair immediate back-to-back trials also diverged; replaying the restored db order log repaired the fork to <strong>289 / 289 / 289</strong> equal payload-digested rows. Fleet Cut drained in-flight work (36 client-visible busy refusals) and restored <strong>2,617</strong> equal rows on every tier; fresh servers on those restored files then accepted a 64-order concurrent batch over the restored network path (<strong>2,681</strong> equal rows, 0 errors). The 1:49 film beside it is the separate live Fleet Cut run.</p>
+      <p class="lede"><strong>virtax-flow</strong> is a Python SDK and guest service that coordinates checkpoints across networked virtax microVMs. On 30 Dec, eight clients wrote to three SQLite databases. Both immediate independent trials diverged. In the spaced trial, replaying the restored db log brought web and cache from 146 to 289 rows each, but <strong>30 of 184</strong> orders acknowledged during capture were missing from db too and remain unrecovered. Fleet Cut closed admission and drained active requests, retaining all <strong>2,480</strong> pre-cut orders among <strong>2,617</strong> matching rows per tier. Fresh servers accepted 64 more orders (2,681 equal rows, 0 errors). The film shows a separate live run.</p>
       <p class="cta cta-row">
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the live run</a>
         <a href="#result" class="ghost">Verify the results</a>
       </p>
-      <p class="facts"><span>146 &rarr; 289</span> recovery proof &middot; <span>2/2</span> fair concurrent splits &middot; <span>2,617</span> equal Fleet Cut rows &middot; <span>2,681</span> fresh rows &middot; <span>1,297</span> tests</p>
+      <p class="facts"><span>146 &rarr; 289</span> web/cache repair &middot; <span>2/2</span> fair concurrent splits &middot; <span>2,617</span> equal Fleet Cut rows &middot; <span>2,681</span> fresh rows &middot; <span>1,300</span> tests</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Live Fleet Cut run &middot; actual screen recording &middot; 29 Dec 2026</p>
@@ -95,9 +95,8 @@
   </section>
 
   <div class="scope-banner" role="note">
-    <p><strong>Start here.</strong> Clone, install and verify the real concurrent-SQLite recovery artifact offline (no cluster or keys):
-    <code>git clone https://github.com/tejas0111/virtax-python &amp;&amp; cd virtax-python &amp;&amp; pip install -e ".[dev]" &amp;&amp; python scripts/verify_evidence.py --concurrent --explain</code>
-    &middot; then run the local simulation <code>python examples/fleet_cut.py</code>
+    <p><strong>Start here.</strong> Clone, then verify the recorded SQLite run offline with Python 3.10+ (no install, cluster or keys):
+    <code>git clone https://github.com/tejas0111/virtax-python &amp;&amp; cd virtax-python &amp;&amp; python3 -B scripts/verify_evidence.py --concurrent --explain</code>
     &middot; <a href="#install">Install &amp; run</a> &middot; <a href="#result">Verify evidence offline</a></p>
   </div>
 
@@ -117,18 +116,18 @@
     <h2>The concurrent SQLite result, in one place.</h2>
     <div class="metrics">
       <div class="metric"><span class="bar"></span><div class="value">146 &rarr; 289</div><div class="label">independent spaced checkpoints restored web/cache at 146 SQLite rows and db at 289; 173 of 184 capture-window acknowledgments were missing from web (30 from db). Two fair immediate back-to-back trials (no forced gap) also diverged (1,137 vs 1,275; 1,752 vs 1,916). Both kept every pre-capture acknowledgment.</div></div>
-      <div class="metric"><span class="bar"></span><div class="value">289 / 289 / 289</div><div class="label">transaction repair: starting the restored db guest and replaying its durable order log into the restored web/cache files over the restored network repaired 143 rows per derived tier, converging all three files to one payload-aware SHA-256 with 0 conflicts. Idempotent; conflicting local payloads are reported, not overwritten.</div></div>
+      <div class="metric"><span class="bar"></span><div class="value">289 / 289 / 289</div><div class="label">Replaying the restored db log repaired 143 rows each in web and cache (one payload SHA-256, 0 conflicts). Replay is idempotent and reports conflicts without overwriting them. It cannot recover the 30 acknowledged orders missing from db itself.</div></div>
       <div class="metric"><span class="bar"></span><div class="value">2,617 / 2,617 / 2,617</div><div class="label">Fleet Cut restored equal payload-digested rows across web, cache and db, covering all 2,480 pre-cut acknowledgments and all 137 window acknowledgments. Admission saw 36 client-visible <code>busy</code> refusals; the 8 concurrent clients reached max 9 active requests.</div></div>
       <div class="metric"><span class="bar"></span><div class="value">2,681 / 2,681 / 2,681</div><div class="label">fresh db + web servers started on the restored SQLite files accepted a 64-order 8-thread concurrent batch over the restored network path (<code>acked=64, errors=0</code>), leaving all three SQLite files equal. Workload JSON embeds raw rows and ack id sets; the offline verifier recomputes digests, counts, coverage and retained payloads.</div></div>
     </div>
     <p class="cta"><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">Concurrent SQLite report</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CONCURRENT_SQLITE.md">Workload details</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/concurrent-orders.json">Run JSON</a></p>
-    <pre class="shell"><code>$ python scripts/verify_evidence.py --concurrent --explain
+    <pre class="shell"><code>$ python3 -B scripts/verify_evidence.py --concurrent --explain
 PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
-$ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+$ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 PASS: 24 JSON files passed, build 14b855de77d891b0
-$ python scripts/verify_evidence.py --film
+$ python3 -B scripts/verify_evidence.py --film
 PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
     <details>
       <summary>Earlier 28 Dec 2026 Fleet Cut run (virtax 0.1.25, rules 13, 24-JSON checked bundle)</summary>
@@ -174,16 +173,16 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/HORIZON.md">SQLite rollback</a> exposed a different failure. The forward reader always passed.
         The old reader missed acknowledged <code>order-42</code> at boundary 2, then passed at 3. A dual-write trigger
         closed the gap. Eight real points produced eight warm forks with inherited SQLite TEMP session markers.</p>
-      <p>A separate <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">30 Dec concurrent SQLite workload</a> drove three real WAL SQLite databases from eight concurrent clients (max 9 active requests; payload-aware digests). Spaced independent captures restored 146 rows on web/cache vs 289 on db and missed 173 of 184 capture-window acknowledgments from web (30 from db); two fair immediate back-to-back trials also diverged (1,137 vs 1,275; 1,752 vs 1,916); replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to 289/289/289 equal rows (143 repaired per derived tier, 0 conflicts, one digest). Fleet Cut saw 36 client-visible busy refusals, drained, restored 2,617/2,617/2,617 equal rows (same SHA-256 over id+payload, all 2,480 pre-cut and 137 window acks), and fresh servers on the restored files served a 64-order concurrent batch over the restored network path (2,681/2,681/2,681 equal rows, acked=64, errors=0).</p>
+      <p>A separate <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">30 Dec concurrent SQLite workload</a> drove three real WAL SQLite databases from eight concurrent clients (max 9 active requests; payload-aware digests). Spaced independent captures restored 146 rows on web/cache vs 289 on db and missed 173 of 184 capture-window acknowledgments from web (30 from db); two fair immediate back-to-back trials also diverged (1,137 vs 1,275; 1,752 vs 1,916); replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to 289/289/289 equal rows (143 repaired per derived tier, 0 conflicts, one digest). The 30 orders absent from db remain unrecovered. Fleet Cut saw 36 client-visible busy refusals, drained, restored 2,617/2,617/2,617 equal rows (same SHA-256 over id+payload, all 2,480 pre-cut and 137 window acks), and fresh servers on the restored files served a 64-order concurrent batch over the restored network path (2,681/2,681/2,681 equal rows, acked=64, errors=0).</p>
 <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">Three coordinator SIGKILL drills</a> took 0.55 s (preparing, 0 points), 0.75 s (capturing, 1 point) and 1.13 s (resuming, 2 points) as full drills (first recovery calls 0.084 s, 0.245 s, 0.211 s) after the first Quiesce acknowledgment, journaled point and Resume acknowledgment respectively. Each replay succeeded and certified its journaled point set; both writers advanced.</p>
       <p><strong>Capacity next steps:</strong> the read-only N−1 gate discovers ready same-memory points in one command (<code>capacity-gate --forks 4 --write-manifest …</code>) and returns an <code>advice</code> block alongside the min-cut proof — minimum missing slots, additional workers needed to survive one loss, points needing warm copies and compatible target workers, and workers safe to drain.</p>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Ten pairs on three writers</a>: arm order alternated by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.</p>
       <p><strong>Verify offline</strong> from the repo root with Python 3.10+:</p>
-      <pre class="shell"><code>$ python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+      <pre class="shell"><code>$ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 PASS: 24 JSON files passed, build 14b855de77d891b0
-$ python scripts/verify_evidence.py
+$ python3 -B scripts/verify_evidence.py
 PASS: 24 JSON files passed, build 8c7846ee18fee6db
-$ python scripts/verify_evidence.py --film
+$ python3 -B scripts/verify_evidence.py --film
 PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Evidence guide</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a> &middot;
@@ -242,13 +241,13 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
       <div class="cell"><span>&middot;</span><b>7</b><small></small></div>
       <div class="cell fail"><span>#1</span><b>8</b><small>FAIL</small></div>
     </div>
-    <pre class="shell"><code>$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
+    <pre class="shell"><code>$ python3 -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
   result   first bad step: 6 of 8
   culprit  migrate 6 bad
   budget   8 steps once (+1 confirmation), 6 checks, 9 points
   vs replay of prefixes: 36 step executions
   vs linear in-place:    8 steps + 8 checks, 0 points
-$ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --strategy auto
+$ python3 -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --strategy auto
   planner  segmented: boundaries=[0, 4, 8]
   result   first bad step: 6 of 8</code></pre>
     <p class="prose">The CLI defaults to <code>auto</code>. It compares only
@@ -271,7 +270,7 @@ $ python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # --str
         every machine only after all barriers acknowledge, waits for all points to be ready,
         then sends <code>/Resume</code>. A forced write during capture is refused; the restored
         points all carry epoch 3 and the writers resume at 4.</p>
-      <pre class="shell"><code>$ python examples/fleet_cut.py
+      <pre class="shell"><code>$ python3 examples/fleet_cut.py
 independent captures: web=1,db=2,cache=3 (inconsistent)
 fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</code></pre>
       <p>Prepare failures resume acknowledged guests; capture failures remove only points created
@@ -279,8 +278,8 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         A durable journal and <code>--recover</code> reconcile a crashed coordinator without
         releasing another owner's cut. In <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fleet-recovery-live.json">three real SIGKILL drills</a>, each journal recovered twice and both writers advanced. The live writer proof starts a continuous writer, fences it with
         SIGSTOP/CONT, and requires restored points to keep the fence epoch;
-        <code>python scripts/fence_workload_demo.py</code> runs the same shell fence on three real
-        Linux processes without a VM, and <code>python examples/transaction_fleet.py</code> runs
+        <code>python3 scripts/fence_workload_demo.py</code> runs the same shell fence on three real
+        Linux processes without a VM, and <code>python3 examples/transaction_fleet.py</code> runs
         real web/db/cache TCP services under continuous traffic: independent captures restore
         different prefixes and miss acknowledged orders, while Fleet Cut refuses new admissions
         (busy replies), drains in-flight work and restores one equal acknowledged prefix.
@@ -328,7 +327,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker).
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 latest reports</a>
         and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,297</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,300</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -449,8 +448,8 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,297 passed, 2 skipped, 1 xfailed</strong>
-        <p>hermetic, over real gRPC sockets; plus <code>python -m virtax_flow conformance</code>
+        <strong>1,300 passed, 2 skipped, 1 xfailed</strong>
+        <p>hermetic, over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
     </div>
@@ -463,14 +462,14 @@ with explore(client, machine.id, plans) as run:
       <pre class="shell"><code><span class="dim"># from the submission repository</span>
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"
-python examples/demo.py
-python examples/fleet_cut.py
-python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
+python3 examples/demo.py
+python3 examples/fleet_cut.py
+python3 -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed
 pytest -q</code></pre>
       <p>Against a cluster, set the two variables <code>vx</code> reads too:</p>
       <pre class="shell"><code>export VIRTAX_API=https://api.example.com   <span class="dim"># or 10.0.0.10:7400</span>
 export VIRTAX_API_KEY=...                  <span class="dim"># from vx key create</span>
-python -m virtax_flow conformance --json report.json</code></pre>
+python3 -m virtax_flow conformance --json report.json</code></pre>
       <p class="cta"><a href="docs.html">Read the docs <span aria-hidden="true">&rarr;</span></a></p>
     </div>
     <div class="terminal small">
@@ -518,7 +517,7 @@ with control() as cluster:
       leaves 6 missing, advice recommends 1 additional 6-slot worker. Positive multi-worker
       placement and failover remain untested on real hardware.
       The 58 s / 89 s films and 204-event replay use the fake plane. The proof film (28 Dec 2026 0.1.25/rules-13 run; earlier 26 Dec 0.1.21/rules-10 film kept for comparison) and the earlier 158 s terminal replay typeset captured real output.
-      <code>python -m virtax_flow conformance --json report.json</code> and
+      <code>python3 -m virtax_flow conformance --json report.json</code> and
       <code>live.yml</code> remain available for any other cluster.</p>
   </section>
 </main>

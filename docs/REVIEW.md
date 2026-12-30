@@ -16,20 +16,20 @@ no cluster, credentials or network. It checks the recorded data, not a new run.
 
 ```bash
 git clone https://github.com/tejas0111/virtax-python && cd virtax-python
-python3 -m venv .venv && . .venv/bin/activate
-python scripts/verify_evidence.py --concurrent --explain
+python3 -B scripts/verify_evidence.py --concurrent --explain
 # PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
 ```
 
 To test the SDK as well, install the development dependencies (requires network):
 
 ```bash
+python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q
 ```
 
-Recorded gate result (30 Dec, [cycle 664](PROGRESS.md)): **ALL CHECKS PASSED** —
-**1,297 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
+Recorded gate result (30 Dec, 180.40 s): **ALL CHECKS PASSED** —
+**1,300 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
 `make verify` also checks all four evidence sets.
 
 ## 2. Read the results (30 Dec, v10)
@@ -59,6 +59,12 @@ its fail-closed default (`require_quiesce_commands=True`).
 | Fleet Cut restored ledgers | **2,617 / 2,617 / 2,617** equal, same payload-aware digest `ef42bb4f…`; covers all 2,480 pre-cut and 137 window acks |
 | Fresh restored network path | fresh db + web servers on the restored SQLite files served a **64-order** 8-thread batch (`acked=64, errors=0`) → **2,681 / 2,681 / 2,681** equal, digest `8b8f6044…` |
 
+**Equal tiers do not mean every acknowledgment survived.** Idempotent replay
+brings web and cache up to the restored db's durable state. In the spaced run,
+**30 of 184** IDs acknowledged during capture were absent from db too and
+remain unrecovered. To protect pre-cut orders, coordinate admission and drain
+with Fleet Cut: all **2,480** pre-cut acknowledgments survived in that run.
+
 The run JSON embeds the raw `(id, payload)` rows and acknowledged id sets, and
 `verify_evidence.py --concurrent` **recomputes** every digest, count, coverage
 boolean and missing-window count from those rows instead of trusting the summary
@@ -81,7 +87,7 @@ single-writer durable redo log, not multi-master consensus.
   run on the real 0.1.25 / rules-13 cluster (build `14b855de77d891b0`): 5,446
   pre-cut → 5,456 restored equal → next order 5,457 accepted; boot wait skipped
   and labelled, 1.5×/2.5× speed, output unedited. Hashed manifest; verify with
-  `python scripts/verify_evidence.py --film`. [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](demo/live-fleet-0125/transcript.txt) · [Notes](demo/live-fleet-0125/REPORT.md).
+  `python3 -B scripts/verify_evidence.py --film`. [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](demo/live-fleet-0125/transcript.txt) · [Notes](demo/live-fleet-0125/REPORT.md).
 - **28 Dec 2026 bundle** — 24 JSON reports in
   [`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/),
   real 0.1.25 / rules-13 cluster: back-to-back independent points restored
@@ -95,7 +101,7 @@ single-writer durable redo log, not multi-master consensus.
   capacity gate `deficit` (`slots_exact=42`, `slots_known=12`, conservative
   shared-layer bound); conformance 13/13 and 0 live differential differences
   against official 0.1.25. Verify with
-  `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`.
+  `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`.
   The [87 s summary film](demo/winning-proof-0125.mp4) is a motion
   reconstruction of this bundle.
 - **26 Dec 2026 pinned bundle** — 24 JSON reports in
@@ -105,7 +111,7 @@ single-writer durable redo log, not multi-master consensus.
   acknowledgment; real forks resumed stopped processes (order 210 over TCP) and
   one fork continued the same established TCP connection on port 53518; SQLite
   rollback horizon 2 → 3; schedules 2 pass / 4 fail. Verify with the default
-  `python scripts/verify_evidence.py`.
+  `python3 -B scripts/verify_evidence.py`.
 - **Simulated / fake plane (labelled):** 58 s and 89 s overview films,
   [Fleet Cut step-through](https://tejas0111.github.io/virtax-python/fleet.html),
   [204-event replay](https://tejas0111.github.io/virtax-python/replay.html),
@@ -113,8 +119,8 @@ single-writer durable redo log, not multi-master consensus.
   replay is a typeset replay of captured real output. The 26 Dec `live-run.mp4`
   archive is a failed recovery and is not a successful demo.
 
-Check the two simulated site demos with `python scripts/record_trace.py --verify`
-and `python scripts/record_fleet_demo.py --verify`. For more detail see the
+Check the two simulated site demos with `python3 scripts/record_trace.py --verify`
+and `python3 scripts/record_fleet_demo.py --verify`. For more detail see the
 [evidence map](../evidence/README.md) and [benchmarks](BENCHMARKS.md).
 
 ## 4. What to read and how to check it
@@ -142,15 +148,15 @@ not covered).
 ### Try it locally (fake plane, seconds)
 
 ```bash
-python examples/demo.py                                 # the SDK tour
-python examples/speculate.py                            # three futures, one winner
-python -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed   # first bad step in log2(N) checks
-python -m virtax_flow bisect examples/bisect-scenario.json --simulate  # CLI default: auto
-python -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
-python -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
-python examples/fleet_cut.py                            # fleet cut: consistent 3,3,3; independent torn 1,2,3
-python scripts/fence_workload_demo.py                   # real Linux writers fenced by SIGSTOP/CONT
-python examples/transaction_fleet.py                    # real TCP web/db/cache accepted-order demo
+python3 examples/demo.py                                 # the SDK tour
+python3 examples/speculate.py                            # three futures, one winner
+python3 -m virtax_flow bisect examples/bisect-scenario.json --simulate --strategy checkpointed   # first bad step in log2(N) checks
+python3 -m virtax_flow bisect examples/bisect-scenario.json --simulate  # CLI default: auto
+python3 -m virtax_flow schedules examples/schedules-lost-update.json --simulate  # expected exit 1
+python3 -m virtax_flow horizon examples/horizon-rollback.json --simulate         # expected exit 1
+python3 examples/fleet_cut.py                            # fleet cut: consistent 3,3,3; independent torn 1,2,3
+python3 scripts/fence_workload_demo.py                   # real Linux writers fenced by SIGSTOP/CONT
+python3 examples/transaction_fleet.py                    # real TCP web/db/cache accepted-order demo
 ./scripts/check.sh                                      # every gate
 ```
 
@@ -160,7 +166,7 @@ to the diff, then check the [guest service](GUEST_SERVICE.md) hook log.
 
 For the [capacity gate](CAPACITY.md), start with the [fleet manifest](../examples/capacity-fleet.json),
 or discover points directly with
-`python -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json`.
+`python3 -m virtax_flow capacity-gate --api "$VIRTAX_API" --forks 4 --write-manifest capacity-manifest.json`.
 Then read `test_reads_canonical_order_and_joint_loss` in `tests/test_capacity_gate.py`:
 the baseline fits, but losing a worker exposes a shared warm bottleneck even
 though the pool still fits. This is a local fixture, not a cluster measurement.
@@ -169,7 +175,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#tests). The suite is
-hermetic: 1,297 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
+hermetic: 1,300 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace
 verifier, film checks, proto parity (30/30 against official 0.1.27) and fake-plane SDK
 differential are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,

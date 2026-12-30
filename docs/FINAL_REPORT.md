@@ -38,7 +38,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
     trials, retained-payload check, manifest hashes).
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,297 tests passed,
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,300 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
@@ -49,8 +49,9 @@ submitter at <https://virtax.dev/hackathon/submit>.
     consistent (channel 162 → 166, original 260, 37.789 s), concurrent SQLite
     workload consistent in 149.37 s (8 clients/max 9 active; independent 146 vs
     289 rows, 173/184 window acks missing from web; fair immediate back-to-back
-    trials diverged 2/2; db-log recovery repaired the restored fork to
-    289/289/289 equal; Fleet Cut 36 busy refusals, equal 2,617 rows restored,
+    trials diverged 2/2; db-log replay restored web/cache to the db checkpoint
+    (289/289/289 equal), leaving 30 of 184 window IDs absent from db unrecovered;
+    Fleet Cut 36 busy refusals, equal 2,617 rows including all 2,480 pre-cut acks,
     fresh 64-order batch to equal 2,681 rows), all cleanup ok.
 
 ## Latest evidence (28 Dec 2026, virtax 0.1.25, build `14b855de77d891b0`, rules 13)
@@ -132,9 +133,9 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 Criteria in order: what it does with virtax, problem difficulty, engineering
 quality. Skeptic scores are overall /10 and approximated to /30 in the mean.
 The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
-now points judges to the 30 Dec v10 concurrent-SQLite report and verifier,
-with **1,297 passed, 2 skipped, 1 xfailed** in 365.31 s. The scores above
-precede that fix. See `docs/PROGRESS.md` for panel details.
+pointed judges to the 30 Dec v10 concurrent-SQLite report and verifier.
+The scores above precede that fix. The latest gate recorded **1,300 passed,
+2 skipped, 1 xfailed** in 180.40 s. See `docs/PROGRESS.md` for panel details.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by

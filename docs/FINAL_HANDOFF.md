@@ -5,10 +5,10 @@
 **Verify the published evidence offline (from the repo root, standard library only), current first:**
 
 ```sh
-python scripts/verify_evidence.py --concurrent --explain   # PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
-python scripts/verify_evidence.py --film                   # PASS: film artifacts, 8 hashed files, build 14b855de77d891b0
-python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain   # PASS: 24 JSON files passed, build 14b855de77d891b0
-python scripts/verify_evidence.py                          # PASS: 24 JSON files passed, build 8c7846ee18fee6db (26 Dec pinned bundle)
+python3 -B scripts/verify_evidence.py --concurrent --explain   # PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0
+python3 -B scripts/verify_evidence.py --film                   # PASS: film artifacts, 8 hashed files, build 14b855de77d891b0
+python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain   # PASS: 24 JSON files passed, build 14b855de77d891b0
+python3 -B scripts/verify_evidence.py                          # PASS: 24 JSON files passed, build 8c7846ee18fee6db (26 Dec pinned bundle)
 ```
 
 See [tamper tests](../tests/test_verify_evidence.py).
@@ -28,12 +28,12 @@ acks 183 → 203, no errors) with all three ledgers equal, while the original
 machine kept serving (183 → 383). The restored process memory and its established TCP socket survived the fork alongside all three ledgers.
 - [SQLite rollback](HORIZON.md): the old reader missed `order-42` at boundary 2
   and recovered at 3. Eight forks inherited SQLite session markers from eight real points. Dual-write repaired all four boundaries. Run separately:
-  `python scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json`.
+  `python3 scripts/live_rollback_orders.py --scenario examples/horizon-sqlite.json --json horizon-sqlite.json`.
 
 - **[Coordinator recovery](FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, recovery took 86, 315 and 884 ms respectively. All three replays succeeded.
 - **[Paired benchmark](FLEET_CUT.md#paired-live-benchmark).** Both strategies submitted captures back-to-back. At first read after restore, independent epochs diverged in 5/10 pairs; Fleet Cut epochs matched in 10/10. The median combined time rose from 3.200 to 4.784 s in this small, fixed-order sample.
 
-Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q` (current suite, 30 Dec 2026): 1,297 passed, 2 skipped, 1 xfailed.
+Run the benchmark and recovery scripts separately from the core proof. Local `pytest -q` (current suite, 30 Dec 2026): 1,300 passed, 2 skipped, 1 xfailed.
 
 **Done on 26 Dec 2026:** `scripts/prove-live.sh` passed on a real single-node
 virtax 0.1.21 cluster (KVM box, build `8c7846ee18fee6db`, rules 10, 2 members,
@@ -80,7 +80,7 @@ positive `shape.memory`. Replace the placeholder point IDs in
 `examples/capacity-fleet.json`, then run
 
 ```bash
-python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
+python3 -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
 ```
 
 and record the two points as `capacity-manifest.json` (version 1,
@@ -89,7 +89,7 @@ and record the two points as `capacity-manifest.json` (version 1,
 Do not fabricate point IDs or RAM values.
 
 For the current evidence checks, use the [judge guide](REVIEW.md). The default
-`python scripts/verify_evidence.py` checks only the pinned 26 Dec bundle.
+`python3 -B scripts/verify_evidence.py` checks only the pinned 26 Dec bundle.
 
 Rough runtimes: transaction-fleet ~156 s, horizon-sqlite ~113 s,
 fleet-recovery-live ~36 s, fleet-paired-benchmark ~384 s for 10 trials,
@@ -208,7 +208,7 @@ in `examples/capacity-fleet.json` with distinct points that have the same
 positive `shape.memory`, then run:
 
 ```bash
-python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
+python3 -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
 ```
 
 Read the JSON `decision`: **0** `fit`, **1** `deficit`, **2** `invalid`,
