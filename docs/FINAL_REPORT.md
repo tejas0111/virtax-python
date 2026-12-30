@@ -1,15 +1,15 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 30 December 2026, ~17:05 UTC (cycle 668)._ Written so the required
+_Last verified: 30 December 2026, ~17:20 UTC (cycle 669)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  pushed through `69cd4d8`; GitHub Actions CI verified `success`.
+  pushed through `a4a6260`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
-  through `7e9830c`; Pages verified `built`. Previously verified 29 Dec 2026 (site, docs, fleet, replay,
+  through `ae87c78`; Pages verified `built`. Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
   - 1:49 live-run film `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site
@@ -163,12 +163,14 @@ judge and are not used as a ranking.
 7. The 1:49 live-run film (primary) is an actual screen recording of a live 29 Dec 0.1.25 run; the 87 s summary film illustrates the checked 28 Dec 0.1.25 bundle; the earlier 26 Dec 0.1.21 film is kept for comparison. All are scoped as such.
 8. The v10 artifact includes raw rows but no raw execution log. The two fair
    immediate trials do not establish a divergence rate.
-9. `INSERT OR IGNORE` in `guest/concurrent_orders.py` can falsely acknowledge
-   a duplicate order ID with a different payload. This remains open.
+9. The recorded v10 run used monotonic unique IDs. Cycle 669 fixed false
+   acknowledgments for duplicate IDs with different payloads (`a4a6260`),
+   verified locally over TCP, not in a fresh live run. See `docs/CONCURRENT_SQLITE.md`.
+   Next: evaluate a live rerun with a raw execution log and more fair trials.
 
 ## Submitter actions still needed
 
-1. ~~Confirm CI and Pages~~ verified: CI `success` for `69cd4d8`, Pages `built` for `7e9830c`.
+1. ~~Confirm CI and Pages~~ verified: CI `success` for `a4a6260`, Pages `built` for `ae87c78`.
 2. Verify the public site and links, then file the official form with
    `docs/SUBMISSION_FORM.md` values at <https://virtax.dev/hackathon/submit>.
 3. Optionally approve/provision a second boxd host for two-worker evidence.

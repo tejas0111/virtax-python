@@ -1,6 +1,6 @@
 # Orchestrator state
 
-_Updated: 30 Dec 2026 ~17:05 UTC. Deadline: 2 Jan 2027 23:59 CET / 22:59 UTC (~78 h)._
+_Updated: 30 Dec 2026 ~17:20 UTC. Deadline: 2 Jan 2027 23:59 CET / 22:59 UTC (~78 h)._
 
 ## Bet
 
@@ -16,10 +16,10 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 
 | Item | State | Evidence |
 | - | - | - |
-| Public repo | `main` pushed through `69cd4d8`; GitHub Actions CI verified `success` | https://github.com/tejas0111/virtax-python |
-| Responsive site | `gh-pages` pushed through `7e9830c`; Pages verified `built` | https://tejas0111.github.io/virtax-python/ |
+| Public repo | `main` pushed through `a4a6260`; GitHub Actions CI verified `success` | https://github.com/tejas0111/virtax-python |
+| Responsive site | `gh-pages` pushed through `ae87c78`; Pages verified `built` | https://tejas0111.github.io/virtax-python/ |
 | Launch film | verified, 8 hashed files, plays `video/mp4` 200 | `assets/live-fleet-0125.mp4`, `verify_evidence.py --film` |
-| Clean repo / tests | ALL CHECKS PASSED: 1,300 passed, 2 skipped, 1 xfailed in 239.66 s (cycle 668) | `scripts/check.sh` |
+| Clean repo / tests | ALL CHECKS PASSED: 1,302 passed, 2 skipped, 1 xfailed in 265.53 s (cycle 669) | `scripts/check.sh` |
 | Proto/SDK parity | 30/30 descriptors byte-identical to official 0.1.27; 27/27 semantic checks | `scripts/check_proto_parity.py`, `scripts/differential.py` |
 | Real 28 Dec bundle | 24 JSON verified; conformance 13/13; Fleet Cut 5,404/5,404/5,404 | `evidence/cluster-2026-12-28-0125/` |
 | Concurrent SQLite v10 + recovery + fair control | live verified 149.37 s, cleanup ok; independent 146 vs 289, 173/184 missing web, 30/184 missing db and unrecovered; fair immediate back-to-back diverged 2/2; db-log recovery -> 289/289/289 equal (143 repaired/tier); Fleet Cut 36 busy, 2,617/2,617/2,617 equal; fresh network 2,681/2,681/2,681 | `docs/demo/concurrent-2026-12-30/` |
@@ -70,15 +70,17 @@ were specific to the preinstalled `~/.local` SDK.
    Fleet Cut acknowledgment IDs with matching counts and restored coverage;
    three tamper tests; explicit db-log limits, `python3` quickstarts, live vs
    committed evidence instructions, refreshed screenshots and test counts.
-6. **Next:** evaluate and fix duplicate-ID false acknowledgments in the guest,
-   or rerun the live workload with a raw execution log for provenance.
+6. ~~Fix duplicate-ID false acknowledgments~~ done (`a4a6260`): conflicting
+   payloads rejected, identical retries idempotent. Local TCP regression checks
+   passed; FreeAI verifier **READY**. The v10 run predates this fix.
 7. ~~Confirm final CI and Pages~~ done: CI `success`, Pages `built`.
-8. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
+8. **Next:** evaluate a fresh live run with a retained raw execution log and
+   a larger fair-control sample.
+9. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
 
 ## Blockers
 
-- `guest/concurrent_orders.py` uses `INSERT OR IGNORE`: a duplicate ID with a
-  different payload can be falsely acknowledged. Not fixed in `69cd4d8`.
+- Repair cannot restore the 30 of 184 window IDs absent from the db checkpoint.
 - Evidence is self-attested; raw rows are available but not a raw v10 run log.
   Two immediate trials demonstrate divergence, not its frequency.
 - Single physical worker on boxd org (third machine refused without payment
