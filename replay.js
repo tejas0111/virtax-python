@@ -9,7 +9,7 @@
     network: "#6e675c",
     port: "#c04014",
   };
-  const LANE = { machine: 110, network: 560, point: 290, disk: 470, port: 470 };
+  const LANE = { machine: 110, network: 620, point: 290, disk: 470, port: 470 };
 
   let trace = null;
   let state = { index: 0, playing: false, timer: null, selected: null };
@@ -47,6 +47,14 @@
       // (often removed) is not the parent of this step's first machine.
       lastPoint = null;
       lastDisk = null;
+      const detail = trace.steps[s].detail || {};
+      const probeParents = new Map();
+      if (Array.isArray(detail.probes) && Array.isArray(detail.checkpoints)) {
+        for (const probe of detail.probes) {
+          const checkpoint = detail.checkpoints[probe.at];
+          if (probe.branch && checkpoint) probeParents.set(probe.branch, checkpoint);
+        }
+      }
       for (const ev of trace.steps[s].events) {
         const d = ev.data || {};
         const entry = { ...ev, step: s + 1 };
@@ -73,8 +81,13 @@
           node.inferred = true;
           lastDisk = id;
         } else if (ev.kind === "machine_created") {
-          node.parent = lastDisk || lastPoint;
-          node.inferred = Boolean(node.parent);
+          if (probeParents.has(id)) {
+            node.parent = probeParents.get(id);
+            node.inferred = true;
+          } else {
+            node.parent = lastDisk || lastPoint;
+            node.inferred = Boolean(node.parent);
+          }
         } else if (ev.kind === "network_created") {
           node.parent = null;
         }
@@ -84,15 +97,32 @@
   }
 
   function renderTabs() {
+    const active = document.activeElement;
+    const restoreFocus = Boolean(active && active.classList && active.classList.contains("step-tab"));
     $("step-tabs").innerHTML = trace.steps.map((step, i) => `
       <button type="button" role="tab" class="step-tab${i === state.index ? " active" : ""}"
         aria-selected="${i === state.index}" data-step="${i}">
         <span class="num">${String(i + 1).padStart(2, "0")}</span>
         <span>${esc(step.title)}</span>
       </button>`).join("");
-    $("step-tabs").querySelectorAll("button").forEach((btn) => {
+    const tabs = [...$("step-tabs").querySelectorAll("button")];
+    tabs.forEach((btn, i) => {
       btn.addEventListener("click", () => { stop(); go(Number(btn.dataset.step)); });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const next = Math.max(0, Math.min(tabs.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)));
+        stop();
+        go(next);
+        const tab = $("step-tabs").querySelector(`[data-step="${next}"]`);
+        if (tab) tab.focus();
+      });
     });
+    if (restoreFocus) {
+      const current = $("step-tabs").querySelector(`[data-step="${state.index}"]`);
+      if (current) current.focus();
+    }
   }
 
   function renderBisect(step) {
@@ -101,17 +131,21 @@
     if (!detail.probe_order) { panel.hidden = true; return; }
     panel.hidden = false;
     const probes = new Map(detail.probes.map((p) => [p.at, p]));
+    const ranks = new Map();
+    detail.probe_order.forEach((at, index) => {
+      if (!ranks.has(at)) ranks.set(at, []);
+      ranks.get(at).push(index + 1);
+    });
     const n = detail.steps;
-    const order = detail.probe_order;
     let ruler = "";
     for (let i = 0; i <= n; i++) {
       const probe = probes.get(i);
-      const rank = order.indexOf(i);
+      const rank = (ranks.get(i) || []).map((r) => "#" + r).join("/");
       const cls = probe ? (probe.ok ? "pass" : "fail") : "unprobed";
       ruler += `<div class="ruler-cell ${cls}${i === detail.first_bad ? " culprit" : ""}"
         title="checkpoint ${i}${probe ? ": " + (probe.ok ? "PASS" : "FAIL") : ": not probed"}">
         <span class="ruler-at">${i}</span>
-        <span class="ruler-mark">${rank >= 0 ? "#" + (rank + 1) : "&middot;"}</span>
+        <span class="ruler-mark">${rank || "&middot;"}</span>
         <span class="ruler-state">${probe ? (probe.ok ? "PASS" : "FAIL") : ""}</span>
       </div>`;
     }
@@ -119,12 +153,15 @@
     const sequence = detail.probes
       .map((p, i) => `#${i + 1} at ${p.at} ${p.ok ? "PASS" : "FAIL"}`)
       .join(" &rarr; ");
-    const confirmation = detail.probes.length > detail.probe_order.length
+    const lastProbe = detail.probes[detail.probes.length - 1];
+    const lastIsConfirmation = Boolean(lastProbe) &&
+      detail.probes.slice(0, -1).some((p) => p.at === lastProbe.at);
+    const confirmation = lastIsConfirmation
       ? ` (last probe confirms step ${detail.first_bad})` : "";
     $("bisect-probes").innerHTML =
       `<strong>First bad step: ${detail.first_bad} of ${n}</strong> &mdash; ` +
       `culprit <code>${esc((detail.culprit || []).join(" "))}</code>. ` +
-      `${detail.steps} step executions, ${detail.checks_run} health checks ` +
+      `${detail.steps} initial step executions + 1 confirmation, ${detail.checks_run} health checks ` +
       `vs ${detail.naive_replay_steps} step executions replaying prefixes from cold. ` +
       `Checks: ${sequence}${confirmation}.`;
   }
@@ -145,7 +182,7 @@
       maxRows = Math.max(maxRows, lanes[kind].length);
     }
     const height = Math.max(320, 56 + maxRows * rowHeight + 40);
-    svg.setAttribute("viewBox", `0 0 680 ${height}`);
+    svg.setAttribute("viewBox", `0 0 780 ${height}`);
 
     let out = `<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4"
       markerWidth="6" markerHeight="6" orient="auto-start-reverse">
