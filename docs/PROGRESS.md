@@ -4986,3 +4986,9 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Extended the existing verifier test to run `--concurrent` and reject a tampered `busy_window` copy (no test-count change; 1,296 passed, 2 skipped, 1 xfailed).
 - Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,296 passed, 2 skipped, 1 xfailed**, exit 0; verifier: `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`.
 
+### Cycle 660 (30 Dec 2026) — concurrent verifier checks strengthened; judge flaws fixed
+
+- Cycle 658 fresh judges: sponsor **26/30** (9/9/8), veteran **23/30** (8/7/8), skeptic **8.3/10** overall. Sponsor/flaw focus: concurrent verifier did not check `max_active`, `pre_acked`, `window_acks`, `window_acks_in_restored`; local test did not compare payload digests; report had a stray 144 vs 140 row; flagship `examples/fleet_cut.py` output mixed "unverified/missing" with "(consistent)".
+- Fixed: `verify_evidence.py --concurrent` now checks `max_active` within `[2, threads]`, positive `pre_acked`/window counts and bounds, positive restored-window count, and `restored_count == pre_acked + window_acks_in_restored`; local concurrent test asserts all three payload digests equal; REPORT row contradiction corrected to 140 and spaced-control limitation disclosed; manifest rehashed; `fleet_demo` configures quiesce/resume commands and example prints "fleet cut protocol ... (points ready)" (docs updated).
+- Gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,296 passed, 2 skipped, 1 xfailed**, exit 0; verifier PASS concurrent workload 2 hashed files, film 8 files, both 24-JSON bundles.
+

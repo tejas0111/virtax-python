@@ -67,6 +67,7 @@ round, and upstream virtax 0.1.27 source sync. Deadline: **2 Jan 2027 23:59 CET*
   independent 140 vs 281 rows with 143/154 window acks missing, Fleet Cut 14
   client-visible busy refusals and equal 822 payload-digested rows, fresh
   restored network path 64-order batch to equal 886 rows.
+- Cycle 658 panel: sponsor **26/30** (9/9/8), veteran **23/30** (8/7/8), skeptic **8.3/10** overall; verifier checks, payload-digest test, report contradiction and demo output fixed in cycle 660.
 - Cycle 654 sponsor engineer: **25/30** (use 9, difficulty 8, build 8) — strongest: Fleet
   Cut + 208→209 restored-fork continuation. Worst flaws: workload too
   accommodating/serial (suggest real concurrent multi-guest DB workload); TCP

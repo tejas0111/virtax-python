@@ -1309,6 +1309,17 @@ def verify_concurrent(directory):
             require(ind["equal"] is False, "independent restore must be unequal")
             require(ind["window_acks"] > 0 and ind["window_missing_from_web"] > 0, "window loss")
             require(ind["covers_pre_web"] is True and ind["covers_pre_db"] is True, "pre coverage")
+            require(
+                type(ind["pre_acked"]) is int and ind["pre_acked"] > 0
+                and ind["pre_acked"] <= min(ind["counts"]["web"], ind["counts"]["db"]),
+                "independent pre_acked",
+            )
+            require(
+                type(ind["window_acks"]) is int and ind["window_acks"] > 0
+                and 0 <= ind["window_missing_from_web"] <= ind["window_acks"]
+                and 0 <= ind["window_missing_from_db"] <= ind["window_acks"],
+                "independent window counts",
+            )
             require(ind["counts"]["web"] == ind["counts"]["cache"], "independent web/cache")
             require(ind["counts"]["db"] > ind["counts"]["web"], "independent db larger")
             idig = ind["digests"]
@@ -1320,6 +1331,22 @@ def verify_concurrent(directory):
             require(fleet["cut_status"] == "consistent", "fleet cut status")
             require(fleet["quiesce_commands_executed"] is True, "fleet quiesce evidence")
             require(fleet["equal"] is True and fleet["covers_pre"] is True, "fleet equal/coverage")
+            require(
+                type(fleet["max_active"]) is int
+                and 2 <= fleet["max_active"] <= run["thresholds"]["threads"],
+                "max_active concurrency",
+            )
+            require(
+                type(fleet["pre_acked"]) is int and fleet["pre_acked"] > 0
+                and type(fleet["window_acks"]) is int and fleet["window_acks"] > 0
+                and type(fleet["window_acks_in_restored"]) is int
+                and 0 < fleet["window_acks_in_restored"] <= fleet["window_acks"],
+                "fleet acknowledgment counts",
+            )
+            require(
+                fleet["counts"]["web"] == fleet["pre_acked"] + fleet["window_acks_in_restored"],
+                "fleet restored count accounting",
+            )
             require(fleet["busy_window"] > 0, "busy window")
             require(
                 fleet["client_busy_window"] == fleet["busy_window"],

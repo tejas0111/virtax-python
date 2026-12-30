@@ -277,7 +277,7 @@ The example prints the machine-to-point map, then:
 
 ```text
 independent captures: web=1,db=2,cache=3 (inconsistent)
-fleet cut: web=3,db=3,cache=3 (consistent), resumed -> web=4,db=4,cache=4
+fleet cut protocol: web=3,db=3,cache=3 (points ready), resumed -> web=4,db=4,cache=4
 ```
 
 Three fake guest writers advance together between independent captures. During

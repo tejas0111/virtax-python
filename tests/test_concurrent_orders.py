@@ -78,6 +78,7 @@ def test_concurrent_sqlite_drain_and_equality(tmp_path: Path) -> None:
         )
         data = json.loads(dump.stdout)
         assert data["counts"]["web"] == data["counts"]["cache"] == data["counts"]["db"]
+        assert len(set(data["sha256"].values())) == 1
         assert before <= set(data["files"]["web"])
     finally:
         for proc in reversed(procs):

@@ -13,4 +13,4 @@ if __name__ == "__main__":
     assert report.status == "consistent" and report.cleanup_ok
     assert torn == [1, 2, 3] and frozen == [3, 3, 3] and live == [4, 4, 4]
     print(f"independent captures: {show(torn)} (inconsistent)")
-    print(f"fleet cut: {show(frozen)} (consistent), resumed -> {show(live)}")
+    print(f"fleet cut protocol: {show(frozen)} (points ready), resumed -> {show(live)}")

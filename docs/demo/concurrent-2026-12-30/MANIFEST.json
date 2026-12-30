@@ -5,7 +5,7 @@
   "run_date": "2026-12-30",
   "files": {
     "concurrent-orders.json": "878c8063f3b4f27a92943c6eb05b5962b1b931eaaa73ed68b8839162dbd2be24",
-    "REPORT.md": "60c72db9d0c8a8bea8b2c6987d41707b612d23ef7efa5611ba78e2cc64eac083"
+    "REPORT.md": "a09c1a7c8b4fe84a339718761e5f22b3089355bd21295510e55de2c2344d578e"
   },
   "note": "SHA-256 of the concurrent SQLite workload run JSON and report; operator-run integrity hashes, not an external attestation."
 }

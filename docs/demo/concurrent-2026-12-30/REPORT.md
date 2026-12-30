@@ -45,7 +45,7 @@ count/equality invariants are checked against the run JSON).
 
 The independent control shows the failure mode on real SQLite tables: the
 earliest captured guest missed 143 of 154 acknowledged orders observed during
-the capture window and restored a 144-row set against the db guest's 281 rows.
+the capture window and restored a 140-row set against the db guest's 281 rows.
 Fleet Cut closed admission, drained the 8 observed concurrent active requests
 (with 14 client-visible busy refusals), and restored the same 822-row payload
 set across all three SQLite files; fresh web/db servers started on those
@@ -54,4 +54,7 @@ network path, leaving all three equal at 886 rows.
 
 Limit: one physical worker, two data guests (three logical SQLite tiers), and
 a deliberately application-cooperative fence. The SQLite tables are the real
-database state; `payload` is a small synthetic order payload.
+database state; `payload` is a small synthetic order payload. The spaced
+independent control deliberately lets acknowledgments accrue between the web
+and db captures to exercise the capture-window failure mode; it is a controlled
+demonstration baseline, not a natural frequency of independent captures.

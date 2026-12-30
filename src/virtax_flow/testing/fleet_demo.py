@@ -82,7 +82,10 @@ def run_demo(
         race = Event()
         for tier in TIERS:
             boot = client.image.oci("alpine")
-            mid = client.machine.create(boot.id, name=tier, services=[(service, {})], wait=True).id
+            config = {"quiesce": ["true"], "resume": ["true"]}
+            mid = client.machine.create(
+                boot.id, name=tier, services=[(service, config)], wait=True
+            ).id
             machines.append(mid)
             cluster.register_guest_service(
                 service, FleetDemoCore(service, cluster.files(mid), race), machine=mid
