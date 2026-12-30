@@ -5023,3 +5023,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Full gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,297 passed, 2 skipped, 1 xfailed** in 395.73 s, exit 0; differential official 0.1.27; proto parity 30/30.
 - Competitor check (GitHub topic `virtax`): recent entrants include time-travel debugger, TCP-preserving sleep, multi-server CPU sharing, orchestration/packages; none published comparable raw-row Fleet Cut + concurrent SQLite recovery artifacts. No verifiable ordinal rank claimed.
 
+### Cycle 665 (30 Dec 2026) — judge spawns denied again; fresh-clone QA at latest HEAD
+
+- Retried 3 fresh blind judge spawns on HEAD `2b47225`: all permission-rejected. No new panel scores; logged.
+- Fresh `git clone` of public repo at `2b47225`: venv install succeeded; README start command `python scripts/verify_evidence.py --concurrent --explain` → PASS (2 hashed files, build `14b855de77d891b0`); `--film` → PASS 8 hashed files; both 24-JSON bundles PASS; `examples/fleet_cut.py` shows independent 1/2/3 vs Fleet Cut 3/3/3 resumed 4/4/4; `guest-hooks --simulate` verified; 199 focused tests passed; wheel `virtax_flow-0.1.0-py3-none-any.whl` built.
+
