@@ -89,14 +89,23 @@ Every service of the control API has a client path, sync and async, and
 `certificate.update` and `registry.update` are wrapped too. Nothing the SDK
 wraps is unimplemented or unexercised: the only indirect row is `range get`,
 which another tested operation drives. Shared protobuf descriptors are
-byte-identical to official `virtax` across 0.1.23 through 0.1.25 (30/30 each;
-`scripts/check_proto_parity.py`), and the live differential against official
-`virtax` 0.1.25 shows 0 differences. The vendored source is synced to 0.1.23.
-The control API's RPC names did not change from 0.1.21 to 0.1.25, so what is
-left is any method added after 0.1.25. The 0.1.22/0.1.23 wire additions are
-fields and messages (for example `Disk.lost`, `DiskLost`, `TooManyWaiting`,
-`CertificateJudged`), present in the vendored stubs and documented in
-[`UPGRADE_NOTES.md`](UPGRADE_NOTES.md).
+byte-identical to official `virtax` 0.1.27 (30/30;
+`scripts/check_proto_parity.py`). The fake differential against official
+`virtax` 0.1.27 shows 0 differences; the live differential in the 28 Dec
+bundle was against official 0.1.25 and also shows 0 differences. The vendored
+source is synced to 0.1.27. The control API's RPC names did not change from
+0.1.21 to 0.1.27, so what is left is any method added after 0.1.27. The
+0.1.22–0.1.27 wire additions are fields and messages (for example
+`Disk.lost`, `DiskLost`, `TooManyWaiting`, `CertificateJudged`, and the
+0.1.26/0.1.27 additions in [`UPGRADE_NOTES.md`](UPGRADE_NOTES.md)).
+
+The 0.1.26/0.1.27 additions include cluster internal fields (`Worker.holding`,
+`Worker.memory_kept`, `WaitingSaid/Words`, `Built.of_itself`, `NotDrained.disks`,
+`Proposed.controls`), the internal `Nodes.AgreedUpTo` and guest-init `Forget`
+RPCs, `TooManyProcessors`, `WriteRequest.new`, and `Net.former`. They are
+present as generated protobuf fields in the vendored stubs; the high-level
+sync/async helpers and fake emulate the 0.1.25 control surface, so the latest
+rules-14/15 behaviors are not claimed as live-tested.
 
 ## What this table means
 

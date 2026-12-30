@@ -60,8 +60,11 @@ class HostedServicer:
         raise NotImplementedError('Method not implemented!')
 
     def Call(self, request_iterator, context):
-        """One call to a guest service of a machine on this worker: the first message starts it,
-        the rest carry what is said; NoSuchCaller when the machine is not on this worker.
+        """One call to a guest service of a machine on this worker: the first message starts it.
+        Each chunk after it is one whole message of the request, and each chunk answered one of
+        the answer; a call with no chunk said has no message, and an operation that takes one
+        empty message is called with one chunk of no bytes. NoSuchCaller when the machine is not
+        on this worker.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

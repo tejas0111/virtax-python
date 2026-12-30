@@ -79,6 +79,11 @@ class NodesStub:
                 request_serializer=virtax_dot_cluster_dot_nodes__pb2.SeenRequest.SerializeToString,
                 response_deserializer=virtax_dot_cluster_dot_nodes__pb2.SeenAnswer.FromString,
                 _registered_method=True)
+        self.AgreedUpTo = channel.unary_unary(
+                '/virtax.cluster.Nodes/AgreedUpTo',
+                request_serializer=virtax_dot_cluster_dot_nodes__pb2.AgreedUpToRequest.SerializeToString,
+                response_deserializer=virtax_dot_cluster_dot_nodes__pb2.AgreedUpToAnswer.FromString,
+                _registered_method=True)
 
 
 class NodesServicer:
@@ -146,6 +151,16 @@ class NodesServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def AgreedUpTo(self, request, context):
+        """How far the cluster has agreed, as the leader knows it while it is sure
+        that it leads: everything agreed before this question is at or before
+        that position. Asked of the leader by a control node that does not lead;
+        a node that does not lead answers NoLeader. Never agreed.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_NodesServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -193,6 +208,11 @@ def add_NodesServicer_to_server(servicer, server):
                     servicer.Seen,
                     request_deserializer=virtax_dot_cluster_dot_nodes__pb2.SeenRequest.FromString,
                     response_serializer=virtax_dot_cluster_dot_nodes__pb2.SeenAnswer.SerializeToString,
+            ),
+            'AgreedUpTo': grpc.unary_unary_rpc_method_handler(
+                    servicer.AgreedUpTo,
+                    request_deserializer=virtax_dot_cluster_dot_nodes__pb2.AgreedUpToRequest.FromString,
+                    response_serializer=virtax_dot_cluster_dot_nodes__pb2.AgreedUpToAnswer.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -438,6 +458,33 @@ class Nodes:
             '/virtax.cluster.Nodes/Seen',
             virtax_dot_cluster_dot_nodes__pb2.SeenRequest.SerializeToString,
             virtax_dot_cluster_dot_nodes__pb2.SeenAnswer.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AgreedUpTo(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/virtax.cluster.Nodes/AgreedUpTo',
+            virtax_dot_cluster_dot_nodes__pb2.AgreedUpToRequest.SerializeToString,
+            virtax_dot_cluster_dot_nodes__pb2.AgreedUpToAnswer.FromString,
             options,
             channel_credentials,
             insecure,

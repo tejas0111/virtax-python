@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -76,6 +77,44 @@ def test_failed_fence_can_be_compensated(command, tmp_path):
     started = time.monotonic()
     assert not json.loads(bounded.call(Q, PREPARE, max_budget=0.1))["ok"]
     assert time.monotonic() - started < 4
+    # A request queued behind _operation still honours its caller deadline.
+    queued = GuestServiceCore()
+    marker = tmp_path / "queued-marker"
+    queued.configure(json.dumps({"quiesce": [f"touch {marker}"]}), "mch_a", 0)
+    held, release = threading.Event(), threading.Event()
+
+    def holder() -> None:
+        with queued._operation:
+            held.set()
+            release.wait(5)
+
+    thread = threading.Thread(target=holder)
+    thread.start()
+    assert held.wait(2)
+    answer: dict[str, object] = {}
+
+    def queued_call() -> None:
+        answer["result"] = json.loads(queued.call(Q, PREPARE, max_budget=0.05))
+
+    caller = threading.Thread(target=queued_call)
+    caller.start()
+    time.sleep(0.2)
+    release.set()
+    thread.join(2)
+    caller.join(2)
+    assert not answer["result"]["ok"] and not marker.exists()
+    # Compensation timeout is pinned across reconfiguration after Quiesce.
+    pinned = GuestServiceCore()
+    pinned.configure(
+        json.dumps({"quiesce": ["true"], "resume": ["sleep 0.15"], "hook_timeout_seconds": 5}),
+        "mch_a", 0,
+    )
+    assert json.loads(pinned.call(Q, PREPARE))["ok"]
+    pinned.configure(
+        json.dumps({"quiesce": ["true"], "resume": ["sleep 0.15"], "hook_timeout_seconds": 0.01}),
+        "mch_a", 1,
+    )
+    assert json.loads(pinned.call(R, RELEASE))["ok"]
 
 
 def test_barrier_socket(free_socket):

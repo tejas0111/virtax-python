@@ -12,6 +12,16 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
+class AgreedUpToRequest(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class AgreedUpToAnswer(_message.Message):
+    __slots__ = ("at",)
+    AT_FIELD_NUMBER: _ClassVar[int]
+    at: int
+    def __init__(self, at: _Optional[int] = ...) -> None: ...
+
 class SeenRequest(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
@@ -112,7 +122,7 @@ class ProposeAnswer(_message.Message):
     def __init__(self, at: _Optional[int] = ..., outcome: _Optional[bytes] = ...) -> None: ...
 
 class Usage(_message.Message):
-    __slots__ = ("load", "cpu", "memory", "cpus", "memory_total", "memory_in_use", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "segment", "volumes", "disk", "disk_used", "disk_unpushed", "disk_cached", "endpoint", "networks", "has", "pinned")
+    __slots__ = ("load", "cpu", "memory", "cpus", "memory_total", "memory_in_use", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "segment", "volumes", "disk", "disk_used", "disk_unpushed", "disk_cached", "endpoint", "networks", "has", "pinned", "memory_kept")
     LOAD_FIELD_NUMBER: _ClassVar[int]
     CPU_FIELD_NUMBER: _ClassVar[int]
     MEMORY_FIELD_NUMBER: _ClassVar[int]
@@ -134,6 +144,7 @@ class Usage(_message.Message):
     NETWORKS_FIELD_NUMBER: _ClassVar[int]
     HAS_FIELD_NUMBER: _ClassVar[int]
     PINNED_FIELD_NUMBER: _ClassVar[int]
+    MEMORY_KEPT_FIELD_NUMBER: _ClassVar[int]
     load: float
     cpu: float
     memory: float
@@ -155,7 +166,8 @@ class Usage(_message.Message):
     networks: _containers.RepeatedCompositeFieldContainer[NetworkSeen]
     has: _model_pb2.Has
     pinned: _containers.RepeatedCompositeFieldContainer[PinnedHere]
-    def __init__(self, load: _Optional[float] = ..., cpu: _Optional[float] = ..., memory: _Optional[float] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., overcommit: _Optional[_Union[_changes_pb2.Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[_Iterable[_Union[_changes_pb2.PoolStretch, _Mapping]]] = ..., segment: _Optional[int] = ..., volumes: _Optional[_Iterable[_Union[_changes_pb2.PoolSeen, _Mapping]]] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., endpoint: _Optional[_Union[_changes_pb2.EndpointSeen, _Mapping]] = ..., networks: _Optional[_Iterable[_Union[NetworkSeen, _Mapping]]] = ..., has: _Optional[_Union[_model_pb2.Has, _Mapping]] = ..., pinned: _Optional[_Iterable[_Union[PinnedHere, _Mapping]]] = ...) -> None: ...
+    memory_kept: int
+    def __init__(self, load: _Optional[float] = ..., cpu: _Optional[float] = ..., memory: _Optional[float] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., overcommit: _Optional[_Union[_changes_pb2.Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[_Iterable[_Union[_changes_pb2.PoolStretch, _Mapping]]] = ..., segment: _Optional[int] = ..., volumes: _Optional[_Iterable[_Union[_changes_pb2.PoolSeen, _Mapping]]] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., endpoint: _Optional[_Union[_changes_pb2.EndpointSeen, _Mapping]] = ..., networks: _Optional[_Iterable[_Union[NetworkSeen, _Mapping]]] = ..., has: _Optional[_Union[_model_pb2.Has, _Mapping]] = ..., pinned: _Optional[_Iterable[_Union[PinnedHere, _Mapping]]] = ..., memory_kept: _Optional[int] = ...) -> None: ...
 
 class PinnedHere(_message.Message):
     __slots__ = ("of", "whole", "lacks")
@@ -266,11 +278,3 @@ class KeyTooLong(_message.Message):
     length: int
     most: int
     def __init__(self, kind: _Optional[str] = ..., length: _Optional[int] = ..., most: _Optional[int] = ...) -> None: ...
-
-class NodeNameTooLong(_message.Message):
-    __slots__ = ("length", "most")
-    LENGTH_FIELD_NUMBER: _ClassVar[int]
-    MOST_FIELD_NUMBER: _ClassVar[int]
-    length: int
-    most: int
-    def __init__(self, length: _Optional[int] = ..., most: _Optional[int] = ...) -> None: ...

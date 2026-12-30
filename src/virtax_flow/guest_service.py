@@ -155,6 +155,7 @@ class GuestServiceCore:
         self._quiesce_count = 0
         self._released: deque[str] = deque(maxlen=MAX_AUDIT_ENTRIES)
         self._resume_commands: list[str] = []
+        self._resume_timeout: float = DEFAULT_HOOK_TIMEOUT_SECONDS
         self._flush_worker: threading.Thread | None = None
 
     def clone(self, *, keep_history: bool = False) -> GuestServiceCore:
@@ -173,6 +174,7 @@ class GuestServiceCore:
             candidate._quiesce_count = self._quiesce_count
             candidate._released.extend(self._released)
             candidate._resume_commands = self._resume_commands.copy()
+            candidate._resume_timeout = self._resume_timeout
             candidate.audit.extend(self.audit)
             candidate.configures.extend(self.configures)
 
@@ -387,6 +389,11 @@ class GuestServiceCore:
         cut = validate_cut(request.get("cut"))
         prepare = method == QUIESCE
         name = "quiesce" if prepare else "resume"
+        # The RPC deadline starts before waiting for ownership of the barrier,
+        # so a queued Quiesce cannot execute commands after its caller timed out.
+        request_deadline = (
+            None if max_budget is None else time.monotonic() + max(0.0, max_budget)
+        )
         with self._operation:
             if prepare:
                 participants = validate_participants(request.get("participants"))
@@ -409,15 +416,21 @@ class GuestServiceCore:
                 return success
 
             started = time.monotonic()
-            timeout_total = float(
+            configured_timeout = float(
                 self.config.get("hook_timeout_seconds", DEFAULT_HOOK_TIMEOUT_SECONDS)
             )
-            if max_budget is not None:
-                timeout_total = min(timeout_total, max(0.0, max_budget))
+            if not prepare and self._resume_commands:
+                # Pin compensation budget as well as commands across reconfiguration.
+                timeout_total = self._resume_timeout
+            else:
+                timeout_total = configured_timeout
+            if request_deadline is not None:
+                timeout_total = min(timeout_total, max(0.0, request_deadline - started))
             deadline = started + timeout_total
             if prepare:
                 # Pin compensation across configuration changes, even on partial failure.
                 self._resume_commands = list(self.config.get("resume", []))
+                self._resume_timeout = configured_timeout
             commands = self.config.get(name, []) if prepare else self._resume_commands
             results = self._commands(commands, deadline, fail_fast=prepare)
             entry = self._entry(name, self.machine, started, deadline, results, [], [])
@@ -432,6 +445,7 @@ class GuestServiceCore:
                     self.cut = self.quiesced_at = None
                     self._released.append(cut)
                     self._resume_commands = []
+                    self._resume_timeout = DEFAULT_HOOK_TIMEOUT_SECONDS
                 else:
                     # Some writers may already be live. Keep ownership for retry,
                     # but never certify this fence again.

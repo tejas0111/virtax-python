@@ -19,7 +19,7 @@ Both methods kept every order acknowledged before capture: 6 of 6 for the indepe
 
 | Component | Version |
 | --- | --- |
-| Source, vendored protos and SDK adapter | **virtax 0.1.23** source sync (rules 12); descriptors byte-identical across official **0.1.23–0.1.25** (30/30 each), 27/27 dual-SDK checks, live 0.1.25 differential 0 differences ([upgrade notes](docs/UPGRADE_NOTES.md)) |
+| Source, vendored protos and SDK adapter | **virtax 0.1.27** source sync (rules 15); descriptors byte-identical to official **0.1.27** (30/30), 27/27 dual-SDK checks against official 0.1.27, live 0.1.25 differential 0 differences ([upgrade notes](docs/UPGRADE_NOTES.md)) |
 | Latest real-cluster evidence bundle (24 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; includes a rules-13 capacity-gate run with conservative shared-layer accounting |
 | Earlier pinned bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | [Separate client check, 27 Dec](evidence/client-2026-12-27/conformance.json) | **13/13** with 0.1.23-synced virtax-flow source against the **0.1.21 server**, not a rules-12 or rules-13 run |
@@ -72,7 +72,7 @@ Earlier pinned bundle: `PASS: 24 JSON files passed, build 8c7846ee18fee6db` · l
 
 The latest 28 Dec procedure (virtax 0.1.25, rules 13) is at the top of [Reproduce all](docs/REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13) and also documents `scripts/make_manifest.py` for generating the bundle's SHA-256 manifest (operator-run integrity hashes, not an external attestation).
 
-`virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev) 0.1.23 through 0.1.25 Python SDK. The [guest service](docs/GUEST_SERVICE.md) runs capture commands and audits hooks. A durable journal supports `fleet-cut --recover`.
+`virtax_flow` 0.1.0 installs alongside the official [virtax](https://virtax.dev) 0.1.27 Python SDK (protos synced to 0.1.27; do not mix a different official proto version in the same process). The [guest service](docs/GUEST_SERVICE.md) runs capture commands and audits hooks. A durable journal supports `fleet-cut --recover`.
 
 | Question | How to answer it |
 | --- | --- |
@@ -265,7 +265,7 @@ with control() as cluster:
 
 ## What is new (hackathon entry)
 
-Everything here was written during the hackathon: the sync + async Python SDK; the fake control plane on the same protos with stateful guest models (`virtax_flow.testing.StatefulGuest`), provenance labels and `PointCaptured.of` / `PointReady.of` events; the workflow layer (`speculate`, `compare`, `canary`, `promote`, `bisect`, `virtax_flow.state`); the vendored proto tree synced to `boxd-sh/virtax` tag `v0.1.23` (27 Dec 2026; rules 12), with one documented name collision `protoc` cannot read (`proto/README.md`) and 30/30 descriptors byte-identical to official 0.1.23 and 0.1.25 via `scripts/check_proto_parity.py`; the docs, 204-event replay, launch film and self-hosted typography. No virtax source was changed.
+Everything here was written during the hackathon: the sync + async Python SDK; the fake control plane on the same protos with stateful guest models (`virtax_flow.testing.StatefulGuest`), provenance labels and `PointCaptured.of` / `PointReady.of` events; the workflow layer (`speculate`, `compare`, `canary`, `promote`, `bisect`, `virtax_flow.state`); the vendored proto tree synced to `boxd-sh/virtax` tag `v0.1.27` (30 Dec 2026; rules 15), with one documented name collision `protoc` cannot read (`proto/README.md`) and 30/30 descriptors byte-identical to official 0.1.27 via `scripts/check_proto_parity.py`; the docs, 204-event replay, launch film and self-hosted typography. No virtax source was changed.
 
 ## Tests
 

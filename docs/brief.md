@@ -98,3 +98,20 @@ The latest live-cluster evidence is the **28 Dec 2026** run on virtax **0.1.25**
 ### 28 Dec 2026 recheck
 
 Re-read https://virtax.dev/hackathon/: unchanged. Deadline 2 Jan 2027 23:59 CET; hand-in is a public repo with README + a video of 3 minutes or less through virtax.dev/hackathon/submit (a team may hand in again; last counts). Judging: what the entry does with virtax, how hard the problem is, how well it is built; a video should show it running; they may ask to see an entry run.
+
+### Field update — 30 Dec 2026
+
+Rechecked the sources on 30 Dec 2026:
+- Hackathon page <https://virtax.dev/hackathon/> is unchanged: runs 21 Dec 2026
+  to 2 Jan 2027; hand-in is a public repository + README + video (≤3 min) via
+  <https://virtax.dev/hackathon/submit>; judging is what the entry does with
+  virtax, problem difficulty and engineering quality; prizes $15k total.
+- PyPI <https://pypi.org/project/virtax/> now lists **0.1.27** (0.1.26 rules 14
+  on 29 Dec, 0.1.27 rules 15 on 30 Dec 2026); descriptors changed additively in
+  5 shared files vs 0.1.25. This repository synced vendored protos/stubs to
+  v0.1.27 and checks 30/30 descriptor parity; live evidence remains pinned to
+  the 28 Dec 0.1.25/rules-13 bundle and the 26 Dec 0.1.21/rules-10 bundle.
+- GitHub topic <https://github.com/topics/virtax> (30 Dec 2026) shows active
+  public entries including vxpg, sandbar, virtax-h, virtax-gaming, vxmeta,
+  as-you-were, lifeboat, rewind, viltrum, virtax-go and midstep; earlier
+  surveyed comparators (Holdfast, Forkline, vxpg) remain the closest.

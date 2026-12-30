@@ -89,6 +89,11 @@ class InitStub:
                 request_serializer=virtax_dot_init_dot_init__pb2.EndedRequest.SerializeToString,
                 response_deserializer=virtax_dot_init_dot_init__pb2.EndedAnswer.FromString,
                 _registered_method=True)
+        self.Forget = channel.unary_unary(
+                '/virtax.init.Init/Forget',
+                request_serializer=virtax_dot_init_dot_init__pb2.ForgetRequest.SerializeToString,
+                response_deserializer=virtax_dot_init_dot_init__pb2.ForgetAnswer.FromString,
+                _registered_method=True)
 
 
 class InitServicer:
@@ -160,6 +165,12 @@ class InitServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Forget(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_InitServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -217,6 +228,11 @@ def add_InitServicer_to_server(servicer, server):
                     servicer.Ended,
                     request_deserializer=virtax_dot_init_dot_init__pb2.EndedRequest.FromString,
                     response_serializer=virtax_dot_init_dot_init__pb2.EndedAnswer.SerializeToString,
+            ),
+            'Forget': grpc.unary_unary_rpc_method_handler(
+                    servicer.Forget,
+                    request_deserializer=virtax_dot_init_dot_init__pb2.ForgetRequest.FromString,
+                    response_serializer=virtax_dot_init_dot_init__pb2.ForgetAnswer.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -516,6 +532,33 @@ class Init:
             '/virtax.init.Init/Ended',
             virtax_dot_init_dot_init__pb2.EndedRequest.SerializeToString,
             virtax_dot_init_dot_init__pb2.EndedAnswer.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Forget(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/virtax.init.Init/Forget',
+            virtax_dot_init_dot_init__pb2.ForgetRequest.SerializeToString,
+            virtax_dot_init_dot_init__pb2.ForgetAnswer.FromString,
             options,
             channel_credentials,
             insecure,

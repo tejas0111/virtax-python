@@ -4,14 +4,17 @@
 alongside boxd's official `virtax` Python SDK in the same virtualenv:
 
 ```bash
-pip install virtax==0.1.23 -e ".[dev]"
+pip install virtax==0.1.27 -e ".[dev]"
 python -c "import virtax, virtax_flow; print(virtax.__file__, virtax_flow.__file__)"
 ```
 
-The vendored source is synced to virtax 0.1.23; the vendored protobuf
-descriptors are byte-identical to official releases 0.1.23 through 0.1.25
-(30/30 each), and the live differential against official 0.1.25 shows
-0 differences. Any 0.1.23–0.1.25 official SDK can be used alongside it.
+The vendored source is synced to virtax 0.1.27; the vendored protobuf
+descriptors are byte-identical to the official 0.1.27 release (30/30), and
+the fake differential against official 0.1.27 shows 0 differences. The live
+differential recorded in the 28 Dec evidence bundle was against official
+0.1.25 and shows 0 differences as well. An official 0.1.27 SDK can be used
+alongside it; do not load two different official proto versions in one
+process because their descriptor file names collide in the protobuf pool.
 
 `scripts/differential.py` still runs both SDKs in isolated subprocesses to
 keep its comparison strictly independent, and `tests/test_compat.py` installs

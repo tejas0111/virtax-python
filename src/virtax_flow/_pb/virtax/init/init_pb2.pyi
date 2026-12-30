@@ -101,20 +101,22 @@ class UsesService(_message.Message):
     def __init__(self, service: _Optional[str] = ..., config: _Optional[str] = ...) -> None: ...
 
 class NetSettings(_message.Message):
-    __slots__ = ("net", "address", "gateway", "largest", "name_servers", "routes")
+    __slots__ = ("net", "address", "gateway", "largest", "name_servers", "routes", "former")
     NET_FIELD_NUMBER: _ClassVar[int]
     ADDRESS_FIELD_NUMBER: _ClassVar[int]
     GATEWAY_FIELD_NUMBER: _ClassVar[int]
     LARGEST_FIELD_NUMBER: _ClassVar[int]
     NAME_SERVERS_FIELD_NUMBER: _ClassVar[int]
     ROUTES_FIELD_NUMBER: _ClassVar[int]
+    FORMER_FIELD_NUMBER: _ClassVar[int]
     net: str
     address: str
     gateway: str
     largest: int
     name_servers: _containers.RepeatedScalarFieldContainer[str]
     routes: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, net: _Optional[str] = ..., address: _Optional[str] = ..., gateway: _Optional[str] = ..., largest: _Optional[int] = ..., name_servers: _Optional[_Iterable[str]] = ..., routes: _Optional[_Iterable[str]] = ...) -> None: ...
+    former: str
+    def __init__(self, net: _Optional[str] = ..., address: _Optional[str] = ..., gateway: _Optional[str] = ..., largest: _Optional[int] = ..., name_servers: _Optional[_Iterable[str]] = ..., routes: _Optional[_Iterable[str]] = ..., former: _Optional[str] = ...) -> None: ...
 
 class BeginRequest(_message.Message):
     __slots__ = ("run", "env", "files", "mounts", "services", "machine", "nets", "name")
@@ -229,6 +231,18 @@ class NoSuchExec(_message.Message):
     EXEC_FIELD_NUMBER: _ClassVar[int]
     exec: str
     def __init__(self, exec: _Optional[str] = ...) -> None: ...
+
+class ForgetRequest(_message.Message):
+    __slots__ = ("exec",)
+    EXEC_FIELD_NUMBER: _ClassVar[int]
+    exec: str
+    def __init__(self, exec: _Optional[str] = ...) -> None: ...
+
+class ForgetAnswer(_message.Message):
+    __slots__ = ("forgotten",)
+    FORGOTTEN_FIELD_NUMBER: _ClassVar[int]
+    forgotten: bool
+    def __init__(self, forgotten: _Optional[bool] = ...) -> None: ...
 
 class Taken(_message.Message):
     __slots__ = ()

@@ -20,10 +20,12 @@ class NoSuchNode(_message.Message):
     def __init__(self, node: _Optional[str] = ...) -> None: ...
 
 class NotDrained(_message.Message):
-    __slots__ = ("node",)
+    __slots__ = ("node", "disks")
     NODE_FIELD_NUMBER: _ClassVar[int]
+    DISKS_FIELD_NUMBER: _ClassVar[int]
     node: str
-    def __init__(self, node: _Optional[str] = ...) -> None: ...
+    disks: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, node: _Optional[str] = ..., disks: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class NotWorker(_message.Message):
     __slots__ = ("node",)
@@ -129,12 +131,14 @@ class Raise(_message.Message):
     def __init__(self, to: _Optional[int] = ..., waits_for: _Optional[_Iterable[_Union[RaiseWaitsFor, _Mapping]]] = ..., due: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class RaiseWaitsFor(_message.Message):
-    __slots__ = ("node", "applies")
+    __slots__ = ("node", "applies", "holds")
     NODE_FIELD_NUMBER: _ClassVar[int]
     APPLIES_FIELD_NUMBER: _ClassVar[int]
+    HOLDS_FIELD_NUMBER: _ClassVar[int]
     node: str
     applies: _changes_pb2.Applies
-    def __init__(self, node: _Optional[str] = ..., applies: _Optional[_Union[_changes_pb2.Applies, _Mapping]] = ...) -> None: ...
+    holds: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, node: _Optional[str] = ..., applies: _Optional[_Union[_changes_pb2.Applies, _Mapping]] = ..., holds: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class LeadershipRequest(_message.Message):
     __slots__ = ()

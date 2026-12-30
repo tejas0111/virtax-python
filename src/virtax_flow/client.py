@@ -1247,13 +1247,13 @@ class MachineOperations(_Group):
         source = self.get(machine)
         label = name or source.name or source.id
         point = self.capture(source.id, name=f"branches of {label}", wait=True, timeout=timeout)
-        if "boot" not in point.disks:
-            raise VirtaxError(
-                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
-            )
         made: list[models.Machine] = []
         copies: list[str] = []
         try:
+            if "boot" not in point.disks:
+                raise VirtaxError(
+                    Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+                )
             for index in range(count):
                 branch_disks: dict[str, str] = {}
                 boot_copy = ""

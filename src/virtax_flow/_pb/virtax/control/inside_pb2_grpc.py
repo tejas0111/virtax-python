@@ -100,7 +100,11 @@ class InsideServicer:
         raise NotImplementedError('Method not implemented!')
 
     def Call(self, request_iterator, context):
-        """Missing associated documentation comment in .proto file."""
+        """One call to an operation of a guest service the machine has: the first message starts it.
+        Each chunk after it is one whole message of the request, and each chunk answered one of
+        the answer; a call with no chunk said has no message, and an operation that takes one
+        empty message is called with one chunk of no bytes.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')

@@ -886,6 +886,12 @@ class GicV2Processors(_message.Message):
     cpus: int
     def __init__(self, cpus: _Optional[int] = ...) -> None: ...
 
+class TooManyProcessors(_message.Message):
+    __slots__ = ("cpus",)
+    CPUS_FIELD_NUMBER: _ClassVar[int]
+    cpus: int
+    def __init__(self, cpus: _Optional[int] = ...) -> None: ...
+
 class NoInterruptControllerThere(_message.Message):
     __slots__ = ("architecture",)
     ARCHITECTURE_FIELD_NUMBER: _ClassVar[int]

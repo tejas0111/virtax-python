@@ -1354,42 +1354,50 @@ def verify_film(directory):
 
             b2b = run["back_to_back"]
             n = fleet["restored"]["lengths"]["web"]
-            row(
-                "Status",
-                f"**{run['seconds']:.1f} s**",
-                f"{len(run['errors'])} errors",
-                "cleanup ok" if run["cleanup_ok"] else "cleanup failed",
-            )
-            row(
-                "Independent back-to-back points",
-                f"{b2b['lengths']['web']} / {b2b['lengths']['db']} / {b2b['lengths']['cache']}",
-                f"**{b2b['capture_span_ms'] / 1000:.3f} s**",
-                f"{b2b['capture_window_acks']} capture-window acks",
-                f"**{b2b['next']['order']:,} rejected**",
-            )
-            row(
-                "Staggered independent points",
-                f"**{independent['missing_count']:,}**",
-                f"{independent['missing_range'][0]:,}\u2013{independent['missing_range'][1]:,} range",
-                f"**{independent['next']['order']:,} rejected**",
-            )
-            row(
-                "Fleet Cut window",
-                f"**{fleet['cut_window_seconds']:.3f} s**",
-                f"**{fleet['cut_window_acks']}**",
-                f"**{fleet['cut_window_busy']}**",
-                f"**{fleet['cut_window_acks_in_restored']}**",
-                f"pre-cut {fleet['pre_orders']:,} → restored {n:,}",
-            )
-            row(
-                "Restored ledgers",
-                f"**{n:,}**",
-                f"strict prefix of **{fleet['post_orders']:,}** post-Resume orders",
-            )
-            row(
-                "Fresh stack after restore",
-                f"**{fleet['next']['order']:,}**",
-            )
+            expected_rows = {
+                "Status": (
+                    f"`{run['status']}`, cleanup ok, {len(run['errors'])} errors, "
+                    f"**{run['seconds']:.1f} s**"
+                ),
+                "Independent back-to-back points": (
+                    f"web / db / cache ledgers **{b2b['lengths']['web']} / {b2b['lengths']['db']} / "
+                    f"{b2b['lengths']['cache']}** in **{b2b['capture_span_ms'] / 1000:.3f} s**; "
+                    f"all but one of {b2b['capture_window_acks']} capture-window acks missing from "
+                    f"the earliest tier; next order **{b2b['next']['order']:,} rejected**"
+                    if b2b["capture_window_missing_from_earliest"] == b2b["capture_window_acks"] - 1
+                    else (
+                        f"web / db / cache ledgers **{b2b['lengths']['web']} / {b2b['lengths']['db']} / "
+                        f"{b2b['lengths']['cache']}** in **{b2b['capture_span_ms'] / 1000:.3f} s**; "
+                        f"{b2b['capture_window_missing_from_earliest']} of {b2b['capture_window_acks']} "
+                        f"capture-window acks missing from the earliest tier; next order "
+                        f"**{b2b['next']['order']:,} rejected**"
+                    )
+                ),
+                "Staggered independent points": (
+                    f"torn; **{independent['missing_count']:,}** acknowledged orders missing "
+                    f"({independent['missing_range'][0]:,}\u2013{independent['missing_range'][1]:,} range); "
+                    f"next order **{independent['next']['order']:,} rejected**"
+                ),
+                "Fleet Cut window": (
+                    f"**{fleet['cut_window_seconds']:.3f} s**; **{fleet['cut_window_acks']}** "
+                    f"acknowledgements and **{fleet['cut_window_busy']}** busy refusal; "
+                    f"**{fleet['cut_window_acks_in_restored']}** of the {fleet['cut_window_acks']} acks "
+                    f"in the restored ledgers (pre-cut {fleet['pre_orders']:,} → restored {n:,})"
+                ),
+                "Restored ledgers": (
+                    f"**{n:,}** on all three tiers, equal; strict prefix of "
+                    f"**{fleet['post_orders']:,}** post-Resume orders"
+                ),
+                "Fresh stack after restore": (
+                    f"accepts and persists order **{fleet['next']['order']:,}** on every tier (exit 0)"
+                ),
+            }
+            for name, expected in expected_rows.items():
+                require(name in rows, f"REPORT.md missing row {name}")
+                require(
+                    rows[name] == expected,
+                    f"REPORT.md row {name} does not match run JSON",
+                )
         except (
             OSError,
             ValueError,

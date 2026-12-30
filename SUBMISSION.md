@@ -208,7 +208,7 @@ cross-check that plane with the sponsor's own Python SDK.
    Python API default. `virtax_flow.lineage` reconstructs a Mermaid provenance
    graph from `Cluster/Events` and powers `replay.html`.
 6. **Cross-SDK wire check**: `scripts/differential.py` runs this SDK and
-   the official `virtax` 0.1.23 SDK against the same fake — 27/27 semantic
+   the official `virtax` 0.1.27 SDK against the same fake — 27/27 semantic
    checks agree, and the check caught a real bidi-stream metadata defect.
    `scripts/record_trace.py` records a six-step workflow as 204 real
    control-plane events; `--verify` re-runs the scenario and checks the
@@ -223,7 +223,7 @@ steps — `Machine/Capture`, `Point/Ready`, `Disk/Copy`, `Machine/Create` from
 the point. Waits use `Cluster/Events` plus `Machine/Get`, reopening the stream
 from the last event if it ends. `exec` is the bidirectional `Inside/Exec`;
 files are `Fs/Read` and `Fs/Write`. The protos are the official ones from
-`virtax` (protos synced to `v0.1.23`, 30/30 shared descriptors byte-identical to official `0.1.23`), with one
+`virtax` (protos synced to `v0.1.27`, 30/30 shared descriptors byte-identical to official `0.1.27`), with one
 documented rpc/return name fix so `protoc` can read them.
 
 ## The surprise: many futures, one winner — and one culprit

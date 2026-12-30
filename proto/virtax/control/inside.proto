@@ -11,6 +11,10 @@ service Inside {
   rpc Join(stream JoinRequest) returns (stream Written);
   rpc Tunnel(stream TunnelRequest) returns (stream Chunk);
   rpc Logs(LogsRequest) returns (stream Line);
+  // One call to an operation of a guest service the machine has: the first message starts it.
+  // Each chunk after it is one whole message of the request, and each chunk answered one of
+  // the answer; a call with no chunk said has no message, and an operation that takes one
+  // empty message is called with one chunk of no bytes.
   rpc Call(stream CallRequest) returns (stream Chunk);
   rpc Environment(EnvironmentRequest) returns (virtax.cluster.Placed);
   rpc Services(ServicesRequest) returns (virtax.cluster.Placed);

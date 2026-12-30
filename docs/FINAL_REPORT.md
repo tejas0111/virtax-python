@@ -1,6 +1,6 @@
 # Final status report (draft for STOP / deadline)
 
-_Last verified: 29 December 2026 (cycle 651)._ Written so the required
+_Last verified: 30 December 2026 (cycle 654)._ Written so the required
 on-stop / on-deadline report is ready; the submission itself is filed by the
 submitter at <https://virtax.dev/hackathon/submit>.
 
@@ -33,7 +33,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
   - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,295 tests passed,
-    2 skipped, 1 xfailed, demo, differential against official 0.1.25, 30/30
+    2 skipped, 1 xfailed, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
 

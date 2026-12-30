@@ -733,10 +733,12 @@ class NoSuchNode(_message.Message):
     def __init__(self, node: _Optional[str] = ...) -> None: ...
 
 class NotDrained(_message.Message):
-    __slots__ = ("node",)
+    __slots__ = ("node", "disks")
     NODE_FIELD_NUMBER: _ClassVar[int]
+    DISKS_FIELD_NUMBER: _ClassVar[int]
     node: str
-    def __init__(self, node: _Optional[str] = ...) -> None: ...
+    disks: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, node: _Optional[str] = ..., disks: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class NotWorker(_message.Message):
     __slots__ = ("node",)
@@ -1226,24 +1228,28 @@ class BringBack(_message.Message):
     def __init__(self, machine: _Optional[str] = ..., to: _Optional[str] = ..., **kwargs) -> None: ...
 
 class RaiseRules(_message.Message):
-    __slots__ = ("to", "judged")
+    __slots__ = ("to", "judged", "controls")
     TO_FIELD_NUMBER: _ClassVar[int]
     JUDGED_FIELD_NUMBER: _ClassVar[int]
+    CONTROLS_FIELD_NUMBER: _ClassVar[int]
     to: int
     judged: _containers.RepeatedCompositeFieldContainer[CertificateJudged]
-    def __init__(self, to: _Optional[int] = ..., judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ...) -> None: ...
+    controls: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, to: _Optional[int] = ..., judged: _Optional[_Iterable[_Union[CertificateJudged, _Mapping]]] = ..., controls: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class Built(_message.Message):
-    __slots__ = ("node", "build", "applies", "size")
+    __slots__ = ("node", "build", "applies", "size", "of_itself")
     NODE_FIELD_NUMBER: _ClassVar[int]
     BUILD_FIELD_NUMBER: _ClassVar[int]
     APPLIES_FIELD_NUMBER: _ClassVar[int]
     SIZE_FIELD_NUMBER: _ClassVar[int]
+    OF_ITSELF_FIELD_NUMBER: _ClassVar[int]
     node: str
     build: str
     applies: Applies
     size: Sized
-    def __init__(self, node: _Optional[str] = ..., build: _Optional[str] = ..., applies: _Optional[_Union[Applies, _Mapping]] = ..., size: _Optional[_Union[Sized, _Mapping]] = ...) -> None: ...
+    of_itself: bool
+    def __init__(self, node: _Optional[str] = ..., build: _Optional[str] = ..., applies: _Optional[_Union[Applies, _Mapping]] = ..., size: _Optional[_Union[Sized, _Mapping]] = ..., of_itself: _Optional[bool] = ...) -> None: ...
 
 class Sized(_message.Message):
     __slots__ = ("cpus", "memory_total")
@@ -1299,7 +1305,7 @@ class SetLicense(_message.Message):
     def __init__(self, text: _Optional[str] = ...) -> None: ...
 
 class Capacity(_message.Message):
-    __slots__ = ("node", "cpus", "memory_total", "memory_in_use", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "segment", "volumes", "disk", "disk_used", "disk_unpushed", "disk_cached", "put_away_told", "disk_told")
+    __slots__ = ("node", "cpus", "memory_total", "memory_in_use", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "segment", "volumes", "disk", "disk_used", "disk_unpushed", "disk_cached", "put_away_told", "disk_told", "memory_kept")
     NODE_FIELD_NUMBER: _ClassVar[int]
     CPUS_FIELD_NUMBER: _ClassVar[int]
     MEMORY_TOTAL_FIELD_NUMBER: _ClassVar[int]
@@ -1317,6 +1323,7 @@ class Capacity(_message.Message):
     DISK_CACHED_FIELD_NUMBER: _ClassVar[int]
     PUT_AWAY_TOLD_FIELD_NUMBER: _ClassVar[int]
     DISK_TOLD_FIELD_NUMBER: _ClassVar[int]
+    MEMORY_KEPT_FIELD_NUMBER: _ClassVar[int]
     node: str
     cpus: int
     memory_total: int
@@ -1334,7 +1341,8 @@ class Capacity(_message.Message):
     disk_cached: int
     put_away_told: bool
     disk_told: bool
-    def __init__(self, node: _Optional[str] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., overcommit: _Optional[_Union[Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[_Iterable[_Union[PoolStretch, _Mapping]]] = ..., segment: _Optional[int] = ..., volumes: _Optional[_Iterable[_Union[PoolSeen, _Mapping]]] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., put_away_told: _Optional[bool] = ..., disk_told: _Optional[bool] = ...) -> None: ...
+    memory_kept: int
+    def __init__(self, node: _Optional[str] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., overcommit: _Optional[_Union[Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[_Iterable[_Union[PoolStretch, _Mapping]]] = ..., segment: _Optional[int] = ..., volumes: _Optional[_Iterable[_Union[PoolSeen, _Mapping]]] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., put_away_told: _Optional[bool] = ..., disk_told: _Optional[bool] = ..., memory_kept: _Optional[int] = ...) -> None: ...
 
 class PoolSeen(_message.Message):
     __slots__ = ("pool", "size")

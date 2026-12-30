@@ -105,7 +105,7 @@ class Node(_message.Message):
     def __init__(self, control: _Optional[_Union[Control, _Mapping]] = ..., ingress: _Optional[_Union[Ingress, _Mapping]] = ..., worker: _Optional[_Union[Worker, _Mapping]] = ...) -> None: ...
 
 class Member(_message.Message):
-    __slots__ = ("node", "membership", "placement", "health", "build", "cpus", "memory_total", "memory_in_use", "memory_given", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "pool_free", "held", "disk", "disk_used", "disk_unpushed", "disk_cached", "applies", "endpoint", "has")
+    __slots__ = ("node", "membership", "placement", "health", "build", "cpus", "memory_total", "memory_in_use", "memory_given", "overcommit", "memory_reclaimable", "memory_put_away", "put_away_room", "pool", "pool_free", "held", "disk", "disk_used", "disk_unpushed", "disk_cached", "applies", "endpoint", "has", "holding", "memory_kept")
     NODE_FIELD_NUMBER: _ClassVar[int]
     MEMBERSHIP_FIELD_NUMBER: _ClassVar[int]
     PLACEMENT_FIELD_NUMBER: _ClassVar[int]
@@ -129,6 +129,8 @@ class Member(_message.Message):
     APPLIES_FIELD_NUMBER: _ClassVar[int]
     ENDPOINT_FIELD_NUMBER: _ClassVar[int]
     HAS_FIELD_NUMBER: _ClassVar[int]
+    HOLDING_FIELD_NUMBER: _ClassVar[int]
+    MEMORY_KEPT_FIELD_NUMBER: _ClassVar[int]
     node: Learner
     membership: Membership
     placement: Placement
@@ -152,7 +154,17 @@ class Member(_message.Message):
     applies: _changes_pb2.Applies
     endpoint: _changes_pb2.EndpointSeen
     has: _model_pb2.Has
-    def __init__(self, node: _Optional[_Union[Learner, _Mapping]] = ..., membership: _Optional[_Union[Membership, str]] = ..., placement: _Optional[_Union[Placement, str]] = ..., health: _Optional[_Union[Health, str]] = ..., build: _Optional[str] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., memory_given: _Optional[int] = ..., overcommit: _Optional[_Union[_changes_pb2.Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[int] = ..., pool_free: _Optional[int] = ..., held: _Optional[str] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., applies: _Optional[_Union[_changes_pb2.Applies, _Mapping]] = ..., endpoint: _Optional[_Union[_changes_pb2.EndpointSeen, _Mapping]] = ..., has: _Optional[_Union[_model_pb2.Has, _Mapping]] = ...) -> None: ...
+    holding: Holding
+    memory_kept: int
+    def __init__(self, node: _Optional[_Union[Learner, _Mapping]] = ..., membership: _Optional[_Union[Membership, str]] = ..., placement: _Optional[_Union[Placement, str]] = ..., health: _Optional[_Union[Health, str]] = ..., build: _Optional[str] = ..., cpus: _Optional[int] = ..., memory_total: _Optional[int] = ..., memory_in_use: _Optional[int] = ..., memory_given: _Optional[int] = ..., overcommit: _Optional[_Union[_changes_pb2.Overcommit, _Mapping]] = ..., memory_reclaimable: _Optional[int] = ..., memory_put_away: _Optional[int] = ..., put_away_room: _Optional[int] = ..., pool: _Optional[int] = ..., pool_free: _Optional[int] = ..., held: _Optional[str] = ..., disk: _Optional[int] = ..., disk_used: _Optional[int] = ..., disk_unpushed: _Optional[int] = ..., disk_cached: _Optional[int] = ..., applies: _Optional[_Union[_changes_pb2.Applies, _Mapping]] = ..., endpoint: _Optional[_Union[_changes_pb2.EndpointSeen, _Mapping]] = ..., has: _Optional[_Union[_model_pb2.Has, _Mapping]] = ..., holding: _Optional[_Union[Holding, _Mapping]] = ..., memory_kept: _Optional[int] = ...) -> None: ...
+
+class Holding(_message.Message):
+    __slots__ = ("disks", "arriving")
+    DISKS_FIELD_NUMBER: _ClassVar[int]
+    ARRIVING_FIELD_NUMBER: _ClassVar[int]
+    disks: _containers.RepeatedScalarFieldContainer[str]
+    arriving: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, disks: _Optional[_Iterable[str]] = ..., arriving: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class WorkerPool(_message.Message):
     __slots__ = ("stretches", "segment")
@@ -506,7 +518,7 @@ class Transition(_message.Message):
     def __init__(self, machine: _Optional[str] = ..., to: _Optional[_Union[_machine_pb2.Phase, str]] = ..., on: _Optional[str] = ...) -> None: ...
 
 class State(_message.Message):
-    __slots__ = ("members", "machines", "networks", "disks", "points", "ranges", "ports", "gateways", "hosts", "zones", "certificates", "own_names", "stores", "keys", "challenges", "accounts", "volumes", "segments", "layers", "taken", "regions", "sessions", "people", "attempts", "pairings", "making", "images", "image_names", "listeners", "control_builds", "reported", "carried", "point_on", "credentials", "pools", "pool_sizes", "called_off", "asked_on", "rules", "control_applies", "members_taken", "counted", "networks_taken", "ports_taken", "gateways_taken", "machines_taken", "hosts_taken", "zones_taken", "certificates_taken", "stores_taken", "keys_taken", "credentials_taken", "points_taken", "disks_taken", "id", "license", "pins_held")
+    __slots__ = ("members", "machines", "networks", "disks", "points", "ranges", "ports", "gateways", "hosts", "zones", "certificates", "own_names", "stores", "keys", "challenges", "accounts", "volumes", "segments", "layers", "taken", "regions", "sessions", "people", "attempts", "pairings", "making", "images", "image_names", "listeners", "control_builds", "reported", "carried", "point_on", "credentials", "pools", "pool_sizes", "called_off", "asked_on", "rules", "control_applies", "members_taken", "counted", "networks_taken", "ports_taken", "gateways_taken", "machines_taken", "hosts_taken", "zones_taken", "certificates_taken", "stores_taken", "keys_taken", "credentials_taken", "points_taken", "disks_taken", "id", "license", "pins_held", "waiting_said")
     class ControlBuildsEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -620,6 +632,7 @@ class State(_message.Message):
     ID_FIELD_NUMBER: _ClassVar[int]
     LICENSE_FIELD_NUMBER: _ClassVar[int]
     PINS_HELD_FIELD_NUMBER: _ClassVar[int]
+    WAITING_SAID_FIELD_NUMBER: _ClassVar[int]
     members: _containers.RepeatedCompositeFieldContainer[Member]
     machines: _containers.RepeatedCompositeFieldContainer[Placed]
     networks: _containers.RepeatedCompositeFieldContainer[KeptNetwork]
@@ -677,7 +690,24 @@ class State(_message.Message):
     id: bytes
     license: str
     pins_held: _containers.RepeatedCompositeFieldContainer[_changes_pb2.PinnedSaid]
-    def __init__(self, members: _Optional[_Iterable[_Union[Member, _Mapping]]] = ..., machines: _Optional[_Iterable[_Union[Placed, _Mapping]]] = ..., networks: _Optional[_Iterable[_Union[KeptNetwork, _Mapping]]] = ..., disks: _Optional[_Iterable[_Union[_model_pb2.Disk, _Mapping]]] = ..., points: _Optional[_Iterable[_Union[_model_pb2.Point, _Mapping]]] = ..., ranges: _Optional[_Iterable[_Union[_ingress_pb2.Range, _Mapping]]] = ..., ports: _Optional[_Iterable[_Union[_ingress_pb2.PublicPort, _Mapping]]] = ..., gateways: _Optional[_Iterable[_Union[_ingress_pb2.KeptGateway, _Mapping]]] = ..., hosts: _Optional[_Iterable[_Union[_ingress_pb2.Host, _Mapping]]] = ..., zones: _Optional[_Iterable[_Union[_ingress_pb2.Zone, _Mapping]]] = ..., certificates: _Optional[_Iterable[_Union[_ingress_pb2.KeptCertificate, _Mapping]]] = ..., own_names: _Optional[_Iterable[_Union[_ingress_pb2.OwnName, _Mapping]]] = ..., stores: _Optional[_Iterable[_Union[KeptStore, _Mapping]]] = ..., keys: _Optional[_Iterable[_Union[KeptKey, _Mapping]]] = ..., challenges: _Optional[_Iterable[_Union[_ingress_pb2.Http01, _Mapping]]] = ..., accounts: _Optional[_Iterable[_Union[_ingress_pb2.AcmeAccount, _Mapping]]] = ..., volumes: _Optional[_Iterable[_Union[_storage_pb2.Volume, _Mapping]]] = ..., segments: _Optional[_Iterable[_Union[_storage_pb2.Segment, _Mapping]]] = ..., layers: _Optional[_Iterable[_Union[_storage_pb2.StoredLayer, _Mapping]]] = ..., taken: _Optional[_Iterable[_Union[_storage_pb2.PointTaken, _Mapping]]] = ..., regions: _Optional[_Iterable[_Union[_storage_pb2.MachineRegion, _Mapping]]] = ..., sessions: _Optional[_Iterable[_Union[KeptSession, _Mapping]]] = ..., people: _Optional[_Iterable[_Union[_access_pb2.Person, _Mapping]]] = ..., attempts: _Optional[_Iterable[_Union[_access_pb2.SignInAttempt, _Mapping]]] = ..., pairings: _Optional[_Iterable[_Union[_access_pb2.WaitingPairing, _Mapping]]] = ..., making: _Optional[_Iterable[_Union[Making, _Mapping]]] = ..., images: _Optional[_Iterable[_Union[ImageLayer, _Mapping]]] = ..., image_names: _Optional[int] = ..., listeners: _Optional[_Iterable[_Union[Listener, _Mapping]]] = ..., control_builds: _Optional[_Mapping[str, str]] = ..., reported: _Optional[_Iterable[_Union[ReportsUpTo, _Mapping]]] = ..., carried: _Optional[_Mapping[str, str]] = ..., point_on: _Optional[_Mapping[str, str]] = ..., credentials: _Optional[_Iterable[_Union[_changes_pb2.KeptCredential, _Mapping]]] = ..., pools: _Optional[_Mapping[str, WorkerPool]] = ..., pool_sizes: _Optional[_Mapping[str, int]] = ..., called_off: _Optional[_Mapping[str, CalledOff]] = ..., asked_on: _Optional[_Mapping[str, str]] = ..., rules: _Optional[int] = ..., control_applies: _Optional[_Mapping[str, _changes_pb2.Applies]] = ..., members_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., counted: _Optional[_Iterable[_Union[Counter, _Mapping]]] = ..., networks_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., ports_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., gateways_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., machines_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., hosts_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., zones_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., certificates_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., stores_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., keys_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., credentials_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., points_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., disks_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., id: _Optional[bytes] = ..., license: _Optional[str] = ..., pins_held: _Optional[_Iterable[_Union[_changes_pb2.PinnedSaid, _Mapping]]] = ...) -> None: ...
+    waiting_said: _containers.RepeatedCompositeFieldContainer[WaitingSaid]
+    def __init__(self, members: _Optional[_Iterable[_Union[Member, _Mapping]]] = ..., machines: _Optional[_Iterable[_Union[Placed, _Mapping]]] = ..., networks: _Optional[_Iterable[_Union[KeptNetwork, _Mapping]]] = ..., disks: _Optional[_Iterable[_Union[_model_pb2.Disk, _Mapping]]] = ..., points: _Optional[_Iterable[_Union[_model_pb2.Point, _Mapping]]] = ..., ranges: _Optional[_Iterable[_Union[_ingress_pb2.Range, _Mapping]]] = ..., ports: _Optional[_Iterable[_Union[_ingress_pb2.PublicPort, _Mapping]]] = ..., gateways: _Optional[_Iterable[_Union[_ingress_pb2.KeptGateway, _Mapping]]] = ..., hosts: _Optional[_Iterable[_Union[_ingress_pb2.Host, _Mapping]]] = ..., zones: _Optional[_Iterable[_Union[_ingress_pb2.Zone, _Mapping]]] = ..., certificates: _Optional[_Iterable[_Union[_ingress_pb2.KeptCertificate, _Mapping]]] = ..., own_names: _Optional[_Iterable[_Union[_ingress_pb2.OwnName, _Mapping]]] = ..., stores: _Optional[_Iterable[_Union[KeptStore, _Mapping]]] = ..., keys: _Optional[_Iterable[_Union[KeptKey, _Mapping]]] = ..., challenges: _Optional[_Iterable[_Union[_ingress_pb2.Http01, _Mapping]]] = ..., accounts: _Optional[_Iterable[_Union[_ingress_pb2.AcmeAccount, _Mapping]]] = ..., volumes: _Optional[_Iterable[_Union[_storage_pb2.Volume, _Mapping]]] = ..., segments: _Optional[_Iterable[_Union[_storage_pb2.Segment, _Mapping]]] = ..., layers: _Optional[_Iterable[_Union[_storage_pb2.StoredLayer, _Mapping]]] = ..., taken: _Optional[_Iterable[_Union[_storage_pb2.PointTaken, _Mapping]]] = ..., regions: _Optional[_Iterable[_Union[_storage_pb2.MachineRegion, _Mapping]]] = ..., sessions: _Optional[_Iterable[_Union[KeptSession, _Mapping]]] = ..., people: _Optional[_Iterable[_Union[_access_pb2.Person, _Mapping]]] = ..., attempts: _Optional[_Iterable[_Union[_access_pb2.SignInAttempt, _Mapping]]] = ..., pairings: _Optional[_Iterable[_Union[_access_pb2.WaitingPairing, _Mapping]]] = ..., making: _Optional[_Iterable[_Union[Making, _Mapping]]] = ..., images: _Optional[_Iterable[_Union[ImageLayer, _Mapping]]] = ..., image_names: _Optional[int] = ..., listeners: _Optional[_Iterable[_Union[Listener, _Mapping]]] = ..., control_builds: _Optional[_Mapping[str, str]] = ..., reported: _Optional[_Iterable[_Union[ReportsUpTo, _Mapping]]] = ..., carried: _Optional[_Mapping[str, str]] = ..., point_on: _Optional[_Mapping[str, str]] = ..., credentials: _Optional[_Iterable[_Union[_changes_pb2.KeptCredential, _Mapping]]] = ..., pools: _Optional[_Mapping[str, WorkerPool]] = ..., pool_sizes: _Optional[_Mapping[str, int]] = ..., called_off: _Optional[_Mapping[str, CalledOff]] = ..., asked_on: _Optional[_Mapping[str, str]] = ..., rules: _Optional[int] = ..., control_applies: _Optional[_Mapping[str, _changes_pb2.Applies]] = ..., members_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., counted: _Optional[_Iterable[_Union[Counter, _Mapping]]] = ..., networks_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., ports_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., gateways_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., machines_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., hosts_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., zones_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., certificates_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., stores_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., keys_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., credentials_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., points_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., disks_taken: _Optional[_Iterable[_Union[TakenIn, _Mapping]]] = ..., id: _Optional[bytes] = ..., license: _Optional[str] = ..., pins_held: _Optional[_Iterable[_Union[_changes_pb2.PinnedSaid, _Mapping]]] = ..., waiting_said: _Optional[_Iterable[_Union[WaitingSaid, _Mapping]]] = ...) -> None: ...
+
+class WaitingSaid(_message.Message):
+    __slots__ = ("machine", "words")
+    MACHINE_FIELD_NUMBER: _ClassVar[int]
+    WORDS_FIELD_NUMBER: _ClassVar[int]
+    machine: str
+    words: _containers.RepeatedCompositeFieldContainer[WaitingWords]
+    def __init__(self, machine: _Optional[str] = ..., words: _Optional[_Iterable[_Union[WaitingWords, _Mapping]]] = ...) -> None: ...
+
+class WaitingWords(_message.Message):
+    __slots__ = ("by", "why")
+    BY_FIELD_NUMBER: _ClassVar[int]
+    WHY_FIELD_NUMBER: _ClassVar[int]
+    by: str
+    why: str
+    def __init__(self, by: _Optional[str] = ..., why: _Optional[str] = ...) -> None: ...
 
 class TakenIn(_message.Message):
     __slots__ = ("number", "thing")
@@ -1128,3 +1158,17 @@ class KeptNetwork(_message.Message):
     range: str
     extern: _model_pb2.Extern
     def __init__(self, id: _Optional[str] = ..., name: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., tags: _Optional[_Iterable[str]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., range: _Optional[str] = ..., extern: _Optional[_Union[_model_pb2.Extern, _Mapping]] = ...) -> None: ...
+
+class NodeNameTooLong(_message.Message):
+    __slots__ = ("length", "most")
+    LENGTH_FIELD_NUMBER: _ClassVar[int]
+    MOST_FIELD_NUMBER: _ClassVar[int]
+    length: int
+    most: int
+    def __init__(self, length: _Optional[int] = ..., most: _Optional[int] = ...) -> None: ...
+
+class WorkerNotAtAnIpv4Address(_message.Message):
+    __slots__ = ("at",)
+    AT_FIELD_NUMBER: _ClassVar[int]
+    at: str
+    def __init__(self, at: _Optional[str] = ...) -> None: ...

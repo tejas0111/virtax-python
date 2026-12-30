@@ -610,7 +610,7 @@ class Certificate(_message.Message):
     def __init__(self, id: _Optional[str] = ..., hostnames: _Optional[_Iterable[str]] = ..., secrets: _Optional[_Union[Certificate.FromSecrets, _Mapping]] = ..., issuer: _Optional[_Union[Certificate.FromIssuer, _Mapping]] = ..., state: _Optional[_Union[Certificate.State, str]] = ..., why: _Optional[str] = ..., expires: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., name: _Optional[str] = ..., labels: _Optional[_Mapping[str, str]] = ..., tags: _Optional[_Iterable[str]] = ..., made: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class KeptCertificate(_message.Message):
-    __slots__ = ("certificate", "key", "chain", "alone", "renewing", "ordered", "shown", "judged_certificate", "judged_key")
+    __slots__ = ("certificate", "key", "chain", "alone", "renewing", "ordered", "shown", "judged_certificate", "judged_key", "proofs")
     CERTIFICATE_FIELD_NUMBER: _ClassVar[int]
     KEY_FIELD_NUMBER: _ClassVar[int]
     CHAIN_FIELD_NUMBER: _ClassVar[int]
@@ -620,6 +620,7 @@ class KeptCertificate(_message.Message):
     SHOWN_FIELD_NUMBER: _ClassVar[int]
     JUDGED_CERTIFICATE_FIELD_NUMBER: _ClassVar[int]
     JUDGED_KEY_FIELD_NUMBER: _ClassVar[int]
+    PROOFS_FIELD_NUMBER: _ClassVar[int]
     certificate: Certificate
     key: bytes
     chain: str
@@ -629,7 +630,8 @@ class KeptCertificate(_message.Message):
     shown: ShownPair
     judged_certificate: bytes
     judged_key: bytes
-    def __init__(self, certificate: _Optional[_Union[Certificate, _Mapping]] = ..., key: _Optional[bytes] = ..., chain: _Optional[str] = ..., alone: _Optional[str] = ..., renewing: _Optional[bool] = ..., ordered: _Optional[_Union[Ordered, _Mapping]] = ..., shown: _Optional[_Union[ShownPair, _Mapping]] = ..., judged_certificate: _Optional[bytes] = ..., judged_key: _Optional[bytes] = ...) -> None: ...
+    proofs: _containers.RepeatedCompositeFieldContainer[DnsProof]
+    def __init__(self, certificate: _Optional[_Union[Certificate, _Mapping]] = ..., key: _Optional[bytes] = ..., chain: _Optional[str] = ..., alone: _Optional[str] = ..., renewing: _Optional[bool] = ..., ordered: _Optional[_Union[Ordered, _Mapping]] = ..., shown: _Optional[_Union[ShownPair, _Mapping]] = ..., judged_certificate: _Optional[bytes] = ..., judged_key: _Optional[bytes] = ..., proofs: _Optional[_Iterable[_Union[DnsProof, _Mapping]]] = ...) -> None: ...
 
 class ShownPair(_message.Message):
     __slots__ = ("chain", "key")

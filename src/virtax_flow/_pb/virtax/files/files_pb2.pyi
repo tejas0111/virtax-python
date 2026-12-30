@@ -80,18 +80,20 @@ class ReadRequest(_message.Message):
     def __init__(self, path: _Optional[bytes] = ..., offset: _Optional[int] = ..., length: _Optional[int] = ..., user: _Optional[str] = ...) -> None: ...
 
 class WriteRequest(_message.Message):
-    __slots__ = ("path", "mode", "size", "bytes", "user")
+    __slots__ = ("path", "mode", "size", "bytes", "user", "new")
     PATH_FIELD_NUMBER: _ClassVar[int]
     MODE_FIELD_NUMBER: _ClassVar[int]
     SIZE_FIELD_NUMBER: _ClassVar[int]
     BYTES_FIELD_NUMBER: _ClassVar[int]
     USER_FIELD_NUMBER: _ClassVar[int]
+    NEW_FIELD_NUMBER: _ClassVar[int]
     path: bytes
     mode: int
     size: int
     bytes: Chunk
     user: str
-    def __init__(self, path: _Optional[bytes] = ..., mode: _Optional[int] = ..., size: _Optional[int] = ..., bytes: _Optional[_Union[Chunk, _Mapping]] = ..., user: _Optional[str] = ...) -> None: ...
+    new: bool
+    def __init__(self, path: _Optional[bytes] = ..., mode: _Optional[int] = ..., size: _Optional[int] = ..., bytes: _Optional[_Union[Chunk, _Mapping]] = ..., user: _Optional[str] = ..., new: _Optional[bool] = ...) -> None: ...
 
 class StatRequest(_message.Message):
     __slots__ = ("path", "user")

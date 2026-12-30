@@ -31,7 +31,7 @@ current revision:
 > `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
 > `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
 > `Configure`/`Hook` over Unix-socket gRPC through a Python SDK adapter whose vendored
-> protos are synced to virtax 0.1.23 (descriptors byte-identical to official 0.1.23 through 0.1.25, 30/30 each; 0 live 0.1.25 differential differences; 13/13
+> protos are synced to virtax 0.1.27 (descriptors byte-identical to official 0.1.27, 30/30; 0 live 0.1.25 differential differences; 13/13
 > conformance against the live 0.1.25 cluster). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
 > fixtures, and a 24-file offline verifier for the latest bundle
@@ -52,8 +52,8 @@ The primary film is the [1:49 live-run film](https://tejas0111.github.io/virtax-
 - **Interactive replay (204 events):** https://tejas0111.github.io/virtax-python/replay.html
 - **Latest real-cluster evidence (24 JSON files, 28 Dec 2026, virtax 0.1.25 / rules 13):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125
 - **Earlier pinned real-cluster evidence (24 JSON files + transcript, 26 Dec 2026, virtax 0.1.21 / rules 10):** https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26
-- **[Watch the live-run film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — 1:49 **actual screen recording** of one live Fleet Cut run on 29 Dec 2026 against the real virtax 0.1.25 (rules 13) cluster (separate run JSON: 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). 1080p H.264 + AAC neural narration, burned captions. [Transcript](demo/live-fleet-0125/transcript.txt) · [Captions SRT](demo/live-fleet-0125/captions.srt) / [VTT](demo/live-fleet-0125/captions.vtt) · [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Notes and provenance](demo/live-fleet-0125/REPORT.md) · public site copy `site/assets/live-fleet-0125.mp4` (push `site/` before the public URL works)
-- **[Companion 87 s summary film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125.mp4)** — motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25 (rules 13) evidence bundle (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof-0125/transcript.txt) · [Captions SRT](demo/winning-proof-0125/captions.srt) / [VTT](demo/winning-proof-0125/captions.vtt) · [Production notes and sources](demo/winning-proof-0125/REPORT.md) · public site copy `site/assets/winning-proof-0125.mp4` (push `site/` before the public URL works)
+- **[Watch the live-run film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — 1:49 **actual screen recording** of one live Fleet Cut run on 29 Dec 2026 against the real virtax 0.1.25 (rules 13) cluster (separate run JSON: 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). 1080p H.264 + AAC neural narration, burned captions. [Transcript](demo/live-fleet-0125/transcript.txt) · [Captions SRT](demo/live-fleet-0125/captions.srt) / [VTT](demo/live-fleet-0125/captions.vtt) · [Run JSON](demo/live-fleet-0125/live-transaction-fleet.json) · [Notes and provenance](demo/live-fleet-0125/REPORT.md) · public site copy `site/assets/live-fleet-0125.mp4` (published and verified, HTTP 200 video/mp4)
+- **[Companion 87 s summary film](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125.mp4)** — motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25 (rules 13) evidence bundle (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](demo/winning-proof-0125/transcript.txt) · [Captions SRT](demo/winning-proof-0125/captions.srt) / [VTT](demo/winning-proof-0125/captions.vtt) · [Production notes and sources](demo/winning-proof-0125/REPORT.md) · public site copy `site/assets/winning-proof-0125.mp4` (published and verified, HTTP 200 video/mp4)
 - **Earlier 26 Dec 2026 film:** [87 s motion reconstruction](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4) of the virtax 0.1.21 (rules 10) run (numbers are 26 Dec data; site copy `site/assets/winning-proof-87s.mp4`)
 
 - **[Live terminal run](https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
@@ -126,15 +126,17 @@ bundle via `python scripts/verify_evidence.py`
 The repo also provides Schedule Explorer, Rollback Horizon, an N−1 max-flow
 capacity gate, cost-bounded checkpointed bisect, speculative execution/canary,
 warm-VM pytest fixtures, a typed sync+async client, vendored official protos
-(30/30 descriptors byte-identical across 0.1.23–0.1.25) and a 204-event
+(30/30 descriptors byte-identical to official 0.1.27) and a 204-event
 verified replay.
 
 **Current upstream status:** source, vendored protos and the SDK adapter are
-synced to official virtax **0.1.23** (rules 12; descriptors byte-identical
-across official 0.1.23–0.1.25, 30/30 each, 27/27 dual-SDK checks on the fake),
-while the latest live evidence was captured on virtax **0.1.25** (build
-`14b855de77d891b0`, rules 13; 13/13 conformance, 0 differential differences
-against official 0.1.25). The capacity gate accepts rules 1–13: it blocks a
+synced to official virtax **0.1.27** (rules 15; descriptors byte-identical to
+official 0.1.27, 30/30, 27/27 dual-SDK checks on the fake against official
+0.1.27), while the latest live evidence was captured on virtax **0.1.25**
+(build `14b855de77d891b0`, rules 13; 13/13 conformance, 0 differential
+differences against official 0.1.25). The capacity gate accepts rules 1–13
+(rules 14–15 inventory fail closed as `unsupported_version` until a live run
+validates them): it blocks a
 point over a `lost` disk (`disk_lost`), and for rules 13 computes physical
 slots minus the number of distinct demanded points, then caps at demand
 (`layer_accounting="conservative_shared_layers"`) as a conservative
@@ -182,7 +184,7 @@ with waits omitted and labelled. See `evidence/` and
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
 - **How it is built:** 1295 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
-  30/30 proto parity; 27/27 dual-SDK differential on the fake; 204 exact
+  30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
 ## Three toughest questions (short answers)

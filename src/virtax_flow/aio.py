@@ -1113,13 +1113,13 @@ class AsyncMachineOperations(_AsyncGroup):
         point = await self.capture(
             source.id, name=f"branches of {label}", wait=True, timeout=timeout
         )
-        if "boot" not in point.disks:
-            raise VirtaxError(
-                Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
-            )
         made: list[models.Machine] = []
         copies: list[str] = []
         try:
+            if "boot" not in point.disks:
+                raise VirtaxError(
+                    Failure("conflict", "no-boot-disk", "the point has no boot disk", {"point": point.id})
+                )
             for index in range(count):
                 branch_disks: dict[str, str] = {}
                 boot_copy = ""
@@ -2422,6 +2422,8 @@ class AsyncProcess:
     async def wait(self) -> models.ExecResult:
         """End the command's input, read the rest of its output, answer how it ended."""
         await self.end()
+        if self._saw_exit:
+            return models.ExecResult(b"", b"", self._exit_code, self._exit_signal)
         output, errors = bytearray(), bytearray()
         code: int | None = None
         signal: str | None = None

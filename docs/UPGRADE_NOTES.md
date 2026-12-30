@@ -1,10 +1,52 @@
-# Upstream virtax 0.1.22–0.1.25 and compatibility notes
+# Upstream virtax 0.1.22–0.1.27 and compatibility notes
 
-Reviewed 27 Dec 2026 against the upstream release notes and the published
+Reviewed 30 Dec 2026 against the upstream release notes and the published
 official Python SDK wheels:
 
 - `v0.1.22` (26 Dec 2026, rules 10 → 11): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.22>
 - `v0.1.23` (27 Dec 2026, rules 11 → 12): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.23>
+- `v0.1.24` (27 Dec 2026, fixes, rules 12): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.24>
+- `v0.1.25` (28 Dec 2026, rules 12 → 13): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.25>
+- `v0.1.26` (29 Dec 2026, rules 13 → 14): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.26>
+- `v0.1.27` (30 Dec 2026, rules 14 → 15): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.27>
+
+## Upstream 0.1.26–0.1.27 (rules 14–15) — source sync only, live evidence stays 0.1.25
+
+- **Rules 14 (0.1.26):** workers drain only after releasing their disks and
+  their last machine; `memory_kept`/put-away placement is bounded by both the
+  keep value and the put-away file; a pinned point keeps its memory/state;
+  wake-give-up leaves a machine wanted hibernated; ingress/control per-address
+  sign-in limits; DNS-01 proofs are kept per certificate. It ships a new host
+  module and guest init; an ingress node joins the cluster network.
+- **Rules 15 (0.1.27):** storage server keeps host CPUs out of deep idle while
+  a pool volume of an NVMe-over-TCP target is open; captures/hibernations wait
+  with the machine running while a disk waits for pool room; leader logs points
+  holding another machine's memory; `up` checks `nf_conntrack_netlink`; a
+  machine above 64 processors is refused. It fixes memory put-away failure,
+  host-restart stale-region capture (#2966), image-layer merge (#3023), and 35
+  issues; raises rules irreversibly to 15.
+- **Wire additions (descriptor-checked, 30/30 identical to official 0.1.27):**
+  `NotDrained.disks`, `Proposed.controls`, `Built.of_itself`,
+  `Worker.memory_kept`, `Worker.holding`/`Holding`, `WaitingSaid/Words`,
+  `NodeNameTooLong` relocation, ingress `proofs`, internal `Nodes.AgreedUpTo`,
+  `TooManyProcessors`, `WriteRequest.new`, guest-init `Forget`,
+  `Net.former`. Control API RPC names are unchanged through 0.1.27.
+- **This repository:** vendored protos and generated stubs synced to `v0.1.27`
+  (30 Dec 2026); `scripts/check_proto_parity.py` reports 30/30 descriptors
+  byte-identical to official 0.1.27; `pyproject.toml` dev pin and
+  `scripts/differential.py` default target is `virtax==0.1.27` (27/27 checks on
+  the fake). The vendored stub generation still applies the documented
+  `files.proto` qualification needed by `protoc`; descriptors are unaffected.
+- **Capacity gate and fake:** capacity rules 1–13 remain supported and
+  rules 14–15 inventory fail closed as `unsupported_version` until validated
+  live. The fake and high-level helpers emulate the 0.1.25 control surface;
+  new 0.1.26/0.1.27 fields are present in the generated protobuf classes.
+- **Evidence scope:** the committed real-cluster evidence bundles remain
+  historical 0.1.25/rules-13 (28 Dec) and 0.1.21/rules-10 (26 Dec). A fresh
+  30 Dec live check on the 0.1.25 cluster with the synced client passed
+  conformance 13/13, guest-hooks verified, live recovery consistent, and a
+  204.4 s consistent Fleet Cut transaction run (pre-cut 5,391 → restored 5,399
+  equal → next 5,400 accepted, cleanup ok); see `docs/PROGRESS.md` cycle 654.
 
 ## What changed upstream that matters here
 
@@ -44,14 +86,15 @@ official Python SDK wheels:
 
 ## What this repository now does about it
 
-- **Vendored protos synced to `v0.1.23`** (`proto/`; see
+- **Vendored protos synced to `v0.1.27`** (`proto/`; see
   [`proto/README.md`](../proto/README.md)), regenerated with
   `scripts/generate.sh`; `scripts/check_proto_parity.py` reports **30/30**
-  shared descriptors byte-identical to the official `virtax` 0.1.23 wheel,
-  and equally byte-identical to official 0.1.25 (30/30 each); the live
-  differential against official 0.1.25 shows 0 differences.
-- **SDK dependency pinned to `virtax==0.1.23`** in the `dev` extra;
-  `scripts/differential.py` runs against the official 0.1.23 SDK and reports
+  shared descriptors byte-identical to the official `virtax` 0.1.27 wheel;
+  the live differential recorded on 28 Dec against official 0.1.25 shows
+  0 differences, and the fake differential against official 0.1.27 agrees
+  27/27.
+- **SDK dependency pinned to `virtax==0.1.27`** in the `dev` extra;
+  `scripts/differential.py` runs against official 0.1.27 and reports
   **27/27** semantic checks agree on the fake.
 - **Capacity gate accepts rules 1–13.** Rules 11 leaves placement inputs
   unchanged. Under rules 12 a disk with `lost` set blocks its point with issue
@@ -74,10 +117,10 @@ official Python SDK wheels:
   and the capacity tests in `tests/test_capacity_gate.py` and
   `tests/test_capacity_auto.py`.
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
-  official 0.1.23 SDK model has (capacity already handled point `doubtful`
+  official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
 - **Test suite:** `pytest -q` → **1,295 passed, 2 skipped, 1 xfailed** with
-  `virtax==0.1.23` installed.
+  `virtax==0.1.27` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
 

@@ -2,8 +2,8 @@
 
 These are the protos of virtax: originally taken from the `virtax` npm package
 `0.1.16` (`package/proto`), now synced to upstream
-[`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) tag `v0.1.23`
-(27 Dec 2026) for the `cluster/proto`, `control/api/proto`,
+[`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) tag `v0.1.27`
+(30 Dec 2026, rules 15) for the `cluster/proto`, `control/api/proto`,
 `guest/init/proto` and `machine/proto` trees.
 
 One rpc method returns a message with the same name as the method, which
@@ -15,20 +15,23 @@ three patches this tree used to carry (`control/cluster.proto` `Totals` and
 | - | - | - |
 | `virtax/files/files.proto` | `returns (stream Read)` | `returns (stream .virtax.files.Read)` |
 
-Nothing else differs from upstream `v0.1.23` (diff the vendored `proto/` tree
-against the four upstream proto directories at that tag). Regenerate the
-stubs with `scripts/generate.sh`.
+Nothing else differs from upstream `v0.1.27` (diff the vendored `proto/` tree
+against the four upstream proto directories at that tag). The same
+`files.proto` qualification is still needed for `protoc`; it does not change
+the serialized descriptor. Regenerate the stubs with `scripts/generate.sh`.
 
-## Parity with official `virtax` 0.1.23 through 0.1.25
+## Parity with official `virtax` 0.1.27
 
 `python scripts/check_proto_parity.py` compares our vendored generated
-descriptors against those shipped in the official `virtax` wheels:
-**30/30 shared `*_pb2` descriptors are byte-identical to both 0.1.23 and
-0.1.25 (30/30 each)**, and the live differential against official 0.1.25
-shows 0 differences. This is part of
-`./scripts/check.sh` and checks wire compatibility without a cluster.
+descriptors against those shipped in the installed official `virtax` wheel:
+**30/30 shared `*_pb2` descriptors are byte-identical to official 0.1.27**,
+and the fake differential against official 0.1.27 shows 0 differences. The
+live differential recorded in the 28 Dec bundle was against official 0.1.25
+and also shows 0 differences. Descriptors changed additively in 0.1.26/0.1.27
+(rules 14/15); see [`UPGRADE_NOTES.md`](../docs/UPGRADE_NOTES.md). This is
+part of `./scripts/check.sh` and checks wire compatibility without a cluster.
 
-Upstream 0.1.22 and 0.1.23 added fields and messages (rules 11 and 12:
+Upstream 0.1.22–0.1.27 added fields and messages (rules 11–15:
 `Disk.lost`, `DiskLost`, `TooManyWaiting`, `CertificateJudged`,
 `JudgeCertificates`, `Reported.Found/Lost/Reached`, ingress
 `AliasAlone`/`ShownPair`, and guest `inside`/`files`/`init` additions) without
