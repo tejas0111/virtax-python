@@ -81,9 +81,14 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 # PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
 ```
 
-The verifier checks hashes for the report, run JSON and nonempty
+The verifier checks hashes for the report, run JSON and
 [raw driver log](demo/concurrent-2026-12-30/raw-run.log) (20,446,685 bytes;
 SHA-256 `ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac`).
+`verify_concurrent()` also parses the timestamps and checks the sequence and
+metrics of all 13 progress events against the JSON. `--explain` prints the
+checked split, five immediate trials, recovery, Fleet Cut, fresh writes and
+log agreement. See the [full output](REVIEW.md).
+
 The operator captured stdout and stderr unchanged and generated the hashes.
 This is an integrity check, not external attestation. The JSON contains the
 full row and acknowledgment sets for all five immediate trials.

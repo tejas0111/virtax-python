@@ -17,7 +17,18 @@ no cluster, credentials or network. It checks the recorded data, not a new run.
 ```bash
 git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -B scripts/verify_evidence.py --concurrent --explain
-# PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
+```
+
+Checked output from the committed v11 bundle:
+
+```text
+PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
+Spaced independent (web/cache/db): 135/135/276; web missing 145/154 window acks, db missing 4
+Fair trials: 5/5 diverged; 921/921/1,091; 8,938/8,938/9,138; 17,151/17,151/17,296; 25,152/25,152/25,315; 33,537/33,537/33,774
+Recovery: 135/135/276 -> 276/276/276; 0 conflicts, 4 unrecovered window acks
+Fleet Cut: 41,984 pre-cut + 128/128 window acks restored; 27 busy refusals; 42,112 equal rows per tier
+Fresh: 64 acknowledged, 0 errors; 42,176 equal rows per tier
+raw-run.log: 13 progress events agree with concurrent-orders.json
 ```
 
 To test the SDK as well, install the development dependencies (requires network):
@@ -28,8 +39,8 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-v11 gate: **ALL CHECKS PASSED** in 211.70 s. Of 1,309 collected tests,
-**1,306 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
+v11 gate: **ALL CHECKS PASSED** in 272.89 s. Of 1,313 collected tests,
+**1,310 passed**, 2 skipped, 1 xfailed. `./scripts/check.sh` runs the full gate;
 `make verify` also checks all four evidence sets.
 
 ## 2. Read the results (30 Dec, v11)
@@ -68,7 +79,9 @@ with Fleet Cut: all **41,984** pre-cut acknowledgments survived in that run.
 The run JSON embeds the raw `(id, payload)` rows and acknowledged id sets, and
 `verify_evidence.py --concurrent` **recomputes** every digest, count, coverage
 boolean and missing-window count from those rows instead of trusting the summary
-fields; the manifest hashes the report, run JSON and raw driver log. The
+fields; the manifest hashes the report, run JSON and raw driver log.
+`verify_concurrent()` compares the order and metrics of all 13 timestamped
+progress events with the checked JSON. The
 operator captured stdout and timestamped stderr and generated the hashes;
 this is not external attestation.
 
@@ -176,7 +189,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 Every sentence in the README that a judge might doubt points at a test:
 [the claim-to-test map](../README.md#tests). The suite is
-hermetic. 1,306 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
+hermetic. 1,310 passed, 2 skipped, 1 xfailed without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace
 verifier, film checks, proto parity (30/30 against official 0.1.27) and fake-plane SDK
 differential are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,

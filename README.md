@@ -8,11 +8,13 @@
 python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
+The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The log is operator-captured, not external attestation.
+
 **Prior transaction run — 28 Dec 2026, on virtax 0.1.25 (build `14b855de77d891b0`, rules 13):** independent checkpoints restored web, db and cache at 6 / 34 / 42 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.
 
 In that 28 Dec run, both methods kept every order acknowledged before capture: 6 of 6 for the independent points and 5,396 of 5,396 for Fleet Cut. They differed in whether the restored ledgers agreed. All 43 orders acknowledged **during** the 1.044 s independent capture window were absent from the earliest tier; Fleet Cut restored 5,404 equal on all tiers and persisted order 5,405. The full cut-window accounting is in the table below and [docs/TRANSACTION.md](docs/TRANSACTION.md).
 
-**[Watch the live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — **1:49 actual screen recording** of a live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** cluster: four microVMs, independent checkpoints, then Fleet Cut. This run reported pre-cut **5,446** acknowledged orders, restored ledgers equal at **5,456**, fresh-stack order **5,457** accepted on every tier, and **1,306** acknowledged orders missing with staggered independent points — [run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json). 1080p H.264 + AAC neural narration, burned captions; real-time boot wait skipped (labelled), 1.5× then 2.5× speed, terminal output unedited. [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Production notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
+**[Watch the live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — **1:49 actual screen recording** of a live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** cluster: four microVMs, independent checkpoints, then Fleet Cut. This run reported pre-cut **5,446** acknowledged orders, restored ledgers equal at **5,456**, fresh-stack order **5,457** accepted on every tier, and acknowledged orders missing with staggered independent points — [run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json). 1080p H.264 + AAC neural narration, burned captions; real-time boot wait skipped (labelled), 1.5× then 2.5× speed, terminal output unedited. [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Production notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
 
 **[Watch the 87 s summary film](docs/demo/winning-proof-0125.mp4)** — product-release motion reconstruction of the checked **28 Dec 2026 virtax 0.1.25 (rules 13)** evidence bundle (back-to-back 6/34/42 and 43 of 43 acks lost, staggered 2,672/3,347/4,011, Fleet Cut 5,396 pre-cut / 5,404 restored / next 5,405, fork 208→209, 4/10 vs 10/10 paired trials, SQLite dual write, 3 recovery drills). [Transcript](docs/demo/winning-proof-0125/transcript.txt) · [Captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [Notes and sources](docs/demo/winning-proof-0125/REPORT.md). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept only for comparison; its 26 Dec data stays in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
@@ -34,7 +36,7 @@ In that 28 Dec run, both methods kept every order acknowledged before capture: 6
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; v11 verifier pass; 1,306 tests passed](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; v11 verifier pass; 1,310 tests passed](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [28 Dec real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -97,7 +99,7 @@ The 28 Dec bundle procedure (virtax 0.1.25, rules 13) is at the top of [Reproduc
 | Can every requested fork fit after a worker loss? | The read-only [N−1 capacity gate](docs/CAPACITY.md) discovers ready same-memory points, uses max-flow for placement, a minimum cut to explain shared shortages, and an `advice` block (slots missing, extra workers, warm-copy targets, drain-safe workers); `--apply-warm-copies` applies targets and re-evaluates once. The [28 Dec rules-13 run](evidence/cluster-2026-12-28-0125/capacity-gate.json) returned `deficit` with no issues (two 640 MiB points, 12 forks demand; `worker-0` `slots_exact=42`, `slots_known=12`, `slots_possible=12`; baseline fits 12/12, warm flow 0 leaves 12 missing; advice: 1 additional 12-slot worker); the [26 Dec rules-10 run](evidence/cluster-2026-12-26/capacity-gate.json) stays pinned. An [exhaustive oracle](tests/test_capacity_flow.py) checks small cases. |
 | Why is the port open but the worker dead? | The [memory-only demo](docs/LIVE_STATE.md) pinpoints step 3 even though TCP 8080 still listens and all three file hashes match. |
 
-**Verified on a real single-node virtax 0.1.25 cluster** (build `14b855de77d891b0`, rules 13; KVM 8 vCPU / 32 GiB; members `worker-0` + `ingress-0`, 1 worker): `conformance` 13/13, live dual-SDK differential 0 differences, guest hooks `verified`, three-machine Fleet Cut `consistent` (3 points; 88.23 s), restored forks accepting order 209, state-fidelity identical, benchmark medians cold boot 1.848 s / capture 0.0946 s / disk copy 0.00205 s / start 0.0231 s, schedules 2 pass / 4 fail, horizon 2 → 3, and 24 JSON reports passing the verifier. Fresh 30 Dec rechecks with the 0.1.27-synced source against the same 0.1.25 cluster: `conformance` **13/13**, guest-hooks `verified`, live recovery `consistent`, Fleet Cut transaction run `consistent` in **204.42 s** (pre-cut 5,391 → restored 5,399 equal → next order 5,400 accepted; cleanup ok), restored forks accepted order 206 over TCP (`consistent`, 107.998 s), and one established TCP session continued on the restored fork from ack **162 to 166** while the original reached 260 (`consistent`, 37.789 s). Multi-worker placement/failover is tested in-process up to 128 points/workers but **untested on real hardware** (one-worker host). [Latest reports](evidence/cluster-2026-12-28-0125/) · [Earlier pinned reports](evidence/cluster-2026-12-26/) · [Measured numbers](docs/BENCHMARKS.md).
+**Verified on a real single-node virtax 0.1.25 cluster** (build `14b855de77d891b0`, rules 13; KVM 8 vCPU / 32 GiB; members `worker-0` + `ingress-0`, 1 worker): `conformance` 13/13, live dual-SDK differential 0 differences, guest hooks `verified`, three-machine Fleet Cut `consistent` (3 points; 88.23 s), restored forks accepting order 209, state-fidelity identical, benchmark medians cold boot 1.848 s / capture 0.0946 s / disk copy 0.00205 s / start 0.0231 s, schedules 2 pass / 4 fail, horizon 2 → 3, and 24 JSON reports passing the verifier. Fresh 30 Dec rechecks with the 0.1.27-synced source against the same 0.1.25 cluster: `conformance` **13/13**, guest-hooks `verified`, live recovery `consistent`, Fleet Cut transaction run `consistent` in **204.42 s** (pre-cut 5,391 → restored 5,399 equal → next order 5,400 accepted; cleanup ok), restored forks accepted order 206 over TCP (`consistent`, 107.998 s), and one established TCP session continued on the restored fork from ack **162 to 166** while the original reached 260 (`consistent`, 37.789 s). Multi-worker placement/failover is tested in-process up to 128 points/workers but **untested on real hardware** (one-worker host). [28 Dec reports](evidence/cluster-2026-12-28-0125/) · [Earlier pinned reports](evidence/cluster-2026-12-26/) · [Measured numbers](docs/BENCHMARKS.md).
 
 **Quick links.** [Judging path](docs/REVIEW.md) · [Transaction experiment](docs/TRANSACTION.md) · [Fleet Cut](docs/FLEET_CUT.md) · [Capacity gate](docs/CAPACITY.md) · [Upgrade notes](docs/UPGRADE_NOTES.md) · [Reproduce all](docs/REPRODUCE_ALL.md) · [Evidence coverage](evidence/README.md) · [Architecture](docs/ARCHITECTURE.md) · [API coverage](docs/API_COVERAGE.md) · [Tutorial](docs/TUTORIAL.md) · [Landing page](https://tejas0111.github.io/virtax-python/) · [Docs site](https://tejas0111.github.io/virtax-python/docs.html).
 
@@ -173,7 +175,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python3 -m virtax_flow guest-hooks --simulate
 python3 examples/memory_live_state.py
-pytest -q                        # 1306 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1310 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -277,7 +279,7 @@ with control() as cluster:
 
 ## Demo and interactive replay
 
-- The live-run film, 87 s summary film, simulated [58 s](docs/demo/virtax-python-film-short.mp4) / [89 s](docs/demo/virtax-python-film.mp4) overviews ([captions SRT](docs/demo/virtax-python-film.srt) / [VTT](docs/demo/virtax-python-film.vtt)) and earlier [158 s real-cluster replay](docs/demo/real-cluster-proof.mp4) are linked above; the simulated films come from fake-plane runs, built by `scripts/make_film.py --pillow` and `scripts/film_render.py`. [Paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the latest bundle.
+- The live-run film, 87 s summary film, simulated [58 s](docs/demo/virtax-python-film-short.mp4) / [89 s](docs/demo/virtax-python-film.mp4) overviews ([captions SRT](docs/demo/virtax-python-film.srt) / [VTT](docs/demo/virtax-python-film.vtt)) and earlier [158 s real-cluster replay](docs/demo/real-cluster-proof.mp4) are linked above; the simulated films come from fake-plane runs, built by `scripts/make_film.py --pillow` and `scripts/film_render.py`. [Paired benchmark](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json) is in the 28 Dec bundle.
 - [`replay.html`](site/replay.html) steps through **204 recorded events** from six workflow stages using [`site/assets/trace.json`](site/assets/trace.json); verify with `python3 scripts/record_trace.py --verify`. Against a cluster: `python3 -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTAX_API" --max-points 4`.
 - Landing page <https://tejas0111.github.io/virtax-python/> (source [`site/index.html`](site/index.html)), docs <https://tejas0111.github.io/virtax-python/docs.html>; static, runs locally with `python3 -m http.server -d site` or `docker compose up site`.
 
@@ -287,12 +289,12 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-v11 gate: **ALL CHECKS PASSED** — **1,306 passed, 2 skipped, 1 xfailed** in 211.70 s. The secret scan was clean.
-The suite collected 1,309 tests without cluster credentials:
+v11 gate: **ALL CHECKS PASSED** — **1,310 passed, 2 skipped, 1 xfailed** in 272.89 s. The secret scan was clean.
+The suite collected 1,313 tests without cluster credentials:
 
 ```sh
 pytest -q
-# 1306 passed, 2 skipped, 1 xfailed
+# 1310 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

@@ -1,20 +1,34 @@
 # Submission
 
 > The repository and site are public; the final hand-in is the submitter's.
-> Latest real-cluster evidence (24 JSON reports, 28 Dec 2026, virtax 0.1.25 / rules 13, build `14b855de77d891b0`) is in
-> [`evidence/cluster-2026-12-28-0125/`](evidence/cluster-2026-12-28-0125/).
-> The earlier pinned 24-report bundle (26 Dec 2026, virtax 0.1.21 / rules 10, build `8c7846ee18fee6db`) remains in
-> [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
 
 ## Title
 
 **virtax-flow — checkpoint-native correctness and operations for virtax**
 
-**[Watch the 1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — actual screen recording of one live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** single-node cluster (1080p H.264 + AAC narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). [Run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Notes and provenance](docs/demo/live-fleet-0125/REPORT.md). **[Companion 87 s summary film](docs/demo/winning-proof-0125.mp4)** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle ([transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md)). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept for comparison; its numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/). Site copies: `site/assets/live-fleet-0125.mp4` and `site/assets/winning-proof-0125.mp4`.
-
 ## Hook
 
-**Both restores preserved pre-capture acknowledgments. Only Fleet Cut restored equal ledgers that accepted the next write.** Three networked web/db/cache guests ran on one worker; a fourth guest submitted one order at a time outside the cut. In the latest [three-guest run](evidence/cluster-2026-12-28-0125/transaction-fleet.json) on a single-node KVM virtax 0.1.25 cluster (build `14b855de77d891b0`, rules 13, 8 vCPU / 32 GiB, 2 members `worker-0` + `ingress-0`), separate checkpoints taken back-to-back across a **1.044 s** span restored web/db/cache at **6 / 34 / 42**. Of **43** orders acknowledged during that capture window, **43 were missing from the earliest restored tier** (all 6 pre-capture acknowledgments survived). A fresh stack rejected order 7 without changing any ledger. In a separate staggered-capture run, independent points restored **2,672 / 3,347 / 4,011** and missed **1,337** acknowledged orders (range 2,673–4,009); its fresh stack rejected 2,673.
+**30 Dec 2026 · Primary evidence: concurrent SQLite v11.** Independent checkpoints split the ledgers in five immediate trials. Fleet Cut kept all 41,984 pre-cut orders, restored 42,112 matching rows per tier and accepted another 64 orders without a mismatch.
+
+Eight clients wrote to three SQLite WAL databases on a single-worker virtax 0.1.25 cluster (rules 13, source synced to 0.1.27). Web and cache shared one guest; db ran on another. The run took 230.917 s and reached nine active requests.
+
+- **Independent checkpoints.** Spaced captures restored 135 rows each on web and cache versus 276 on db. Web lacked 145 of 154 capture-window orders. Without a forced gap, web/cache vs db counts were 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774. Five pairs on one stream do not establish a failure rate.
+- **Repair.** Replaying the restored db log over the restored network repaired 141 rows per derived tier with 0 conflicts. All three tiers matched at 276 rows with one payload digest. Replay is idempotent and reports conflicts, but **4 of 154** window orders were missing from db too and remain unrecovered.
+- **Fleet Cut.** The guest refused 27 requests as busy and drained active requests. All three tiers matched at **42,112** rows with the same SHA-256 over IDs and payloads, covering all 41,984 pre-cut and 128 window acknowledgments. Fresh web/db servers accepted a 64-order batch over the restored network (`acked=64, errors=0`), leaving **42,176** matching rows per tier ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+
+Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.
+
+## Earlier runs and films
+
+None of these films depicts the 30 Dec workload.
+
+- **29 Dec · Primary film.** **[Watch the 1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — actual screen recording of one live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** single-node cluster (1080p H.264 + AAC narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). [Run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
+- **28 Dec · Earlier [24-JSON bundle](evidence/cluster-2026-12-28-0125/)** (virtax 0.1.25, rules 13, build `14b855de77d891b0`). **[Companion 87 s summary film](docs/demo/winning-proof-0125.mp4)** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle ([transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md)).
+- **26 Dec · Earlier pinned [24-JSON bundle](evidence/cluster-2026-12-26/)** (virtax 0.1.21, rules 10, build `8c7846ee18fee6db`). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept for comparison; its numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
+
+## Earlier 28 Dec transaction and recovery tests
+
+**Both restores preserved pre-capture acknowledgments. Only Fleet Cut restored equal ledgers that accepted the next write.** Three networked web/db/cache guests ran on one worker; a fourth guest submitted one order at a time outside the cut. In the 28 Dec [three-guest run](evidence/cluster-2026-12-28-0125/transaction-fleet.json) on a single-node KVM virtax 0.1.25 cluster (build `14b855de77d891b0`, rules 13, 8 vCPU / 32 GiB, 2 members `worker-0` + `ingress-0`), separate checkpoints taken back-to-back across a **1.044 s** span restored web/db/cache at **6 / 34 / 42**. Of **43** orders acknowledged during that capture window, **43 were missing from the earliest restored tier** (all 6 pre-capture acknowledgments survived). A fresh stack rejected order 7 without changing any ledger. In a separate staggered-capture run, independent points restored **2,672 / 3,347 / 4,011** and missed **1,337** acknowledged orders (range 2,673–4,009); its fresh stack rejected 2,673.
 
 Fleet Cut restored identical ledgers at **5,404** on all three tiers (same SHA-256), covering all **5,396** pre-snapshot acknowledgments and forming a strict prefix of **7,258** orders observed after Resume. Between the pre-snapshot and the Fleet Cut call's return (a **1.914 s** quiesce→capture→resume window), the client received **10** further acknowledgments and **1** `busy` refusal; the restored ledgers include **8** of those 10 acknowledgments (**5,404 = 5,396 + 8**) and every pre-snapshot acknowledgment; the fenced window observed **1** `busy` refusal. Per-ack timestamps in the JSON (`cut_window_ack_times`) show the first 8 acknowledgments (orders 5,397–5,404, matching the restored prefix; `cut_window_acks_in_restored` = 8) within ~0.13 s at cut start, then a ~1.75 s gap and the final 2 acknowledgments (5,405–5,406) at the cut's return after Resume (`cut_returned_after_seconds` 1.911; cut window 1.914 s), consistent with post-Resume acknowledgment. A fresh stack persisted **5,405** on all three tiers. Cleanup succeeded (205.4 s total).
 
@@ -27,10 +41,6 @@ the forward reader always passed. The old reader missed acknowledged `order-42`
 at boundary 2, then passed after backfill at 3. A dual-write trigger made both
 readers pass at all four boundaries. Each fork inherited the SQLite TEMP session marker from its corresponding memory point.
 
-**Concurrent SQLite v11 (30 Dec 2026, 230.917 s).** With the 0.1.27-synced source on the real 0.1.25/rules-13 cluster, eight concurrent clients drove three real SQLite WAL databases (`web`/`cache` on one guest, `db` on another; max 9 active requests; payload-aware digests). Spaced independent captures restored 135 rows on web/cache vs 276 on db and missed 145 of 154 capture-window acknowledgments from the earliest tier; all five immediate back-to-back concurrent trials (no forced gap) also diverged (921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774). Replaying the restored db order log into the restored web/cache files over the restored network repaired the fork to **276 / 276 / 276** equal rows (141 repaired per derived tier, 0 conflicts, one payload digest; idempotent, conflicts reported). **4 of 154** window IDs were missing from db too and remain unrecovered. Fleet Cut produced 27 client-visible busy refusals, drained, and restored **42,112 / 42,112 / 42,112** equal rows (same SHA-256 over id+payload) covering all 41,984 pre-cut and 128 window acks; fresh web/db servers on the restored files then served a 64-order concurrent batch over the restored network path (`acked=64, errors=0`), leaving **42,176 / 42,176 / 42,176** equal rows ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
-
-Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The operator captured the log and generated the hashes; this is not external attestation. Five immediate trials on one stream are not a failure-rate estimate.
-
 **[Coordinator recovery](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).** After SIGKILL at the first Quiesce acknowledgment, first journaled point or first Resume acknowledgment, the three full drills took 0.55 s (0 points), 0.75 s (1 point) and 1.13 s (2 points); the first recovery call took 0.084 s, 0.245 s and 0.211 s. All three replays succeeded; every recovery pass certifies its journaled point set (`point_set.certified`).
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark).** Ten trials ran with arm order alternating by trial (odd: independent then Fleet Cut; even: Fleet Cut then independent). At first read after restore, independent epochs diverged in 4/10 pairs; Fleet Cut epochs matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut in this small sample.
@@ -39,7 +49,7 @@ Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the 
 |---|---:|---:|
 | All timed phases per trial | 1.423 / 1.663 | 2.220 / 2.378 |
 
-**Verify offline:** latest rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
+**Verify offline:** 28 Dec rules-13 bundle (24 JSON, including the rules-13 capacity artifacts):
 `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` →
 `PASS: 24 JSON files passed, build 14b855de77d891b0`.
 Earlier pinned rules-10 bundle (24 JSON): `python3 -B scripts/verify_evidence.py` →
@@ -91,7 +101,7 @@ A separate real single-guest run with real memory points and the
 Fleet Cut barrier was consistent in 61.02 s: independent points were torn and
 the Fleet Cut stack accepted next order 65 on all three tiers (`transaction-live.json`).
 
-On the latest real cluster (virtax 0.1.25, build `14b855de77d891b0`, rules 13),
+On the 28 Dec cluster (virtax 0.1.25, build `14b855de77d891b0`, rules 13),
 the separate writer proof was consistent with 3 points, quiesce/resume audit,
 and cleanup; the fenced follow-up run took 88.23 s (`fleet-cut.json`,
 `fleet-cut-fenced.json`). The earlier pinned 0.1.21 run fenced real writers at
@@ -264,14 +274,14 @@ not ours).
 
 ## Honest notes
 
-v11 gate: **ALL CHECKS PASSED** in 211.70 s. Hermetic result: **1,306 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+v11 gate: **ALL CHECKS PASSED** in 272.89 s. Hermetic result: **1,310 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
   runs the workflow layer on boxd's client; `tests/test_compat.py` exercises
   bisect, explore, compare, canary and lineage that way. See
   `docs/COEXISTENCE.md`.
-- **Latest real-cluster proof completed** on a fresh single-node virtax 0.1.25
+- **Earlier 28 Dec proof completed** on a fresh single-node virtax 0.1.25
   cluster (KVM host 8 vCPU / 32 GiB, build `14b855de77d891b0`, rules 13,
   2 members `worker-0` + `ingress-0`, one worker) on 28 Dec 2026: the 24-report
   bundle under `evidence/cluster-2026-12-28-0125/` passes the offline verifier.

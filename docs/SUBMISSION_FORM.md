@@ -140,7 +140,7 @@ a 64-order concurrent batch over the restored network path (`acked=64,
 errors=0`), leaving 42,176/42,176/42,176 equal rows. Run JSON embeds raw rows and
 ack ids; the offline verifier recomputes digests, counts, coverage, equality
 and retained payloads. The v11 manifest covers the JSON, report and operator-
-captured `raw-run.log`, not external attestation. These five pairs came from
+captured `raw-run.log`, not external attestation. The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. These five pairs came from
 one stream, not independent experiments. See `docs/demo/concurrent-2026-12-30/REPORT.md`.
 
 Verify offline: `python3 -B scripts/verify_evidence.py --concurrent --explain` for the 30 Dec run and `python3 -B scripts/verify_evidence.py --film` for the separate 29 Dec recording. Prior bundle: `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
@@ -209,7 +209,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1,306 passed, 2 skipped, 1 xfailed;
+- **How it is built:** 1,310 passed, 2 skipped, 1 xfailed;
   30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -247,8 +247,8 @@ with waits omitted and labelled. See `evidence/` and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1306 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
-- [x] Full gate `scripts/check.sh`: ALL CHECKS PASSED in 211.70 s. Secret scan clean.
+- [x] `pytest -q` → `1310 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
+- [x] Full gate `scripts/check.sh`: ALL CHECKS PASSED in 272.89 s. Secret scan clean.
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [x] Pushed `main` and `gh-pages` on 29 Dec 2026 and verified public URLs: site, docs, fleet, replay, both MP4s (`200 video/mp4`), poster, captions VTT, and GitHub repository; Pages build completed (`status=built`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>virtax-flow — live Fleet Cut run and checkpoint-native operations</title>
-<meta name="description" content="Independent checkpoints restored three different ledgers and rejected the next order. Fleet Cut restored three equal ledgers and persisted the next write. Inspect the evidence offline.">
+<title>virtax-flow — Fleet Cut under concurrent SQLite writes</title>
+<meta name="description" content="On 30 Dec, all five immediate checkpoint pairs diverged. Fleet Cut restored 42,112 matching rows per SQLite tier. Verify the run and driver log offline.">
 <meta property="og:title" content="virtax-flow — Fleet Cut preserved every pre-cut order">
-<meta property="og:description" content="Independent checkpoints restored three different ledgers and rejected the next order. Fleet Cut restored three equal ledgers and persisted the next write. Inspect the evidence offline.">
+<meta property="og:description" content="On 30 Dec, all five immediate checkpoint pairs diverged. Fleet Cut restored 42,112 matching rows per SQLite tier. Verify the run and driver log offline.">
 <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/winning-proof-poster-v2.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tejas0111.github.io/virtax-python/">
@@ -49,17 +49,18 @@
   <section class="hero proof-hero">
     <div>
       <span class="verified-badge">measured on a real single-node cluster &middot; concurrent SQLite + recovery</span>
-      <p class="eyebrow">virtax-flow &middot; Fleet Cut</p>
+      <p class="eyebrow">30 Dec 2026 &middot; concurrent SQLite v11</p>
       <h1>Can a restore accept the next order?</h1>
-      <p class="lede"><strong>virtax-flow</strong> is a Python SDK and guest service that coordinates checkpoints across networked virtax microVMs. On 30 Dec, eight clients wrote to three SQLite databases. All five back-to-back independent checkpoint pairs diverged. In the spaced trial, replaying the restored db log brought web and cache from 135 to 276 rows each, but <strong>4 of 154</strong> orders acknowledged during capture were missing from db too and remain unrecovered. Fleet Cut closed admission and drained active requests, retaining all <strong>41,984</strong> pre-cut orders among <strong>42,112</strong> matching rows per tier. Fresh servers accepted 64 more orders (42,176 equal rows, 0 errors). The film shows a separate live run.</p>
+      <p class="lede"><strong>virtax-flow</strong> coordinates checkpoints across networked virtax microVMs. With eight clients writing to SQLite, all five immediate checkpoint pairs diverged. Fleet Cut kept all <strong>41,984</strong> pre-cut orders and restored <strong>42,112</strong> matching rows per tier. Fresh servers accepted 64 more orders without a mismatch.</p>
+      <p>In the spaced trial, replay brought web and cache from 135 to 276 rows but could not recover <strong>4 of 154</strong> window orders missing from db. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/raw-run.log">Raw driver log (20 MB)</a></p>
       <p class="cta cta-row">
-        <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the live run</a>
-        <a href="#result" class="ghost">Verify the results</a>
+        <a href="#result" class="solid">Verify v11</a>
+        <a href="#film" class="ghost" id="play-proof" data-play="#film video">Watch 29 Dec film</a>
       </p>
-      <p class="facts"><span>135 &rarr; 276</span> web/cache repair &middot; <span>5/5</span> immediate splits &middot; <span>42,112</span> equal Fleet Cut rows &middot; <span>42,176</span> fresh rows &middot; <span>1,306</span> tests passed</p>
+      <p class="facts"><span>135 &rarr; 276</span> web/cache repair &middot; <span>5/5</span> immediate splits &middot; <span>42,112</span> equal Fleet Cut rows &middot; <span>42,176</span> fresh rows &middot; <span>1,310</span> tests passed</p>
     </div>
     <section id="film" aria-labelledby="film-title">
-      <p class="kicker" id="film-title">Live Fleet Cut run &middot; actual screen recording &middot; 29 Dec 2026</p>
+      <p class="kicker" id="film-title">Earlier run &middot; 29 Dec 2026 &middot; not the v11 trial</p>
       <div class="player">
         <span class="overlay-badge">ACTUAL SCREEN RECORDING &middot; 1:49</span>
         <video controls preload="metadata" poster="assets/live-fleet-poster.jpg" playsinline aria-labelledby="film-title">
@@ -68,14 +69,17 @@
           <a href="assets/live-fleet-0125.mp4">Download the live-run film</a>
         </video>
       </div>
-      <p class="film-links"><strong>ACTUAL SCREEN RECORDING</strong> of one live Fleet Cut run on the real single-node virtax 0.1.25 cluster (rules 13, build <code>14b855de77d891b0</code>, one worker) &mdash; four microVMs, independent checkpoints, then Fleet Cut. This run reported pre-cut <strong>5,446</strong> acknowledged orders, restored ledgers equal at <strong>5,456</strong>, and fresh-stack order <strong>5,457</strong> accepted on every tier; staggered independent points missed <strong>1,306</strong> acknowledged orders (<a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-transaction-fleet.json">run JSON</a>). Real-time boot wait skipped (labelled); 1.5&times; then 2.5&times; speed; terminal output unedited.<br>
+      <details class="film-links">
+        <summary>29 Dec recording: run data, transcript and captions</summary>
+        <p><strong>ACTUAL SCREEN RECORDING</strong> of a separate four-microVM Fleet Cut run on virtax 0.1.25 (rules 13, build <code>14b855de77d891b0</code>, one worker). See the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-transaction-fleet.json">run JSON</a>. Real-time boot wait skipped (labelled); 1.5&times; then 2.5&times; speed; terminal output unedited.<br>
         <a href="assets/live-fleet-0125.mp4">Open MP4</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-fleet-0125.mp4">GitHub</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/transcript.txt">Transcript</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/REPORT.md">Notes and provenance</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/captions.srt">Captions SRT</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/captions.vtt">Captions VTT</a>
-      </p>
+        </p>
+      </details>
       <details class="film-links">
         <summary>Other films, earlier runs and terminal archive</summary>
         <p><strong>87 s summary film</strong> (motion reconstruction of the 28 Dec bundle: back-to-back 6/34/42 with 43 of 43 capture-window acknowledgments absent from the earliest tier, staggered 2,672/3,347/4,011, Fleet Cut 5,396 pre-cut / 5,404 restored / next 5,405, fork 208&rarr;209, 4/10 vs 10/10 paired trials, SQLite dual write, 3 recovery drills):
@@ -120,16 +124,25 @@
       <div class="metric"><span class="bar"></span><div class="value">42,112 per tier</div><div class="label">Fleet Cut restored equal payload-digested rows across web, cache and db, covering all 41,984 pre-cut acknowledgments and all 128 window acknowledgments. Admission saw 27 client-visible <code>busy</code> refusals; the 8 concurrent clients reached max 9 active requests.</div></div>
       <div class="metric"><span class="bar"></span><div class="value">42,176 per tier</div><div class="label">fresh db + web servers started on the restored SQLite files accepted a 64-order 8-thread concurrent batch over the restored network path (<code>acked=64, errors=0</code>), leaving all three SQLite files equal. Workload JSON embeds raw rows and ack id sets; the offline verifier recomputes digests, counts, coverage and retained payloads.</div></div>
     </div>
-    <p>On 30 Dec, v11 completed in 230.917 s with no errors and successful cleanup. The five immediate pairs came from one write stream, not five independent experiments. The manifest covers the report, JSON and raw driver output. The operator captured the log and generated the hashes; this is not external attestation.</p>
+    <p>On 30 Dec, v11 completed in 230.917 s with no errors and successful cleanup. The five immediate pairs came from one write stream, not five independent experiments. Beyond the three file hashes, the verifier checks the order and metrics of all 13 timestamped progress events against the JSON. <code>--explain</code> prints the checked outcomes below. The operator captured the log and generated the hashes; this is not external attestation.</p>
     <p class="cta"><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">Concurrent SQLite report</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CONCURRENT_SQLITE.md">Workload details</a> &middot;
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/concurrent-orders.json">Run JSON</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/raw-run.log">Raw driver log (20 MB)</a></p>
     <pre class="shell"><code>$ python3 -B scripts/verify_evidence.py --concurrent --explain
 PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
-$ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
+Spaced independent (web/cache/db): 135/135/276; web missing 145/154 window acks, db missing 4
+Fair trials: 5/5 diverged; 921/921/1,091; 8,938/8,938/9,138; 17,151/17,151/17,296; 25,152/25,152/25,315; 33,537/33,537/33,774
+Recovery: 135/135/276 -&gt; 276/276/276; 0 conflicts, 4 unrecovered window acks
+Fleet Cut: 41,984 pre-cut + 128/128 window acks restored; 27 busy refusals; 42,112 equal rows per tier
+Fresh: 64 acknowledged, 0 errors; 42,176 equal rows per tier
+raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre>
+    <details>
+      <summary>Verify the earlier 29 Dec film and 28 Dec bundle</summary>
+      <pre class="shell"><code>$ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain
 PASS: 24 JSON files passed, build 14b855de77d891b0
 $ python3 -B scripts/verify_evidence.py --film
 PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
+    </details>
     <details>
       <summary>Earlier 28 Dec 2026 Fleet Cut run (virtax 0.1.25, rules 13, 24-JSON checked bundle)</summary>
       <div class="restore-diagram" aria-label="Restore comparison">
@@ -149,7 +162,7 @@ PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
     </div>
     <div class="scope-sim">
       <p class="kicker">Simulations &middot; fake control plane</p>
-      <p>The 58 s / 89 s overview films, the 204-event interactive replay, the Fleet Cut step-through and local <code>examples/</code> run on the in-process fake control plane with simulated point bookkeeping. They are labeled as simulations and are not real-cluster measurements; use the 24 latest JSON reports and the live terminal run for cluster-proven behavior.</p>
+      <p>The 58 s / 89 s overview films, the 204-event interactive replay, the Fleet Cut step-through and local <code>examples/</code> run on the in-process fake control plane with simulated point bookkeeping. They are labeled as simulations and are not real-cluster measurements; use the 24 reports from 28 Dec and the live terminal run for cluster-proven behavior.</p>
     </div>
   </section>
 
@@ -288,7 +301,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         stack and accept it on all three tiers of the Fleet Cut stack. Guest barrier commands are responsible for actually fencing
         the application. The demo runs on the fake plane. On a real virtax 0.1.25 cluster
         (build 14b855de77d891b0, rules 13) a three-machine Fleet Cut was consistent with
-        3 points, quiesce+resume audit and cleanup ok; the 24 latest JSON reports are in
+        3 points, quiesce+resume audit and cleanup ok; the 24 reports from 28 Dec are in
         <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">evidence/cluster-2026-12-28-0125</a>.
         The earlier pinned 0.1.21 run remains in
         <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">evidence/cluster-2026-12-26</a>.</p>
@@ -326,9 +339,9 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         fit. The earlier pinned 0.1.21 / rules-10 bundle keeps its real capacity result with
         one-command discovery (baseline pool and warm both fit 6/6 after pinning/copying
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker).
-        See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 latest reports</a>
+        See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 reports from 28 Dec</a>
         and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,306</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,310</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -449,8 +462,8 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,306 passed, 2 skipped, 1 xfailed</strong>
-        <p>ALL CHECKS PASSED in 211.70 s. Hermetic checks over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
+        <strong>1,310 passed, 2 skipped, 1 xfailed</strong>
+        <p>ALL CHECKS PASSED in 272.89 s. Hermetic checks over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>
     </div>

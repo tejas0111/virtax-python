@@ -596,6 +596,46 @@ def test_real_film_artifacts_pass(tmp_path):
     assert bad_window.returncode == 1 and "fair trial" in bad_window.stdout
 
 
+def test_concurrent_explain():
+    if not (ROOT / "docs/demo/concurrent-2026-12-30").exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    result = run("--concurrent", "--explain")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.startswith("PASS: concurrent workload, 3 hashed files, build ")
+    for outcome in ("135/135/276", "145/154", "5/5", "276/276/276", "4 unrecovered",
+                    "41,984", "42,112", "42,176", "raw-run.log: 13"):
+        assert outcome in result.stdout
+
+
+@pytest.mark.parametrize("change", ["mismatch", "missing", "duplicate"])
+def test_concurrent_rehashed_progress(tmp_path, change):
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    log = bundle / "raw-run.log"
+    with (src / log.name).open("rb") as original, log.open("wb") as altered:
+        for line in original:
+            if line.startswith(b"2026-") and b" fair-1 " in line:
+                if change == "missing":
+                    continue
+                if change == "duplicate":
+                    altered.write(line)
+                else:
+                    prefix, payload = line.split(b" fair-1 ")
+                    metrics = json.loads(payload)
+                    metrics["window_acks"] += 1
+                    line = prefix + b" fair-1 " + json.dumps(metrics).encode() + b"\n"
+            altered.write(line)
+    _rehash_manifest(bundle, log.name)
+    result = run("--concurrent", "--dir", bundle, "--explain")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "FAIL raw-run.log:" in result.stdout and "fair-1" in result.stdout
+    if change == "mismatch":
+        assert "window_acks" in result.stdout
+    assert "42,112" not in result.stdout
+
+
 @pytest.mark.parametrize(
     "change, reason",
     [

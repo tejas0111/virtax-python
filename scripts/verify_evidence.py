@@ -8,6 +8,7 @@ import json
 import math
 import re
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from statistics import median
 
@@ -1276,8 +1277,118 @@ def _checked_rows(section, label):
     return ids, rows
 
 
-def verify_concurrent(directory):
-    """Validate the concurrent SQLite workload run JSON and manifest."""
+def _file_sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _concurrent_progress(run):
+    """Project the checked run onto the driver's ordered progress records."""
+    def capture(section):
+        return {key: section[key] for key in (
+            "counts", "equal", "pre_acked", "window_acks", "window_missing_from_web",
+            "window_missing_from_db",
+        )}
+
+    ind, fleet = run["independent"], run["fleet"]
+    rep = ind["recovered"]["report"]
+    fresh = fleet["fresh"]
+    return {
+        "start": {"fair_trials": run["thresholds"]["fair_trials"]},
+        "guests-ready": {"build": run["backend"]["build"], "threads": run["thresholds"]["threads"]},
+        "independent": capture(ind),
+        "recovery": {
+            "before": rep["before_counts"], "after": rep["after_counts"],
+            "equal": rep["equal"], "conflicts": len(rep["conflicts"]),
+        },
+        **{f"fair-{i}": capture(trial) for i, trial in enumerate(run["fair"]["trials"], 1)},
+        "fleet-cut": {
+            "busy": fleet["busy_window"], "client_busy": fleet["client_busy_window"],
+            "pre_acked": fleet["pre_acked"], "window_acks": fleet["window_acks"],
+            "window_restored": fleet["window_acks_in_restored"], "equal": fleet["equal"],
+            **{tier: fleet["counts"][tier] for tier in TIERS},
+        },
+        "fresh": {
+            "counts": fresh["counts"], "equal": fresh["equal"],
+            "acked": fresh["client_result"]["acked"], "errors": fresh["client_result"]["errors"],
+        },
+        "cleanup": {"status": run["status"]},
+        "done": {
+            "status": run["status"], "seconds": run["seconds"], "cleanup_ok": run["cleanup_ok"],
+            "errors": len(run["errors"]), "cleanup_errors": len(run["cleanup_errors"]),
+        },
+    }
+
+
+def _check_concurrent_log(path, progress):
+    # Skip stdout's pretty-printed row arrays; only stderr progress has timestamps.
+    pending = iter(progress)
+    with path.open("rb") as stream:
+        for line in stream:
+            if not line.startswith(b"2026-"):
+                continue
+            expected = next(pending, None)
+            parts = line.split(maxsplit=2)
+            require(len(parts) == 3, f"malformed progress line; expected {expected}")
+            stamp, phase, payload = parts
+            name = phase.decode()
+            require(name == expected, f"expected {expected or 'end of progress'}, got {name}")
+            try:
+                datetime.fromisoformat(stamp.decode())
+                metrics = json.loads(payload)
+                require(isinstance(metrics, dict), "expected metrics object")
+                for field, value in progress[name].items():
+                    actual = metrics.get(field)
+                    if field == "seconds":
+                        require(
+                            type(actual) in (int, float)
+                            and math.isclose(actual, value, rel_tol=0, abs_tol=1e-6),
+                            f"seconds: expected {value}",
+                        )
+                    elif isinstance(value, dict):
+                        require(isinstance(actual, dict) and set(actual) == set(TIERS),
+                                f"{field}: expected tier counts")
+                        for tier in TIERS:
+                            require(type(actual[tier]) is int and actual[tier] == value[tier],
+                                    f"{field}.{tier}: expected {value[tier]}")
+                    else:
+                        expect(metrics, **{field: value})
+            except (KeyError, ValueError) as exc:
+                raise ValueError(f"{name}: {exc}") from exc
+    missing = next(pending, None)
+    require(missing is None, f"missing {missing} progress event")
+
+
+def _explain_concurrent(progress):
+    def counts(values):
+        return "/".join(f"{values[tier]:,}" for tier in ("web", "cache", "db"))
+
+    ind, recovery = progress["independent"], progress["recovery"]
+    trials = [event for name, event in progress.items() if name.startswith("fair-")]
+    divergent = sum(not trial["equal"] for trial in trials)
+    fleet, fresh = progress["fleet-cut"], progress["fresh"]
+    return "\n".join([
+        f"Spaced independent (web/cache/db): {counts(ind['counts'])}; "
+        f"web missing {ind['window_missing_from_web']}/{ind['window_acks']} window acks, "
+        f"db missing {ind['window_missing_from_db']}",
+        f"Fair trials: {divergent}/{len(trials)} diverged; "
+        + "; ".join(counts(trial["counts"]) for trial in trials),
+        f"Recovery: {counts(recovery['before'])} -> {counts(recovery['after'])}; "
+        f"{recovery['conflicts']} conflicts, {ind['window_missing_from_db']} unrecovered window acks",
+        f"Fleet Cut: {fleet['pre_acked']:,} pre-cut + "
+        f"{fleet['window_restored']}/{fleet['window_acks']} window acks restored; "
+        f"{fleet['busy']} busy refusals; {fleet['web']:,} equal rows per tier",
+        f"Fresh: {fresh['acked']} acknowledged, {fresh['errors']} errors; "
+        f"{fresh['counts']['web']:,} equal rows per tier",
+        f"raw-run.log: {len(progress)} progress events agree with concurrent-orders.json",
+    ])
+
+
+def verify_concurrent(directory, *, include_explanation=False):
+    """Validate the concurrent SQLite workload run JSON, progress log and manifest."""
     failures = {}
     checked = []
     build = None
@@ -1309,7 +1420,7 @@ def verify_concurrent(directory):
             require(path.resolve().parent == directory.resolve(), f"manifest escape {name}")
             require(
                 isinstance(digest, str)
-                and hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+                and _file_sha256(path) == digest,
                 f"manifest digest {name}",
             )
             checked.append(name)
@@ -1324,12 +1435,15 @@ def verify_concurrent(directory):
     ) as exc:
         failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
     if build is not None and "MANIFEST.json" not in failures:
+        artifact = "concurrent-orders.json"
         try:
             run = json.loads((directory / "concurrent-orders.json").read_text())
             hexdigest = re.compile(r"[0-9a-f]{64}")
             require(run.get("status") == "consistent", "run status")
             require(run.get("errors") == [] and run.get("cleanup_errors") == [], "run errors")
             require(run.get("cleanup_ok") is True, "cleanup")
+            seconds = run["seconds"]
+            require(type(seconds) in (int, float) and 0 < seconds < math.inf, "run seconds")
             require(run["backend"]["simulated"] is False, "simulated backend")
             require(run["backend"]["build"] == build, "backend build")
             require(
@@ -1385,7 +1499,7 @@ def verify_concurrent(directory):
             )
             require(
                 recovered.get("equal") is True and rep.get("equal") is True
-                and not rep.get("conflicts")
+                and rep.get("conflicts") == []
                 and rep.get("after_counts") == {
                     "web": ind["counts"]["db"],
                     "cache": ind["counts"]["db"],
@@ -1574,12 +1688,18 @@ def verify_concurrent(directory):
                 fdig["web"] != idig["db"] and frdig["web"] not in {fdig["web"], idig["web"], idig["db"]},
                 "digest domains overlap",
             )
+            progress = _concurrent_progress(run)
+            artifact = "raw-run.log"
+            _check_concurrent_log(directory / artifact, progress)
         except (
             OSError, ValueError, KeyError, TypeError, IndexError,
             AttributeError, ArithmeticError, RecursionError,
         ) as exc:
-            failures["concurrent-orders.json"] = f"{type(exc).__name__}: {exc}"
-    return {"ok": not failures, "build": build, "checked": checked, "failures": failures}
+            failures[artifact] = f"{type(exc).__name__}: {exc}"
+    report = {"ok": not failures, "build": build, "checked": checked, "failures": failures}
+    if include_explanation and not failures:
+        report["explanation"] = _explain_concurrent(progress)
+    return report
 
 
 def verify_film(directory):
@@ -1926,13 +2046,17 @@ def main():
             f"{len(report['checked'])} hashed files, build {report['build']}"
         )
     elif args.concurrent:
-        report = verify_concurrent(args.dir if args.dir is not None else CONCURRENT_DEFAULT)
+        report = verify_concurrent(
+            args.dir if args.dir is not None else CONCURRENT_DEFAULT, include_explanation=args.explain
+        )
         for name, error in report["failures"].items():
             print(f"FAIL {name}: {error}")
         print(
             f"{'PASS' if report['ok'] else 'FAIL'}: concurrent workload, "
             f"{len(report['checked'])} hashed files, build {report['build']}"
         )
+        if "explanation" in report:
+            print(report["explanation"])
     else:
         report = verify(args.dir if args.dir is not None else DEFAULT, include_explanation=args.explain)
         for name, error in report["failures"].items():

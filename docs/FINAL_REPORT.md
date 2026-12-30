@@ -10,7 +10,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
   verified at `cae74d2`; GitHub Actions CI verified `success`.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — `gh-pages` pushed
   through `b226d54`; Pages verified `built`. Live homepage checked 30 Dec:
-  1,306 tests, 135 → 276, 4 of 154, 5/5, 42,112, 42,176 and `python3` commands.
+  135 → 276, 4 of 154, 5/5, 42,112, 42,176 and `python3` commands.
   Previously verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
 - **Videos:**
@@ -34,16 +34,20 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
-  - `python3 scripts/verify_evidence.py --concurrent` →
+  - `python3 -B scripts/verify_evidence.py --concurrent --explain` →
     `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`
     (v11: raw-row digests/counts/coverage, recovery, five fair trials,
     retained payloads and hashes of the report, JSON and `raw-run.log`).
+    `verify_concurrent()` checks all 13 timestamped progress events against
+    the JSON for phase order and metrics. `--explain` prints the checked split,
+    five immediate trials, recovery, Fleet Cut, fresh writes and log agreement.
+    Four new verifier tests bring the suite to 1,313 collected tests.
     The operator captured driver stdout/stderr (20,446,685 bytes, SHA-256
-    `ab467120…`). FreeAI independent evidence verifier: READY; 142 focused tests passed.
+    `ab467120…`). Cycle 670 (before the log cross-check): FreeAI verifier READY; 142 focused tests passed.
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → **ALL CHECKS PASSED** —
-    **1,306 passed, 2 skipped, 1 xfailed** in 211.70 s. Secret scan clean.
+    **1,310 passed, 2 skipped, 1 xfailed** in 272.89 s. Secret scan clean.
     Use a roomy `TMPDIR`, e.g. `/dev/shm`, if `/tmp` is small.
   - Fresh 30 Dec live rechecks on the same 0.1.25 cluster with 0.1.27-synced
     source: conformance 13/13, guest-hooks verified, recovery consistent,

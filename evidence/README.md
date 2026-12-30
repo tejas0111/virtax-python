@@ -1,8 +1,15 @@
 # Real-cluster evidence
 
-## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
+## Primary evidence — 30 December 2026 (concurrent SQLite v11)
 
-`evidence/cluster-2026-12-28-0125/` is the latest real-cluster bundle: **24 JSON
+[Report](../docs/demo/concurrent-2026-12-30/REPORT.md) · [Raw driver log](../docs/demo/concurrent-2026-12-30/raw-run.log)
+
+Run `python3 -B scripts/verify_evidence.py --concurrent --explain` from the repository root.
+The verifier checks the order and metrics of all 13 timestamped progress events in `raw-run.log` against `concurrent-orders.json`. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; the hashes and checks do not provide external attestation.
+
+## Earlier bundle — 28 December 2026 (virtax 0.1.25, rules 13)
+
+`evidence/cluster-2026-12-28-0125/` contains **24 JSON
 reports** from a real single-node virtax **0.1.25** cluster (KVM host: 8 vCPU /
 32 GiB, build `14b855de77d891b0`, rules 13, 2 members `worker-0` + `ingress-0`,
 one worker). The API key was passed through the environment and is not in this
@@ -193,7 +200,7 @@ files after the twelve reports are explicitly labelled below.
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
 Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the v11 gate recorded **1,306 passed, 2 skipped,
+(the two cluster tests); the v11 gate recorded **1,310 passed, 2 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

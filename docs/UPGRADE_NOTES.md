@@ -124,7 +124,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** v11 gate: ALL CHECKS PASSED in 211.70 s. `pytest -q` → **1,306 passed, 2 skipped, 1 xfailed** with
+- **Test suite:** v11 gate: ALL CHECKS PASSED in 272.89 s. `pytest -q` → **1,310 passed, 2 skipped, 1 xfailed** with
   `virtax==0.1.27` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
