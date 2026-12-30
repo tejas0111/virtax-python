@@ -123,10 +123,16 @@ one ingress (`ingress-0`); three tier guests plus an external client.
 | 648 (interactive replay/fleet UX fixes from browser audit) | 8/8/7 = 23 | 6/7/5 = 18 | 8/7/7 = 22 | 21.0 |
 | 649 (fresh recovery recheck; workspace cleanup; no code drift) | 9/9/7 = 25 | 8/8/7 = 23 | 8/8/7 = 23 | 23.7 |
 | 650 (five runtime audit fixes: recovery certification, clone count, barrier budget, unfence error, point cleanup) | 7/7/7 = 21 | 8/8/8 = 24 | 8/7/7 = 22 | 22.3 |
+| 654 (0.1.27 sync + fresh live rechecks) | 9/8/8 = 25 | 9/8/9 = 26 | 8/10 (~24) | 25.0 |
+| 657 (concurrent SQLite Fleet Cut workload live) | 9/9/8 = 26 | 9/8/8 = 25 | 8.3/10 (~25) | 25.3 |
+| 658 (concurrent hardening) | 9/9/8 = 26 | 8/7/8 = 23 | 8.3/10 (~25) | 24.7 |
+| 662 (before recovery/fail-closed/fair fixes) | 9.5/9/8.5 = 27 | 8/8/9 = 25 | 8.7/10 (~26) | 26.0 |
 
 Criteria in order: what it does with virtax, problem difficulty, engineering
-quality. Earlier panels (cycle 597: 25/26/26 on the pre-0.1.25 state) are in
-`docs/PROGRESS.md`.
+quality. Skeptic scores are overall /10 and approximated to /30 in the mean.
+Cycle-663 fresh judge spawns were permission-rejected; fixes since then are
+verified locally and on the live cluster (see Verification above). Earlier
+panels are in `docs/PROGRESS.md`.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by
