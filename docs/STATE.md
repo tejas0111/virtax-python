@@ -16,7 +16,7 @@ Official rules summary: `docs/brief.md`. No STOP file present.
 
 | Item | State | Evidence |
 | - | - | - |
-| Public repo | verified, pushed `2b47225`; Pages built (`ff5d0d0` site); CI success; fresh clone QA passed | https://github.com/tejas0111/virtax-python |
+| Public repo | pushed `22b9901`; Pages built; CI success; fresh clone + wheel install QA passed | https://github.com/tejas0111/virtax-python |
 | Responsive site | hero/quickstart/result show v9 concurrent recovery; screenshots refreshed; Pages built, CI green at `4c0e01c` | https://tejas0111.github.io/virtax-python/ |
 | Launch film | verified, 8 hashed files, plays `video/mp4` 200 | `assets/live-fleet-0125.mp4`, `verify_evidence.py --film` |
 | Clean repo / tests | gate 1,297 passed, 2 skipped, 1 xfailed (cycle 661) | `scripts/check.sh` |

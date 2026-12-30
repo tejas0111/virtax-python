@@ -5028,3 +5028,8 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Retried 3 fresh blind judge spawns on HEAD `2b47225`: all permission-rejected. No new panel scores; logged.
 - Fresh `git clone` of public repo at `2b47225`: venv install succeeded; README start command `python scripts/verify_evidence.py --concurrent --explain` → PASS (2 hashed files, build `14b855de77d891b0`); `--film` → PASS 8 hashed files; both 24-JSON bundles PASS; `examples/fleet_cut.py` shows independent 1/2/3 vs Fleet Cut 3/3/3 resumed 4/4/4; `guest-hooks --simulate` verified; 199 focused tests passed; wheel `virtax_flow-0.1.0-py3-none-any.whl` built.
 
+### Cycle 666 (30 Dec 2026) — judge spawns denied; wheel install QA
+
+- Retried 3 fresh blind judge spawns on HEAD `22b9901`: all permission-rejected (platform block continues).
+- Wheel QA in a clean non-editable venv: installed `virtax_flow-0.1.0-py3-none-any.whl`; import path is site-packages; `virtax-flow --help` lists version/fleet-cut/capacity-gate/conformance/guest-hooks/etc.; `python -m virtax_flow guest-hooks --simulate` verified; `run_demo()` printed consistent [1,2,3] [3,3,3] [4,4,4].
+
