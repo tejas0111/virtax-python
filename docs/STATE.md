@@ -63,8 +63,8 @@ evidence overload and weak first command (next).
    fair 2/2 diverged, recovery 146/146/289 -> 289/289/289, Fleet Cut 2,617
    equal, fresh batch 2,681 equal; gate 1,297 passed.
 2. ~~Merge fail-closed default + recovery changes; full gate; push; verify CI/Pages~~ done (`4c0e01c`).
-3. **Fresh blind judge panel** on `4c0e01c` (subagent spawns currently permission-rejected; retry); fix top actionable flaw.
-4. **Refresh ttl.sh guest image tags** before expiry if needed; note digest.
+3. **Fresh blind judge panel** on current HEAD (subagent spawns repeatedly permission-rejected); retry at next turn; otherwise continue tamper/QA checks.
+4. ~~Refresh ttl.sh guest image tags~~ re-pushed 15:22 UTC same digest `18ce36ba…`; 4h/24h TTL extended.
 5. **Handoff**: confirm `docs/SUBMISSION_FORM.md` current; user files form.
 
 ## Blockers

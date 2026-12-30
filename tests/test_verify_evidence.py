@@ -577,6 +577,23 @@ def test_real_film_artifacts_pass(tmp_path):
     _rehash_manifest(conc2, "concurrent-orders.json")
     broken = run("--concurrent", "--dir", str(conc2))
     assert broken.returncode == 1 and "retained payload" in broken.stdout
+    # Fair immediate trials must also be recomputed from raw rows/ack ids.
+    conc3 = tmp_path / "conc3"
+    shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc3)
+    data = json.loads((conc3 / "concurrent-orders.json").read_text())
+    data["fair"]["trials"][0]["pre_acked"] += 1
+    (conc3 / "concurrent-orders.json").write_text(json.dumps(data))
+    _rehash_manifest(conc3, "concurrent-orders.json")
+    bad_fair = run("--concurrent", "--dir", str(conc3))
+    assert bad_fair.returncode == 1 and "fair trial" in bad_fair.stdout
+    conc4 = tmp_path / "conc4"
+    shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc4)
+    data = json.loads((conc4 / "concurrent-orders.json").read_text())
+    data["fair"]["trials"][0]["window_missing_from_web"] += 1
+    (conc4 / "concurrent-orders.json").write_text(json.dumps(data))
+    _rehash_manifest(conc4, "concurrent-orders.json")
+    bad_window = run("--concurrent", "--dir", str(conc4))
+    assert bad_window.returncode == 1 and "fair trial" in bad_window.stdout
 
 
 def test_film_run_json_is_validated(film):

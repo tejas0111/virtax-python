@@ -5016,3 +5016,10 @@ from blind scoring. Rank unknown. Resume with a clean panel and tested units.
 - Live v10 run on wide-bay (0.1.25/rules-13, 0.1.27-synced source): **consistent in 149.37 s**, cleanup ok, 0 errors, max **9** active. Spaced independent: web/cache **146** vs db **289**, window **184** acks missing **173** from web and **30** from db. **Fair immediate trials diverged 2/2**: (web/cache 1,137 vs db 1,275; 1,752 vs 1,916). Restored db-log recovery over the restored network repaired **146/146/289 → 289/289/289** equal digest `530a02ac…` (143 repaired per derived tier, 0 conflicts). Fleet Cut: **36** client-visible busy refusals, restored **2,617/2,617/2,617** equal digest `ef42bb4f…` covering **2,480** pre-cut and **137** window acks. Fresh restored network path: 64-order batch `acked=64, errors=0`, **2,681/2,681/2,681** equal digest `8b8f6044…`.
 - Updated REPORT/MANIFEST, README, SUBMISSION, CONCURRENT_SQLITE, evidence README, FINAL_REPORT, checkpoint-11, STATE, homepage hero/result/proof. Gate `scripts/check.sh` → **ALL CHECKS PASSED**, **1,297 passed, 2 skipped, 1 xfailed** in 409.80 s, exit 0; `verify_evidence.py --concurrent` passes.
 
+### Cycle 664 (30 Dec 2026) — judge retry denied; fair-trial tamper verification and gate
+
+- Retried 3 fresh blind judge spawns on HEAD: all permission-rejected. Continued autonomous QA instead.
+- Extended `tests/test_verify_evidence.py::test_real_film_artifacts_pass` to tamper fair-trial `pre_acked` and `window_missing_from_web` fields in copies of the committed v10 artifact; `--concurrent` rejects both with fair-trial errors after manifest rehash.
+- Full gate: `PYTEST_ADDOPTS="-o timeout=600" TMPDIR=/dev/shm bash scripts/check.sh` → **ALL CHECKS PASSED**, **1,297 passed, 2 skipped, 1 xfailed** in 395.73 s, exit 0; differential official 0.1.27; proto parity 30/30.
+- Competitor check (GitHub topic `virtax`): recent entrants include time-travel debugger, TCP-preserving sleep, multi-server CPU sharing, orchestration/packages; none published comparable raw-row Fleet Cut + concurrent SQLite recovery artifacts. No verifiable ordinal rank claimed.
+
