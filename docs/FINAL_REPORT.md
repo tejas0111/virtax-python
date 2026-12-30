@@ -7,7 +7,7 @@ submitter at <https://virtax.dev/hackathon/submit>.
 ## Entry
 
 - **Repository:** <https://github.com/tejas0111/virtax-python> — public `main`
-  and `gh-pages` pushed on 29 Dec 2026; working tree synced.
+  and `gh-pages` pushed through 30 Dec 2026 (cycle 663, `ef016e3`); working tree synced.
 - **Live site:** <https://tejas0111.github.io/virtax-python/> — Pages build
   complete (`status=built`); verified 29 Dec 2026 (site, docs, fleet, replay,
   both MP4s `200 video/mp4`, poster, captions VTT).
@@ -32,6 +32,12 @@ submitter at <https://virtax.dev/hackathon/submit>.
     → `PASS: 24 JSON files passed, build 14b855de77d891b0` (virtax 0.1.25, rules 13).
   - `python3 scripts/verify_evidence.py` → `PASS: 24 JSON files passed, build 8c7846ee18fee6db`
     (earlier pinned 26 Dec 0.1.21 / rules 10 bundle).
+  - `python3 scripts/verify_evidence.py --concurrent` →
+    `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`
+    (v10 artifact: raw-row digests/counts/coverage, recovery section, two fair
+    trials, retained-payload check, manifest hashes).
+  - `python3 scripts/verify_evidence.py --film` →
+    `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
   - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,297 tests passed,
     2 skipped, 1 xfailed, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
