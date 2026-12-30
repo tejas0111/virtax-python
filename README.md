@@ -1,4 +1,6 @@
-# virtax-flow — Will a restore keep every confirmed order?
+# virtax-flow — Can a restore keep every pre-cut order and equal ledgers?
+
+**Quick path:** [watch the 1:49 live run](docs/demo/live-fleet-0125/live-fleet-0125.mp4) · [verify the evidence offline](#verify-evidence-offline) · [read the 60-second quick start](#quick-start-60-seconds) · [real vs simulated](#limitations-and-prior-art)
 
 **On virtax 0.1.25 (build `14b855de77d891b0`, rules 13), independent checkpoints restored web, db and cache at 6 / 34 / 42 and a fresh stack rejected order 7; Fleet Cut restored all three at 5,404 and persisted order 5,405 on every tier.**
 
@@ -60,6 +62,7 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 
 **[Paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) — observational only.** Ten trials with arm order alternating by trial: independent epochs diverged in 4/10 pairs; Fleet Cut matched in 10/10 (0/10 divergence). Median total time 1.423 s (p95 1.663 s) independent vs 2.220 s (p95 2.378 s) Fleet Cut in this small sample — Fleet Cut costs **+0.797 s** median here for the coordinated fence/drain path, the reliability–latency trade-off. It is a first-read metric: independent restored forks keep running and can advance before the read while Fleet Cut forks wait for Resume, so it is **not** a capture-time consistency rate and does not establish superiority — the capture-time evidence is the restored-ledger comparison in the table above. [Trial data](evidence/cluster-2026-12-28-0125/fleet-paired-benchmark.json).
 
+<a id="verify-evidence-offline"></a>
 **Verify evidence offline** (Python 3.10+, no install or cluster). The latest 28 Dec rules-13 bundle has 24 JSON files (including rules-13 capacity artifacts); the earlier 26 Dec rules-10 bundle also has 24; the primary 29 Dec live-run film has its own hashed manifest and checked run JSON:
 
 ```sh

@@ -39,7 +39,7 @@ keeps its own rules-10 capacity measurement and is also 24 JSON files.
 | - | - |
 | Cluster build | `14b855de77d891b0` (rules 13) |
 | Members | 2 (`worker-0` + `ingress-0`), one worker |
-| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; same digest is mirrored at `:24h`; both re-pushed 29 Dec 2026 12:50 UTC with image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`, 240 MB — ttl.sh tags expire). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
+| Guest service | `virtax-flow` from `ttl.sh/virtax-flow-guest-1ff7d0db549f5733:4h` (temporary 4 h registry tag; mirrored at `:24h`). The 28 Dec bundle was captured with image digest `sha256:1ad7bd7d4a74f813646d6b8be24898a117ef60bf451226fcc040932a35c4bc3d`; both tags were refreshed 30 Dec 2026 13:03 UTC from current source with rebuilt digest `sha256:18ce36badf0f51722699726f7d27b9a090d0e1350b1b468f776610acfff0feee` (856-byte manifest list; ttl.sh tags expire). Rebuild from `guest/virtax-flow-guest.Dockerfile` in this repository (`docker build -f guest/virtax-flow-guest.Dockerfile -t <tag> .`) and push to a stable registry before re-running. |
 | Host | single-node KVM, 8 vCPU / 32 GiB |
 | Manifest generated | 2026-12-28T19:51:28Z |
 
@@ -109,7 +109,20 @@ accepted; staggered missing 1,369), a fresh `guest-hooks` run (`verified`,
 moments `before-capture, after-start-from-point, before-capture, after-wake`,
 cleanup ok), and a fresh `live_fleet_recovery.py` run (`status=consistent`,
 real cluster, `cleanup_ok=true`, drills preparing/capturing/resuming, no
-errors). Those re-runs are not part of this checked
+errors). The current source (cycle 654, synced to virtax 0.1.27) was re-checked
+live on wide-bay on 30 Dec 2026 against the still-running 0.1.25/rules-13
+cluster: conformance 13/13, guest-hooks `verified`, `live_fleet_recovery.py`
+`consistent`, and `live_transaction_fleet.py --progress` **consistent in
+204.42 s** (cleanup ok, 0 errors: independent torn with 1,313 missing and next
+order rejected; Fleet Cut from 5,391 acknowledged orders, window 1.969 s with
+10 acks and 1 busy, restored ledgers equal at 5,399, fresh-stack order 5,400
+accepted on all three tiers); `live_fork_continue.py` was **consistent** in
+107.998 s (cleanup ok, 0 errors: restored ledgers equal at 205 per tier,
+restored forks accepted order 206 over TCP, final equal 206 each); and
+`live_session_continue.py` was **consistent** in 37.789 s (cleanup ok, 0
+errors: one established TCP session on local port 39026 continued on the
+restored fork from ack 162 to 166 while the original reached 260; restored
+ledgers equal and advanced to 166). Those re-runs are not part of this checked
 bundle; the bundle's own numbers stay as recorded.
 
 The 0.1.25 archive recording caveats (single-guest transaction passed, recovery

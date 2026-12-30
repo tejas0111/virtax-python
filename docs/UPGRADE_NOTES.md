@@ -47,6 +47,11 @@ official Python SDK wheels:
   conformance 13/13, guest-hooks verified, live recovery consistent, and a
   204.4 s consistent Fleet Cut transaction run (pre-cut 5,391 → restored 5,399
   equal → next 5,400 accepted, cleanup ok); see `docs/PROGRESS.md` cycle 654.
+  The guest-service image was rebuilt from current source on 30 Dec and
+  re-pushed to both temporary ttl.sh tags (`:4h`, `:24h`) with manifest digest
+  `sha256:18ce36ba…`; the 28 Dec evidence was captured with the earlier image
+  digest `sha256:1ad7bd7d…`, so the rebuilt tag is a source delta mirror, not
+  the exact historical image.
 
 ## What changed upstream that matters here
 
