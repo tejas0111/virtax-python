@@ -20,25 +20,28 @@ current revision:
 
 **What you built (paste-ready):**
 
-> virtax-flow coordinates checkpoints across networked virtax guests and checks
-> whether the restored application can safely accept its next write. On one
-> virtax 0.1.25 worker (build `14b855de77d891b0`, rules 13) both strategies kept
-> every pre-capture acknowledgment, but independent points restored ledgers at
-> 6/34/42 and rejected order 7, while Fleet Cut restored three equal ledgers at
-> 5,404 and fresh services persisted order 5,405 on all three; separately,
-> restored forks resumed stopped processes and accepted order 209 over TCP. Under
-> the hood it drives `Machine/Capture`, `Point/Ready`, `Disk/Copy`,
-> `Machine/Create` from a point, `Inside/Call`, streaming `Inside/Exec`,
-> `Fs/Read`/`Fs/Write`, `Cluster/Events`, and the guest-service
-> `Configure`/`Hook` over Unix-socket gRPC through a Python SDK adapter whose vendored
-> protos are synced to virtax 0.1.27 (descriptors byte-identical to official 0.1.27, 30/30; 0 live 0.1.25 differential differences; 13/13
-> conformance against the live 0.1.25 cluster). It adds an N−1 capacity gate
+> virtax-flow coordinates checkpoints across networked virtax guests so a
+> restored application can safely accept its next write. On 30 Dec, eight
+> concurrent TCP clients wrote three real SQLite WAL databases on a real
+> virtax 0.1.25/rules-13 cluster (0.1.27-synced source): spaced independent
+> checkpoints restored 146 web/cache rows vs 289 db rows, and two fair
+> immediate back-to-back trials also diverged; replaying the restored db order
+> log over the restored network repaired the fork to 289/289/289 equal
+> payload-digested rows (143 repaired per derived tier, 0 conflicts), while
+> fail-closed Fleet Cut executed quiesce commands on every guest, drained 9
+> active requests with 36 client-visible busy refusals, restored 2,617 equal
+> rows on every tier, and fresh servers on those restored files accepted a
+> 64-order concurrent batch over the restored network path (2,681 equal rows,
+> 0 errors). Under the hood it drives `Machine/Capture`, `Point/Ready`,
+> `Disk/Copy`, `Machine/Create` from a point, `Inside/Call`, streaming
+> `Inside/Exec`, `Fs/Read`/`Fs/Write`, `Cluster/Events`, and guest-service
+> `Configure`/`Hook` over Unix-socket gRPC through a Python SDK adapter whose
+> vendored protos are synced to virtax 0.1.27 (30/30 descriptors byte-identical
+> to official 0.1.27; 27/27 differential checks). It adds an N−1 capacity gate
 > with min-cut advice, checkpointed bisect, rollback horizon, warm-VM pytest
-> fixtures, and a 24-file offline verifier for the latest bundle
-> (`python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125`
-> → `PASS: 24 JSON files passed, build 14b855de77d891b0`; the earlier pinned
-> 24-file bundle verifies by default as `PASS: 24 JSON files passed, build
-> 8c7846ee18fee6db`).
+> fixtures, and offline verifiers for 24 JSON reports, the film, and the
+> concurrent SQLite artifact (`python scripts/verify_evidence.py --concurrent`
+> → `PASS: concurrent workload, 2 hashed files, build 14b855de77d891b0`).
 
 The primary film is the [1:49 live-run film](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4): an actual screen recording of one live Fleet Cut run on 29 Dec 2026 against the real 0.1.25/rules-13 cluster (separate run JSON in `docs/demo/live-fleet-0125/`; 5,446 pre-cut → 5,456 restored equal → next 5,457 accepted; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). The [87 s motion reconstruction](https://tejas0111.github.io/virtax-python/assets/winning-proof-0125.mp4) depicts the checked **28 Dec 2026 virtax 0.1.25/rules-13** bundle (build `14b855de77d891b0`, numbers in `evidence/cluster-2026-12-28-0125/`) and is the companion summary. The earlier [26 Dec 2026 0.1.21/rules-10 film](https://tejas0111.github.io/virtax-python/assets/winning-proof-87s.mp4) is kept for comparison as the 26 Dec run. `site/` is published; GitHub blob pages remain available as a fallback. Do not submit the failed recovery archive. Existing video links are direct-playable `video/mp4` on the GitHub Pages host, so
 “a file link we can open” works without a GitHub login or download step.
@@ -116,6 +119,23 @@ first read after restore, independent epochs diverged in 4/10 pairs and Fleet
 Cut matched in 10/10 (0/10 divergence). Median total time was 1.423 s (p95
 1.663 s) for independent and 2.220 s (p95 2.378 s) for Fleet Cut — a small
 observational sample, not a capture-time consistency rate.
+
+**Concurrent SQLite (30 Dec 2026):** eight TCP clients kept several requests
+in flight across three real SQLite WAL databases (`web`/`cache` on one guest,
+`db` on a second). Spaced independent captures restored 146 web/cache rows vs
+289 db rows, missing 173 of 184 capture-window acknowledgments from web; a fair
+immediate back-to-back control (two trials, no forced wait) also diverged 2/2
+(1,137 vs 1,275; 1,752 vs 1,916). Replaying the restored db durable order log
+into the restored web/cache files over the restored network repaired the fork
+to 289/289/289 equal payload-digested rows (143 per derived tier, 0 conflicts;
+idempotent, conflicts reported). Fail-closed Fleet Cut (quiesce commands
+executed on every guest) saw 36 client-visible busy refusals, drained, and
+restored 2,617/2,617/2,617 equal rows covering all 2,480 pre-cut and 137 window
+acknowledgments; fresh web/db servers on the restored SQLite files then served
+a 64-order concurrent batch over the restored network path (`acked=64,
+errors=0`), leaving 2,681/2,681/2,681 equal rows. Run JSON embeds raw rows and
+ack ids; the offline verifier recomputes digests, counts, coverage, equality
+and retained payloads. See `docs/demo/concurrent-2026-12-30/REPORT.md`.
 
 Verify offline: `python scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain`
 → `PASS: 24 JSON files passed, build 14b855de77d891b0`; the pinned 0.1.21
