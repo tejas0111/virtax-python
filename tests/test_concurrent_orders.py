@@ -12,8 +12,37 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 GUEST = ROOT / "guest" / "concurrent_orders.py"
+sys.path.insert(0, str(ROOT))
+
+from guest.concurrent_orders import dump_db, init_db, insert_order  # noqa: E402
+
+
+def test_insert_order_identical_retry(tmp_path: Path) -> None:
+    path = tmp_path / "db.sqlite"
+    init_db(path)
+    insert_order(path, "o-1", "original")
+    insert_order(path, "o-1", "original")
+    assert dump_db(path) == [("o-1", "original")]
+
+
+def test_insert_order_conflicting_retry(tmp_path: Path) -> None:
+    path = tmp_path / "db.sqlite"
+    init_db(path)
+    insert_order(path, "o-1", "original")
+    with pytest.raises(ValueError, match="conflicting payload for o-1"):
+        insert_order(path, "o-1", "changed")
+    assert dump_db(path) == [("o-1", "original")]
+
+
+def _request(port: int, request: str) -> str:
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as conn:
+        conn.sendall((request + "\n").encode())
+        with conn.makefile("r") as stream:
+            return stream.readline().strip()
 
 
 def _free_port() -> int:
@@ -60,6 +89,14 @@ def test_concurrent_sqlite_drain_and_equality(tmp_path: Path) -> None:
             env=env,
         ))
         _wait(lambda: (work / "ready-web").exists(), 20, "web did not become ready")
+        # Exercise retries through both handlers before starting concurrent traffic.
+        assert _request(web_port, "order retry original") == "ack retry"
+        assert _request(db_port, "apply retry changed").startswith("error ")
+        assert _request(web_port, "order retry changed").startswith("error db error ")
+        assert _request(web_port, "order retry original") == "ack retry"
+        for tier in ("db", "web", "cache"):
+            assert dump_db(work / f"{tier}.sqlite") == [("retry", "original")]
+
         procs.append(subprocess.Popen(
             [sys.executable, str(GUEST), "client", "--workdir", str(work),
              "--web", "127.0.0.1", "--port", str(web_port), "--threads", "4"],
@@ -200,6 +237,7 @@ def test_partial_commit_recovery_from_db_log(tmp_path: Path) -> None:
         assert conflict.returncode == 1
         bad = json.loads(conflict.stdout)
         assert bad["equal"] is False and "web:o-1" in bad["conflicts"]
+        assert ("o-1", "corrupt") in dump_db(work / "web.sqlite")
     finally:
         proc.terminate()
         try:

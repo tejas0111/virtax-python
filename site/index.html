@@ -56,7 +56,7 @@
         <a href="#film" class="solid" id="play-proof" data-play="#film video">Watch the live run</a>
         <a href="#result" class="ghost">Verify the results</a>
       </p>
-      <p class="facts"><span>146 &rarr; 289</span> web/cache repair &middot; <span>2/2</span> fair concurrent splits &middot; <span>2,617</span> equal Fleet Cut rows &middot; <span>2,681</span> fresh rows &middot; <span>1,300</span> tests</p>
+      <p class="facts"><span>146 &rarr; 289</span> web/cache repair &middot; <span>2/2</span> fair concurrent splits &middot; <span>2,617</span> equal Fleet Cut rows &middot; <span>2,681</span> fresh rows &middot; <span>1,302</span> tests</p>
     </div>
     <section id="film" aria-labelledby="film-title">
       <p class="kicker" id="film-title">Live Fleet Cut run &middot; actual screen recording &middot; 29 Dec 2026</p>
@@ -327,7 +327,7 @@ fleet cut: web=3,db=3,cache=3 (consistent), resumed -&gt; web=4,db=4,cache=4</co
         both points to <code>worker-0</code>, loss scenario 6 missing, advice: 1 additional worker).
         See <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-28-0125">the 24 latest reports</a>
         and <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">the earlier pinned bundle</a>.</p>
-      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,300</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
+      <p class="facts"><span>37</span> protos &middot; <span>21</span> services &middot; <span>1,302</span> passed, 2 skipped, 1 xfailed &middot; <span>27/27</span> fake differential checks &middot; <span>13/13</span> real-cluster conformance</p>
     </div>
   </section>
 
@@ -448,7 +448,7 @@ with explore(client, machine.id, plans) as run:
         <p><a href="replay.html">Open the replay &rarr;</a></p>
       </div>
       <div>
-        <strong>1,300 passed, 2 skipped, 1 xfailed</strong>
+        <strong>1,302 passed, 2 skipped, 1 xfailed</strong>
         <p>hermetic, over real gRPC sockets; plus <code>python3 -m virtax_flow conformance</code>
           (13 checks, <code>--json</code>) for either the fake or a real cluster.</p>
       </div>

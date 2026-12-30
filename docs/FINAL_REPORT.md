@@ -38,8 +38,8 @@ submitter at <https://virtax.dev/hackathon/submit>.
     trials, retained-payload check, manifest hashes).
   - `python3 scripts/verify_evidence.py --film` →
     `PASS: film artifacts, 8 hashed files, build 14b855de77d891b0`.
-  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,300 tests passed,
-    2 skipped, 1 xfailed in 239.66 s, demo, differential against official 0.1.27, 30/30
+  - `bash scripts/check.sh` → exit 0: ruff, mypy (124 files), 1,302 tests passed,
+    2 skipped, 1 xfailed in 265.53 s, demo, differential against official 0.1.27, 30/30
     proto parity, trace verify, media, site links, secret scan. (Run with a
     roomy `TMPDIR`, e.g. `TMPDIR=/dev/shm`, if `/tmp` is small.)
   - Fresh 30 Dec live rechecks on the same 0.1.25 cluster with 0.1.27-synced
@@ -137,8 +137,8 @@ The cycle 667 panel flagged stale results in the judge guide. `9a235c5`
 pointed judges to the 30 Dec v10 concurrent-SQLite report and verifier.
 Cycle 668 reviewed that judge path before `69cd4d8` tightened Fleet Cut
 acknowledgment checks and clarified the limits of db-log repair.
-The latest gate recorded **1,300 passed,
-2 skipped, 1 xfailed** in 239.66 s. See `docs/PROGRESS.md` for panel details.
+The latest gate recorded **1,302 passed,
+2 skipped, 1 xfailed** in 265.53 s. See `docs/PROGRESS.md` for panel details.
 
 **Rank:** no rank is claimed. No judge could support a competitor ranking from
 independent evidence; their remarks about other public entries varied by

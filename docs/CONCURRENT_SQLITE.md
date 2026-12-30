@@ -35,6 +35,14 @@ records a fresh real-cluster run on the wide-bay box (virtax 0.1.25, build
   network path (`acked=64, errors=0`), leaving **2,681 / 2,681 / 2,681** equal
   rows.
 
+## Post-run source hardening
+
+The guest now accepts retries only when the payload matches the stored order.
+A different payload for the same ID returns an error instead of an acknowledgment.
+The 30 Dec run predates this change and used unique, monotonically assigned
+order IDs, so its recorded rows and acknowledgments are unaffected. Local SQLite
+and TCP tests cover the change; there was no fresh cluster run.
+
 ## Reproduce on a connected cluster
 
 With the SDK installed, `VIRTAX_API` and credentials configured, and the

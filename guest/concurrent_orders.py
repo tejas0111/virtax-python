@@ -46,7 +46,7 @@ def init_db(path: Path) -> None:
 
 
 def insert_order(path: Path, oid: str, payload: str) -> None:
-    """Commit one row with bounded busy retry on a fresh SQLite connection."""
+    """Commit once per ID, accepting retries only for the original payload."""
     last: Exception | None = None
     for _ in range(200):
         try:
@@ -54,7 +54,11 @@ def insert_order(path: Path, oid: str, payload: str) -> None:
                 con.execute("PRAGMA busy_timeout=30000")
                 con.execute("PRAGMA synchronous=FULL")
                 con.execute("BEGIN IMMEDIATE")
-                con.execute("INSERT OR IGNORE INTO orders VALUES (?, ?)", (oid, payload))
+                row = con.execute("SELECT payload FROM orders WHERE id = ?", (oid,)).fetchone()
+                if row is None:
+                    con.execute("INSERT INTO orders VALUES (?, ?)", (oid, payload))
+                elif row[0] != payload:
+                    raise ValueError(f"conflicting payload for {oid}")
                 con.commit()
             return
         except sqlite3.OperationalError as error:

@@ -34,7 +34,7 @@ In that 28 Dec run, both methods kept every order acknowledged before capture: 6
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,300 tests](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; verifier pass and 1,302 tests](docs/demo/screens/index.png)
 
 [Fleet Cut](docs/FLEET_CUT.md) uses virtax guest services to stop new orders, drain admitted work and capture every tier behind one barrier. In the [28 Dec real TCP test](docs/TRANSACTION.md), web, db and cache ran in separate guests on one physical worker; a fourth guest sent one order at a time outside the cut.
 
@@ -173,7 +173,7 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 python3 -m virtax_flow guest-hooks --simulate
 python3 examples/memory_live_state.py
-pytest -q                        # 1300 passed, 2 cluster tests skipped, 1 xfailed
+pytest -q                        # 1302 passed, 2 cluster tests skipped, 1 xfailed
 ```
 
 Against a real cluster:
@@ -287,11 +287,11 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-The 30 Dec gate recorded **1,300 passing tests** without a cluster.
+The 30 Dec gate recorded **1,302 passing tests** without a cluster.
 
 ```
 $ pytest -q
-1300 passed, 2 skipped, 1 xfailed
+1302 passed, 2 skipped, 1 xfailed
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

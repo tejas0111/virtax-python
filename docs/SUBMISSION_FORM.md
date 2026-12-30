@@ -207,7 +207,7 @@ with waits omitted and labelled. See `evidence/` and
   uncertain captures; durable crash recovery with lock/fsync and conflict
   preservation; bounded schedule/rollback exploration; N−1 placement with
   min-cut explanation; async bidi send-after-close reliability.
-- **How it is built:** 1,300 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
+- **How it is built:** 1,302 passed, 2 real-cluster skipped, 1 xfailed; ruff/mypy clean;
   30/30 proto parity with official 0.1.27; 27/27 dual-SDK differential on the fake (0.1.27); 204 exact
   replay events; packaging wheel/sdist test; 0 broken links; secret scan.
 
@@ -245,8 +245,8 @@ with waits omitted and labelled. See `evidence/` and
       24-report bundle remains in `evidence/cluster-2026-12-26/`;
       README/SUBMISSION/site state which numbers are real and which are
       fake-plane.
-- [x] `pytest -q` → `1300 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
-- [x] Full gate `scripts/check.sh` (30 Dec 2026; ALL CHECKS PASSED, 1,300 passed / 2 skipped / 1 xfailed in 180.40 s).
+- [x] `pytest -q` → `1302 passed, 2 skipped, 1 xfailed` (2 real-cluster tests skipped) without cluster credentials.
+- [x] Full gate `scripts/check.sh` (30 Dec 2026; ALL CHECKS PASSED, 1,302 passed / 2 skipped / 1 xfailed in 265.53 s).
 - [x] Primary film: `docs/demo/live-fleet-0125/live-fleet-0125.mp4` (site copy `site/assets/live-fleet-0125.mp4`), 1:49 **actual screen recording** of a live 29 Dec 2026 virtax 0.1.25/rules-13 Fleet Cut run with run JSON, 1080p H.264 + AAC neural narration, captions SRT/VTT and transcript. Companion 87 s summary film: `docs/demo/winning-proof-0125.mp4` (`site/assets/winning-proof-0125.mp4`), motion reconstruction of the checked 28 Dec bundle (build `14b855de77d891b0`). Earlier 26 Dec 2026 0.1.21/rules-10 film: `docs/demo/winning-proof.mp4` (`site/assets/winning-proof-87s.mp4`).
 - [x] Pushed `main` and `gh-pages` on 29 Dec 2026 and verified public URLs: site, docs, fleet, replay, both MP4s (`200 video/mp4`), poster, captions VTT, and GitHub repository; Pages build completed (`status=built`).
 - [x] Earlier 158 s real-cluster terminal replay (typeset replay of captured output,
