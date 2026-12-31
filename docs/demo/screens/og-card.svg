@@ -52,5 +52,5 @@
     <text x="650" y="476" class="mono" style="fill:#455740">42,112 equal rows per tier</text>
   </g>
   <rect y="530" width="1200" height="100" fill="#151412"/>
-  <text class="mono" x="600" y="589" text-anchor="middle" font-size="26" style="fill:#f4f1ea">1,317 tests <tspan fill="#e06a3d">·</tspan> 3 hashed artifacts <tspan fill="#e06a3d">·</tspan> 13-event verifier</text>
+  <text class="mono" x="600" y="589" text-anchor="middle" font-size="23" style="fill:#f4f1ea">30 Dec v11 gate: 1,317 tests <tspan fill="#e06a3d">·</tspan> 3 hashed artifacts <tspan fill="#e06a3d">·</tspan> 13-event verifier</text>
 </svg>

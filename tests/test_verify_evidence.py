@@ -1001,6 +1001,24 @@ def test_0127_bundle_pass(tmp_path):
     assert report["failures"] == {}
 
 
+@pytest.mark.parametrize("tampered", [False, True])
+def test_0127_cli_summary_reports_checked_on_failure(tmp_path, tampered):
+    bundle = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    if tampered:
+        path = bundle / "conformance-0127.json"
+        data = json.loads(path.read_text())
+        data["build"] = "wrongbuild"
+        path.write_text(json.dumps(data))
+    result = run("--dir", bundle, "--explain")
+    assert result.returncode == int(tampered)
+    assert not result.stderr
+    summary = result.stdout.splitlines()[-1]
+    status, outcome = ("FAIL", "checked") if tampered else ("PASS", "passed")
+    assert summary == f"{status}: 4 JSON files {outcome}, build c4473dc9b62ba4b2"
+    if tampered:
+        assert "passed" not in summary
+
+
 def _rehash_0127(bundle):
     sums = bundle / "SHA256SUMS"
     sums.write_text("".join(

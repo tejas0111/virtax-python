@@ -2755,7 +2755,7 @@ def main():
         label = "film artifacts" if args.film else "concurrent workload"
         summary = f"{label}, {count} hashed files"
     else:
-        summary = f"{count} JSON files passed"
+        summary = f"{count} JSON files {'passed' if report['ok'] else 'checked'}"
         if "explanation" in report:
             print(report["explanation"])
     print(f"{'PASS' if report['ok'] else 'FAIL'}: {summary}, build {report['build']}")
