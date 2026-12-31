@@ -82,7 +82,7 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
 The verifier checks hashes for the report, run JSON and
-[raw driver log (gzip)](demo/concurrent-2026-12-30/raw-run.log.gz) (1,425,790 bytes;
+[raw driver log (gzip)](demo/concurrent-2026-12-30/raw-run.log.gz) (1,464,790 bytes;
 SHA-256 `6a7ffb73239038bac803ee897ab77b8eb05bc53ea63ebaddfd1216f4e7c272de`).
 Both payloads are hashed as stored, then decompressed automatically (128 MiB limit each).
 `verify_concurrent()` checks the sequence and metrics of all 13 progress

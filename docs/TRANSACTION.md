@@ -313,7 +313,7 @@ With the `virtax-flow` guest service registered on build `8c7846ee18fee6db`
 (one worker), the transaction run took **232.74 s**, including cleanup. The
 report records `status=consistent`, `quiesce_commands_executed=true`,
 `busy_replies=1` and successful cleanup for cut
-`714325b322cb4e52ad4dfe9051de6b64`. Check the recorded ledger hashes and
+`714715b322cb4e52ad4dfe9051de6b64`. Check the recorded ledger hashes and
 counts offline with `python scripts/verify_evidence.py`.
 Counts vary with traffic. Both live proof runners require `consistent` when
 `VIRTAX_FLOW_GUEST_SERVICE_IMAGE` is set; an unregistered service otherwise

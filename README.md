@@ -9,7 +9,7 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
 No install or cluster required (Python 3.10+). Expect `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`.
-The [offline verifier](#verify-evidence-offline) checks all 13 events in the [raw driver log (gzip)](docs/demo/concurrent-2026-12-30/raw-run.log.gz) against the [run JSON (gzip)](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz). These are operator-captured results, not external attestation. [Recorded test results](#tests): **1,425 passed, 6 skipped, 1 xfailed**.
+The [offline verifier](#verify-evidence-offline) checks all 13 events in the [raw driver log (gzip)](docs/demo/concurrent-2026-12-30/raw-run.log.gz) against the [run JSON (gzip)](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz). These are operator-captured results, not external attestation. [Recorded test results](#tests): **1,464 passed, 6 skipped, 1 xfailed**.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -43,7 +43,7 @@ The [offline verifier](#verify-evidence-offline) checks all 13 events in the [ra
 </div>
 </div>
 
-![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; 30 Dec verifier passed; 1,425 tests passed](docs/demo/screens/index.png)
+![virtax-flow site: Fleet Cut restored equal ledgers where independent captures diverged; 30 Dec verifier passed; 1,464 tests passed](docs/demo/screens/index.png)
 
 ## Quick start (60 seconds)
 
@@ -346,12 +346,12 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-Recorded verification — full test suite: **1,425 passed, 6 skipped, 1 xfailed in 237.44 s (1,432 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full `scripts/check.sh` gate runtime.
-The suite collected 1,432 tests without cluster credentials:
+Recorded verification — full test suite: **1,464 passed, 6 skipped, 1 xfailed in about 220 s (1,471 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full `scripts/check.sh` gate runtime.
+The suite collected 1,471 tests without cluster credentials:
 
 ```sh
 pytest -q
-# 1425 passed, 6 skipped, 1 xfailed in 237.44 s (1432 collected)
+# 1464 passed, 6 skipped, 1 xfailed in about 220 s (1471 collected)
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

@@ -276,7 +276,7 @@ not ours).
 
 ## Verification and limitations
 
-Recorded verification — full test suite: **1,425 passed, 6 skipped, 1 xfailed in 237.44 s (1,432 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full check-script runtime. The local examples use fake point bookkeeping.
+Recorded verification — full test suite: **1,464 passed, 6 skipped, 1 xfailed in about 220 s (1,471 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full check-script runtime. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
