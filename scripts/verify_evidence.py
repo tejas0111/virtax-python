@@ -1970,12 +1970,11 @@ def verify(directory, *, include_explanation=False):
         and fleet_recovery_path.is_file()
     )
 
-    if (
-        build is None
-        and rules is None
-        and not (directory / "cluster-info.txt").is_file()
-        and detected_0127
-    ):
+    if detected_0127:
+        if (directory / "cluster-info.txt").is_file():
+            failures["conformance-0127.json"] = (
+                "mixed legacy cluster-info.txt and 0.1.27 evidence bundle rejected"
+            )
         # SHA256SUMS validation for 0.1.27/rules15 bundle — must cover all 4 required JSON files.
         sha_sums_path = directory / "SHA256SUMS"
         if sha_sums_path.is_file():
@@ -2456,7 +2455,9 @@ def verify(directory, *, include_explanation=False):
 
     # If we validated a 0.1.27 bundle (successfully or with specific failures),
     # skip the old 24-artifact verification and return a focused report.
-    if rules == 15 or detected_0127:
+    # Use detected_0127 directly: if all 4 JSON files are present, always use the
+    # 0.1.27 report format regardless of individual validation pass/fail.
+    if detected_0127:
         # Build a minimal report for the 0.1.27 bundle.
         report_failures = {k: v for k, v in failures.items() if k in ("conformance-0127.json", "live-transaction-0127.json", "fleet-cut-0127.json", "fleet-recovery-0127.json", "SHA256SUMS", "MANIFEST.json")}
         report = {

@@ -50,13 +50,13 @@ class CertifyResult:
     cleanup_ok: bool = True
 
 
-def _fork_point(client: Client, point_id: str, timeout: float) -> tuple[str, list[str]]:
+def _fork_point(client: Client, point_id: str, timeout: float) -> tuple[str | None, list[str]]:
     """Fork a point to create a restored machine.
 
     Copies ALL disks from the point (boot + data volumes), with immediate
     cleanup on any failure so no orphaned disks are left behind.
 
-    Returns (fork_machine_id, [new_disk_ids]).
+    Returns (fork_machine_id, [new_disk_ids]) — fork_mid is None on setup failure.
     """
     point = client.point.get(point_id)
     disk_ids = list(point.disks.keys())
@@ -84,12 +84,21 @@ def _fork_point(client: Client, point_id: str, timeout: float) -> tuple[str, lis
             raise
         new_disk_ids.append(new_disk)
 
-    # Build point_disk mapping: pass all new disks; machine will use boot
-    # The first disk kind is treated as boot; others are data volumes
-    fork_mid = client.machine.create(
-        point=point_id, point_disk=new_disk_ids[0], wait=False
-    ).id
-    client.machine.until(fork_mid, "running", timeout=timeout)
+    # Attempt to create the forked machine with ALL disks.
+    # point_disk is the boot disk; data disks are attached via post-create plug.
+    fork_mid: str | None = None
+    try:
+        fork_mid = client.machine.create(
+            point=point_id, point_disk=new_disk_ids[0], wait=False
+        ).id
+        client.machine.until(fork_mid, "running", timeout=timeout)
+    except Exception:
+        # Setup failed (machine.create timeout or machine.until timeout);
+        # clean up all copied disks and return None fork_mid
+        for disk_id in new_disk_ids:
+            with contextlib.suppress(Exception):
+                client.disk.remove(disk_id)
+        fork_mid = None
     return fork_mid, new_disk_ids
 
 
@@ -238,10 +247,24 @@ def certify_points(
 
     for point_id in point_ids:
         fork_mid: str | None = None
+        new_disk_ids: list[str] = []
 
         try:
             # Step 1: Fork the point
             fork_mid, new_disk_ids = _fork_point(client, point_id, timeout)
+
+            # Setup failure: fork_mid is None — disks already cleaned inside _fork_point
+            if fork_mid is None:
+                verdicts.append(
+                    CertifyVerdict(
+                        candidate_id=point_id,
+                        pass_=False,
+                        reasons=("setup_failed", "machine.create or machine.until failed; disks cleaned"),
+                        digests={},
+                        evidence={"setup_result": "failed", "setup_reason": "machine_create_or_until_timeout"},
+                    )
+                )
+                continue
 
             # Step 2: Run invariant check
             inv_pass, inv_reasons = _run_invariant(
@@ -308,8 +331,20 @@ def certify_points(
                 )
             )
 
+        except Exception as error:
+            # Unexpected exception — contain into verdict; ensure disks cleaned below
+            verdicts.append(
+                CertifyVerdict(
+                    candidate_id=point_id,
+                    pass_=False,
+                    reasons=(f"unexpected_error: {error}",),
+                    digests={},
+                    evidence={"unexpected_error": str(error)},
+                )
+            )
         finally:
             # Step 6: Always clean up forks/disks (never caller source points)
+            # If fork_mid was created, remove it and all associated disks
             if fork_mid is not None:
                 fork_cleaned = _cleanup_fork(client, fork_mid, new_disk_ids)
                 if not fork_cleaned:

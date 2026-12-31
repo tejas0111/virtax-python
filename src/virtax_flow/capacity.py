@@ -38,6 +38,10 @@ from .errors import VirtaxError
 MAX_BYTES = 1 << 20
 MAX_REPORT_BYTES = 16 << 20  # Conservative canonical JSON budget, checked before solving.
 MAX_FORKS = (1 << 31) - 1
+# Keep older reviewed generations; do not infer support from a lower bound.
+# Rules 14 stays unvalidated; rules 15 includes carried-hibernation layers.
+SUPPORTED_RULES = frozenset((*range(1, 14), 15))
+SHARED_LAYER_RULES = frozenset((13, 15))
 EXIT_CODES = {"fit": 0, "deficit": 1, "invalid": 2, "unknown": 3}
 Report = dict[str, Any]
 Pair = tuple[str, str]
@@ -182,6 +186,7 @@ class Member:
     disabled: bool
     arch: int | None
     controllers: tuple[int, ...]
+    puts_away: bool = False
 
 
 @dataclass(frozen=True)
@@ -265,7 +270,7 @@ def _counter(msg: cluster.Member, name: str, bits: int = 64) -> int | None:
     return value
 
 
-def _members(nodes: control.NodesAnswer) -> tuple[Member, ...]:
+def _members(nodes: control.NodesAnswer, rules: int) -> tuple[Member, ...]:
     result: dict[str, Member] = {}
     for m in nodes.members:
         kind = m.node.WhichOneof("kind")
@@ -292,6 +297,7 @@ def _members(nodes: control.NodesAnswer) -> tuple[Member, ...]:
             m.overcommit.disabled,
             m.has.architecture if m.HasField("has") else None,
             tuple(sorted(m.has.interrupt_controllers)),
+            rules == 15 and m.HasField("put_away_room"),
         )
     return tuple(result[k] for k in sorted(result))
 
@@ -392,7 +398,7 @@ def _get(read: Callable[[str], Any], key: str, kind: str) -> Any:
 
 def _read(reads: _Reads, manifest: Manifest) -> Inventory:
     version = _version(reads.version())
-    workers = _members(reads.nodes())
+    workers = _members(reads.nodes(), version.rules)
     points = tuple(
         _point(raw)
         for p, _ in sorted(manifest.points)
@@ -784,10 +790,9 @@ def _advice(
 
 def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report: Report) -> None:
     version = inventory.version
-    # Rules 10 (capture-layer reporting), 11 (hold/record rules) and 12
-    # (Disk.lost blocks its point) leave the placement inputs reviewed here; a
-    # newer generation still fails closed as unsupported_version.
-    if not version.build.strip() or not 1 <= version.rules <= 13:
+    # v0.1.27 apply/place.rs retains rules-13 layer reckoning, including
+    # carried hibernations from rules 15. Unreviewed generations fail closed.
+    if not version.build.strip() or version.rules not in SUPPORTED_RULES:
         raise _Malformed("unsupported_version")
     if version.rules < 8 and (
         any(p.arch not in (None, X86) for p in inventory.points)
@@ -812,6 +817,14 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
     memory = next(iter(sizes), None)
     report["memory_bytes"] = str(memory) if memory else None
     status = {w: _status(m, issues) for w, m in workers.items()}
+    # Since rules 14, put-away placement uses memory_kept + the put-away
+    # file, not free host RAM. Cluster.Nodes deliberately redacts memory_kept;
+    # neither a fit nor a deficit can be proved from this inventory for these
+    # candidates. Presence of put_away_room (even zero) identifies the mode.
+    if version.rules == 15 and any(
+        m.puts_away and status[w] != _Match.NO for w, m in workers.items()
+    ):
+        raise _Malformed("put_away_accounting_unavailable")
     for pid, w in sorted(manifest.arm_compatible):
         if w not in workers or (
             status[w] != _Match.NO
@@ -822,12 +835,12 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
     lower: dict[str, int] = {}
     upper: dict[str, int] = {}
     incomplete = False
-    # For rules 13, apply conservative shared-layer accounting:
+    # For reviewed shared-layer rules, apply conservative accounting:
     # each distinct demanded point on a worker contributes a shared layer M,
     # so we subtract the number of distinct points P from each worker's slot count.
     # Safety: if the adjusted model allows F forks, then F + P <= real slots,
     # ensuring sum(forks) + (#points on worker <= P) <= slots.
-    rules_13 = version.rules == 13
+    shared_layers = version.rules in SHARED_LAYER_RULES
     P = len(demand)  # distinct demanded points
     for w in sorted(workers):
         candidate = status[w] != _Match.NO
@@ -838,8 +851,8 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 workers[w], memory, manifest.safety_margin_bytes, total, issues
             )
             incomplete |= missing
-            if rules_13 and exact is not None:
-                # Rules 13 layer accounting: subtract the distinct demanded
+            if shared_layers and exact is not None:
+                # Shared-layer accounting: subtract the distinct demanded
                 # points from the physical slot count, then cap at demand.
                 # For rules <= 12, or when exact is None (incomplete RAM; keep
                 # _slots' optimistic upper bound), the numbers are unchanged.
@@ -899,7 +912,7 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
         pool_status=_summary(scenarios, "pool"),
         decision=decision,
         issues=issues.render(),
-        layer_accounting="conservative_shared_layers" if rules_13 else None,
+        layer_accounting="conservative_shared_layers" if shared_layers else None,
     )
     report["advice"] = _advice(report, demand, lower, scenarios, pool.known, blocked)
 
@@ -915,7 +928,12 @@ def evaluate(manifest: Manifest, snapshot: Snapshot) -> Report:
     except _OutputTooLarge as exc:
         return invalid_report(str(exc))
     except (ManifestError, _Malformed) as exc:
-        issues.add(str(exc))
+        issues.add(
+            str(exc),
+            field="build_nonblank_and_rules_1_to_13_or_15"
+            if str(exc) == "unsupported_version"
+            else "",
+        )
         # A failed validation can also have accumulated many disk diagnostics.
         if _projected_bytes({}, {}, report, issues) > MAX_REPORT_BYTES:
             return invalid_report("output_too_large")

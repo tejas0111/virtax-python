@@ -315,7 +315,11 @@ On a cluster with `virtax-flow` registered (see
 ```bash
 export VIRTAX_API=10.40.14.123
 export VIRTAX_API_KEY="$(cat ~/virtax-live/.virtax-state/api-key)"
-export VIRTAX_FLOW_GUEST_SERVICE_IMAGE=ttl.sh/virtax-flow-guest-de559c4d32cdad15:2h
+# Build a stable local image from this repo's Dockerfile so the runnable
+# command never depends on an externally-expired tag (e.g. ttl.sh :2h TTL).
+# Rebuild and re-run anytime: `docker build -f guest/virtax-flow-guest.Dockerfile
+# -t virtax-flow-guest:local .` then `export VIRTAX_FLOW_GUEST_SERVICE_IMAGE=virtax-flow-guest:local`.
+export VIRTAX_FLOW_GUEST_SERVICE_IMAGE=virtax-flow-guest:local
 ./scripts/prove-live.sh
 ```
 

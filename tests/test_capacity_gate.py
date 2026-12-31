@@ -477,13 +477,14 @@ def test_rules_ten_eleven_twelve_are_reviewed(rules: int) -> None:
     assert r["decision"] == "fit"
 
 
-def test_rules_thirteen_accepted() -> None:
+@pytest.mark.parametrize("rules", [13, 15])
+def test_shared_layer_rules_accepted(rules: int) -> None:
     # Rules 13 is now supported with conservative shared-layer accounting.
     # Verify rules 13 is accepted (no unsupported_version) and layer accounting
     # field is reported. The N-1 loss scenarios correctly show deficit due to
     # shared-layer subtraction, which is the safe conservative behavior.
     s = Stub()
-    s.v.rules = 13
+    s.v.rules = rules
     s.members[0].memory_total = 200
     s.members[0].memory_in_use = 0
     s.members[0].memory_given = 0
@@ -493,19 +494,20 @@ def test_rules_thirteen_accepted() -> None:
     s.members[1].memory_given = 0
     s.members[1].overcommit.times = 1.0
     r = s.run(points=[entry("pnt_a", 2)])
-    assert r["rules"] == 13 and "unsupported_version" not in codes(r)
+    assert r["rules"] == rules and "unsupported_version" not in codes(r)
     assert "layer_accounting" in r
     assert r["layer_accounting"] == "conservative_shared_layers"
 
 
-def test_rules_thirteen_layer_accounting() -> None:
+@pytest.mark.parametrize("rules", [13, 15])
+def test_shared_layer_rules_layer_accounting(rules: int) -> None:
     # Two workers, points of memory=10, base slots=4 each, demand 4 forks over
     # 2 distinct points. Without layer accounting this survives one loss (4
     # slots on the survivor). P=2 shared-layer slots subtracted per worker
     # leaves 2 slots each, so the survivor has only 2 < 4 and the gate must
     # report a deficit.
     s = Stub()
-    s.v.rules = 13
+    s.v.rules = rules
     s.points["pnt_b"] = point("pnt_b")
     for m in s.members:
         m.memory_total = 40
@@ -535,12 +537,13 @@ def test_rules_thirteen_layer_accounting_does_not_change_rules_twelve() -> None:
     assert r.get("layer_accounting") is None
 
 
-def test_rules_thirteen_bug_fix_slots_capped_at_demand() -> None:
+@pytest.mark.parametrize("rules", [13, 15])
+def test_shared_layer_rules_slots_capped_at_demand(rules: int) -> None:
     # Bug: _slots() caps low/high at demand, then rules-13 subtracts P,
     # double-counting conservatism. Fix: subtract P from exact first, then
     # cap at demand. Physical slots 20, demand 12, P=2 → slots_known=12 not 10.
     s = Stub()
-    s.v.rules = 13
+    s.v.rules = rules
     s.points["pnt_b"] = point("pnt_b")
     for m in s.members:
         m.memory_total = 200
@@ -558,12 +561,13 @@ def test_rules_thirteen_bug_fix_slots_capped_at_demand() -> None:
     assert r["workers"][0]["slots_exact"] == 18
 
 
-def test_rules_thirteen_subtraction_still_matters() -> None:
+@pytest.mark.parametrize("rules", [13, 15])
+def test_shared_layer_rules_subtraction_still_matters(rules: int) -> None:
     # Even when physical slots == demand, the P subtraction still creates
     # a deficit (conservative shared-layer accounting). Slots 4, demand 4,
     # P=2 → adjusted 2 < 4 → deficit.
     s = Stub()
-    s.v.rules = 13
+    s.v.rules = rules
     s.points["pnt_b"] = point("pnt_b")
     for m in s.members:
         m.memory_total = 40
@@ -957,10 +961,13 @@ def test_socket_read_failure(method: str) -> None:
         float("-inf"),
     ],
 )
-def test_rules_thirteen_incomplete_ram_keeps_optimistic_bound(missing: str | float) -> None:
+@pytest.mark.parametrize("rules", [13, 15])
+def test_shared_layer_rules_incomplete_ram_keeps_optimistic_bound(
+    missing: str | float, rules: int
+) -> None:
     """Rules 13 must not zero the possible-slot bound when inventory is incomplete."""
     s = Stub()
-    s.v.rules = 13
+    s.v.rules = rules
     m = s.members[0]
     m.memory_in_use = 25
     m.memory_given = 25

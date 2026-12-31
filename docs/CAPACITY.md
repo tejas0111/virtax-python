@@ -1,5 +1,50 @@
 # Capacity gate: N-1 warm fleet
 
+## Supported cluster rules
+
+The gate supports **rules 1–13 and 15** (including virtax **0.1.27**).
+Rules 10 and 13 retain their existing behavior. Rules **14**, absent/default
+rules (`0`), and unreviewed future generations fail closed: `decision=unknown`,
+exit **3**, issue `unsupported_version`, no scenarios or advice. A blank build
+also fails this validation. The issue's `field` is
+`build_nonblank_and_rules_1_to_13_or_15`, identifying the accepted version input;
+support is an explicit allowlist, not “every version >=10”. Manifest `version: 1`
+is a separate report/input schema version, not the cluster rules number.
+
+Rules **15** uses the **same** `conservative_shared_layers` bound as rules 13:
+subtract one slot per distinct demanded point from each worker's physical slot
+count, clamp at zero, then cap known/possible slots at total demand. Missing RAM
+still retains the existing optimistic possible bound; it never proves a fit.
+Pin consistency, disk `lost`/failed/doubtful blockers, CPU/architecture checks,
+the two-pass drift check and N−1 losses remain enabled.
+
+**Put-away guard:** on rules 15, a candidate worker with `put_away_room` present
+(even zero) makes the report `unknown`, exit 3, with issue
+`put_away_accounting_unavailable` and no scenarios/advice. Since rules 14,
+upstream placement can use `memory_kept + memory_put_away + put_away_room`, but
+the control API deliberately omits `memory_kept`. Using host free RAM here can
+misstate both fits and deficits. The gate refuses to certify that inventory;
+it does not silently drop the worker or assume zero keep. Already excluded,
+dead or draining workers do not trigger this guard. Rules 1–13 are unchanged.
+
+**Review basis (source, not live validation):** upstream v0.1.27
+[`apply/place.rs`](https://github.com/boxd-sh/virtax/blob/v0.1.27/cluster/src/apply/place.rs)
+(`puts_away`, `put_away_file`, `under_point`, `reckoned`) and
+[`placement_point_tests.rs`](https://github.com/boxd-sh/virtax/blob/v0.1.27/cluster/src/apply/placement_point_tests.rs)
+retain rules-13 shared-layer reckoning and additionally count the hidden memory
+carried by points captured from hibernated machines under rules 15. The same
+full-point reservation is retained, not removed for such points. The upstream
+[`Member` definition](https://github.com/boxd-sh/virtax/blob/v0.1.27/cluster/proto/virtax/cluster/cluster.proto)
+documents `memory_kept` as internal-only. Rules 14 remains unvalidated and is
+intentionally not accepted merely because rules 15 is supported.
+
+Rules-15 manifest and auto-discovery paths are tested through the real client
+and a **synthetic** loopback control plane in
+[`test_capacity_rules.py`](../tests/test_capacity_rules.py); the rules-13
+accounting and incomplete-telemetry regressions also run under rules 15. This
+does not establish live multi-worker placement or put-away compatibility.
+Historical rules-10/13 evidence below remains pinned to its recorded builds.
+
 ## Try it offline first (synthetic, no cluster)
 
 From the repository root, with Python 3.10+ and the package installed:
@@ -86,8 +131,9 @@ resume, copy latency, scheduling or multi-worker failover.
 > copied or start a machine. One-command discovery skips such points and an
 > explicitly named one is refused with `point_disk_lost`. Discovery also skips
 > failed or doubtful points (rules 5+: a disk that cannot be vouched for);
-> naming one raises `point_not_ready`. The gate accepts rules 1–13 (newer
-> generations still fail closed). Rules 13 uses conservative shared-layer
+> naming one raises `point_not_ready`. The gate accepts rules 1–13 and 15
+> (rules 14 and unreviewed generations still fail closed; see the policy above).
+> Rules 13 and 15 use conservative shared-layer
 > accounting, reporting `layer_accounting="conservative_shared_layers"`: each
 > worker's `slots_exact` is its physical slot count minus the number of distinct
 > demanded points (P), and `slots_known`/`slots_possible` are that value capped
@@ -211,7 +257,7 @@ point instead. Its demand stays in the calculation.
   only the physical bound. Subtract the margin, clamp at zero and divide by
   full point RAM, rounding down to whole slots. Missing required RAM or policy
   data gives zero known slots; possible slots retain available upper bounds.
-  Under rules 13, compute physical slots minus the number of distinct demanded
+  Under rules 13 and 15, compute physical slots minus the number of distinct demanded
   points (`P`), then cap at demand, for each worker's exact, known and possible
   slot counts (clamped at zero). Rules
   13 counts a machine's own memory plus shared layers once per worker, but the
@@ -221,7 +267,8 @@ point instead. Its demand stays in the calculation.
   older rules). Since live `memory_given` increments one `shape.memory` per
   live machine regardless of shared point layers, the layer-inclusive
   placement accounting is not observable from node inventory: treat the
-  rules-13 model as a conservative bound, not exact cluster fit.
+  rules-13/15 model as a conservative bound, not exact cluster fit. Rules-15
+  candidate put-away workers instead fail closed as documented above.
 - **Locality:** under rules 9, warm placement requires the worker in the
   point's `pinned.on`. Targets, requested counts and disk pins do not qualify.
   A consistent partial pin confirms just the workers already in `on`, even
