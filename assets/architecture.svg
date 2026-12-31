@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Fleet Cut — two points, one application barrier</title>
+  <desc id="desc">Concurrent SQLite v11. Eight TCP clients on a third guest send orders to web. Web writes to db before committing to its local web and cache files. Fleet Cut fences and drains web, then stops db. Both points must be ready before the originals resume. Restored rows are checked independently of the control protocol.</desc>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#151412;font-size:21px}
+    .label{font-family:'Liberation Mono',monospace;font-size:17px;font-weight:bold;letter-spacing:1.5px}
+    .heading{font-size:25px;font-weight:bold}
+    .paper{fill:#f4f1ea}.dim{fill:#5f584d}.accent{fill:#a83a12}.pale{fill:#e1dbcd}
+    .card{fill:#fffdf8;stroke:#d6cfbf;stroke-width:2}
+    .rpc,.tcp{fill:none;stroke-width:3;stroke:#a83a12;marker-end:url(#red)}
+    .tcp{stroke:#151412;marker-end:url(#black)}
+  </style>
+  <defs>
+    <marker id="red" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path fill="#a83a12" d="M0 0 5 3 0 6Z"/></marker>
+    <marker id="black" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path fill="#151412" d="M0 0 5 3 0 6Z"/></marker>
+  </defs>
+  <rect width="1200" height="720" class="paper"/>
+  <text x="44" y="46" class="label accent">VIRTAX-FLOW  /  FLEET CUT</text>
+  <text x="1156" y="46" text-anchor="end" class="label dim">CONCURRENT SQLITE  /  V11</text>
+  <text x="42" y="108" style="font-family:Georgia,'Liberation Serif',serif;font-size:52px">Two points, one application barrier</text>
+  <rect x="44" y="142" width="1112" height="126" fill="#151412" rx="8"/>
+  <text x="70" y="184" class="label pale">CONTROL  /  PYTHON SDK</text>
+  <text x="70" y="230" class="heading paper">Fleet Cut coordinator</text>
+  <path d="M400 166V244" stroke="#5f584d" stroke-width="2"/>
+  <text x="430" y="186" class="paper heading">Quiesce → Capture → Ready → Resume</text>
+  <text x="430" y="230" class="pale">virtax control API · guest calls and machine points</text>
+  <path class="rpc" d="M600 268V355"/>
+  <path class="rpc" d="M1000 268V355"/>
+  <text x="581" y="319" text-anchor="end" class="accent label">01  DRAIN</text>
+  <text x="981" y="319" text-anchor="end" class="accent label">02  STOP</text>
+  <text x="44" y="319" class="label dim">DATA  /  ONE WORKER</text>
+  <rect x="44" y="360" width="288" height="184" rx="8" class="card"/>
+  <rect x="432" y="360" width="336" height="184" rx="8" class="card"/>
+  <rect x="844" y="360" width="312" height="184" rx="8" class="card"/>
+  <text x="68" y="398" class="label dim">OUTSIDE THE CUT</text>
+  <text x="68" y="442" class="heading">Client guest</text>
+  <text x="68" y="483">8 TCP clients</text>
+  <text x="68" y="516" class="dim">Record acks and busy</text>
+  <text x="456" y="398" class="label accent">POINT A</text>
+  <text x="456" y="442" class="heading">Web + cache guest</text>
+  <text x="456" y="483">Fence new orders</text>
+  <text x="456" y="516" class="dim">Drain active requests</text>
+  <text x="868" y="398" class="label accent">POINT B</text>
+  <text x="868" y="442" class="heading">Database guest</text>
+  <text x="868" y="483">Commit each order first</text>
+  <text x="868" y="516" class="dim">Supply rows for replay</text>
+  <path class="tcp" d="M333 447H425"/><path class="tcp" d="M431 475H339"/>
+  <path class="tcp" d="M769 447H837"/><path class="tcp" d="M843 475H775"/>
+  <path d="M600 545V570H1000V545" fill="none" stroke="#a83a12" stroke-width="3"/>
+  <path class="rpc" d="M800 570V594"/>
+  <rect x="44" y="600" width="1112" height="84" rx="8" fill="#e3e7dc"/>
+  <text x="68" y="649" class="label" style="fill:#465442">RESTORE CHECK</text>
+  <text x="272" y="650" style="font-size:21px">Compare IDs and payloads across all three files, then write 64 more orders.</text>
+</svg>

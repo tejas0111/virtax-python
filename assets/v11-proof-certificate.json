@@ -1,0 +1,52 @@
+{
+  "schema": "virtax-flow-proof-certificate-v1",
+  "run_date": "2026-12-30",
+  "build": "14b855de77d891b0",
+  "rules": 13,
+  "operator_captured": true,
+  "external_attestation": false,
+  "workload": "synthetic",
+  "metrics": {
+    "independent": {
+      "web": 135,
+      "cache": 135,
+      "db": 276,
+      "equal": false,
+      "web_cache_equal": true,
+      "web_missing": 145,
+      "db_missing": 4
+    },
+    "repair": {
+      "added_rows": 141,
+      "added_per_tier": 141,
+      "conflicts": 0,
+      "unrecovered_window_acks": 4
+    },
+    "fleet_cut": {
+      "pre_acks": 41984,
+      "window_acks": 128,
+      "busy_replies": 27,
+      "equal_rows": 42112
+    },
+    "fresh": {
+      "acknowledged": 64,
+      "final_rows": 42176
+    }
+  },
+  "file_hashes": {
+    "concurrent-orders.json.gz": "cb6f697241524ab01910a90c6c281304b4dd4227e95fec69ad5195817b4fe2ec",
+    "REPORT.md": "442914d987dce04f6e63dcc6f7555567b3354ebc2c108152f0d8fbc439f91ac7",
+    "raw-run.log.gz": "6a7ffb73239038bac803ee897ab77b8eb05bc53ea63ebaddfd1216f4e7c272de"
+  },
+  "uncompressed_sha256": {
+    "concurrent-orders.json.gz": "86714ba358b92e5255dfc2b51da5c0a86240728a8308518711fa224c97380f63",
+    "raw-run.log.gz": "ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac"
+  },
+  "verifier_command": "python3 -B scripts/verify_evidence.py --concurrent --explain",
+  "events_checks": 13,
+  "fair_trials": 5,
+  "hashed_files": 3,
+  "generated": "2026-12-31T12:02:20.525649Z",
+  "generator": "scripts/make_proof_certificate.py",
+  "certificate_hash_sha256": "89fcb014364295b04651974f78e4f0ea601b21c56caf6ee0d47d75f8b434b0a9"
+}

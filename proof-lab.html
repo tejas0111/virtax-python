@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQLite proof lab · virtax-flow</title>
+<meta name="description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
+<link rel="canonical" href="https://tejas0111.github.io/virtax-python/proof-lab.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tejas0111.github.io/virtax-python/proof-lab.html">
+<meta property="og:title" content="SQLite proof lab · virtax-flow">
+<meta property="og:description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
+<meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SQLite proof lab · virtax-flow">
+<meta name="twitter:description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
+<meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
+<link rel="icon" href="assets/logo.svg">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="proof-lab.css">
+<script defer src="proof-lab.js"></script>
+</head>
+<body>
+<header><nav aria-label="Site">
+  <a class="brand" href="index.html"><img alt="" src="assets/logo.svg" width="25" height="25">virtax-flow</a>
+  <a href="assets/v11-proof-certificate.json" download="v11-proof-certificate.json">Download proof certificate (JSON)</a>
+  <a href="#verify">Verify offline</a>
+  <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">Report ↗</a>
+</nav></header>
+<main>
+  <div class="intro">
+    <div><div class="eyebrow">Proof lab &nbsp;/&nbsp; SQLite &nbsp;·&nbsp; 30 Dec 2026</div>
+    <h1>Will the ledgers match?</h1></div>
+    <p>8 concurrent clients · 3 SQLite WAL tiers<span class="sep"> · </span><br>9 peak active requests · 230.917 s including cleanup</p>
+  </div>
+  <noscript>Enable JavaScript to scrub through the evidence, or read the linked report.</noscript>
+  <section class="console" aria-label="Recorded SQLite run">
+    <div class="heading"><span><span class="capture">Recorded evidence · </span>Operator-captured · not live</span><span id="time"></span></div>
+    <div class="display">
+      <div class="plot">
+        <div class="legend"><span>Rows per tier</span><span id="status"></span></div>
+        <svg id="scene" viewBox="0 0 660 338" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="66" height="30" patternUnits="userSpaceOnUse"><path d="M0 15 33 0 66 15 33 30Z" fill="none" stroke="#34423f" stroke-width=".7"/></pattern>
+            <linearGradient id="left" x2="0" y2="1"><stop stop-color="#80e3c0"/><stop offset="1" stop-color="#237061"/></linearGradient>
+            <linearGradient id="right" x2="0" y2="1"><stop stop-color="#399981"/><stop offset="1" stop-color="#183e38"/></linearGradient>
+            <g id="cap"><path d="M-76 0 0 -34 76 0 0 34Z" stroke="currentColor"/>
+              <path d="M-57 0 0 -25 57 0 0 25Z" fill="none" stroke="currentColor" opacity=".55"/>
+            </g>
+          </defs>
+          <rect y="112" width="660" height="204" fill="url(#grid)"/>
+          <path id="bus" d="M12 237H648" stroke-width="2" stroke-dasharray="6 7"/>
+          <g id="towers"></g>
+          <path d="M41 302v6H409v-6M461 302v6H619v-6" stroke="#71857e" fill="none"/>
+          <g fill="#bed0cb" text-anchor="middle" font-size="19"><text x="225" y="331">Guest A</text><text x="540" y="331">Guest B</text></g>
+        </svg>
+        <div class="scale" id="scale"></div>
+      </div>
+      <article aria-live="polite" aria-atomic="true">
+        <div id="chapter" class="eyebrow"></div>
+        <h2 id="title"></h2>
+        <p id="detail"></p>
+        <dl id="facts"></dl>
+      </article>
+    </div>
+    <div class="transport">
+      <button id="play" type="button">▶ Play</button>
+      <button id="prev" type="button" aria-label="Previous observation">←</button>
+      <button id="next" type="button" aria-label="Next observation">→</button>
+      <input type="range" min="0" max="8" value="0" id="scrub" aria-label="Recorded observation">
+      <span id="position"></span>
+    </div>
+    <div class="chapters" role="group" aria-label="Jump to stage">
+      <button type="button" data-step="0">Spaced</button>
+      <button type="button" data-step="1">Repair</button>
+      <button type="button" data-step="2">Immediate <span>×5</span></button>
+      <button type="button" data-step="7">Fleet Cut</button>
+      <button type="button" data-step="8">Fresh writes</button>
+    </div>
+  </section>
+  <p class="note">This visualization uses recorded evidence. Drag or use arrow keys. Steps follow log order, not elapsed time. Heights show the top 276 rows relative to db. <a href="#trace">Trace an order ↓</a></p>
+  <section id="trace" aria-labelledby="trace-title">
+    <div class="lookup">
+      <div class="eyebrow">Synthetic orders · 30 Dec 2026 sample</div>
+      <h2 id="trace-title">Trace an order</h2>
+      <form id="lookup">
+        <label for="order-id">Order ID <span>· 20 recorded examples</span></label>
+<!-- order-id input trim applied by proof-lab.js -->
+        <div>
+          <input id="order-id" type="text" list="order-ids" autocomplete="off" spellcheck="false" placeholder="run-00000278">
+          <datalist id="order-ids"></datalist>
+          <button type="submit">Trace →</button>
+        </div>
+      </form>
+      <div id="examples" role="group" aria-label="Example orders by outcome"></div>
+      <p class="note">The spaced forks and Fleet Cut are separate restores of the same stream. A later row doesn’t mean replay recovered it. Payloads come from the final db, checked against every observed copy.</p>
+      <div class="sources"><a href="assets/v11-orders.json" download>Sample JSON ↓</a><a href="https://github.com/tejas0111/virtax-python/blob/main/scripts/extract_v11_order_sample.py">Extraction script ↗</a></div>
+    </div>
+    <div id="trace-result" aria-live="polite" aria-atomic="true">
+      <div id="identity"></div>
+      <p id="explanation"></p>
+      <table id="membership" hidden>
+        <caption>Row in each restored file</caption>
+        <thead><tr><th scope="col">Observation</th><th scope="col">Web</th><th scope="col">Cache</th><th scope="col">Db</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+  <script type="application/json" id="order-sample">{"source":"docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz","workload":"Synthetic SQLite orders","orders":[{"id":"run-00000001","payload":"payload-1","category":"pre","stages":{"independent":{"web":true,"cache":true,"db":true},"repaired":{"web":true,"cache":true,"db":true},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000116","payload":"payload-116","category":"retained","stages":{"independent":{"web":true,"cache":true,"db":true},"repaired":{"web":true,"cache":true,"db":true},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000135","payload":"payload-135","category":"retained","stages":{"independent":{"web":true,"cache":true,"db":true},"repaired":{"web":true,"cache":true,"db":true},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000136","payload":"payload-136","category":"replayed","stages":{"independent":{"web":false,"cache":false,"db":true},"repaired":{"web":true,"cache":true,"db":true},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000276","payload":"payload-276","category":"replayed","stages":{"independent":{"web":false,"cache":false,"db":true},"repaired":{"web":true,"cache":true,"db":true},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000278","payload":"payload-278","category":"lost","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000279","payload":"payload-279","category":"lost","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000280","payload":"payload-280","category":"lost","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000281","payload":"payload-281","category":"lost","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":true,"cache":true,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00000922","payload":"payload-922","category":"immediate","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":true},"immediate2":{"web":true,"cache":true,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00008939","payload":"payload-8939","category":"immediate","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":true},"immediate3":{"web":true,"cache":true,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00017152","payload":"payload-17152","category":"immediate","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":true},"immediate4":{"web":true,"cache":true,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00025153","payload":"payload-25153","category":"immediate","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":true},"immediate5":{"web":true,"cache":true,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00033537","payload":"payload-33537","category":"immediate","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":true},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00033781","payload":"payload-33781","category":"fleetPre","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00041989","payload":"payload-41989","category":"fleetPre","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00041968","payload":"payload-41968","category":"fleetWindow","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"run-00042112","payload":"payload-42112","category":"fleetWindow","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":true,"cache":true,"db":true},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"fresh-00000001","payload":"payload-1","category":"fresh","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":false,"cache":false,"db":false},"fresh":{"web":true,"cache":true,"db":true}}},{"id":"fresh-00000064","payload":"payload-64","category":"fresh","stages":{"independent":{"web":false,"cache":false,"db":false},"repaired":{"web":false,"cache":false,"db":false},"immediate1":{"web":false,"cache":false,"db":false},"immediate2":{"web":false,"cache":false,"db":false},"immediate3":{"web":false,"cache":false,"db":false},"immediate4":{"web":false,"cache":false,"db":false},"immediate5":{"web":false,"cache":false,"db":false},"fleet":{"web":false,"cache":false,"db":false},"fresh":{"web":true,"cache":true,"db":true}}}]}</script>
+  <section id="verify">
+    <div><h2>Check the recording</h2>
+      <p>From the repository root, check 3 file hashes and compare 13 progress events and the stdout summary with the run JSON. The verifier checks their meaning, not the operator’s identity.</p>
+      <p>Operator-captured on one worker, not independently attested. The application cooperates with the fence. Recorded project test result: 1,423 tests passed.</p>
+    </div>
+    <div>
+      <p><strong>Download proof certificate:</strong> <a href="assets/v11-proof-certificate.json" download="v11-proof-certificate.json">v11-proof-certificate.json</a></p>
+      <p class="cert-label">Canonical SHA-256 over sorted-key JSON, excluding the <code class="inline">certificate_hash_sha256</code> field:</p>
+<!-- data-expected is the generator-verified hash from scripts/make_proof_certificate.py; proof-lab.js recomputes it from the JSON when served over http(s). -->
+      <code id="cert-sha256" class="cert-hash" data-expected="89fcb014364295b04651974f78e4f0ea601b21c56caf6ee0d47d75f8b434b0a9">89fcb014364295b04651974f78e4f0ea601b21c56caf6ee0d47d75f8b434b0a9</code>
+      <p id="cert-status" class="cert-status" role="status" aria-live="polite">From the proof certificate generator.</p>
+      <button id="verify-offline" class="secondary" type="button">Verify offline</button>
+      <code id="verify-command">python3 -B scripts/verify_evidence.py --concurrent --explain</code>
+      <p id="verify-feedback" class="feedback" role="status" aria-live="polite"></p>
+      <div class="sources">
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">REPORT.md ↗</a>
+        <a href="https://raw.githubusercontent.com/tejas0111/virtax-python/main/docs/demo/concurrent-2026-12-30/raw-run.log.gz">raw-run.log.gz ↗</a>
+        <a href="https://raw.githubusercontent.com/tejas0111/virtax-python/main/docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz">Run JSON (gzip) ↗</a>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

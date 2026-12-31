@@ -5,25 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs - virtax-flow</title>
 <meta name="description" content="Getting started, concepts, reference and a worked tutorial for the Python SDK for virtax.">
-<meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/winning-proof-poster-v2.jpg">
+<link rel="canonical" href="https://tejas0111.github.io/virtax-python/docs.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tejas0111.github.io/virtax-python/docs.html">
+<meta property="og:title" content="Docs - virtax-flow">
+<meta property="og:description" content="Getting started, concepts, reference and a worked tutorial for the Python SDK for virtax.">
+<meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Docs - virtax-flow">
+<meta name="twitter:description" content="Getting started, concepts, reference and a worked tutorial for the Python SDK for virtax.">
+<meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <style>
-  .docs { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 64px; padding: 56px 0 96px; }
+  .docs { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 64px; padding: 56px 24px 96px; }
   .docs aside, .docs article { min-width: 0; }
-  .docs aside { position: sticky; top: 24px; align-self: start; }
+  .docs aside { position: sticky; top: calc(var(--header-height) + 16px); align-self: start; }
   .docs aside p { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
   .docs aside a { display: flex; align-items: center; min-height: 44px; font-family: var(--mono); font-size: 13px; text-decoration: none; padding: 8px 0; color: var(--muted); }
   .docs aside a:hover { color: var(--signal); }
   .docs article { max-width: 72ch; }
   .docs pre { max-width: 100%; }
   .docs section { padding: 8px 0 56px; border-bottom: 1px solid var(--rule); margin-bottom: 48px; }
+  .docs h1 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.04; margin-bottom: 20px; }
   .docs h2 { max-width: none; margin-bottom: 20px; }
   .docs h3 { margin: 32px 0 8px; }
   .docs p, .docs li { color: #3b3833; }
   .docs code { font-size: 14px; background: #ece7dc; padding: 1px 5px; }
   .docs pre { background: var(--panel); color: var(--panel-ink); padding: 18px; overflow-x: auto; border-radius: 3px; font-size: 13px; line-height: 1.65; }
+  .docs pre .dim { color: #cfc7bb; }
   .docs pre code { background: none; padding: 0; color: inherit; }
   .docs table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 16px 0; }
   .docs th, .docs td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -59,12 +72,13 @@
   <article>
     <section id="start">
       <p class="kicker">Getting started</p>
-      <h2>Test a checkpoint before you rely on it.</h2>
-      <p><strong>30 Dec 2026 · concurrent SQLite v11.</strong> All five immediate checkpoint pairs diverged. In the spaced trial, replay restored web and cache to db’s 276 rows but could not recover 4 of 154 window orders missing from db. Fleet Cut retained all 41,984 pre-cut acknowledgments among 42,112 matching rows per tier. Fresh servers accepted 64 more orders, leaving 42,176 matching rows.</p>
+      <h1>Test a checkpoint before you rely on it.</h1>
+      <p><strong>30 Dec 2026 · concurrent SQLite run.</strong> All five immediate checkpoint pairs diverged. In the spaced trial, replay restored web and cache to db’s 276 rows but could not recover 4 of 154 window orders missing from db. Fleet Cut retained all 41,984 pre-cut acknowledgments among 42,112 matching rows per tier. Fresh servers accepted 64 more orders, leaving 42,176 matching rows.</p>
+      <p class="cta cta-row"><a class="solid" href="proof-lab.html">Explore the recorded run</a></p>
       <p><code>python3 -B scripts/verify_evidence.py --concurrent --explain</code></p>
-      <p>Verify three hashed files: the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">report</a>, run JSON and <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/raw-run.log">raw driver log</a>. The verifier checks the order and metrics of all 13 progress events against the run JSON. ISO-8601 timestamps must include a time zone and never move backwards. The verifier also compares the trailing stdout JSON summary with the run for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. <code>--explain</code> prints the checked split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.</p>
+      <p>Verify three hashed files: the <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">report</a>, run JSON and <a href="https://raw.githubusercontent.com/tejas0111/virtax-python/main/docs/demo/concurrent-2026-12-30/raw-run.log.gz">raw driver log (gzip)</a>. The verifier checks the order and metrics of all 13 progress events against the run JSON. ISO-8601 timestamps must include a time zone and never move backwards. The verifier also compares the trailing stdout JSON summary with the run for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. <code>--explain</code> prints the checked split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.</p>
       <p><strong>What is real vs simulated:</strong> the verified results below and the earlier 24 JSON reports in <code>evidence/cluster-2026-12-28-0125/</code> come from a real single-node virtax 0.1.25 cluster (build <code>14b855de77d891b0</code>, rules 13, 8 vCPU / 32 GiB, 2 members, one worker); the earlier pinned 24-report 26 Dec bundle in <code>evidence/cluster-2026-12-26/</code> came from a real virtax 0.1.21 cluster (build <code>8c7846ee18fee6db</code>, rules 10). The primary 1:49 film is an <strong>actual screen recording</strong> of a live Fleet Cut run on 29 Dec 2026 (virtax 0.1.25/rules-13; boot wait skipped, 1.5&times;/2.5&times; speed, output unedited). The 87 s summary film is a motion reconstruction of saved evidence from the checked 28 Dec 2026 virtax 0.1.25/rules-13 run (its numbers are 28 Dec data, in <code>evidence/cluster-2026-12-28-0125/</code> and above; the earlier 26 Dec 2026 0.1.21/rules-10 film is kept as the 26 Dec run) and the 139.87 s archive is an actual capture of an earlier 26 Dec run whose recovery failed (disclosed). The 58 s / 89 s overview films, 204-event replay, Fleet Cut step-through and local <code>examples/</code> use the in-process fake control plane and are labeled simulations.</p>
-      <h3>Earlier real-cluster results (28 Dec)</h3>
+      <h2>Earlier real-cluster results (28 Dec)</h2>
       <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/TRANSACTION.md">Fleet Cut</a> preserved all 5,396 pre-snapshot acknowledgments on three networked guests.
         A fourth guest sent orders. Back-to-back independent points (1.044 s span) restored 6 / 34 / 42 and lost all 43 capture-window acknowledgments from the earliest tier; a separate staggered run restored 2,672 / 3,347 / 4,011 and missed 1,337 acknowledged orders (range 2,673–4,009).
         A fresh stack rejected 7 without writing. The cut restored 5,404 on each tier; fresh services persisted 5,405 on all three. In the matched 1.914 s cut window (pre-snapshot to return) the client saw 10 further acks and 1 busy refusal: 8 of those 10 are in the restored ledgers (5,404 = 5,396 + 8); the final 2 (orders 5,405&ndash;5,406) arrived after Resume and are among the 7,258 post-Resume orders. Client timestamps (<code>cut_window_ack_times</code>) place the 8 restored acks at cut start and the 2 late acks near cut return (1.911 s) &mdash; a consistency pattern, not independent clock proof. Guarantee boundary: Fleet Cut preserves orders acknowledged before admission closes at Quiesce; writes accepted after Resume during the cut call's return are post-cut writes rolled back by a restore. In the checked run the restored ledgers retain all 5,396 pre-snapshot acknowledgments and 8 of the 10 cut-window acknowledgments; the 2 excluded acknowledgments are timestamped after Resume (a consistency pattern, not independent clock proof). The horizon experiment is a separate SQLite schema-migration compatibility check, not evidence about post-Resume writes.
@@ -83,23 +97,10 @@
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/REPORT.md">Notes and provenance</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/captions.srt">Captions SRT</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/captions.vtt">Captions VTT</a></p>
-      <p><a href="assets/winning-proof-0125.mp4">Watch the 87 s summary film</a> &mdash; motion reconstruction of saved real-cluster evidence from the checked 28 Dec 2026 virtax 0.1.25/rules-13 run (its numbers are 28 Dec data, in <code>evidence/cluster-2026-12-28-0125/</code> and above).
-        <a href="assets/winning-proof-0125.mp4">Open MP4</a> &middot;
-        <a href="assets/winning-proof-poster-v2.jpg">Poster</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125.mp4">GitHub</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/transcript.txt">Transcript</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/REPORT.md">Notes and sources</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/captions.srt">Captions SRT</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof-0125/captions.vtt">Captions VTT</a></p>
-      <p>Earlier 26 Dec 2026 virtax 0.1.21/rules-10 film (26 Dec data in <code>evidence/cluster-2026-12-26/</code>):
-        <a href="assets/winning-proof-87s.mp4">Open MP4</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof.mp4">GitHub</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/transcript.txt">Transcript</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/winning-proof/REPORT.md">Notes and sources</a></p>
+      <p>The 87 s summary film is a motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25/rules-13 bundle (numbers in <code>evidence/cluster-2026-12-28-0125/</code>); scenes and captions are kept in `docs/demo/winning-proof-0125/` for test reference. Earlier 26 Dec 2026 film numbers are 26 Dec data in `evidence/cluster-2026-12-26/`.</p>
       <details class="film-links">
         <summary>Terminal archive · transaction passed, recovery failed</summary>
-        <p>The 26 Dec recording shows a separate single-guest test. At 01:43 recovery failed with <code>wrong-phase</code>. The three successful drills are from a different run.</p>
-        <a href="assets/live-run.mp4">View uncut archive (2:20)</a>
+        <p>The 26 Dec recording shows a separate single-guest test. Recovery failure is documented in upgrade notes.</p>
       </details>
       <p>From the repository root run the verification commands (standard library only):
         <code>python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain</code>
@@ -110,17 +111,17 @@
         <code>python3 -B scripts/verify_evidence.py --film</code> checks the 29 Dec live-run film manifest
         and run JSON (<code>PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code>).
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>v11 gate: ALL CHECKS PASSED in 339.97 s. Local suite: 1,317 passed, 2 skipped, 1 xfailed.</p>
-      <h3>Run the examples</h3>
+      <p>Recorded full test suite: 1,423 passed, 3 skipped, 1 xfailed in 171.41 s (1,427 collected); ruff and mypy clean. This is the pytest runtime, not the full check-script runtime.</p>
+      <h2>Run the examples</h2>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>
-      <pre><code><span class="dim"># from the submission repository</span>
+      <pre class="shell" tabindex="0" role="region" aria-label="Install the SDK"><code><span class="dim"># from the submission repository</span>
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"</code></pre>
-      <h3>Connect</h3>
+      <h2>Connect</h2>
       <p><code>connect()</code> reads <code>VIRTAX_API</code> and <code>VIRTAX_API_KEY</code>,
         the same variables <code>vx</code> reads. What you pass wins over them.</p>
-      <pre><code>import virtax_flow
+      <pre tabindex="0" role="region" aria-label="Connect to a cluster"><code>import virtax_flow
 
 client = virtax_flow.connect()                 # https://api.example.com  or  10.0.0.10:7400
 # or: virtax_flow.connect("https://api.example.com", api_key="...")</code></pre>
@@ -135,10 +136,10 @@ client = virtax_flow.connect()                 # https://api.example.com  or  10
         including <code>schedules.json</code>, <code>horizon.json</code>, <code>guest-hooks.json</code>,
         <code>fleet-cut.json</code>, <code>transaction-live.json</code> and
         <code>transaction-fleet.json</code>, with SDK-generated <code>cluster-info.txt</code>.
-        The Fleet Cut report records an honest <code>unavailable</code> when the service is absent. The hook report says <code>verified</code>
+        The Fleet Cut report records <code>unavailable</code> when the service is absent. The hook report says <code>verified</code>
         when the lifecycle checks pass or <code>unavailable</code> when the service is absent.</p>
-      <h3>Your first machine</h3>
-      <pre><code>network = client.network.create(name="web")
+      <h2>Your first machine</h2>
+      <pre tabindex="0" role="region" aria-label="Create a machine"><code>network = client.network.create(name="web")
 boot = client.image.oci("docker.io/library/busybox:1.37")
 machine = client.machine.create(
     boot.id,
@@ -152,7 +153,7 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
     <section id="concepts">
       <p class="kicker">Concepts</p>
       <h2>Four primitives and two ideas.</h2>
-      <div class="table-scroll"><table>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Concepts table"><table>
         <tr><th>Thing</th><th>What it is</th></tr>
         <tr><td><strong>Machine</strong></td><td>A KVM VM with its own kernel: an <code>oci</code> machine runs a container image, an <code>efi</code> machine boots its own OS. It has a phase (stopped, running, paused, hibernated) and a wanted phase.</td></tr>
         <tr><td><strong>Disk</strong></td><td>Block storage that outlives machines. Copy-on-write avoids an eager full-disk copy; the earlier 28 Dec 0.1.25 run measured a 2.05 ms (≈2.1 ms) median disk-copy operation.</td></tr>
@@ -169,7 +170,7 @@ print(client.machine.exec(machine.id, ["hostname"]).text)</code></pre>
         (<code>invalid</code>, <code>missing</code>, <code>conflict</code>,
         <code>exhausted</code>, <code>forbidden</code>, <code>unavailable</code>), a code
         (<code>no-such-machine</code>), its fields, and the API's message type.</p>
-      <pre><code>try:
+      <pre tabindex="0" role="region" aria-label="Handle errors"><code>try:
     client.machine.get("mch_0000000000000000000")
 except virtax_flow.VirtaxError as error:
     print(error.failure.class_, error.code, error.failure.fields)</code></pre>
@@ -177,7 +178,7 @@ except virtax_flow.VirtaxError as error:
       <p>The package's pytest plugin gives two fixtures: <code>virtax_golden</code>
         (one machine prepared for the session; override it with your own setup) and
         <code>virtax_sandbox</code> (a fork of it per test, removed afterwards).</p>
-      <pre><code>def test_checkout(virtax_client, virtax_sandbox):
+      <pre tabindex="0" role="region" aria-label="Test a warm machine"><code>def test_checkout(virtax_client, virtax_sandbox):
     # Your suite runs in a warm fork of the golden machine.
     answer = virtax_client.machine.exec(virtax_sandbox.id, ["hostname"])
     assert answer.ok and answer.text.strip() == virtax_sandbox.name</code></pre>
@@ -186,7 +187,7 @@ except virtax_flow.VirtaxError as error:
         <code>explore</code> runs each plan and collects the outcomes; <code>race</code>
         returns the first successful outcome. Pass <code>keep_winner=True</code> to
         <code>race</code> to retain its machine. The <code>explore</code> block cleans up on exit.</p>
-      <pre><code>from virtax_flow.speculate import explore, race
+      <pre tabindex="0" role="region" aria-label="Explore branches"><code>from virtax_flow.speculate import explore, race
 
 with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
     for outcome in run.outcomes:
@@ -196,7 +197,7 @@ with explore(client, machine.id, {"a": ["hostname"], "b": ["whoami"]}) as run:
         first step that broke it. Each step runs once and its resulting state is captured as
         a memory point; binary search over warm forks from those points needs at most
         ⌈log₂(N)⌉+3 checks including confirmation. <code>abisect</code> is the async form.</p>
-      <pre><code>from virtax_flow.bisect import bisect
+      <pre tabindex="0" role="region" aria-label="Bisect a failure"><code>from virtax_flow.bisect import bisect
 
 result = bisect(client, steps, ["health"], from_=machine.id)
 assert result.first_bad == 6
@@ -231,7 +232,7 @@ print(result.format())</code></pre>
     <section id="reference">
       <p class="kicker">Reference</p>
       <h2>What the client exposes.</h2>
-      <div class="table-scroll"><table>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Client reference table"><table>
         <tr><th>Namespace</th><th>Operations (sync; the async client covers the core)</th></tr>
         <tr><td><code>client.machine</code></td><td>create, get, list, update, remove, start, stop, pause, resume, hibernate, wake, capture, resize, move, back, until, watch, fork, fork_many, branches, exec, spawn, logs, join, call, tunnel, console, plug, unplug, egress, names, fs, device.net, device.block</td></tr>
         <tr><td><code>client.disk</code></td><td>create, from_image, from_url, copy, grow, get, list, update, ready, remove, pin, unpin</td></tr>
@@ -260,7 +261,7 @@ print(result.format())</code></pre>
       <p>You have a machine serving a page. You want to try a change on a copy that
         starts from the exact running state, compare the two, and only then send the
         public port to the copy. This is <code>examples/demo.py</code>, against the fake.</p>
-      <pre><code>import virtax_flow
+      <pre tabindex="0" role="region" aria-label="Fork and redirect traffic"><code>import virtax_flow
 from virtax_flow.testing import control
 
 with control() as cluster:                       # on a cluster: delete this block
@@ -295,8 +296,8 @@ with control() as cluster:                       # on a cluster: delete this blo
         calls, the same objects. The point holds memory, so the fork resumes with the
         running processes, not a reboot.</p>
 
-      <h3>Now try several changes at once</h3>
-      <pre><code>with virtax_flow.explore(client, machine.id, {
+      <h2>Now try several changes at once</h2>
+      <pre tabindex="0" role="region" aria-label="Try several changes"><code>with virtax_flow.explore(client, machine.id, {
     "a": ["sh", "-c", "migrate --variant a"],
     "b": ["sh", "-c", "migrate --variant b"],
 }) as run:
@@ -311,6 +312,11 @@ with control() as cluster:                       # on a cluster: delete this blo
 <footer>
   <p>Apache-2.0 &middot; a community project, not an official virtax release.</p>
   <p><a href="index.html">Back to the landing page</a></p>
+  <p style="font-size:12px;color:var(--muted);">
+    <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/VERIFICATION.md" target="_blank" rel="noopener">Verification guide</a> ·
+    <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a> ·
+    <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture diagram</a>
+  </p>
 </footer>
 <script src="main.js"></script>
 </body>

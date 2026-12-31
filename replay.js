@@ -11,6 +11,26 @@
   };
   const LANE = { machine: 110, network: 620, point: 290, disk: 470, port: 470 };
 
+  // Correct the recording's illustrative captions without changing raw output.
+  const captions = {
+    "02-explore": {
+      narration: "Choose the winning plan before the context manager removes all three forks.",
+    },
+    "03-compare": {
+      title: "Compare two fresh forks",
+      narration: "Compare two new forks of the original machine. This recording reports no changed paths.",
+      code: "seen = virtax_flow.compare(client, left.id, right.id)\nfor path in seen.changed:\n    print('changed  ', path)",
+    },
+    "04-bisect": {
+      title: "Find the broken step by binary search",
+      narration: "Check both endpoints, then narrow the range with midpoint checks. The final ‘point’ in the output names the step rerun for confirmation, not the checkpoint restored.",
+    },
+    "05-canary": {
+      narration: "Route a public port to a new fork of prod, then switch it back. The rollback is scripted, not triggered by a measured probe failure.",
+      code: "client.port.point(port.id, to=(fork.id, 'eth0', 8080))\n# scripted rollback\nclient.port.point(port.id, to=(source.id, 'eth0', 8080))",
+    },
+  };
+
   let trace = null;
   let state = { index: 0, playing: false, timer: null, selected: null };
 
@@ -34,9 +54,22 @@
     return parts.length > 1 ? parts[0] + "_" + parts[1].slice(0, 6) : id;
   }
 
-  /* Replay events up to `index` into a node/edge graph. Parent links on
-     points and machines come from the event itself (`of`); disk copies and
-     resumes are inferred from event order within a step and marked dashed. */
+  // Probe.at names the state tested, not necessarily the point restored.
+  // bisect.py confirms by rerunning the culprit from points[hi - 1]. The
+  // recording has no confirmation flag, but only that final check repeats.
+  function bisectChecks(detail) {
+    const seen = new Set();
+    return (detail.probes || []).map((probe, i) => {
+      const confirm = i === detail.probes.length - 1 && probe.at > 0 && seen.has(probe.at);
+      seen.add(probe.at);
+      const from = confirm ? probe.at - 1 : probe.at;
+      const label = `#${i + 1} ${confirm ? `confirm step ${probe.at} from` : "at"} checkpoint ${from}`;
+      return { ...probe, confirm, from, label, rank: i + 1 };
+    });
+  }
+
+  /* PointCaptured.of is explicit. Dashed links are inferred from the bisect
+     result or from event order within a workflow step. */
   function buildGraph(index) {
     const nodes = new Map();
     const events = [];
@@ -48,13 +81,7 @@
       lastPoint = null;
       lastDisk = null;
       const detail = trace.steps[s].detail || {};
-      const probeParents = new Map();
-      if (Array.isArray(detail.probes) && Array.isArray(detail.checkpoints)) {
-        for (const probe of detail.probes) {
-          const checkpoint = detail.checkpoints[probe.at];
-          if (probe.branch && checkpoint) probeParents.set(probe.branch, checkpoint);
-        }
-      }
+      const checks = new Map(bisectChecks(detail).map((p) => [p.branch, p]));
       for (const ev of trace.steps[s].events) {
         const d = ev.data || {};
         const entry = { ...ev, step: s + 1 };
@@ -81,9 +108,16 @@
           node.inferred = true;
           lastDisk = id;
         } else if (ev.kind === "machine_created") {
-          if (probeParents.has(id)) {
-            node.parent = probeParents.get(id);
-            node.inferred = true;
+          const check = checks.get(id);
+          if (check) {
+            // Each serial probe creates its own disk before its machine.
+            // The last captured point is still N throughout the search.
+            for (const target of [node, nodes.get(lastDisk)]) {
+              if (!target) continue;
+              target.parent = detail.checkpoints[check.from];
+              target.inferred = true;
+              target.check = check.label;
+            }
           } else {
             node.parent = lastDisk || lastPoint;
             node.inferred = Boolean(node.parent);
@@ -101,7 +135,8 @@
     const restoreFocus = Boolean(active && active.classList && active.classList.contains("step-tab"));
     $("step-tabs").innerHTML = trace.steps.map((step, i) => `
       <button type="button" role="tab" class="step-tab${i === state.index ? " active" : ""}"
-        aria-selected="${i === state.index}" data-step="${i}">
+        aria-selected="${i === state.index}" tabindex="${i === state.index ? 0 : -1}"
+        aria-controls="replay-grid" data-step="${i}">
         <span class="num">${String(i + 1).padStart(2, "0")}</span>
         <span>${esc(step.title)}</span>
       </button>`).join("");
@@ -115,14 +150,16 @@
         const next = Math.max(0, Math.min(tabs.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)));
         stop();
         go(next);
-        const tab = $("step-tabs").querySelector(`[data-step="${next}"]`);
-        if (tab) tab.focus();
       });
     });
-    if (restoreFocus) {
-      const current = $("step-tabs").querySelector(`[data-step="${state.index}"]`);
-      if (current) current.focus();
-    }
+    // Scroll only the strip: autoplay must not move the document or steal focus.
+    const strip = $("step-tabs");
+    const current = tabs[state.index];
+    const tab = current.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    if (tab.left < bounds.left) strip.scrollLeft += Math.floor(tab.left - bounds.left);
+    else if (tab.right > bounds.right) strip.scrollLeft += Math.ceil(tab.right - bounds.right);
+    if (restoreFocus) current.focus({ preventScroll: true });
   }
 
   function renderBisect(step) {
@@ -130,17 +167,14 @@
     const detail = step.detail || {};
     if (!detail.probe_order) { panel.hidden = true; return; }
     panel.hidden = false;
-    const probes = new Map(detail.probes.map((p) => [p.at, p]));
-    const ranks = new Map();
-    detail.probe_order.forEach((at, index) => {
-      if (!ranks.has(at)) ranks.set(at, []);
-      ranks.get(at).push(index + 1);
-    });
+    const checks = bisectChecks(detail);
+    // The ruler reports direct checks only: a rerun does not test the saved point.
+    const probes = new Map(checks.filter((p) => !p.confirm).map((p) => [p.at, p]));
     const n = detail.steps;
     let ruler = "";
     for (let i = 0; i <= n; i++) {
       const probe = probes.get(i);
-      const rank = (ranks.get(i) || []).map((r) => "#" + r).join("/");
+      const rank = probe ? "#" + probe.rank : "";
       const cls = probe ? (probe.ok ? "pass" : "fail") : "unprobed";
       ruler += `<div class="ruler-cell ${cls}${i === detail.first_bad ? " culprit" : ""}"
         title="checkpoint ${i}${probe ? ": " + (probe.ok ? "PASS" : "FAIL") : ": not probed"}">
@@ -150,20 +184,16 @@
       </div>`;
     }
     $("bisect-ruler").innerHTML = ruler;
-    const sequence = detail.probes
-      .map((p, i) => `#${i + 1} at ${p.at} ${p.ok ? "PASS" : "FAIL"}`)
+    const sequence = checks
+      .map((p) => `${esc(p.label)} ${p.ok ? "PASS" : "FAIL"}`)
       .join(" &rarr; ");
-    const lastProbe = detail.probes[detail.probes.length - 1];
-    const lastIsConfirmation = Boolean(lastProbe) &&
-      detail.probes.slice(0, -1).some((p) => p.at === lastProbe.at);
-    const confirmation = lastIsConfirmation
-      ? ` (last probe confirms step ${detail.first_bad})` : "";
+    const confirmation = checks.some((p) => p.confirm) ? " + 1 confirmation" : "";
     $("bisect-probes").innerHTML =
       `<strong>First bad step: ${detail.first_bad} of ${n}</strong> &mdash; ` +
       `culprit <code>${esc((detail.culprit || []).join(" "))}</code>. ` +
-      `${detail.steps} initial step executions + 1 confirmation, ${detail.checks_run} health checks ` +
+      `${detail.steps} initial step executions${confirmation}, ${detail.checks_run} health checks ` +
       `vs ${detail.naive_replay_steps} step executions replaying prefixes from cold. ` +
-      `Checks: ${sequence}${confirmation}.`;
+      `Checks: ${sequence}.`;
   }
 
   function renderDag(graph, stepNo) {
@@ -203,7 +233,8 @@
       const dead = Boolean(node.removed);
       const sel = state.selected === node.id;
       const current = node.created === stepNo ? " current" : "";
-      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}${current}" data-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(node.kind + " " + node.id)}">
+      const label = `${node.kind} ${node.id}${node.check ? `, check ${node.check}, parent ${node.parent}` : ""}`;
+      out += `<g class="dag-node${dead ? " dead" : ""}${sel ? " selected" : ""}${current}" data-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(label)}">
         <rect x="${pos.x - 12}" y="${pos.y - 12}" width="24" height="24" rx="5"
           fill="${dead ? "#f4f1ea" : color}" stroke="${sel ? "#161513" : color}" stroke-width="${sel ? 2.5 : 1.5}"/>
         <text x="${pos.x + 20}" y="${pos.y - 2}" class="dag-id">${esc(shortId(node.id))}</text>
@@ -244,8 +275,9 @@
     box.hidden = false;
     box.innerHTML = `<span class="kicker">${esc(node.kind)}</span>
       <code>${esc(node.id)}</code>
-      <p>Created in step ${node.created}${node.removed ? ", removed in step " + node.removed : ", still present"}.
-        ${node.parent ? "Derived from <code>" + esc(shortId(node.parent)) + "</code>" +
+      <p>Created in workflow step ${node.created}${node.removed ? ", removed in workflow step " + node.removed : ", still present"}.
+        ${node.check ? `Check ${esc(node.check)}. Inferred parent: <code>${esc(node.parent)}</code>.` :
+          node.parent ? "Derived from <code>" + esc(shortId(node.parent)) + "</code>" +
           (node.inferred ? " (parent inferred from event order)" : " (<code>PointCaptured.of</code>)") + "." : ""}
         ${node.events.length} events observed.</p>`;
   }
@@ -308,10 +340,16 @@
   }
 
   async function init() {
+    // Tab titles and transport controls can wrap at narrow widths or high zoom.
+    const controls = document.querySelector(".replay-controls");
+    new ResizeObserver(() => {
+      $("main").style.setProperty("--controls-height", `${controls.offsetHeight}px`);
+    }).observe(controls);
     try {
       const response = await fetch("assets/trace.json");
       if (!response.ok) throw new Error(response.status);
       trace = await response.json();
+      trace.steps = trace.steps.map((step) => ({ ...step, ...captions[step.id] }));
     } catch (error) {
       $("step-title").textContent = "Could not load the recording";
       $("step-narration").textContent =
@@ -330,7 +368,7 @@
       render();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.target.closest("input, select, textarea, button, a")) return;
+      if (e.target.closest("input, select, textarea, button, a, [role=region], [role=button]")) return;
       if (e.key === "ArrowRight") { stop(); go(state.index + 1); }
       if (e.key === "ArrowLeft") { stop(); go(state.index - 1); }
       if (e.key === " ") { e.preventDefault(); state.playing ? stop() : start(); }
