@@ -55,6 +55,34 @@ def journal(path, participants, **fields):
     path.write_text(json.dumps({**data, **fields}))
 
 
+def test_journal_validation_traverses_point_ids_linearly(tmp_path, monkeypatch):
+    from virtax_flow import fleet
+
+    visited = 0
+
+    class CountedPoints(dict):
+        def values(self):
+            nonlocal visited
+            for value in super().values():
+                visited += 1
+                yield value
+
+    n = 100
+    machines = [f"mch_{i}" for i in range(n)]
+    points = CountedPoints((mid, f"pnt_{i}") for i, mid in enumerate(machines))
+    data = dict(
+        version=1, cut_id="mine", machines=machines, phase="aborted", points=points,
+        removed=list(points.values()), removed_invalid=list(points.values()),
+        removed_unverified=list(points.values()),
+    )
+    path = tmp_path / "journal"
+    path.write_text("{}")
+    monkeypatch.setattr(fleet.json, "loads", lambda _: data)
+    visited = 0
+    assert fleet._read(path) is data
+    assert visited <= 8 * n, f"point IDs traversed {visited} times for {n} points"
+
+
 def test_durable_cut(fleet, monkeypatch):
     client, machines, path = fleet
     call = client.machine.call

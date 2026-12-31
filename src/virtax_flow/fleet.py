@@ -99,9 +99,10 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
             raise ValueError("invalid journal point id") from error
         if any(c.isspace() for c in checked):
             raise ValueError("invalid journal point id")
-    if len(set(points.values())) != len(points):
+    point_ids = set(points.values())
+    if len(point_ids) != len(points):
         raise ValueError("duplicate journal point")
-    for key, allowed in (("prepared", set(machines)), ("removed", set(points.values()))):
+    for key, allowed in (("prepared", set(machines)), ("removed", point_ids)):
         values = data.get(key, [])
         if (
             not isinstance(values, list)
@@ -113,7 +114,7 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
     if (
         not isinstance(invalid_removed, list)
         or any(
-            not isinstance(v, str) or v not in set(points.values())
+            not isinstance(v, str) or v not in point_ids
             for v in invalid_removed
         )
         or len(set(invalid_removed)) != len(invalid_removed)
@@ -124,7 +125,7 @@ def _read(path: Path, *, replacing: bool = False) -> dict[str, Any]:
     if (
         not isinstance(unverified_removed, list)
         or any(
-            not isinstance(v, str) or v not in set(points.values())
+            not isinstance(v, str) or v not in point_ids
             for v in unverified_removed
         )
         or len(set(unverified_removed)) != len(unverified_removed)

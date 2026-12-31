@@ -89,6 +89,7 @@ class Promotion:
             raise self._incomplete("rollback", error, reason) from error
         try:
             self.client.machine.stop(self.branch.id)
+            self.client.machine.until(self.branch.id, "stopped", timeout=60)
             self.client.machine.remove(self.branch.id, disks="all")
             for point_id in reversed(self.points):
                 self.client.point.remove(point_id)
@@ -107,6 +108,7 @@ class Promotion:
         try:
             _verify_route(self.client.port.get(self.port), self.candidate_target)
             self.client.machine.stop(self.production.id)
+            self.client.machine.until(self.production.id, "stopped", timeout=60)
             # The point freezes the old machine's disk; release it before
             # removing that machine.
             for point_id in reversed(self.points):
@@ -128,6 +130,7 @@ class Promotion:
             raise self._incomplete("rollback", error, reason) from error
         try:
             await self.client.machine.stop(self.branch.id)
+            await self.client.machine.until(self.branch.id, "stopped", timeout=60)
             await self.client.machine.remove(self.branch.id, disks="all")
             for point_id in reversed(self.points):
                 await self.client.point.remove(point_id)
@@ -142,6 +145,7 @@ class Promotion:
         try:
             _verify_route(await self.client.port.get(self.port), self.candidate_target)
             await self.client.machine.stop(self.production.id)
+            await self.client.machine.until(self.production.id, "stopped", timeout=60)
             for point_id in reversed(self.points):
                 await self.client.point.remove(point_id)
             await self.client.machine.remove(self.production.id, disks="all")
@@ -329,11 +333,15 @@ async def acanary(
             asyncio.create_task(attempt(label, plan, branch))
             for (label, plan), branch in zip(plans.items(), made, strict=True)
         ]
-        done, pending = await asyncio.wait(tasks, timeout=plan_timeout)
-        for task in pending:
-            task.cancel()
-        if pending:
-            await asyncio.gather(*pending, return_exceptions=True)
+        try:
+            done, _pending = await asyncio.wait(tasks, timeout=plan_timeout)
+        finally:
+            # Parent cancellation must stop and join plans before branches()
+            # can tear down the guests on which those plans are still running.
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
         outcomes = [task.result() for task in done if not task.cancelled()
                     and task.exception() is None]
         answered = {each.plan for each in outcomes}
