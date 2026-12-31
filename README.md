@@ -20,7 +20,7 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
 No install or cluster required (Python 3.10+). Expect `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`.
-The [offline verifier](#verify-evidence-offline) checks all 13 events in the [raw driver log (gzip)](docs/demo/concurrent-2026-12-30/raw-run.log.gz) against the [run JSON (gzip)](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz). These are operator-captured results, not external attestation. [Recorded CI test results](#tests): **1,503 collected; 1,496 passed on Python 3.10–3.11; 1,495 passed on Python 3.12–3.13** (version-specific skips below).
+The [offline verifier](#verify-evidence-offline) checks all 13 events in the [raw driver log (gzip)](docs/demo/concurrent-2026-12-30/raw-run.log.gz) against the [run JSON (gzip)](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz). These are operator-captured results, not external attestation. [Recorded CI test results](#tests): **1,516 collected; 1,509 passed on Python 3.10–3.11; 1,508 passed on Python 3.12–3.13** (version-specific skips below).
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -337,15 +337,15 @@ Everything here was written during the hackathon: the sync + async Python SDK; t
 
 ## Tests
 
-Recorded verification — [CI run 53030750192](https://github.com/tejas0111/virtax-python/actions/runs/53030750192) on commit `cb9bb08`: **1,503 tests collected; all jobs succeeded, including packaging; ruff and mypy clean**. Python **3.10: 1,496 passed, 6 skipped, 1 xfailed in 202.70 s**; Python **3.11: 1,496 passed, 6 skipped, 1 xfailed in 266.98 s**; Python **3.12: 1,495 passed, 7 skipped, 1 xfailed in 232.90 s**; Python **3.13: 1,495 passed, 7 skipped, 1 xfailed in 203.46 s**. The extra skip on 3.12–3.13 is the headless Chromium DOM check timing out, not a passing browser check. These are pytest suite runtimes, not the full `scripts/check.sh` gate runtime.
-The suite collected 1,503 tests without cluster credentials:
+Recorded verification — [CI run 53042280609](https://github.com/tejas0111/virtax-python/actions/runs/53042280609) on commit `fac7296`: **1,516 tests collected; all jobs succeeded, including packaging; ruff and mypy clean**. Python **3.10: 1,509 passed, 6 skipped, 1 xfailed in 211.06 s**; Python **3.11: 1,509 passed, 6 skipped, 1 xfailed in 230.13 s**; Python **3.12: 1,508 passed, 7 skipped, 1 xfailed in 206.78 s**; Python **3.13: 1,508 passed, 7 skipped, 1 xfailed in 179.49 s**. The extra skip on 3.12–3.13 is the headless Chromium DOM check timing out, not a passing browser check. These are pytest suite runtimes, not the full `scripts/check.sh` gate runtime.
+The suite collected 1,516 tests without cluster credentials:
 
 ```sh
 pytest -q
-# CI Python 3.10: 1496 passed, 6 skipped, 1 xfailed (202.70 s; 1503 collected)
-# CI Python 3.11: 1496 passed, 6 skipped, 1 xfailed (266.98 s; 1503 collected)
-# CI Python 3.12: 1495 passed, 7 skipped, 1 xfailed (232.90 s; 1503 collected)
-# CI Python 3.13: 1495 passed, 7 skipped, 1 xfailed (203.46 s; 1503 collected)
+# CI Python 3.10: 1509 passed, 6 skipped, 1 xfailed (211.06 s; 1516 collected)
+# CI Python 3.11: 1509 passed, 6 skipped, 1 xfailed (230.13 s; 1516 collected)
+# CI Python 3.12: 1508 passed, 7 skipped, 1 xfailed (206.78 s; 1516 collected)
+# CI Python 3.13: 1508 passed, 7 skipped, 1 xfailed (179.49 s; 1516 collected)
 ```
 
 A pytest plugin registers on install, so tests of code built on virtax need no fixture imports (`virtax_client`, `virtax_sandbox`, async variants).

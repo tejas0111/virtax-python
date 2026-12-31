@@ -43,12 +43,12 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Recorded verification — [CI run 53030750192](https://github.com/tejas0111/virtax-python/actions/runs/53030750192),
-commit `cb9bb08`: **1,503 collected; all jobs succeeded, including packaging; ruff and mypy clean**.
-Python **3.10: 1,496 passed, 6 skipped, 1 xfailed in 202.70 s**;
-Python **3.11: 1,496 passed, 6 skipped, 1 xfailed in 266.98 s**;
-Python **3.12: 1,495 passed, 7 skipped, 1 xfailed in 232.90 s**;
-Python **3.13: 1,495 passed, 7 skipped, 1 xfailed in 203.46 s**.
+Recorded verification — [CI run 53042280609](https://github.com/tejas0111/virtax-python/actions/runs/53042280609),
+commit `fac7296`: **1,516 collected; all jobs succeeded, including packaging; ruff and mypy clean**.
+Python **3.10: 1,509 passed, 6 skipped, 1 xfailed in 211.06 s**;
+Python **3.11: 1,509 passed, 6 skipped, 1 xfailed in 230.13 s**;
+Python **3.12: 1,508 passed, 7 skipped, 1 xfailed in 206.78 s**;
+Python **3.13: 1,508 passed, 7 skipped, 1 xfailed in 179.49 s**.
 The extra skip on 3.12–3.13 is the headless Chromium DOM check timing out,
 not a passing browser check. These are pytest suite runtimes.
 `./scripts/check.sh` runs the full gate separately;
@@ -204,9 +204,9 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 The README links technical claims to tests through
 [the claim-to-test map](../README.md#tests). The suite is
-hermetic. CI collected 1,503 tests without a cluster, root or KVM:
-1,496 passed, 6 skipped, 1 xfailed on Python 3.10–3.11;
-1,495 passed, 7 skipped, 1 xfailed on Python 3.12–3.13
+hermetic. CI collected 1,516 tests without a cluster, root or KVM:
+1,509 passed, 6 skipped, 1 xfailed on Python 3.10–3.11;
+1,508 passed, 7 skipped, 1 xfailed on Python 3.12–3.13
 (the extra Chromium timeout skip is described above). See
 `tests/test_cli.py` for explicit simulation and target selection. The trace
 verifier, film checks, proto parity (30/30 against official 0.1.27) and fake-plane SDK
