@@ -156,3 +156,13 @@
   .toggle input { width: 24px; height: 24px; }
   .scrub input[type="range"] { min-height: 44px; }
 }
+
+@media (max-width: 700px) {
+  /* Show every workflow label; a tall mobile control group must not obscure the replay. */
+  .replay-controls { position: static; }
+  .replay-page { --controls-height: calc(var(--header-height) + 16px); }
+  .step-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .step-tab { max-width: none; min-width: 0; min-height: 60px; padding: 10px; }
+  .step-tab .num { flex: none; }
+  .step-tab span:last-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}

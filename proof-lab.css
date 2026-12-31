@@ -144,6 +144,10 @@ code.inline { display: inline; padding: 0; background: none; font-size: 12px; }
 @media(max-width: 740px) {
   main, nav { width: min(94%, 560px); }
   nav, .sources { font-size: 12px; gap: 12px; min-height: 50px; }
+  header nav { flex-wrap: wrap; gap: 0 16px; padding: 8px 0; }
+  header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  header nav .brand { flex: none; white-space: nowrap; }
+  header nav a[download] { flex-basis: 100%; white-space: nowrap; }
   .brand { font-size: 14px; gap: 4px; }
   .intro br { display: inline; }
   h1 { font-size: clamp(31px, 9.5vw, 48px); margin-top: 6px; }

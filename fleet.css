@@ -60,11 +60,13 @@ dd { margin: 4px 0 16px; }
   .intro { padding-top: 10px; }
   .intro h1 span { display: block; margin-top: 8px; line-height: 1.08; }
   .notes { grid-template-columns: 1fr; }
-  .modes { gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .modes button { flex: 0 0 auto; white-space: nowrap; }
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-bottom: 8px; }
+  .modes button { white-space: normal; border: 1px solid var(--rule); border-radius: 4px; }
   button { font-size: 12px; padding: 6px 8px; min-height: 44px; }
   .console { padding: 14px 8px 0; border-radius: 0 0 5px 5px; font-size: 12px; }
-  table { font-size: clamp(10px, 2.85vw, 13px); }
+  .lane-scroll { overflow-x: auto; scrollbar-width: thin; }
+  .lane-scroll::before { content: 'Scroll horizontally for all phases →'; display: block; color: #cec7bc; padding-top: 12px; font-size: 11px; }
+  .lane-scroll table { min-width: 560px; font-size: 12px; }
   th:nth-child(2), th:last-child { width: 11%; }
   tbody { height: 144px; }
   tbody tr { height: 48px; }

@@ -56,6 +56,10 @@ p code, li code, .metric code, .label code { overflow-wrap: anywhere; }
 }
 .skip:focus { transform: translateY(0); }
 
+.release-proof { padding: 24px 0 32px; border-top: 1px solid var(--rule); }
+.release-proof p { max-width: 95ch; }
+.release-proof .method-note { font: 13px/1.7 var(--sans); color: var(--muted); }
+
 /* top nav ---------------------------------------------------------------- */
 
 .top {
