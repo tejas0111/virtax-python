@@ -276,7 +276,7 @@ not ours).
 
 ## Verification and limitations
 
-Recorded verification — full test suite: **1,464 passed, 6 skipped, 1 xfailed in about 220 s (1,471 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full check-script runtime. The local examples use fake point bookkeeping.
+Recorded verification — [CI run 53028040700](https://github.com/tejas0111/virtax-python/actions/runs/53028040700), commit `03956de`: **1,501 collected; Python 3.10–3.11: 1,494 passed, 6 skipped, 1 xfailed in about 200–208 s; Python 3.12–3.13: 1,493 passed, 7 skipped, 1 xfailed in about 194–224 s; all jobs succeeded; ruff and mypy clean**. The extra skip on 3.12–3.13 is the headless Chromium DOM check timing out, not a passing browser check. These are pytest suite runtimes, not the full check-script runtime. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`

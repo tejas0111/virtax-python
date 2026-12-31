@@ -111,7 +111,7 @@
         <code>python3 -B scripts/verify_evidence.py --film</code> checks the 29 Dec live-run film manifest
         and run JSON (<code>PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code>).
         <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/README.md">Coverage</a> &middot; <a href="https://github.com/tejas0111/virtax-python/blob/main/tests/test_verify_evidence.py">Tamper tests</a></p>
-      <p>Recorded full test suite: 1,464 passed, 6 skipped, 1 xfailed in about 220 s (1,471 collected); ruff and mypy clean. This is the pytest runtime, not the full check-script runtime.</p>
+      <p>Recorded full test suite: <a href="https://github.com/tejas0111/virtax-python/actions/runs/53028040700">CI run 53028040700</a>, commit <code>03956de</code>: 1,501 collected; Python 3.10–3.11: 1,494 passed, 6 skipped, 1 xfailed in about 200–208 s; Python 3.12–3.13: 1,493 passed, 7 skipped, 1 xfailed in about 194–224 s. All jobs succeeded; ruff and mypy clean. The extra skip on 3.12–3.13 is the headless Chromium DOM check timing out, not a passing browser check. These are pytest runtimes, not the full check-script runtime.</p>
       <h2>Run the examples</h2>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled fake control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>

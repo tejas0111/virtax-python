@@ -15,9 +15,9 @@
 | 28–42 | The app closes admission (27 busy refusals), drains active work and pauses writers. Both data guests take memory points behind one barrier before resuming. | [Fleet Cut and fresh writes](../concurrent-2026-12-30/REPORT.md#fleet-cut-and-fresh-writes), [coordinator](../../../src/virtax_flow/fleet.py) |
 | 42–47 | Restored IDs and payloads agree: all 41,984 pre-cut IDs plus 128 in the measured window, 42,112 per tier. | [Recorded results](verified.txt). The window includes return from the cut call. This does not guarantee inclusion of writes accepted after resume. |
 | 47–56 | Fresh servers on restored files accept 64 more orders with zero errors; 42,176 equal rows each. | [Fresh-process check](../concurrent-2026-12-30/REPORT.md#fleet-cut-and-fresh-writes), not continuity of a TCP session |
-| 56–68 | Offline verification, historical v11 test gate and six-second end card with repository, site and command. | [Verifier](../../../scripts/verify_evidence.py) checks three file hashes and matches 13 events against the run JSON. [v11 test gate](../../../README.md#tests): 1,464 passed, 6 skipped, 1 xfailed. |
+| 56–68 | Offline verification, historical v11 test gate and six-second end card with repository, site and command. | [Verifier](../../../scripts/verify_evidence.py) checks three file hashes and matches 13 events against the run JSON. The film's on-screen label records the 30 Dec v11 gate: 1,317 passed, 2 skipped, 1 xfailed (1,320 collected). See the [tests section](../../../README.md#tests) for current counts. |
 
-The film build checks [verifier stdout](verified.txt) from `python3 -B scripts/verify_evidence.py --concurrent --explain` against the recorded bundle. It does not rerun the cluster or the test suite.
+The film build checks [verifier stdout](verified.txt) from `python3 -B scripts/verify_evidence.py --concurrent --explain` against the recorded bundle. It does not rerun the cluster or the test suite. The frames retain the historical v11 run values, not current suite counts.
 
 ## Rendering and sound
 
