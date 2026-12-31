@@ -91,6 +91,7 @@ class TestMediaSanity:
         """ffprobe is optional on minimal CI runners; validate it when present."""
         import shutil
         import subprocess
+
         import pytest
         if shutil.which("ffprobe") is None:
             pytest.skip("ffprobe not installed on this runner")
