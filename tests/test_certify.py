@@ -6,6 +6,8 @@ All verdicts are derived from exercised runtime checks; the gate fails closed.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from virtax_flow.certify import CertifyVerdict, certify_point, certify_points
@@ -254,3 +256,150 @@ def test_certify_disk_timeout_handling(client, cluster):
     # If the fake succeeds, pass_ may be True; if it fails, pass_ is False.
     # The key is no exception escapes and cleanup_ok is set.
     assert isinstance(result.pass_, bool)
+
+
+def _detached_point(client, *, data=False):
+    """Leave only the caller's point/disks, not its original machine."""
+    mid = client.machine.create(client.image.oci("alpine").id, wait=True).id
+    if data:
+        disk = client.disk.create(1024**2, wait=True)
+        client.machine.plug(mid, client.machine.device.block("data", disk.id, mount_at="/data"))
+    client.machine.fs.write(mid, "/source.txt", "unchanged")
+    point = client.machine.capture(mid, wait=True)
+    client.machine.stop(mid)
+    client.machine.until(mid, "stopped")
+    client.machine.remove(mid)
+    return point
+
+
+@pytest.mark.parametrize("remove_fails", [False, True])
+@pytest.mark.parametrize("data", [False, True])
+def test_certify_setup_timeout_cleans_created_fork(client, monkeypatch, remove_fails, data):
+    point = _detached_point(client, data=data)
+    source_disks = {disk.id for disk in client.disk.list()}
+    original_until = client.machine.until
+    created = []
+
+    def timeout_running(mid, phase, **kwargs):
+        if phase == "running":
+            assert client.machine.get(mid).phase == "running"
+            created.append(mid)
+            raise TimeoutError("injected after create")
+        return original_until(mid, phase, **kwargs)
+
+    monkeypatch.setattr(client.machine, "until", timeout_running)
+    if remove_fails:
+        def fail_remove(*args, **kwargs):
+            raise RuntimeError("injected machine removal failure")
+        monkeypatch.setattr(client.machine, "remove", fail_remove)
+
+    result = certify_points(client, point_ids=[point.id], invariant=lambda *a: True,
+                            probe=lambda *a: True)
+    verdict = result.verdicts[0]
+    assert len(created) == 1  # Setup reached create and the real fake-plane machine exists.
+    assert not verdict.pass_ and "setup_failed" in verdict.reasons
+    assert "injected after create" in verdict.evidence["setup_reason"]
+    assert result.cleanup_ok is not remove_fails
+    assert verdict.evidence["cleanup_ok"] is not remove_fails
+    assert client.point.get(point.id).disks == point.disks
+    if remove_fails:
+        assert [m.id for m in client.machine.list()] == created
+        assert "cleanup_failed" in verdict.reasons
+        assert any("injected machine removal failure" in e
+                   for e in verdict.evidence["cleanup_errors"])
+    else:
+        assert client.machine.list() == []
+        assert {disk.id for disk in client.disk.list()} == source_disks
+
+
+def test_certify_multidisk_runs_checks_and_cleans_all_copies(client, monkeypatch):
+    point = _detached_point(client, data=True)
+    source_disks = {disk.id for disk in client.disk.list()}
+    calls = []
+    original_get = client.point.get
+
+    def data_first(pid):
+        found = original_get(pid)
+        return replace(found, disks=dict(sorted(found.disks.items(), reverse=True)))
+
+    monkeypatch.setattr(client.point, "get", data_first)
+
+    def check(c, mid, service, timeout):
+        assert c.machine.get(mid).phase == "running"
+        assert c.machine.fs.read_text(mid, "/source.txt") == "unchanged"
+        fork_point = c.machine.capture(mid, wait=True)
+        try:
+            assert set(fork_point.disks) == {"boot", "data"}
+            assert set(fork_point.disks.values()).isdisjoint(point.disks.values())
+        finally:
+            c.point.remove(fork_point.id)
+        calls.append(mid)
+        return True
+
+    result = certify_points(client, point_ids=[point.id], invariant=check, probe=check)
+    verdict = result.verdicts[0]
+    assert verdict.pass_, verdict
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert verdict.evidence["fresh_write"] == "passed"
+    assert "sha256" in verdict.digests
+    assert result.cleanup_ok
+    assert client.machine.list() == []
+    assert {disk.id for disk in client.disk.list()} == source_disks
+    assert [p.id for p in client.point.list()] == [point.id]
+    assert client.point.get(point.id).disks == point.disks
+
+
+@pytest.mark.parametrize("stage", ["copy", "ready"])
+@pytest.mark.parametrize("remove_fails", [False, True])
+def test_certify_partial_disk_setup_cleanup(client, monkeypatch, stage, remove_fails):
+    point = _detached_point(client, data=True)
+    source_disks = {disk.id for disk in client.disk.list()}
+    original = getattr(client.disk, stage)
+    calls = 0
+
+    def fail_second(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise TimeoutError(f"injected second disk {stage}")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(client.disk, stage, fail_second)
+    if remove_fails:
+        def fail_remove(disk):
+            assert disk not in source_disks
+            raise RuntimeError("injected disk removal failure")
+        monkeypatch.setattr(client.disk, "remove", fail_remove)
+    result = certify_points(client, point_ids=[point.id], invariant=lambda *a: True,
+                            probe=lambda *a: True)
+    verdict = result.verdicts[0]
+    assert not verdict.pass_ and "setup_failed" in verdict.reasons
+    assert result.cleanup_ok is not remove_fails
+    assert client.machine.list() == []
+    remaining = {disk.id for disk in client.disk.list()}
+    assert source_disks <= remaining
+    if remove_fails:
+        assert remaining - source_disks == set(verdict.evidence["copied_disks"].values())
+        assert "cleanup_failed" in verdict.reasons
+        assert len(verdict.evidence["cleanup_errors"]) == len(remaining - source_disks)
+    else:
+        assert remaining == source_disks
+    assert client.point.get(point.id).disks == point.disks
+
+
+@pytest.mark.parametrize("stage", ["invariant", "probe"])
+def test_certify_callback_error_contains_failure_and_cleans(client, stage):
+    point = _detached_point(client)
+    source_disks = {disk.id for disk in client.disk.list()}
+
+    def broken(*args):
+        raise RuntimeError("injected callback error")
+
+    checks = {"invariant": lambda *a: True, "probe": lambda *a: True}
+    checks[stage] = broken
+    result = certify_points(client, point_ids=[point.id], **checks)
+    verdict = result.verdicts[0]
+    assert not verdict.pass_ and f"{stage}_failed" in verdict.reasons
+    assert result.cleanup_ok
+    assert client.machine.list() == []
+    assert {disk.id for disk in client.disk.list()} == source_disks

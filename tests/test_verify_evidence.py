@@ -995,10 +995,93 @@ def test_rules_13_missing_remaining_raw_log_fails(tmp_path):
 def test_0127_bundle_pass(tmp_path):
     """The genuine 0.1.27/rules15 bundle verifies cleanly."""
     src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
-    report = verify(src)
+    report = verify(shutil.copytree(src, tmp_path / "bundle"))
     assert report["ok"] is True, f"Failures: {report['failures']}"
     assert report["build"] == "c4473dc9b62ba4b2"
     assert report["failures"] == {}
+
+
+def _rehash_0127(bundle):
+    sums = bundle / "SHA256SUMS"
+    sums.write_text("".join(
+        f"{hashlib.sha256((bundle / line.split()[1]).read_bytes()).hexdigest()}  "
+        f"{line.split()[1]}\n"
+        for line in sums.read_text().splitlines() if line.strip()
+    ))
+
+
+@pytest.mark.parametrize("mutation", [
+    "unequal", "accepted_false", "rejected", "exit_code", "parsed_empty",
+    "missing_tier", "empty_tier", "bad_integer", "parsed_mismatch",
+    "status", "pre_orders", "post_orders", "next_missing", "next_ledgers",
+    "next_result_missing", "next_exit_missing", "fleet_missing",
+])
+def test_0127_rejects_rehashed_restore_mutations(tmp_path, mutation):
+    """Self-consistent hashes cannot substitute for actual restore evidence."""
+    src = ROOT / "evidence/cluster-2026-12-31-0127"
+    dst = shutil.copytree(src, tmp_path / "bundle")
+    path = dst / "live-transaction-0127.json"
+    data = json.loads(path.read_text())
+    fleet = data["fleet"]
+    if mutation == "unequal":
+        fleet["ledgers"]["db"] = "1\n2\n"
+    elif mutation == "accepted_false":
+        fleet["next"]["accepted"] = False
+    elif mutation == "rejected":
+        fleet["next"]["result"] = "rejected"
+    elif mutation == "exit_code":
+        fleet["next"]["exit_code"] = 1
+    elif mutation == "parsed_empty":
+        fleet["parsed"] = {}
+    elif mutation == "missing_tier":
+        del fleet["ledgers"]["cache"]
+    elif mutation == "empty_tier":
+        fleet["ledgers"]["web"] = ""
+    elif mutation == "bad_integer":
+        fleet["ledgers"]["web"] = "not an order\n"
+    elif mutation == "parsed_mismatch":
+        fleet["parsed"]["cache"] = [1]
+    elif mutation == "status":
+        fleet["status"] = "failed"
+    elif mutation == "pre_orders":
+        fleet["pre_orders"] = [999]
+    elif mutation == "post_orders":
+        fleet["post_orders"] = [1]
+    elif mutation == "next_missing":
+        del fleet["next"]
+    elif mutation == "next_ledgers":
+        fleet["next"]["ledgers"]["cache"].pop()
+    elif mutation == "next_result_missing":
+        del fleet["next"]["result"]
+    elif mutation == "next_exit_missing":
+        del fleet["next"]["exit_code"]
+    elif mutation == "fleet_missing":
+        data["fleet"] = None
+    path.write_text(json.dumps(data))
+    _rehash_0127(dst)
+    result = verify(dst)
+    assert result["ok"] is False, mutation
+    assert "live-transaction-0127.json" in result["failures"], result
+    assert "SHA256SUMS" not in result["failures"], result
+
+
+@pytest.mark.parametrize("mutation", ["mixed_cluster_info", "fleet_cut"])
+def test_0127_preserves_other_semantic_rejections(tmp_path, mutation):
+    dst = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    if mutation == "mixed_cluster_info":
+        shutil.copyfile(EVIDENCE / "cluster-info.txt", dst / "cluster-info.txt")
+        failure = "conformance-0127.json"
+    else:
+        path = dst / "fleet-cut-0127.json"
+        data = json.loads(path.read_text())
+        data["status"] = "failed"
+        path.write_text(json.dumps(data))
+        _rehash_0127(dst)
+        failure = "fleet-cut-0127.json"
+    result = verify(dst)
+    assert result["ok"] is False
+    assert failure in result["failures"], result
+    assert "SHA256SUMS" not in result["failures"], result
 
 
 def test_0127_bundle_tamper_build(tmp_path):

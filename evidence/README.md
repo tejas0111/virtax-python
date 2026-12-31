@@ -204,11 +204,11 @@ Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 6 
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 
-A 158 s 1080p terminal film made from these captured outputs (typeset replay;
-waits omitted and labelled; one fresh `doctor` call) is at
-[`../docs/demo/real-cluster-proof.mp4`](../docs/demo/real-cluster-proof.mp4)
-with its [transcript](../docs/demo/real-cluster-proof-transcript.txt) and
-[provenance notes](../docs/demo/real-cluster-proof-notes.md).
+The 158 s terminal replay typesets these captured outputs (waits omitted and
+labelled; one fresh `doctor` call), rather than showing continuous footage.
+Its [transcript](../docs/demo/real-cluster-proof-transcript.txt) and
+[provenance notes](../docs/demo/real-cluster-proof-notes.md) are available in
+the repository; the video is not published here.
 
 ## What this does and does not establish
 

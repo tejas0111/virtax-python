@@ -134,14 +134,58 @@ def positive(n):
     return type(n) is int and n > 0
 
 
-def live(ind, fleet):
-    def parsed(raw):
-        require(set(raw) == set(TIERS), "invalid tiers")
-        result = {tier: list(map(int, raw[tier].splitlines())) for tier in TIERS}
-        for orders in result.values():
-            require(orders and orders == list(range(1, len(orders) + 1)), "invalid ledger")
-        return result
+def parsed(raw):
+    require(isinstance(raw, dict) and set(raw) == set(TIERS), "invalid tiers")
+    require(all(isinstance(raw[t], str) for t in TIERS), "ledgers must be strings")
+    result = {tier: list(map(int, raw[tier].splitlines())) for tier in TIERS}
+    for orders in result.values():
+        require(orders and orders == list(range(1, len(orders) + 1)), "invalid ledger")
+    return result
 
+
+def restored_fleet_0127(fleet):
+    """Validate restored contents and a fresh write, not just success flags."""
+    require(isinstance(fleet, dict), "fleet must be an object")
+    require(fleet.get("status") == "consistent", "fleet.status must be consistent")
+    require(fleet.get("consistent") is True, "fleet.consistent must be True")
+    restored = parsed(fleet.get("ledgers"))
+    orders = restored["web"]
+    require(all(restored[t] == orders for t in TIERS), "unequal restored ledgers")
+
+    def integer_orders(value):
+        return isinstance(value, list) and bool(value) and all(type(n) is int for n in value)
+
+    claimed = fleet.get("parsed")
+    require(
+        isinstance(claimed, dict) and set(claimed) == set(TIERS)
+        and all(integer_orders(claimed[t]) and claimed[t] == orders for t in TIERS),
+        "fleet.parsed must match restored ledgers",
+    )
+    pre, post = fleet.get("pre_orders"), fleet.get("post_orders")
+    require(integer_orders(pre) and pre == orders[:len(pre)], "lost pre-cut orders")
+    require(
+        integer_orders(post) and len(post) > len(orders)
+        and post == list(range(1, len(post) + 1)) and post[:len(orders)] == orders,
+        "invalid post-cut history",
+    )
+    fresh = fleet.get("next")
+    require(isinstance(fresh, dict), "fleet.next must be an object")
+    require("accepted" not in fresh or fresh["accepted"] is True, "next order not accepted")
+    require(fresh.get("result") in ("accepted", "success"), "next result not accepted")
+    require(type(fresh.get("exit_code")) is int and fresh["exit_code"] == 0,
+            "next exit_code must be zero")
+    order = orders[-1] + 1
+    require(type(fresh.get("order")) is int and fresh["order"] == order,
+            "invalid next order")
+    ledgers = fresh.get("ledgers")
+    require(
+        isinstance(ledgers, dict) and set(ledgers) == set(TIERS)
+        and all(integer_orders(ledgers[t]) and ledgers[t] == [*orders, order] for t in TIERS),
+        "next ledgers must append the fresh order on every tier",
+    )
+
+
+def live(ind, fleet):
     distinct(ind["points"], 2)
     snapshots = [parsed(raw) for raw in ind["ledgers"]]
     expect(ind, parsed=snapshots, next_point=ind["points"][-1])
@@ -2074,10 +2118,15 @@ def verify(directory, *, include_explanation=False):
                 )
             # fleet.consistent must be True
             fleet = live.get("fleet", {})
+            try:
+                restored_fleet_0127(fleet)
+            except (ValueError, TypeError, KeyError) as exc:
+                failures["live-transaction-0127.json"] = str(exc)
             if not isinstance(fleet, dict):
                 failures["live-transaction-0127.json"] = (
                     "fleet must be an object in live-transaction-0127.json"
                 )
+                fleet = {}
             elif fleet.get("consistent") is not True:
                 failures["live-transaction-0127.json"] = (
                     f"fleet.consistent expected True in live-transaction-0127.json, got {fleet.get('consistent')!r}"
@@ -2133,8 +2182,8 @@ def verify(directory, *, include_explanation=False):
                         )
                         break
             # Fleet pre_orders and post_orders must be non-empty
-            pre_orders = live.get("fleet", {}).get("pre_orders", [])
-            post_orders = live.get("fleet", {}).get("post_orders", [])
+            pre_orders = fleet.get("pre_orders", [])
+            post_orders = fleet.get("post_orders", [])
             if not isinstance(pre_orders, list) or len(pre_orders) == 0:
                 failures["live-transaction-0127.json"] = (
                     "fleet.pre_orders must be a non-empty array in live-transaction-0127.json"
@@ -2226,6 +2275,7 @@ def verify(directory, *, include_explanation=False):
                 failures["live-transaction-0127.json"] = (
                     "fleet must be an object in live-transaction-0127.json"
                 )
+                fleet = {}
             elif fleet.get("consistent") is not True:
                 failures["live-transaction-0127.json"] = (
                     f"fleet.consistent expected True in live-transaction-0127.json, got {fleet.get('consistent')!r}"
@@ -2281,8 +2331,8 @@ def verify(directory, *, include_explanation=False):
                         )
                         break
             # Fleet pre_orders and post_orders must be non-empty
-            pre_orders = live.get("fleet", {}).get("pre_orders", [])
-            post_orders = live.get("fleet", {}).get("post_orders", [])
+            pre_orders = fleet.get("pre_orders", [])
+            post_orders = fleet.get("post_orders", [])
             if not isinstance(pre_orders, list) or len(pre_orders) == 0:
                 failures["live-transaction-0127.json"] = (
                     "fleet.pre_orders must be a non-empty array in live-transaction-0127.json"
