@@ -76,3 +76,20 @@ dd { margin: 4px 0 16px; }
   #scrub { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Transport has a stable toolbar row instead of an orphaned speed control. */
+.controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.controls #scrub { grid-column: 1 / -1; }
+.controls #speed { margin: 0; }
+.controls button, .modes button { font-size: 14px; }
+.first-use { font: 14px/1.6 var(--sans); margin: 12px 0; color: var(--muted); }
+.intro { padding-top: 28px; }
+.intro h1 { font-size: clamp(44px, 5.6vw, 64px); line-height: 1.08; }
+.intro h1 span { font-size: .7em; }
+.source { font: 14px/1.6 var(--sans); }
+@media (max-width: 700px) {
+  .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .controls #restart { grid-column: 1 / 3; }
+  .controls button { font-size: 13px; }
+  .intro h1 span { font-size: .65em; }
+}

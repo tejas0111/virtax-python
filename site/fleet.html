@@ -4,49 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fleet Cut · virtax-flow</title>
-  <meta name="description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on the fake control plane.">
+  <meta name="description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on a simulated control plane.">
   <link rel="canonical" href="https://tejas0111.github.io/virtax-python/fleet.html">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tejas0111.github.io/virtax-python/fleet.html">
   <meta property="og:title" content="Fleet Cut · virtax-flow">
-  <meta property="og:description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on the fake control plane.">
+  <meta property="og:description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on a simulated control plane.">
   <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fleet Cut · virtax-flow">
-  <meta name="twitter:description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on the fake control plane.">
+  <meta name="twitter:description" content="Step through a three-machine Fleet Cut, a torn restore and a lost quiesce reply on a simulated control plane.">
   <meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="fleet.css">
   <script defer src="fleet.js"></script>
+<link rel="stylesheet" href="chrome.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-inner">
-    <a class="wordmark" href="index.html"><img src="assets/logo.svg" width="20" height="20" alt="">virtax<span class="signal">-</span>flow</a>
-    <nav aria-label="Main">
-      <a href="index.html">Overview</a><a href="fleet.html" aria-current="page">Fleet Cut</a>
-      <a href="replay.html">Bisect replay</a><a href="docs.html">Docs</a>
-      <a href="https://github.com/tejas0111/virtax-python">GitHub</a>
+    <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="22" height="22"><span>virtax<span class="signal">-</span>flow</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu <span aria-hidden="true">☰</span></button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <a href="proof-lab.html">Proof Lab</a>
+      <a href="index.html#how">How it works</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/tejas0111/virtax-python">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </header>
 <main id="main">
   <section class="intro">
-    <h1>Fleet Cut <span>— independent captures tear the stack.</span></h1>
-    <p class="sequence">Quiesce, capture, resume.</p>
+    <h1>Fleet Cut: <span>keep restored services in sync.</span></h1>
+    <p class="sequence">Pause writes. Checkpoint together. Resume.</p>
     <p>Writes between captures leave web, db and cache at different epochs: <strong>1, 2, 3</strong>. Fence writes across the stack and the points restore at <strong>3, 3, 3</strong>, even after the live machines reach <strong>4, 4, 4</strong>.</p>
   </section>
   <section aria-label="Fleet Cut player" id="player">
-    <p class="source">Recorded from a real run against the fake control plane · <a href="assets/fleet-demo.json" id="trace">Event JSON</a></p>
+    <p class="source">Recorded simulation · no live cluster · <a href="assets/fleet-demo.json" id="trace">Event JSON</a></p>
+    <p class="first-use">Choose a scenario, then step through the checkpoint.</p>
     <div class="modes" role="group" aria-label="Recording">
-      <button data-mode="independent" aria-pressed="false">Independent captures</button>
-      <button data-mode="fleet" aria-pressed="true">Fleet Cut</button>
-      <button data-mode="failure" aria-pressed="false">Prepare failure</button>
+      <button data-mode="independent" aria-pressed="false">Separate checkpoints</button>
+      <button data-mode="fleet" aria-pressed="true">Coordinated checkpoint</button>
+      <button data-mode="failure" aria-pressed="false">Quiesce failure</button>
       <button data-mode="rollback" aria-pressed="false">Capture failure</button>
     </div>
     <div class="console">
@@ -76,13 +80,13 @@
         <dt>capture-failed</dt><dd>Resume first, then remove owned points by default. Inspect uncertain outcomes separately; a label alone cannot prove ownership.</dd>
         <dt>resume-incomplete</dt><dd>Points are ready, but a resume failed. Check the affected guests before assuming writes are flowing.</dd>
       </dl>
-      <p>Guest commands must actually fence application writes. This recording shows fake-plane event order, not timing. A separate real-cluster Fleet Cut run restored real writers at fence epochs 168/88/9 and restored forks advanced to 169/89/10 after Resume (evidence/cluster-2026-12-26/fleet-cut.json).</p>
+      <p>Your guest commands must block new writes and drain active requests. This simulation shows event order, not cluster timing. For real-cluster results and their scope, <a href="index.html#result">verify the recorded SQLite workload</a>.</p>
       <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md">Read the Fleet Cut protocol →</a>
     </div>
   </section>
   <section class="runs">
     <h2>Run it yourself</h2>
-    <p>Captured output from two separate fake-plane runs. IDs and elapsed times vary.</p>
+    <p>Captured output from two separate simulated control-plane runs. IDs and elapsed times vary.</p>
     <div class="terminal"><pre tabindex="0" aria-label="Captured terminal output"><code><b>$ python examples/fleet_cut.py</b>
 fleet-cut ddc7d05dba0c4cc4a5d299ededbe07f8  consistent  0.401s
   mch_2a721fd10aee5b536017 -&gt; pnt_71028003e31079e3501c  prepared=True resumed=True
@@ -100,5 +104,10 @@ fleet-cut 445ef1b871ba4868aaa95c4ca73b081b  consistent  0.310s
     <p>Verify the player data: <code>python scripts/record_fleet_demo.py --verify</code></p>
   </section>
 </main>
+<footer class="site-footer">
+  <div><a class="maker" href="https://github.com/tejas0111">Built by Tejas (@tejas0111)</a><p>Independent community project · Apache-2.0</p></div>
+  <p>Built for the <a href="https://virtax.dev/hackathon/">virtax holiday hackathon</a>.<br>Protos from <a href="https://github.com/boxd-sh/virtax">boxd-sh/virtax</a> · Not an official virtax release.</p>
+</footer>
+<script src="main.js"></script>
 </body>
 </html>

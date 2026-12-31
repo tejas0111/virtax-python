@@ -1,9 +1,9 @@
 /* Interactive replay: a recorded run, step by step. */
 
 .replay-page { padding-bottom: 0; --controls-height: 118px; }
-.replay-hero { padding: 64px 0 32px; }
-.replay-hero h1 { font-size: clamp(52px, 9vw, 92px); }
-.replay-hero .lede { max-width: 58ch; }
+.replay-hero { padding: 32px 0 24px; }
+.replay-hero h1 { font-size: clamp(42px, 6vw, 72px); }
+.replay-hero .lede { max-width: 66ch; font-size: 19px; }
 .replay-hero code, .honest-badge code { font-size: 0.85em; }
 
 .honest-badge {
@@ -54,6 +54,9 @@
 .scrub { flex: 1; min-width: 180px; }
 .scrub input[type="range"] { flex: 1; accent-color: var(--signal); min-width: 80px; }
 .scrub output { min-width: 42px; color: var(--ink); }
+
+.step-tab, .btn, .speed, .scrub, .speed select { font-size: 14px; }
+.honest-badge { font: 14px/1.6 var(--sans); padding: 8px 0; margin-top: 14px; border: none; background: none; }
 
 .replay-grid {
   display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);

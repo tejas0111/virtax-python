@@ -1,0 +1,36 @@
+/* Shared navigation and closing, deliberately independent of player layouts. */
+html { --header-height: 77px; scroll-padding-top: calc(var(--header-height) + 16px); }
+.top { position: sticky; top: 0; z-index: 40; padding: 14px 24px; background: #f4f1eaf5; border-bottom: 1px solid #d6cfbf; backdrop-filter: blur(12px); }
+.top .top-inner { width: 100%; max-width: 1072px; margin: 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
+.top .wordmark { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; font: 600 16px/1.4 "IBM Plex Mono", monospace; letter-spacing: -.04em; color: #151412; text-decoration: none; }
+.wordmark .signal { color: #a83a12; }
+.top .site-nav { width: auto; min-height: 48px; margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; }
+.top .site-nav a { font: 500 14px/1.4 Inter, sans-serif; min-height: 48px; padding: 0; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: #5f584d; white-space: nowrap; }
+.top .site-nav a:hover, .top .site-nav a[aria-current="page"] { color: #a83a12; }
+.top .nav-toggle { display: none; }
+.site-footer { max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-top: 1px solid #d6cfbf; font: 13px/1.8 Inter, sans-serif; color: #5f584d; }
+.site-footer p { margin: 4px 0 0; }
+.site-footer .maker { font-weight: 600; font-size: 15px; color: #151412; }
+.skip { position: fixed; top: 8px; left: 8px; transform: translateY(-200%); background: #151412; color: #f4f1ea; padding: 10px 16px; z-index: 100; }
+.skip:focus { transform: translateY(0); }
+.nav-toggle:focus-visible, .site-nav a:focus-visible, .wordmark:focus-visible { outline: 2px solid #a83a12; outline-offset: 3px; }
+details > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-family: Inter, sans-serif; font-size: 14px; line-height: 1.5; font-weight: 500; }
+.docs-archive { margin: 24px 0; border-block: 1px solid #d6cfbf; }
+.docs-archive > p { font-size: 16px; }
+@media (max-width: 820px) {
+  .docs { padding-top: 28px; gap: 24px; }
+  .docs aside { display: flex; gap: 4px 18px; align-items: center; flex-wrap: wrap; }
+  .docs aside p { width: 100%; margin: 0; font-size: 12px; }
+  .docs aside a { min-height: 44px; padding: 0; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  html, html:has(.proof-hero) { --header-height: 65px; }
+  .top { padding: 10px 20px; display: block; }
+  .top .top-inner { gap: 8px; flex-wrap: wrap; }
+  .top .site-nav { flex-wrap: wrap; width: 100%; gap: 0 20px; }
+  .js .top .nav-toggle { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 44px; min-width: 84px; padding: 0 10px; font: 500 14px Inter, sans-serif; background: transparent; border: 1px solid #d6cfbf; border-radius: 5px; color: #151412; cursor: pointer; }
+  .js .top .site-nav { position: absolute; left: 0; right: 0; top: 100%; width: 100%; padding: 12px 20px 16px; background: #f4f1ea; border-bottom: 1px solid #d6cfbf; box-shadow: 0 12px 16px #1514120b; display: grid; grid-template-columns: 1fr 1fr; }
+  .js .top .site-nav:not(.is-open) { display: none; }
+  .top .site-nav a { font-size: 14px; min-height: 44px; }
+  .site-footer { padding: 28px 20px 40px; gap: 16px; }
+}

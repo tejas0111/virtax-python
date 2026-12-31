@@ -1,6 +1,6 @@
 # virtax-flow guest service: consistent capture hooks + in-guest state API
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The **28 Dec full bundle** uses **0.1.25 / rules 13**; the narrower **31 Dec current-release check** uses **0.1.27 / rules 15**. See [version and reproduction guide](REPRODUCE_ALL.md).
 
 This is a real **virtax guest service** (`[[cluster.guest_services]]`), not a
 script uploaded with `Fs/Write`. Virtax init starts it inside every `oci`

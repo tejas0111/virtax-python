@@ -170,3 +170,15 @@ code.inline { display: inline; padding: 0; background: none; font-size: 12px; }
   .chapters { grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr; }
   .note { font-size: 12px; }
 }
+
+/* Keep explanatory labels readable on a phone; the plot remains a visual aid. */
+.heading, .legend, .scale, .note, .cert-label, .cert-status, .feedback { font-size: 14px; }
+.intro p { font-size: 14px; }
+@media (max-width: 740px) {
+  .chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .chapters button { min-height: 48px; font-size: 14px; padding: 8px 4px; }
+  .heading, .legend, .scale, .eyebrow { font-size: 12px; }
+  .note, .intro p, article p, dl { font-size: 14px; }
+  .capture { display: inline; }
+  .heading { flex-wrap: wrap; row-gap: 4px; }
+}

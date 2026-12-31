@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1044" viewBox="0 0 720 1044" role="img" aria-labelledby="chart-title chart-desc">
-  <title id="chart-title">v11 proof — concurrent SQLite restores (30 Dec 2026)</title>
+  <title id="chart-title">Recorded SQLite restore results (30 Dec 2026)</title>
   <desc id="chart-desc">Spaced independent checkpoints restored 135/135/276 rows. Db-log repair reached 276/276/276. All five immediate trials diverged: 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774. Fleet Cut restored 42,112 equal rows per tier; fresh writes reached 42,176.</desc>
   <rect width="720" height="1044" fill="#f4f1ea"/>
-  <text x="36" y="40" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="24" font-weight="400" fill="#151412" text-anchor="start">v11 proof — concurrent SQLite restores</text>
+  <text x="36" y="40" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="24" font-weight="400" fill="#151412" text-anchor="start">Recorded SQLite restore results</text>
   <text x="36" y="62" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">Recorded 30 Dec 2026 · 8 concurrent clients · 3 SQLite WAL tiers · virtax 0.1.25</text>
   <line x1="36" y1="76" x2="684" y2="76" stroke="#d6cfbf" stroke-width="1"/>
   <text x="36" y="106" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="19" font-weight="400" fill="#151412" text-anchor="start">Independent checkpoints diverged in all 5 immediate trials</text>

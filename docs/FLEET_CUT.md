@@ -8,7 +8,7 @@ captures can straddle a transaction. Fleet Cut creates an interval in which all
 participating applications promise to hold their state still. Every capture
 starts and becomes ready inside that interval.
 
-## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
+## Full-bundle run — 28 December 2026 (virtax 0.1.25, rules 13)
 
 ### Did acknowledged orders survive?
 
@@ -92,7 +92,7 @@ before capture.
 **The real networked transaction run applies this drain.** The web tier checks
 `/run/tx.fence` on every order, writes `/run/tx.refused` and replies `busy` once
 the fence closes; the quiesce hook waits for that refusal *before* stopping the
-request loop. In the latest 28 Dec run, `transaction-fleet.json` records a
+request loop. In the 28 Dec run, `transaction-fleet.json` records a
 matched 1.914 s cut window with 10 acknowledgments and 1 `busy` refusal
 (restored ledgers include 8 of those 10 acknowledgments, 5,404 = 5,396 + 8,
 and every pre-snapshot acknowledgment; the other 2 are not in the restored
@@ -151,7 +151,7 @@ external non‑participants.
 
 ## Paired live benchmark
 
-In the latest 28 Dec run, ten trials ran on three real guests sharing one worker,
+In the 28 Dec run, ten trials ran on three real guests sharing one worker,
 with arm order alternating by trial (odd: independent then Fleet Cut; even:
 Fleet Cut then independent). First read after restore diverged in **4/10**
 independent pairs, while Fleet Cut showed **0/10 divergence (10/10 equal)**.
@@ -162,9 +162,11 @@ build `14b855de77d891b0`.
 **How to read it.** This is a first-read epoch metric on a small, fixed-order-alternating
 sample: independent restored forks keep running and their consumer may advance the epoch
 before the operator reads it, while Fleet Cut forks wait for Resume. It is therefore not a
-capture-time tear rate or a general consistency guarantee; the capture-time ledger evidence
-is the restored-ledger comparison in [TRANSACTION.md](TRANSACTION.md) (6 / 34 / 42 vs
-5,404 equal).
+capture-time tear rate or a general consistency guarantee. The restored-ledger
+comparison in [TRANSACTION.md](TRANSACTION.md) (6 / 34 / 42 vs 5,404 equal)
+also measures observed restored state, not isolated capture-time state: inherited
+application code can run before inspection. Symmetric read-only inspection
+before inherited execution remains a follow-up.
 
 Reproduce with `VIRTAX_API`, `VIRTAX_API_KEY` and the registered
 `virtax-flow` service:
@@ -473,7 +475,7 @@ removed by discovery.
 
 ## Recover after a coordinator crash
 
-In the latest 28 Dec run on build `14b855de77d891b0` (rules 13), three
+In the 28 Dec run on build `14b855de77d891b0` (rules 13), three
 **SIGKILL** drills recovered: the `preparing` drill in **0.55 s**, the
 `capturing` drill in **0.75 s**, and the `resuming` drill in **1.13 s**
 ([live evidence](../evidence/cluster-2026-12-28-0125/fleet-recovery-live.json)).

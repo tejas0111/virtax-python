@@ -1,4 +1,4 @@
-"""Guard docs and film against drifting from the latest 0.1.25 evidence JSON.
+"""Guard docs and film against drifting from the pinned 28 Dec 0.1.25 JSON.
 
 See: transaction-fleet.json, fleet-paired-benchmark.json, fork-continue-live.json,
 capacity-gate.json, scenes.json, README.md, site/index.html.
@@ -100,7 +100,10 @@ def test_cut_window():
     verification = (Path(__file__).resolve().parents[1] / "docs/VERIFICATION.md").read_text()
     assert "Guarantee boundary" in verification and "post-cut writes" in verification
     site = (Path(__file__).resolve().parents[1] / "site/index.html").read_text()
-    assert "Guarantee boundary" in site and "post-cut writes" in site
+    # Test the guarantee's substance, not the editorial heading used to introduce it.
+    assert "Your application must enforce the fence" in site
+    assert "admission closing at Quiesce" in site
+    assert "Writes accepted after Resume can be rolled back on restore" in site
 
 
 def test_fork_208_to_209_present():

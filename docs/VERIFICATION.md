@@ -106,7 +106,10 @@ payload-identical set across all three tiers and fresh processes on those files
 kept serving. **Limits:** one physical worker, two data guests (three logical
 tiers), a deliberately application-cooperative fence, and a small synthetic
 `payload`. The spaced arm is a deterministic baseline for the failure mode; the
-fair arm is five trials on one stream, not a frequency estimate. Recovery uses the db tier as a
+immediate arm is five trials on one stream, not a frequency estimate. Restored
+independent guests can execute before inspection, while Fleet Cut forks inherit
+a fence; these observations do not isolate capture-time corruption. See the
+[inspection boundary](CONCURRENT_SQLITE.md#inspection-boundary). Recovery uses the db tier as a
 single-writer durable redo log, not multi-master consensus.
 
 ## 3. Prior runs and simulations
@@ -227,7 +230,9 @@ JSON, the film manifest and both cluster bundles.
   admission, refuses new requests with `busy`, drains active requests and only
   then lets the guest-service hook stop it; without an admission fence, a
   `consistent` cut certifies the protocol, not transactional invariants. The
-  fair immediate control is five trials, not a frequency estimate; recovery is
+  immediate control is five trials, not a frequency estimate; inherited code
+  can run before inspection, so divergence is observed after restore, not
+  isolated at capture. Recovery is
   single-writer redo from the db tier, not multi-master consensus.
 - **Guarantee boundary — Fleet Cut scope.** It preserves every order acknowledged before admission
   closes at Quiesce; writes accepted after Resume are post-cut writes rolled

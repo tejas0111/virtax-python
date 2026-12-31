@@ -3,41 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SQLite proof lab · virtax-flow</title>
+<title>SQLite Proof Lab · virtax-flow</title>
 <meta name="description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
 <link rel="canonical" href="https://tejas0111.github.io/virtax-python/proof-lab.html">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tejas0111.github.io/virtax-python/proof-lab.html">
-<meta property="og:title" content="SQLite proof lab · virtax-flow">
+<meta property="og:title" content="SQLite Proof Lab · virtax-flow">
 <meta property="og:description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
 <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="SQLite proof lab · virtax-flow">
+<meta name="twitter:title" content="SQLite Proof Lab · virtax-flow">
 <meta name="twitter:description" content="Scrub through the recorded 30 Dec concurrent SQLite run. Compare independent checkpoints, db-log repair and Fleet Cut on three restored ledgers.">
 <meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <link rel="icon" href="assets/logo.svg">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="proof-lab.css">
 <script defer src="proof-lab.js"></script>
+<link rel="stylesheet" href="chrome.css">
 </head>
 <body>
-<header><nav aria-label="Site">
-  <a class="brand" href="index.html"><img alt="" src="assets/logo.svg" width="25" height="25">virtax-flow</a>
-  <a href="#verify">Verify offline</a>
-  <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/concurrent-2026-12-30/REPORT.md">Report ↗</a>
-  <a href="assets/v11-proof-certificate.json" download="v11-proof-certificate.json">Download proof certificate (JSON)</a>
-</nav></header>
-<main>
+<header class="top">
+  <div class="top-inner">
+    <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="22" height="22"><span>virtax<span class="signal">-</span>flow</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu <span aria-hidden="true">☰</span></button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <a href="proof-lab.html">Proof Lab</a>
+      <a href="index.html#how">How it works</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/tejas0111/virtax-python">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
   <div class="intro">
-    <div><div class="eyebrow">Proof lab &nbsp;/&nbsp; SQLite &nbsp;·&nbsp; 30 Dec 2026</div>
+    <div><div class="eyebrow">Proof Lab &nbsp;/&nbsp; SQLite &nbsp;·&nbsp; 30 Dec 2026</div>
     <h1>Will the ledgers match?</h1></div>
     <p>8 concurrent clients · 3 SQLite WAL tiers<span class="sep"> · </span><br>9 peak active requests · 230.917 s including cleanup</p>
   </div>
   <noscript>Enable JavaScript to scrub through the evidence, or read the linked report.</noscript>
   <section class="console" aria-label="Recorded SQLite run">
-    <div class="heading"><span><span class="capture">Recorded evidence · </span>Operator-captured · not live</span><span id="time"></span></div>
+    <div class="heading"><span><span class="capture">Recorded cluster run · </span>not live</span><span id="time"></span></div>
     <div class="display">
       <div class="plot">
         <div class="legend"><span>Rows per tier</span><span id="status"></span></div>
@@ -115,12 +123,12 @@
       <p>Operator-captured on one worker, not independently attested. The application cooperates with the fence. Recorded CI test results: 1,517 collected; 1,510 passed on Python 3.10–3.11; 1,509 passed on Python 3.12–3.13. <a href="docs.html">Full matrix and Chromium skip caveat</a>.</p>
     </div>
     <div>
-      <p><strong>Download proof certificate:</strong> <a href="assets/v11-proof-certificate.json" download="v11-proof-certificate.json">v11-proof-certificate.json</a></p>
+      <p><strong>Download evidence summary (JSON):</strong> <a href="assets/v11-proof-certificate.json" download="v11-proof-certificate.json">v11-proof-certificate.json</a></p>
       <p class="cert-label">Canonical SHA-256 over sorted-key JSON, excluding the <code class="inline">certificate_hash_sha256</code> field:</p>
 <!-- data-expected is the generator-verified hash from scripts/make_proof_certificate.py; proof-lab.js recomputes it from the JSON when served over http(s). -->
       <code id="cert-sha256" class="cert-hash" data-expected="89fcb014364295b04651974f78e4f0ea601b21c56caf6ee0d47d75f8b434b0a9">89fcb014364295b04651974f78e4f0ea601b21c56caf6ee0d47d75f8b434b0a9</code>
-      <p id="cert-status" class="cert-status" role="status" aria-live="polite">From the proof certificate generator.</p>
-      <button id="verify-offline" class="secondary" type="button">Verify offline</button>
+      <p id="cert-status" class="cert-status" role="status" aria-live="polite">Integrity hash of the downloadable evidence summary; not independent certification.</p>
+      <button id="verify-offline" class="secondary" type="button">Copy verification command</button>
       <code id="verify-command">python3 -B scripts/verify_evidence.py --concurrent --explain</code>
       <p id="verify-feedback" class="feedback" role="status" aria-live="polite"></p>
       <div class="sources">
@@ -131,5 +139,10 @@
     </div>
   </section>
 </main>
+<footer class="site-footer">
+  <div><a class="maker" href="https://github.com/tejas0111">Built by Tejas (@tejas0111)</a><p>Independent community project · Apache-2.0</p></div>
+  <p>Built for the <a href="https://virtax.dev/hackathon/">virtax holiday hackathon</a>.<br>Protos from <a href="https://github.com/boxd-sh/virtax">boxd-sh/virtax</a> · Not an official virtax release.</p>
+</footer>
+<script src="main.js"></script>
 </body>
 </html>

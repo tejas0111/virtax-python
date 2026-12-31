@@ -14,7 +14,7 @@ no errors).
 - **Independent control (spaced):** restored web/cache at **135** rows and db
   at **276** rows; of **154** orders acknowledged during the capture window,
   **145** were missing from web and **4** from db. All 126 pre-capture IDs survived.
-- **Fair immediate control:** **5/5** back-to-back pairs diverged without a
+- **Immediate control:** **5/5** back-to-back pairs diverged without a
   forced wait. Restored web/cache vs db rows: 921 vs 1,091; 8,938 vs 9,138;
   17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774. These are observations
   on one write stream, not an estimate of failure frequency.
@@ -37,6 +37,20 @@ no errors).
   restored SQLite files; a 64-order 8-thread client completed over the restored
   network path (`acked=64, errors=0`), leaving **42,176 / 42,176 / 42,176** equal
   rows.
+
+## Inspection boundary
+
+Independent restored guests can execute inherited application code before the
+driver stops them for inspection. Fleet Cut forks inherit the admission fence.
+Consequently these are **observed post-restore differences**, not an isolated
+measurement of capture-time corruption. This applies to both spaced and
+immediate controls; removing the forced gap does not remove that inspection
+asymmetry. A symmetric read-only inspection of copied disks before any inherited
+application execution remains a follow-up. The Fleet Cut equality and retained
+acknowledgment counts above are measured results, not a comparative failure rate.
+
+The JSON key `fair.trials` is a historical schema name, not a claim that this
+experiment controls every source of divergence.
 
 ## Retry semantics
 

@@ -1,14 +1,16 @@
 """Tests for the submission integrity checker.
 
-Tests verify the checker runs correctly and reports on the current tree.
-Some checks expect findings on this specific hackathon entry's tree.
+Tests verify the checker runs correctly and accepts the maintained public tree.
 """
 
 from __future__ import annotations
 
 import runpy
+import shutil
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = runpy.run_path(str(ROOT / "scripts/check_submission.py"))
@@ -115,14 +117,9 @@ class TestNoSecrets:
 
 
 class TestMainIntegration:
-    """Integration: main() should find the expected issues on this tree."""
+    """A public-doc regression must fail the submission gate."""
 
-    def test_main_finds_expected_issues(self):
-        """main() should detect pre-existing issues (tracked junk, broken links) on this tree."""
-        # On this hackathon entry tree, we expect some failures from pre-existing content.
-        # The key thing is that it exits with non-zero when issues found,
-        # and zero when no issues (which would require a perfectly clean tree).
-        result = main()
-        # On this tree with pre-existing junk/broken links, should be FAIL (nonzero)
-        # But we don't assert specific value - just that it runs and produces output
-        assert result == 0 or result == 1  # valid exit codes
+    @pytest.mark.skipif(not shutil.which("ffprobe"), reason="full submission gate needs ffprobe")
+    def test_main_accepts_current_deliverables(self):
+        """Required files, links, evidence, media and hygiene must all pass."""
+        assert main() == 0

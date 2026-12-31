@@ -316,15 +316,44 @@ def test_proof_lab_invalid_then_valid_preserves_table(tmp_path):
 def test_current_launch_film_labels_describe_recorded_evidence():
     index = (ROOT / "site/index.html").read_text()
     hero = index.split('<section id="film"', 1)[1].split('</section>', 1)[0]
-    assert "MOTION RECONSTRUCTION OF RECORDED EVIDENCE · 68 s" in hero
+    assert "68-second walkthrough · Animated from a recorded run." in hero
+    assert 'class="overlay-badge"' not in hero
     for name in ("launch-film.mp4", "launch-film-poster.jpg", "launch-film.vtt"):
         assert f'assets/{name}' in hero
     assert index.count('<source src="assets/launch-film.mp4"') == 1
-    assert "Restore your app without losing acknowledged orders." in index
+    assert "Restore services to the same point." in index
     assert "not capture-time corruption or superiority" in index
-    assert "Strict four-report evidence bundle" in index
+    assert "provides the capture-time evidence" not in index
+    assert "not isolated capture-time consistency" in index
+    assert "Latest release: four-report evidence bundle" in index
     assert "0.1.27 / rules 15" in index
     assert 'id="live-recording"' in index
+
+
+def test_polished_site_navigation_credit_and_scope():
+    for name in ("index", "docs", "proof-lab", "fleet", "replay"):
+        page = (ROOT / "site" / f"{name}.html").read_text()
+        assert 'aria-controls="site-nav"' in page
+        assert 'aria-expanded="false"' in page
+        assert '<nav id="site-nav"' in page
+        assert '<a href="proof-lab.html">Proof Lab</a>' in page
+        assert 'href="index.html#how">How it works</a>' in page
+        assert 'href="https://github.com/tejas0111">Built by Tejas (@tejas0111)</a>' in page
+        assert 'href="chrome.css"' in page
+        assert '<script src="main.js"></script>' in page
+    index = (ROOT / "site/index.html").read_text()
+    assert 'class="result-summary"' in index
+    assert 'class="proof-chart"' not in index
+    assert "All 41,984 pre-cut acknowledgments retained in this run." in index
+    assert "42,112 each" in index and "42,176 rows" in index
+    assert "Your app must pause new writes and finish active ones." in index
+    assert "Writes accepted after Resume can be rolled back on restore." in index
+    assert "171 → 183" in index and "Order 209 accepted" in index
+    lab = (ROOT / "site/proof-lab.html").read_text()
+    assert '>Copy verification command</button>' in lab
+    assert "Download evidence summary (JSON)" in lab
+    for name in ("fleet", "replay"):
+        assert "Recorded simulation · no live cluster" in (ROOT / "site" / f"{name}.html").read_text()
 
 
 def test_primary_live_film_and_site_copy_are_synced():

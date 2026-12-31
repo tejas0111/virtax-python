@@ -1,6 +1,10 @@
 # Measured numbers
 
-## Latest run — 28 December 2026 (virtax 0.1.25, build `14b855de77d891b0`, rules 13)
+The tables below are the **28 Dec full-bundle measurements**, not the current
+release check. For **31 Dec 0.1.27 / rules 15** compatibility/transaction/recovery
+evidence and the separate **30 Dec concurrent workload**, see [Reproduce all](REPRODUCE_ALL.md).
+
+## Full-bundle run — 28 December 2026 (virtax 0.1.25, build `14b855de77d891b0`, rules 13)
 
 Single-node KVM host (8 vCPU / 32 GiB), 2 members (`worker-0` + `ingress-0`),
 one worker. Verified offline as 24 JSON files, including the rules-13

@@ -9,7 +9,7 @@ description = "Coordinated Fleet Cut checkpoints and offline restore-evidence ve
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-authors = [{ name = "virtax-python contributors" }]
+authors = [{ name = "Tejas (@tejas0111)" }]
 keywords = ["virtax", "virtualization", "grpc", "sdk", "microvm", "checkpoint", "restore", "pytest"]
 classifiers = [
   "Development Status :: 3 - Alpha",

@@ -205,7 +205,7 @@ python scripts/verify_evidence.py --dir .
 ```
 
 For the latest **28 Dec 2026** run (virtax 0.1.25, rules 13), see the
-[latest-run procedure](REPRODUCE_ALL.md#latest-run--28-december-2026-virtax-0125-rules-13),
+[28 Dec full-bundle procedure](REPRODUCE_ALL.md#full-24-report-run--28-december-2026-virtax-0125-rules-13),
 which also documents `python3 scripts/make_manifest.py` (operator-run integrity
 hashes, not an external attestation).
 

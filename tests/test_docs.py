@@ -36,6 +36,35 @@ def test_the_readme_branches_example():
     exec(compile(marked(README, "branches"), "README.md", "exec"), {})
 
 
+def test_named_author_and_public_entry_points():
+    credit = "Built by Tejas ([@tejas0111](https://github.com/tejas0111))"
+    assert credit in README.split("## The recorded result", 1)[0]
+    assert credit in README.split("## Authors and credits", 1)[1]
+    for name in ("CONTRIBUTING.md", "SUBMISSION.md"):
+        assert credit in (ROOT / name).read_text()
+    assert 'authors = [{ name = "Tejas (@tejas0111)" }]' in (ROOT / "pyproject.toml").read_text()
+    for text in (README, (ROOT / "SUBMISSION.md").read_text()):
+        assert "https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4" in text
+        assert "https://tejas0111.github.io/virtax-python/assets/launch-film.mp4" in text
+        assert "https://tejas0111.github.io/virtax-python/proof-lab.html" in text
+        assert "not live telemetry" in text
+    assert len((ROOT / "SUBMISSION.md").read_text().splitlines()) <= 180
+
+
+def test_integration_reference_uses_real_fence_api():
+    guide = (ROOT / "docs/INTEGRATION.md").read_text()
+    namespace: dict = {}
+    exec(compile(marked(guide, "fence"), "docs/INTEGRATION.md", "exec"), namespace)
+    assert namespace["fence"].admit().allowed
+    assert "does not change a server's in-memory gate" in guide
+    for path in (
+        "examples/fleet_cut.py", "examples/transaction_fence.py",
+        "examples/transaction_fleet.py", "scripts/live_fork_continue.py",
+        "scripts/live_fleet_recovery.py",
+    ):
+        assert path in guide and (ROOT / path).is_file()
+
+
 def test_the_tutorial_runs_as_one_program():
     source = "\n".join(python_blocks(TUTORIAL))
     namespace: dict = {}
