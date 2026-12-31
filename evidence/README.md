@@ -199,8 +199,8 @@ files after the twelve reports are explicitly labelled below.
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 3 skipped**
-(the two cluster tests); the v11 gate recorded **1,423 passed, 3 skipped,
+Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 6 skipped**
+(the two cluster tests); the v11 gate recorded **1,425 passed, 6 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

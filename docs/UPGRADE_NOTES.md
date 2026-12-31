@@ -124,7 +124,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Full test suite:** **1,423 passed, 3 skipped, 1 xfailed in 171.41 s (1,427 collected); ruff and mypy clean**, with
+- **Full test suite:** **1,425 passed, 6 skipped, 1 xfailed in 237.44 s (1,432 collected); ruff and mypy clean**, with
   `virtax==0.1.27` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23

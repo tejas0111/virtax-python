@@ -39,8 +39,8 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Recorded verification — full test suite: **1,423 passed, 3 skipped, 1 xfailed in
-171.41 s (1,427 collected); ruff and mypy clean**. This is the pytest suite runtime.
+Recorded verification — full test suite: **1,425 passed, 6 skipped, 1 xfailed in
+237.44 s (1,432 collected); ruff and mypy clean**. This is the pytest suite runtime.
 `./scripts/check.sh` runs the full gate separately;
 `make verify` also checks all four evidence sets.
 
@@ -194,7 +194,7 @@ though the pool still fits. This is a local fixture, not a cluster measurement.
 
 The README links technical claims to tests through
 [the claim-to-test map](../README.md#tests). The suite is
-hermetic. 1,423 passed, 3 skipped, 1 xfailed without a cluster, root or KVM. See
+hermetic. 1,425 passed, 6 skipped, 1 xfailed without a cluster, root or KVM. See
 `tests/test_cli.py` for explicit simulation and target selection. The trace
 verifier, film checks, proto parity (30/30 against official 0.1.27) and fake-plane SDK
 differential are part of `./scripts/check.sh`, which unsets `VIRTAX_API`,
