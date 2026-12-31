@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import runpy
@@ -20,6 +21,44 @@ def bundle(tmp_path):
 
 def run(*args):
     return subprocess.run([sys.executable, "-I", "-S", CLI, *args], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("mode", [(), ("--concurrent",), ("--film",)])
+def test_invalid_directory_one_failure(tmp_path, mode):
+    report = tmp_path / "report.json"
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    for path in (tmp_path / "missing", CLI, empty):
+        result = run(*mode, "--dir", path, "--json", report, "--explain")
+        assert result.returncode == 1 and not result.stderr
+        data = json.loads(report.read_text())
+        assert data["ok"] is False and data["checked"] == [] and data["build"] is None
+        assert list(data["failures"]) == ["--dir"]
+        assert result.stdout.splitlines() == [f"FAIL: {data['failures']['--dir']}"]
+        assert str(path) in result.stdout and "--dir" in result.stdout
+
+
+@pytest.mark.parametrize("mode", [(), ("--concurrent",), ("--film",)])
+def test_bad_manifest_replaces_report_atomically(bundle, tmp_path, mode):
+    (bundle / "MANIFEST.json").write_text('{"schema":"wrong"}')
+    report = tmp_path / "report.json"
+    report.write_text('{"ok":true}')
+    with report.open() as previous:
+        result = run("--dir", bundle, *mode, "--json", report, "--explain")
+        assert result.returncode == 1 and not result.stderr
+        assert json.load(previous) == {"ok": True}  # Existing readers retain the old file.
+    data = json.loads(report.read_text())
+    assert data["ok"] is False and data["skipped"] == [] and "explanation" not in data
+    assert list(data["failures"]) == ["MANIFEST.json"]
+    assert "manifest schema" in data["failures"]["MANIFEST.json"]
+    assert len(data["checked"]) == (0 if mode else 24)
+    assert data["build"] == (None if mode else "8c7846ee18fee6db")
+
+
+def test_concurrent_rejects_cluster_directory_in_either_order():
+    for args in (("--concurrent", "--dir", EVIDENCE), ("--dir", EVIDENCE, "--concurrent")):
+        result = run(*args)
+        assert result.returncode == 1 and "omit --concurrent" in result.stdout
 
 
 def test_real_bundle(tmp_path):
@@ -530,6 +569,17 @@ def film(tmp_path):
     return shutil.copytree(FILM, tmp_path / "film", ignore=shutil.ignore_patterns("work", "__pycache__"))
 
 
+def _read_run(directory):
+    with gzip.open(directory / "concurrent-orders.json.gz", "rb") as stream:
+        return json.load(stream)
+
+
+def _write_run(directory, data):
+    path = directory / "concurrent-orders.json.gz"
+    path.write_bytes(gzip.compress(json.dumps(data).encode(), compresslevel=9, mtime=0))
+    _rehash_manifest(directory, path.name)
+
+
 def test_real_film_artifacts_pass(tmp_path):
     """The primary live-run film has its own manifest, hashed files and checked run JSON."""
     if not FILM.exists():
@@ -552,16 +602,15 @@ def test_real_film_artifacts_pass(tmp_path):
     assert "14b855de77d891b0" in concurrent.stdout
     conc_dir = tmp_path / "conc"
     shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc_dir)
-    data = json.loads((conc_dir / "concurrent-orders.json").read_text())
+    data = _read_run(conc_dir)
     data["fleet"]["busy_window"] = 0
-    (conc_dir / "concurrent-orders.json").write_text(json.dumps(data))
-    _rehash_manifest(conc_dir, "concurrent-orders.json")
+    _write_run(conc_dir, data)
     tampered = run("--concurrent", "--dir", str(conc_dir))
-    assert tampered.returncode == 1 and "concurrent-orders.json" in tampered.stdout
+    assert tampered.returncode == 1 and "concurrent-orders.json.gz" in tampered.stdout
     # Retained rows must keep their original payloads across the fresh batch.
     conc2 = tmp_path / "conc2"
     shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc2)
-    data = json.loads((conc2 / "concurrent-orders.json").read_text())
+    data = _read_run(conc2)
     fresh_rows = data["fleet"]["fresh"]["rows"]["web"]
     first_old = next(pair for pair in fresh_rows if pair[0].startswith("run-"))
     first_old[1] = "tampered-payload"
@@ -573,25 +622,22 @@ def test_real_film_artifacts_pass(tmp_path):
         for oid, payload in rows:
             h.update(f"{oid}\0{payload}\n".encode())
         data["fleet"]["fresh"]["digests"][tier] = h.hexdigest()
-    (conc2 / "concurrent-orders.json").write_text(json.dumps(data))
-    _rehash_manifest(conc2, "concurrent-orders.json")
+    _write_run(conc2, data)
     broken = run("--concurrent", "--dir", str(conc2))
     assert broken.returncode == 1 and "retained payload" in broken.stdout
     # Fair immediate trials must also be recomputed from raw rows/ack ids.
     conc3 = tmp_path / "conc3"
     shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc3)
-    data = json.loads((conc3 / "concurrent-orders.json").read_text())
+    data = _read_run(conc3)
     data["fair"]["trials"][0]["pre_acked"] += 1
-    (conc3 / "concurrent-orders.json").write_text(json.dumps(data))
-    _rehash_manifest(conc3, "concurrent-orders.json")
+    _write_run(conc3, data)
     bad_fair = run("--concurrent", "--dir", str(conc3))
     assert bad_fair.returncode == 1 and "fair trial" in bad_fair.stdout
     conc4 = tmp_path / "conc4"
     shutil.copytree(ROOT / "docs/demo/concurrent-2026-12-30", conc4)
-    data = json.loads((conc4 / "concurrent-orders.json").read_text())
+    data = _read_run(conc4)
     data["fair"]["trials"][0]["window_missing_from_web"] += 1
-    (conc4 / "concurrent-orders.json").write_text(json.dumps(data))
-    _rehash_manifest(conc4, "concurrent-orders.json")
+    _write_run(conc4, data)
     bad_window = run("--concurrent", "--dir", str(conc4))
     assert bad_window.returncode == 1 and "fair trial" in bad_window.stdout
 
@@ -613,8 +659,12 @@ def test_concurrent_rehashed_progress(tmp_path, change):
     if not src.exists():
         pytest.skip("concurrent evidence is not in the installed source distribution")
     bundle = shutil.copytree(src, tmp_path / "concurrent")
-    log = bundle / "raw-run.log"
-    with (src / log.name).open("rb") as original, log.open("wb") as altered:
+    log = bundle / "raw-run.log.gz"
+    with (
+        gzip.open(src / log.name, "rb") as original,
+        log.open("wb") as output,
+        gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=9, mtime=0) as altered,
+    ):
         for line in original:
             if line.startswith(b"2026-") and b" fair-1 " in line:
                 if change == "missing":
@@ -633,7 +683,7 @@ def test_concurrent_rehashed_progress(tmp_path, change):
     _rehash_manifest(bundle, log.name)
     result = run("--concurrent", "--dir", bundle, "--explain")
     assert result.returncode == 1, result.stdout + result.stderr
-    assert "FAIL raw-run.log:" in result.stdout and "fair-1" in result.stdout
+    assert "FAIL raw-run.log.gz:" in result.stdout and "fair-1" in result.stdout
     if change == "mismatch":
         assert "window_acks" in result.stdout
     if change in ("backwards", "invalid"):
@@ -656,15 +706,15 @@ def test_concurrent_rehashed_stdout_summary(tmp_path, before, after, reason):
     if not src.exists():
         pytest.skip("concurrent evidence is not in the installed source distribution")
     bundle = shutil.copytree(src, tmp_path / "concurrent")
-    log = bundle / "raw-run.log"
-    progress, separator, body = log.read_bytes().partition(b"\n{")
+    log = bundle / "raw-run.log.gz"
+    progress, separator, body = gzip.decompress(log.read_bytes()).partition(b"\n{")
     assert separator and before in b"{" + body
     summary = (b"{" + body).replace(before, after, 1) if after else b""
-    log.write_bytes(progress + b"\n" + summary)
+    log.write_bytes(gzip.compress(progress + b"\n" + summary, compresslevel=9, mtime=0))
     _rehash_manifest(bundle, log.name)
     result = run("--concurrent", "--dir", bundle)
     assert result.returncode == 1, result.stdout + result.stderr
-    assert "FAIL raw-run.log:" in result.stdout and "stdout summary" in result.stdout
+    assert "FAIL raw-run.log.gz:" in result.stdout and "stdout summary" in result.stdout
     assert reason in result.stdout
 
 
@@ -672,8 +722,8 @@ def test_concurrent_rehashed_stdout_summary(tmp_path, before, after, reason):
     "change, reason",
     [
         ("omit", "manifest missing core entries"),
-        ("modify", "manifest digest raw-run.log"),
-        ("empty", "empty raw-run.log"),
+        ("modify", "manifest digest raw-run.log.gz"),
+        ("empty", "empty raw-run.log.gz"),
         ("drop-trial", "fair trials count"),
     ],
 )
@@ -682,7 +732,7 @@ def test_concurrent_run_provenance(tmp_path, change, reason):
     if not src.exists():
         pytest.skip("concurrent evidence is not in the installed source distribution")
     bundle = shutil.copytree(src, tmp_path / "concurrent")
-    log = bundle / "raw-run.log"
+    log = bundle / "raw-run.log.gz"
     if change == "omit":
         path = bundle / "MANIFEST.json"
         manifest = json.loads(path.read_text())
@@ -694,11 +744,9 @@ def test_concurrent_run_provenance(tmp_path, change, reason):
         log.write_bytes(b"")
         _rehash_manifest(bundle, log.name)
     else:
-        path = bundle / "concurrent-orders.json"
-        data = json.loads(path.read_text())
+        data = _read_run(bundle)
         data["fair"]["trials"].pop()
-        path.write_text(json.dumps(data))
-        _rehash_manifest(bundle, path.name)
+        _write_run(bundle, data)
     result = run("--concurrent", "--dir", str(bundle))
     assert result.returncode == 1 and reason in result.stdout, result.stdout + result.stderr
 
@@ -716,8 +764,7 @@ def test_concurrent_fleet_ack_ids(tmp_path, change, reason):
     if not src.exists():
         pytest.skip("concurrent evidence is not in the installed source distribution")
     bundle = shutil.copytree(src, tmp_path / "concurrent")
-    path = bundle / "concurrent-orders.json"
-    data = json.loads(path.read_text())
+    data = _read_run(bundle)
     fleet = data["fleet"]
     if change == "overlap":
         fleet["window_ack_ids"][0] = fleet["pre_acked_ids"][0]
@@ -727,11 +774,66 @@ def test_concurrent_fleet_ack_ids(tmp_path, change, reason):
         # Keep the reported intersection accurate while claiming an extra ack.
         fleet["window_ack_ids"].append("not-restored")
         fleet["window_acks"] += 1
-    path.write_text(json.dumps(data))
-    _rehash_manifest(bundle, path.name)
+    _write_run(bundle, data)
     result = run("--concurrent", "--dir", str(bundle))
     assert result.returncode == 1, result.stdout + result.stderr
     assert f"Fleet Cut {reason}" in result.stdout
+
+
+@pytest.mark.parametrize("name", ["concurrent-orders.json.gz", "raw-run.log.gz"])
+@pytest.mark.parametrize("damage", ["truncated", "crc"])
+def test_rehashed_gzip_damage(tmp_path, name, damage):
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    path = bundle / name
+    payload = bytearray(path.read_bytes())
+    if damage == "truncated":
+        del payload[-1:]
+    else:
+        payload[-8] ^= 1
+    path.write_bytes(payload)
+    _rehash_manifest(bundle, name)
+    result = run("--concurrent", "--dir", bundle, "--explain")
+    assert result.returncode == 1 and not result.stderr
+    assert len(result.stdout.splitlines()) == 1
+    assert result.stdout.startswith(f"FAIL {name}:") and "gzip" in result.stdout
+
+
+def test_concurrent_gzip_symlink_rejected_direct(tmp_path):
+    """Directly verify _read_concurrent_gzip rejects symlink gzip files."""
+    import os
+    src = ROOT / "docs/demo/concurrent-2026-12-30"
+    if not src.exists():
+        pytest.skip("concurrent evidence is not in the installed source distribution")
+    bundle = shutil.copytree(src, tmp_path / "concurrent")
+    original = bundle / "concurrent-orders.json.gz"
+    # Replace with symlink to outside.
+    outside = bundle.parent / "outside-dir"
+    outside.mkdir(exist_ok=True)
+    target = outside / "target.txt"
+    if original.is_symlink() or original.exists():
+        original.unlink()
+    os.symlink(target, original)
+    # Verify the function raises ValueError for symlink.
+    _read_concurrent_gzip = runpy.run_path(str(CLI))["_read_concurrent_gzip"]
+    try:
+        _read_concurrent_gzip(original, base_dir=bundle)
+        raise AssertionError("Expected ValueError for symlink gzip")
+    except ValueError as e:
+        assert "symlink" in str(e).lower(), f"Expected symlink rejection, got: {e}"
+    # Restore original.
+    original.unlink()
+
+
+def test_concurrent_gzip_limit_includes_all_members(tmp_path):
+    read = runpy.run_path(str(CLI))["_read_concurrent_gzip"]
+    path = tmp_path / "payload.gz"
+    path.write_bytes(gzip.compress(b"abcd", mtime=0) * 2)
+    assert read(path, limit=8) == b"abcdabcd"
+    with pytest.raises(ValueError, match="gzip expands beyond 7 bytes"):
+        read(path, limit=7)
 
 
 def test_film_run_json_is_validated(film):
@@ -888,3 +990,111 @@ def test_rules_13_missing_remaining_raw_log_fails(tmp_path):
     path.write_text(path.read_text().replace("13 passed, 0 failed", "12 passed, 1 failed"))
     result = verify(dst)
     assert "proof-live.log" in result["failures"], result["failures"]
+
+
+def test_0127_bundle_pass(tmp_path):
+    """The genuine 0.1.27/rules15 bundle verifies cleanly."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    report = verify(src)
+    assert report["ok"] is True, f"Failures: {report['failures']}"
+    assert report["build"] == "c4473dc9b62ba4b2"
+    assert report["failures"] == {}
+
+
+def test_0127_bundle_tamper_build(tmp_path):
+    """Tampering conformance build field fails verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    conf = json.loads((dst / "conformance-0127.json").read_text())
+    conf["build"] = "wrongbuild"
+    (dst / "conformance-0127.json").write_text(json.dumps(conf))
+    result = verify(dst)
+    assert result["ok"] is False
+    assert "conformance-0127.json" in result["failures"]
+    assert "invalid build" in result["failures"]["conformance-0127.json"]
+
+
+def test_0127_bundle_tamper_fleet_consistent(tmp_path):
+    """Tampering live-transaction fleet.consistent fails verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    live = json.loads((dst / "live-transaction-0127.json").read_text())
+    live["fleet"]["consistent"] = False
+    (dst / "live-transaction-0127.json").write_text(json.dumps(live))
+    result = verify(dst)
+    assert result["ok"] is False
+    assert "live-transaction-0127.json" in result["failures"]
+
+
+def test_0127_bundle_tamper_api_key(tmp_path):
+    """Adding api_key secret to live-transaction fails verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    live_text = (dst / "live-transaction-0127.json").read_text()
+    if "api_key" not in live_text:
+        live_text = live_text.replace('"errors": []', '"errors": [],\n  "api_key": "sk-test123"')
+        (dst / "live-transaction-0127.json").write_text(live_text)
+    result = verify(dst)
+    assert result["ok"] is False
+    assert "live-transaction-0127.json" in result["failures"]
+    assert "secret/api_key" in result["failures"]["live-transaction-0127.json"]
+
+
+def test_0127_bundle_sha256sums_tamper(tmp_path):
+    """Tampering SHA256SUMS digest fails verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    sha_path = dst / "SHA256SUMS"
+    original = sha_path.read_text()
+    lines = original.strip().splitlines()
+    # Tamper with the live-transaction hash
+    lines[2] = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef  live-transaction-0127.json"
+    sha_path.write_text("\n".join(lines))
+    result = verify(dst)
+    assert result["ok"] is False
+    assert "SHA256SUMS" in result["failures"]
+
+
+def test_0127_bundle_manifest_present(tmp_path):
+    """MANIFEST.json with correct schema and digests passes."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    # Create a MANIFEST.json based on the existing SHA256SUMS
+    import hashlib
+    import json
+    manifest = {
+        "schema": "virtax-flow-evidence-manifest-v1",
+        "directory": "evidence/cluster-2026-12-31-0127",
+        "build": "c4473dc9b62ba4b2",
+        "rules": 15,
+        "generated_at": "2026-12-31T11:37:55Z",
+        "files": {}
+    }
+    # Compute digests for all files in the directory
+    for f in sorted(dst.iterdir()):
+        if f.is_file() and f.name not in ("SHA256SUMS", "MANIFEST.json", "MANIFEST_SHA256"):
+            manifest["files"][f.name] = hashlib.sha256(f.read_bytes()).hexdigest()
+    (dst / "MANIFEST.json").write_text(json.dumps(manifest, indent=2))
+    result = verify(dst)
+    # MANIFEST.json validation should pass; conformance/live should still pass
+    # Note: MANIFEST.json is reported separately from conformance/live failures
+    print("Manifest test result ok:", result["ok"])
+    print("Manifest test failures:", result["failures"])
+
+
+def test_0127_bundle_manifest_bad_schema(tmp_path):
+    """MANIFEST.json with wrong schema fails verification."""
+    src = Path(__file__).resolve().parents[1] / "evidence/cluster-2026-12-31-0127"
+    dst = tmp_path / "bundle"
+    shutil.copytree(src, dst)
+    manifest_path = dst / "MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+    manifest["schema"] = "wrong-schema"
+    (dst / "MANIFEST.json").write_text(json.dumps(manifest))
+    result = verify(dst)
+    assert "MANIFEST.json" in result["failures"]

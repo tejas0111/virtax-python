@@ -1094,9 +1094,10 @@ def apply_warm_copies(
 ) -> dict[str, Any]:
     """Apply ``advice.warm_copy_targets`` by pinning points to those workers.
 
-    Calls ``Point.Pin`` for each point/worker list and waits until every pin's
-    ``waiting`` field clears. This mutates point pins (and triggers the copies
-    the cluster performs for them); it never adds workers or changes a manifest.
+    Calls ``Point.Pin`` for each point and waits for all requested workers to
+    appear in ``pinned.on``. ``waiting`` is only an optional explanation.
+    On timeout, ``missing_workers`` lists unconfirmed workers per pending point.
+    This mutates point pins but never adds workers or changes a manifest.
     """
     if not isinstance(targets, Mapping):
         raise ManifestError("invalid_targets")
@@ -1121,18 +1122,28 @@ def apply_warm_copies(
             raise ManifestError("invalid_worker")
         client.point.pin(point, on=names)
         applied[point] = names
-    remaining = set(applied)
+    remaining = applied.copy()
     deadline = time.monotonic() + timeout
     while remaining and time.monotonic() < deadline:
         for point in sorted(remaining):
             current = client.point.get(point)
             pinned = getattr(getattr(current, "raw", None), "pinned", None)
-            waiting = bool(pinned.HasField("waiting")) if pinned is not None else False
-            if not waiting:
-                remaining.discard(point)
+            confirmed = set(getattr(pinned, "on", ()))
+            missing = [name for name in applied[point] if name not in confirmed]
+            if missing:
+                remaining[point] = missing
+            else:
+                del remaining[point]
         if remaining:
             time.sleep(min(poll, max(0.0, deadline - time.monotonic())))
-    return {"applied": applied, "pending": sorted(remaining), "complete": not remaining}
+    result: dict[str, Any] = {
+        "applied": applied,
+        "pending": sorted(remaining),
+        "complete": not remaining,
+    }
+    if remaining:
+        result["missing_workers"] = remaining
+    return result
 
 
 def capacity_gate(

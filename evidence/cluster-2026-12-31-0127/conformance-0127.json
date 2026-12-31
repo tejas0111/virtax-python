@@ -1,0 +1,101 @@
+{
+  "build": "c4473dc9b62ba4b2",
+  "endpoint": "10.39.196.57:7400",
+  "at": "2026-12-31T11:37:55+00:00",
+  "checks": [
+    {
+      "name": "cluster.version",
+      "ok": true,
+      "seconds": 0.0019407799991313368,
+      "detail": "c4473dc9b62ba4b2",
+      "error": null
+    },
+    {
+      "name": "cluster.leader",
+      "ok": true,
+      "seconds": 0.001017346017761156,
+      "detail": "ctl-0",
+      "error": null
+    },
+    {
+      "name": "cluster.nodes",
+      "ok": true,
+      "seconds": 0.0005923999997321516,
+      "detail": "2 members",
+      "error": null
+    },
+    {
+      "name": "cluster.events",
+      "ok": true,
+      "seconds": 0.0007018570031505078,
+      "detail": "8 past events",
+      "error": null
+    },
+    {
+      "name": "network lifecycle",
+      "ok": true,
+      "seconds": 0.0029133369971532375,
+      "detail": "net_67c1745e8dbc576882eb",
+      "error": null
+    },
+    {
+      "name": "image.oci",
+      "ok": true,
+      "seconds": 3.193455278989859,
+      "detail": "dsk_8dd62fcd22ddab8a6b74",
+      "error": null
+    },
+    {
+      "name": "disk lifecycle",
+      "ok": true,
+      "seconds": 0.006117026001447812,
+      "detail": "copy, ready, grow, remove",
+      "error": null
+    },
+    {
+      "name": "machine create/exec/fs",
+      "ok": true,
+      "seconds": 1.823378405009862,
+      "detail": "mch_5740d328dafdce954cd8",
+      "error": null
+    },
+    {
+      "name": "machine.until",
+      "ok": true,
+      "seconds": 12.016889989987249,
+      "detail": "stopped and started again",
+      "error": null
+    },
+    {
+      "name": "point and fork",
+      "ok": true,
+      "seconds": 10.525039086001925,
+      "detail": "mch_4a2a856475ae0e2524a5",
+      "error": null
+    },
+    {
+      "name": "port lifecycle",
+      "ok": true,
+      "seconds": 0.006675345997791737,
+      "detail": "10.39.196.57:31159",
+      "error": null
+    },
+    {
+      "name": "typed failure",
+      "ok": true,
+      "seconds": 0.002544466988183558,
+      "detail": "no-such-machine",
+      "error": null
+    },
+    {
+      "name": "secret store",
+      "ok": true,
+      "seconds": 0.003432295983657241,
+      "detail": "sto_3b2e684ba66238330172",
+      "error": null
+    }
+  ],
+  "server_rules": 15,
+  "client_version": "0.1.0",
+  "client_source_sha256": "4eb2ff817771a84f48ea8f534ee0edb0d195fe2e0bea306eef5af2f63ed910ed"
+}

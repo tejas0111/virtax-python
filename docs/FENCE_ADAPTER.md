@@ -1,6 +1,6 @@
 # Transactional fence adapter for Fleet Cut
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). For the **30 Dec 2026 concurrent SQLite run** on virtax **0.1.25** (build `14b855de77d891b0`, rules 13), see the [workload guide](CONCURRENT_SQLITE.md) and [recorded report](demo/concurrent-2026-12-30/REPORT.md).
 
 `src/virtax_flow/fence.py` provides a reusable, stdlib-only admission fence that
 turns Fleet Cut's arbitrary shell commands into an explicit protocol. It can run
@@ -42,7 +42,7 @@ A timed-out quiesce never reports success and leaves the fence fenced/closed.
    returns the same token; re-running resume after success returns success.
    Quiescing a cut name that was already released is rejected. Only one quiesce
    transition may be in progress; a second cut cannot take over the fence.
-8. **Timeout honesty.** A timeout returns `ok=False`, `timed_out=True`, with no
+8. **Timeout behavior.** A timeout returns `ok=False`, `timed_out=True`, with no
    token, and does not claim success. A timed-out, unflushed or otherwise
    uncertified fence cannot be resumed with supplied tokens; retry quiesce for
    the same cut to completion.
@@ -80,27 +80,41 @@ Exit codes: `0` success, `1` fence rejected/timed out, `2` usage or I/O error.
 
 `--participants` accepts either a comma list or an integer count. `--state-dirs`
 can replace inline token/sequence arguments by reading each participant's
-`state.json`.
+`state.json`. For a single-member store, the member name is its identity. For
+a shared membership list, name each source state directory after its owner
+(e.g. `/var/lib/fences/machine-a` for `machine-a`). Quiesce records that identity;
+resume rejects unknown owners, duplicate owners (including copies or aliases),
+and ambiguous multi-member records without a stored identity. With no membership
+list the resolved source directory path is the identity. Use trusted state files:
+these identifiers do not authenticate a participant.
 
 ## Configuring Fleet Cut guest-service commands
 
-Example per-machine configuration using the adapter as the quiesce/resume
-commands (replace paths with your deployment location):
+Fleet Cut exports the request's **cut ID** as `VIRTAX_CUT` to the `quiesce` and
+`resume` commands. This string is not the adapter's numeric fence token. The
+following **single-member** example reads the current token and sequence from
+the local certified state on every resume, including subsequent cuts. Replace
+the machine name and paths with your own:
 
 ```json
 {
   "quiesce": [
-    "python3 /opt/virtax-flow/fence.py quiesce --state /var/lib/virtax-flow/fence --cut $VIRTAX_CUT --participants machine-a,machine-b,machine-c --drained-seq $(cat /var/lib/orders/committed) --timeout 4 --flush /opt/orders/bin/drain-and-flush"
+    "python3 /opt/virtax-flow/fence.py quiesce --state /var/lib/virtax-flow/fence --cut=\"$VIRTAX_CUT\" --participants machine-a --drained-seq \"$(cat /var/lib/orders/committed)\" --timeout 3 --flush /opt/orders/bin/drain-and-flush"
   ],
   "resume": [
-    "python3 /opt/virtax-flow/fence.py resume --state /var/lib/virtax-flow/fence --cut $VIRTAX_CUT --participant-tokens 1,1,1 --participant-seqs $(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed)"
+    "python3 /opt/virtax-flow/fence.py resume --state /var/lib/virtax-flow/fence --cut=\"$VIRTAX_CUT\" --state-dirs /var/lib/virtax-flow/fence"
   ],
   "hook_timeout_seconds": 4
 }
 ```
 
-The application must route writes through the fence (`admit()`/`begin()`) for the
-refusal to be meaningful; the adapter cannot intercept arbitrary code.
+For multi-member agreement, collect a certified state snapshot from **each**
+participant before releasing any of them and pass those directories via
+`--state-dirs`. Repeating the local token or sequence is not peer evidence.
+The CLI does not update a running process's in-memory fence. The application
+must close and drain its writers and supply a stable committed sequence, or
+integrate the fence directly (`admit()`/`begin()`); the adapter cannot intercept
+arbitrary code.
 
 ## What it proves vs. what it does not
 

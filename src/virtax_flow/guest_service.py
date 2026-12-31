@@ -44,6 +44,7 @@ from collections import deque
 from collections.abc import Callable
 from concurrent import futures
 from contextlib import suppress
+from contextvars import ContextVar
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -90,6 +91,7 @@ _HOOKS_METHOD = "/virtax.flow.State/Hooks"
 QUIESCE = "/virtax.flow.State/Quiesce"
 RESUME = "/virtax.flow.State/Resume"
 _INSPECTED_METHODS = {_INSPECT_METHOD, _HOOKS_METHOD, QUIESCE, RESUME}
+_command_cut: ContextVar[str | None] = ContextVar("command_cut", default=None)
 
 
 def validate_cut(cut: Any) -> str:
@@ -249,8 +251,10 @@ class GuestServiceCore:
 
     def _run_command(self, command: str, remaining: float) -> int:
         deadline = time.monotonic() + remaining
+        cut = _command_cut.get()
         proc = subprocess.Popen(
             command, shell=True, start_new_session=True,
+            env={**os.environ, "VIRTAX_CUT": cut} if cut is not None else None,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         try:
@@ -432,7 +436,13 @@ class GuestServiceCore:
                 self._resume_commands = list(self.config.get("resume", []))
                 self._resume_timeout = configured_timeout
             commands = self.config.get(name, []) if prepare else self._resume_commands
-            results = self._commands(commands, deadline, fail_fast=prepare)
+            # Scope the cut to these child processes, not concurrent hooks or
+            # other guest services sharing this interpreter.
+            context = _command_cut.set(cut)
+            try:
+                results = self._commands(commands, deadline, fail_fast=prepare)
+            finally:
+                _command_cut.reset(context)
             entry = self._entry(name, self.machine, started, deadline, results, [], [])
             entry.update(cut=cut, timestamp=time.time())
             with self._lock:

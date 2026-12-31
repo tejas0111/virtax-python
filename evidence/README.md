@@ -2,10 +2,10 @@
 
 ## Primary evidence — 30 December 2026 (concurrent SQLite v11)
 
-[Report](../docs/demo/concurrent-2026-12-30/REPORT.md) · [Raw driver log](../docs/demo/concurrent-2026-12-30/raw-run.log)
+[Report](../docs/demo/concurrent-2026-12-30/REPORT.md) · [Raw driver log (gzip)](../docs/demo/concurrent-2026-12-30/raw-run.log.gz)
 
 Run `python3 -B scripts/verify_evidence.py --concurrent --explain` from the repository root.
-The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; the hashes and checks do not provide external attestation.
+The verifier checks the order and metrics of all 13 events in `raw-run.log.gz` against `concurrent-orders.json.gz`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log; the hashes and checks do not provide external attestation.
 
 ## Earlier bundle — 28 December 2026 (virtax 0.1.25, rules 13)
 
@@ -144,7 +144,7 @@ fresh servers on the restored files served a 64-order concurrent batch over the
 restored network path to equal 42,176 rows, cleanup ok; see
 [v11 report](../docs/demo/concurrent-2026-12-30/REPORT.md)). Run
 `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the
-report, JSON and [raw driver log](../docs/demo/concurrent-2026-12-30/raw-run.log).
+report, JSON and [raw driver log (gzip)](../docs/demo/concurrent-2026-12-30/raw-run.log.gz).
 The operator captured the log and generated the hashes; this is not external
 attestation. The five pairs share a write stream. Those re-runs are not part of this
 checked bundle; the bundle's own numbers stay as recorded.
@@ -199,8 +199,8 @@ files after the twelve reports are explicitly labelled below.
 | `fleet-paired-benchmark.json` (additional) | 10 paired trials, both strategies capture back-to-back: independent epochs diverged at first read in **5/10**; Fleet Cut matched in **10/10**; median combined time 3.200 s vs 4.784 s (small fixed-order sample; metric scope recorded); cleanup ok |
 
 `pytest -q -m cluster` on the same cluster passed **2 tests** (conformance and
-Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 2 skipped**
-(the two cluster tests); the v11 gate recorded **1,317 passed, 2 skipped,
+Fleet Cut). At that 26 Dec run the local hermetic suite passed **1,167 tests, 3 skipped**
+(the two cluster tests); the v11 gate recorded **1,423 passed, 3 skipped,
 1 xfailed**. Fleet Cut was also run twice more sequentially on the same
 cluster (both `consistent`, 3 points, cleanup ok, 83.8 s and 94.2 s).
 

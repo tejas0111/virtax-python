@@ -7,7 +7,7 @@
 > point-native workflow layer on boxd's client, and its distinctive work is
 > speculative execution, the cost-planned bisect, warm-VM pytest fixtures,
 > the packaged real-socket fake and the official-proto parity checks. See
-> `docs/COEXISTENCE.md`, `docs/BISECT.md` and `docs/research/competition/python-sdks.md`.
+> [SDK coexistence](COEXISTENCE.md), [bisect](BISECT.md) and [architecture](ARCHITECTURE.md).
 
 ## Problem
 

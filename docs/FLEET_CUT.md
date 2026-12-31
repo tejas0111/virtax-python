@@ -1,6 +1,6 @@
 # Fleet Cut: checkpoint an application across machines
 
-> **Run scope:** the top of this page reports the latest **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The earlier **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) is recorded below under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10).
+> **Run scope:** this page reports the **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) appears under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10). The separate [30 Dec concurrent SQLite run](CONCURRENT_SQLITE.md) tests eight concurrent clients and db-log repair.
 
 A restored web tier might remember submitting an order that the restored database
 has never seen. Even if every individual memory point is valid, independent

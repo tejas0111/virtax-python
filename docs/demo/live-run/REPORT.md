@@ -1,6 +1,6 @@
 # Archived terminal run: transaction passed, recovery failed
 
-[Recording](../live-run.mp4) · [Corrected screen notes](transcript.txt)
+[Recording]() · [Corrected screen notes](transcript.txt)
 
 **Do not use this as a successful recovery demo.** At 01:09, the single-guest
 `live_transaction.py` output shows `torn: true`, `fleet_consistent: true`,
@@ -21,7 +21,7 @@ predates the fork and session additions to today's 24-report bundle.
 Xvfb, tmux, xfce4-terminal and ffmpeg x11grab captured the terminal. The
 [raw capture](raw-capture.mp4) was cropped to its 800×456 terminal, scaled 2×,
 labelled and packaged as 1920×1080 H.264, 30 fps + silent AAC, 139.87 s.
-No time compression. To inspect the outcome: `ffmpeg -ss 137 -i docs/demo/live-run.mp4 end.png`.
+No time compression. To inspect the outcome: `ffmpeg -ss 137 -i evidence/cluster-2026-12-28-0125/live-run.mp4 end.png`.
 
 The scripts here are host-specific production tools, not a quickstart.
 The original script used fixed sleeps, typed its build header and echoed

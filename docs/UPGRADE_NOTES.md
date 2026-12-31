@@ -41,12 +41,12 @@ official Python SDK wheels:
   rules 14–15 inventory fail closed as `unsupported_version` until validated
   live. The fake and high-level helpers emulate the 0.1.25 control surface;
   new 0.1.26/0.1.27 fields are present in the generated protobuf classes.
-- **Evidence scope:** start with the [30 Dec concurrent SQLite report](demo/concurrent-2026-12-30/REPORT.md) and [judge guide](REVIEW.md). The committed real-cluster evidence bundles remain
+- **Evidence scope:** start with the [30 Dec concurrent SQLite report](demo/concurrent-2026-12-30/REPORT.md) and [verification guide](VERIFICATION.md). The committed real-cluster evidence bundles remain
   historical 0.1.25/rules-13 (28 Dec) and 0.1.21/rules-10 (26 Dec). A fresh
   30 Dec live check on the 0.1.25 cluster with the synced client passed
   conformance 13/13, guest-hooks verified, live recovery consistent, and a
   204.4 s consistent Fleet Cut transaction run (pre-cut 5,391 → restored 5,399
-  equal → next 5,400 accepted, cleanup ok); see `docs/PROGRESS.md` cycle 654.
+  equal → next 5,400 accepted, cleanup ok); see commit `7069530`.
   The guest-service image was rebuilt from current source on 30 Dec and
   re-pushed to both temporary ttl.sh tags (`:4h`, `:24h`) with manifest digest
   `sha256:18ce36ba…`; the 28 Dec evidence was captured with the earlier image
@@ -124,7 +124,7 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Test suite:** v11 gate: ALL CHECKS PASSED in 339.97 s. `pytest -q` → **1,317 passed, 2 skipped, 1 xfailed** with
+- **Full test suite:** **1,423 passed, 3 skipped, 1 xfailed in 171.41 s (1,427 collected); ruff and mypy clean**, with
   `virtax==0.1.27` installed.
 
 ## What is **not** verified on 0.1.22 / 0.1.23
@@ -269,7 +269,7 @@ these behaviors or justify a one-way upgrade of the evidence host.
 ## 28 December live 0.1.25 run
 
 A fresh single-node real virtax **0.1.25** cluster (build `14b855de77d891b0`,
-rules 13) ran on a new boxd box (`wide-bay`): KVM host with 8 vCPU / 32 GiB,
+rules 13) ran on a KVM host with 8 vCPU / 32 GiB,
 2 members (`worker-0` + `ingress-0`), one worker. The results are in
 [`evidence/cluster-2026-12-28-0125/`](../evidence/cluster-2026-12-28-0125/),
 the prior 24-JSON bundle. The 26 Dec 0.1.21 / rules-10 bundle remains pinned
@@ -337,7 +337,7 @@ as the earlier 24-JSON run.
   total: independent 1.423 s (p95 1.663 s), Fleet Cut 2.220 s (p95 2.378 s).
 - **Guest hooks/state:** `guest-hooks` and `guest-hooks-commands` verified;
   `state-fidelity` and `state-fidelity-server` identical.
-- **Caveats unchanged:** the 0.1.25 archive recording still shows the
+- **Caveats unchanged:** the 0.1.25 archive recording (live-run.mp4 replaced) still shows the
   single-guest transaction passed and recovery failed with `wrong-phase` at
   01:43 (archive only; the three recovered SIGKILL drills are a separate run).
   The rules-13 capacity gate reports a conservative shared-layer bound rather

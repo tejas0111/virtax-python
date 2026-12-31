@@ -1,0 +1,57 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000 line:14%
+[Electronic music, percussive clicks]
+Eight writers send orders to three SQLite tiers.
+
+00:00:04.000 --> 00:00:09.000 line:76%
+Independent checkpoints restore 135 rows each
+on web and cache, but 276 on db.
+
+00:00:09.000 --> 00:00:14.000 line:80% position:74% size:49%
+Even without a deliberate delay,
+all five pairs on this stream split.
+
+00:00:14.000 --> 00:00:19.000 line:14%
+A virtax point saves guest state.
+A fork starts a new guest from that point.
+
+00:00:19.000 --> 00:00:24.000 line:14%
+Replaying the db log adds 141 rows apiece to
+web and cache. All three now hold 276 rows.
+
+00:00:24.000 --> 00:00:28.000 line:14%
+Four acknowledged IDs were missing from db.
+Replay cannot recover them.
+
+00:00:28.000 --> 00:00:32.000 line:14%
+Fleet Cut closes admission through the app.
+27 requests get a busy reply.
+
+00:00:32.000 --> 00:00:36.000 line:14%
+Drain active requests to zero,
+then pause the writers.
+
+00:00:36.000 --> 00:00:42.000 line:14%
+Capture both guests behind the barrier.
+Resume writers only after both points are ready.
+
+00:00:42.000 --> 00:00:47.000 line:39%
+All three ledgers match: 41,984 pre-cut orders
+plus all 128 acknowledged in the window.
+
+00:00:47.000 --> 00:00:52.000 line:14%
+Fresh servers on the restored files confirm
+64 more orders with zero errors.
+
+00:00:52.000 --> 00:00:56.000 line:31%
+Web, cache and db still match:
+42,176 orders on each tier.
+
+00:00:56.000 --> 00:01:02.000 line:14%
+Verify three file hashes and 13 events offline.
+The v11 test run recorded 1,423 passes.
+
+00:01:02.000 --> 00:01:08.000 line:14%
+[Music fades] virtax-flow. This reconstruction uses
+operator-captured evidence, not external attestation.

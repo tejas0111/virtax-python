@@ -38,8 +38,8 @@ wait "$rec"
 kill "$term" 2>/dev/null || true
 CAPTURE
 # Keep the original narration and caption rail. Cut to actual terminal pixels.
-ffmpeg -loglevel error -threads 3 -i docs/demo/winning-proof.mp4 \
-  -threads 2 -ss 66.55 -t 3 -i docs/demo/live-run.mp4 -i "$tmp/cli.mp4" \
+ffmpeg -loglevel error -threads 3 -i evidence/cluster-2026-12-26/winning-proof.mp4 \
+  -threads 2 -ss 66.55 -t 3 -i evidence/cluster-2026-12-26/live-run.mp4 -i "$tmp/cli.mp4" \
   -filter_complex "[1:v]fps=24,crop=1080:382:160:614,scale=1600:566:flags=lanczos,setpts=PTS-STARTPTS+4.5/TB[live];
     [2:v]crop=600:144:0:0,scale=1600:384:flags=lanczos,setpts=PTS-STARTPTS+77/TB[cli];
     [0:v]drawbox=x=0:y=0:w=iw:h=920:color=0x061e19:t=fill:enable='between(t,4.5,7.49)+between(t,77,81.49)',

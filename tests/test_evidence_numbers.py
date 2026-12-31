@@ -97,8 +97,8 @@ def test_cut_window():
     assert "busy" in README, "busy refusal missing from README.md"
     assert "8" in README, "8 in_restored missing from README.md"
     assert "Guarantee boundary" in README and "post-cut writes" in README
-    form = (Path(__file__).resolve().parents[1] / "docs/SUBMISSION_FORM.md").read_text()
-    assert "Guarantee boundary" in form and "post-cut writes" in form
+    verification = (Path(__file__).resolve().parents[1] / "docs/VERIFICATION.md").read_text()
+    assert "Guarantee boundary" in verification and "post-cut writes" in verification
     site = (Path(__file__).resolve().parents[1] / "site/index.html").read_text()
     assert "Guarantee boundary" in site and "post-cut writes" in site
 

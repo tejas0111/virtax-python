@@ -29,6 +29,7 @@ from .aio import AsyncClient
 from .aio import connect as aconnect
 from .benchmark import Benchmark
 from .bisect import BisectResult, Probe, abisect, bisect
+from .certify import CertifyResult, CertifyVerdict, certify_point, certify_points
 from .client import Client, Process, connect
 from .compare import Difference, acompare, compare
 from .compat import OfficialAdapter, adapt
@@ -64,6 +65,8 @@ __all__ = [
     "AsyncClient",
     "Benchmark",
     "BisectResult",
+    "CertifyResult",
+    "CertifyVerdict",
     "Client",
     "ClientConfig",
     "ConflictError",
@@ -108,6 +111,8 @@ __all__ = [
     "benchmark",
     "bisect",
     "canary",
+    "certify_point",
+    "certify_points",
     "compare",
     "conformance",
     "connect",

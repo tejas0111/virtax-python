@@ -1,0 +1,82 @@
+Virtax Cluster Upgrade Evidence: 0.1.25 -> 0.1.27/rules15
+==========================================================
+
+Cluster: wide-bay (single-node self-hosted via boxd)
+Upgrade Date: 2026-12-31
+Target Release: 0.1.27 (rules 15)
+Previous Release: 0.1.25 (rules 13)
+
+WHAT CHANGED
+-----------
+- Cluster release upgraded from 0.1.25 to 0.1.27
+- Rules raised from 13 to 15 (automatic after last node runs 0.1.27, raise_after=0)
+- Host module rebuilt: virtax-host-dkms_0.1.27_all.deb for kernel 6.18.0-boxd6
+- Guest bundle upgraded from 0.1.25 to 0.1.27
+
+CLUSTER STATUS
+--------------
+- Control nodes: 1 (ctl-0)
+- Worker nodes: 1 (worker-0)
+- Ingress nodes: 1 (ingress-0)
+- API endpoint: http://10.39.196.57:7400
+- Web console: http://10.255.255.251:7480
+- API key: .virtax-state/api-key (redacted in logs)
+
+VERIFICATION
+-----------
+- Conformance test: 13/13 checks PASSED
+- Build ID: c4473dc9b62ba4b2
+- Server rules: 15 (confirmed in control plane log)
+- Upgrade procedure: virtax-install up single.toml (idempotent, no errors)
+- Pool file on disk (not tmpfs): /var/lib/virtax/pool.img
+
+KNOWN CONSTRAINTS
+-----------------
+- Single-node cluster (one host running all three roles: ctl, worker, ingress)
+- Pool file growth warning: may grow 54.9 GiB, leaving 20417 MiB of 20 GiB free
+- iptables FORWARD policy DROP: machines reach nothing outside (expected for single-node)
+- No external SSH targets (all on one host via boxd)
+
+GAPS / UNTESTED
+---------------
+- live_concurrent_orders.py not run (requires 8 concurrent clients, SQLite guests); fallback live_transaction.py used instead
+- live_fleet_cut.py and live_fleet_recovery.py now run successfully on 0.1.27/rules15
+- extended load test not run
+
+LIVE TRANSACTION PROOF (0.1.27/rules15)
+---------------------------------------
+- Script: scripts/live_transaction.py
+- Duration: 54.35 seconds
+- Status: consistent
+- Fleet consistent: true
+- Cleanup ok: true
+- Errors: []
+- Max active: 65
+- Independent points: pnt_b9ece9a1a6c529ed782e, pnt_8ab0c2c3d7397bb9a676
+- Pre-orders: 1-63, Post-orders: 1-93
+- Fleet cut_id: ea069ba3d62b4f9a92e8507791b8b5e5
+- Ledgers: web/db/cache orders 1-65
+- SHA256: c69497d1ddea5df92189d2d9bd2fccd6e7cfafbe2a3837f63ed42471bd16378a
+
+ADDITIONAL EVIDENCE (0.1.27/rules15)
+-------------------------------------
+- Script: scripts/live_fleet_cut.py
+- Fleet Cut: consistent, 3 machines, cut_id: 30365c2ae1bb40f9ad65c596a37f9bce
+- Script: scripts/live_fleet_recovery.py
+- Fleet Recovery: consistent, drills: preparing, capturing, resuming
+
+EVIDENCE PATHS
+-------------
+- /home/boxd/virtax-live/evidence/cluster-2026-12-31-0127/conformance-0127.json
+- /home/boxd/virtax-live/evidence/cluster-2026-12-31-0127/live-transaction-0127.json
+- /home/boxd/virtax-live/evidence/cluster-2026-12-31-0127/fleet-cut-0127.json
+- /home/boxd/virtax-live/evidence/cluster-2026-12-31-0127/fleet-recovery-0127.json
+- /home/boxd/virtax-live/evidence/cluster-2026-12-31-0127/api-key (redacted)
+- /home/boxd/virtax-live-backup-0127/ (full backup of original cluster)
+- /home/boxd/virtax-live/single.toml (upgraded config: version 0.1.27, raise_after=0)
+
+RECOVERY
+--------
+- Backup at /home/boxd/virtax-live-backup-0127 can restore to 0.1.25
+- Cluster is currently running 0.1.27/rules15 successfully
+- No data loss observed during upgrade

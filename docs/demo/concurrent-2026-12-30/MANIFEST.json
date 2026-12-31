@@ -4,9 +4,13 @@
   "rules": 13,
   "run_date": "2026-12-30",
   "files": {
-    "concurrent-orders.json": "86714ba358b92e5255dfc2b51da5c0a86240728a8308518711fa224c97380f63",
-    "REPORT.md": "c5a47b75cf41cd5988f21e20c5e237ea434625f52cf7f129ecb1c15c472055a0",
-    "raw-run.log": "ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac"
+    "concurrent-orders.json.gz": "cb6f697241524ab01910a90c6c281304b4dd4227e95fec69ad5195817b4fe2ec",
+    "REPORT.md": "442914d987dce04f6e63dcc6f7555567b3354ebc2c108152f0d8fbc439f91ac7",
+    "raw-run.log.gz": "6a7ffb73239038bac803ee897ab77b8eb05bc53ea63ebaddfd1216f4e7c272de"
   },
-  "note": "Operator-run integrity hashes of the run JSON, report and raw-run.log (operator-captured driver output, stderr and stdout), not external attestation."
+  "note": "Operator-run SHA-256 hashes cover the report and gzip bytes as stored (level 9, mtime 0, no filename). Original uncompressed hashes are for reference. The run JSON and raw driver output (stderr and stdout) are operator-captured, not external attestation.",
+  "uncompressed_sha256": {
+    "concurrent-orders.json.gz": "86714ba358b92e5255dfc2b51da5c0a86240728a8308518711fa224c97380f63",
+    "raw-run.log.gz": "ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac"
+  }
 }

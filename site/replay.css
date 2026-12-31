@@ -1,6 +1,6 @@
 /* Interactive replay: a recorded run, step by step. */
 
-.replay-page { padding-bottom: 0; }
+.replay-page { padding-bottom: 0; --controls-height: 118px; }
 .replay-hero { padding: 64px 0 32px; }
 .replay-hero h1 { font-size: clamp(52px, 9vw, 92px); }
 .replay-hero .lede { max-width: 58ch; }
@@ -15,20 +15,24 @@
 .honest-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); flex: none; }
 .honest-badge a { color: var(--signal); }
 
+.replay-grid, .replay-grid :focus, .verify, .verify :focus {
+  scroll-margin-top: var(--controls-height);
+}
 .replay-controls {
-  position: sticky; top: 0; z-index: 5;
+  position: sticky; top: var(--header-height); z-index: 5;
   background: var(--paper); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
   padding: 14px 0; margin: 0 -24px; padding-left: 24px; padding-right: 24px;
 }
 .step-tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 12px; scrollbar-width: thin; }
 .column { min-width: 0; }
 .step-tab {
-  display: flex; align-items: baseline; gap: 8px; flex: none;
+  display: flex; align-items: center; gap: 8px; flex: none; max-width: calc(100% - 2px);
   background: transparent; border: 1px solid var(--rule); border-radius: 3px;
   padding: 8px 12px; cursor: pointer; color: var(--muted);
   font-family: var(--mono); font-size: 11px; text-align: left;
 }
 .step-tab:hover { border-color: var(--signal); color: var(--ink); }
+.step-tab:focus-visible { outline-offset: -4px; outline-color: #ff9a72; }
 .step-tab.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .step-tab .num { color: var(--signal); font-weight: 600; }
 .step-tab.active .num { color: #ff9a72; }
@@ -141,6 +145,7 @@
   .replay-controls { margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
 }
 @media (max-width: 480px) {
+  .replay-page { --controls-height: 188px; }
   .replay-hero { padding-top: 40px; }
   .replay-terminal pre { font-size: 11px; }
   .ruler-cell { flex: 0 0 44px; min-width: 44px; }

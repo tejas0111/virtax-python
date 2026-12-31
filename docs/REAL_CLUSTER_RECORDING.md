@@ -1,9 +1,9 @@
 # Real-cluster terminal recording: 180 seconds or less
 
-**[Flagship proof film](demo/winning-proof.mp4)** — 87 s (1:27) product-release motion reconstruction of real cluster evidence (1080p H.264 + AAC neural narration). [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Notes and sources](demo/winning-proof/REPORT.md). The proof film is a motion reconstruction of saved real-cluster evidence from the 26 Dec 2026 virtax 0.1.21/rules-10 run (its numbers are 26 Dec data; the latest 28 Dec 2026 0.1.25/rules-13 numbers are in `evidence/cluster-2026-12-28-0125/`); it is not a screen recording.
+**Historical proof-film sources** — the old 87 s motion-reconstruction export is no longer shipped. [Transcript](demo/winning-proof/transcript.txt) · [Captions SRT](demo/winning-proof/captions.srt) / [VTT](demo/winning-proof/captions.vtt) · [Notes and sources](demo/winning-proof/REPORT.md). These describe saved 26 Dec 2026 virtax 0.1.21/rules-10 evidence, not a screen recording. For a playable actual recording, see the [29 Dec live-run film](demo/live-fleet-0125/live-fleet-0125.mp4).
 
 An earlier 158 s 1080p typeset terminal replay of the 26 Dec 2026 real-cluster
-run is at [`demo/real-cluster-proof.mp4`](demo/real-cluster-proof.mp4)
+run is no longer shipped as an MP4; retained sources are its
 ([transcript](demo/real-cluster-proof-transcript.txt),
 [notes](demo/real-cluster-proof-notes.md)); it replays captured commands and
 output verbatim with waits omitted and labelled, plus one fresh `doctor` call.
@@ -126,7 +126,7 @@ python -m virtax_flow bisect examples/bisect-cluster-scenario.json --api "$VIRTA
 
 **172–180 s:** Hold on the result. If you also recorded `./scripts/prove-live.sh`
 on this cluster, show its actual final `Wrote` line listing the [twelve JSON
-reports](FINAL_HANDOFF.md). State the hook status separately. Actions also
+reports](RUNNING_ON_A_CLUSTER.md). State the hook status separately. Actions also
 provides `cluster-info.txt`; the local script does not.
 
 **If a command fails unexpectedly:** keep the real error and exit code visible,

@@ -259,6 +259,7 @@ class AdmissionFence:
         self._cond = threading.Condition(self._lock)
         self._store = store or (FenceStore(state_dir) if state_dir is not None else None)
         self._participants: tuple[str, ...] = tuple(participants or ())
+        self._participant_id: str | None = None
         self._quorum = quorum
         self._refusal_response = refusal_response
         self._flush_timeout = float(flush_timeout)
@@ -302,6 +303,9 @@ class AdmissionFence:
             # Stored participants take precedence over constructor participants
             # for idempotency and consistency with persisted state.
             self._participants = tuple(str(item) for item in participants)
+            self._participant_id = state.get("participant_id")
+            if self._participant_id is not None and not isinstance(self._participant_id, str):
+                raise ValueError("invalid participant identity")
             fenced = state.get("fenced", False)
             if not isinstance(fenced, bool):
                 raise ValueError("fenced must be a boolean")
@@ -326,7 +330,8 @@ class AdmissionFence:
             self._quiesced_at = None
             self._quiescing = False
 
-    def _persist(self) -> None:
+    def _persist(self, **changes: Any) -> None:
+        """Save a candidate transition before publishing it under the fence lock."""
         if self._store is None:
             return
         state = {
@@ -337,11 +342,12 @@ class AdmissionFence:
             "token": self._token,
             "drained_seq": self._drained_seq,
             "participants": list(self._participants),
+            "participant_id": self._participant_id,
             "quiesced_at": self._quiesced_at,
             "released_cuts": sorted(self._released),
             "token_counter": self._token_counter,
         }
-        self._store.save(state)
+        self._store.save({**state, **changes})
 
     # ------------------------------------------------------------------ #
     # Admission
@@ -563,6 +569,8 @@ class AdmissionFence:
             participants_tuple = self._participants
         if not participants_tuple:
             participants_tuple = self._participants
+        if len(set(participants_tuple)) != len(participants_tuple):
+            return QuiesceResult(ok=False, cut=cut, error="duplicate participants")
         flush_cb = flush if flush is not None else self._flush_callback
         target_deadline = self._normalize_deadline(deadline, timeout)
 
@@ -610,13 +618,23 @@ class AdmissionFence:
                 )
             # Close admission and persist before draining so a crash during
             # quiesce cannot reopen admission on restart.
-            self._quiescing = True
             self._admission_open = False
             self._participants = participants_tuple or self._participants
+            if self._store is not None and self._participant_id is None:
+                # Persist the identity at the source, not the position (or
+                # destination path) of a possibly copied state file at resume.
+                root = self._store.root.resolve()
+                if len(self._participants) == 1:
+                    self._participant_id = self._participants[0]
+                elif root.name in self._participants:
+                    self._participant_id = root.name
+                elif not self._participants:
+                    self._participant_id = str(root)
             # Remember cut for retry tracking.
             self._cut = cut
             self._cond.notify_all()
             self._persist()
+            self._quiescing = True
 
         # Drain outside the lock wait (drain re-acquires lock internally).
         drain_result = self.drain(deadline=target_deadline)
@@ -669,19 +687,18 @@ class AdmissionFence:
                     error="fence ownership changed during quiesce",
                 )
             self._quiescing = False
-            if token is None:
-                self._token_counter += 1
-                new_token = self._token_counter
-            else:
-                new_token = int(token)
-                if new_token > self._token_counter:
-                    self._token_counter = new_token
+            new_token = self._token_counter + 1 if token is None else int(token)
+            counter = max(self._token_counter, new_token)
+            certified_at = time.time()
+            self._persist(
+                token=new_token, token_counter=counter, drained_seq=drained_value,
+                fenced=True, quiesced_at=certified_at,
+            )
+            self._token_counter = counter
             self._token = new_token
             self._drained_seq = drained_value
             self._fenced = True
-            self._quiesced_at = time.time()
-            self._participants = participants_tuple or self._participants
-            self._persist()
+            self._quiesced_at = certified_at
             return QuiesceResult(
                 ok=True,
                 cut=cut,
@@ -710,7 +727,8 @@ class AdmissionFence:
 
         # State directories.
         if state_dirs:
-            for index, directory in enumerate(state_dirs):
+            seen: set[str] = set()
+            for directory in state_dirs:
                 try:
                     store = FenceStore(directory)
                     state = store.load()
@@ -718,10 +736,22 @@ class AdmissionFence:
                     return collected, f"could not read state dir {directory}: {error}"
                 if not isinstance(state, dict):
                     return collected, f"invalid state in {directory}"
-                if state.get("cut") is not None and str(state.get("cut")) != cut:
+                if state.get("cut") != cut:
                     return collected, (
                         f"state dir {directory} belongs to cut {state.get('cut')}, not {cut}"
                     )
+                pid = state.get("participant_id")
+                # Legacy single-member records already identify their owner.
+                members = state.get("participants")
+                if pid is None and isinstance(members, list) and len(members) == 1:
+                    pid = members[0]
+                if not isinstance(pid, str) or not pid:
+                    return collected, f"missing participant identity in {directory}"
+                if pid in seen:
+                    return collected, f"duplicate participant: {pid}"
+                seen.add(pid)
+                if participants and pid not in participants:
+                    return collected, f"unknown participant: {pid}"
                 token_value = state.get("token")
                 seq_value = state.get("drained_seq")
                 if token_value is None or seq_value is None:
@@ -731,14 +761,6 @@ class AdmissionFence:
                     seq_int = int(seq_value)
                 except (TypeError, ValueError):
                     return collected, f"invalid token/seq in {directory}"
-                if participants and index < len(participants):
-                    pid = str(participants[index])
-                else:
-                    ps = state.get("participants")
-                    if isinstance(ps, list) and ps:
-                        pid = str(ps[0]) if len(ps) == 1 else str(ps[min(index, len(ps) - 1)])
-                    else:
-                        pid = f"p{index}"
                 collected[pid] = (token_int, seq_int)
 
         # Tokens mapping / sequence.
@@ -951,7 +973,7 @@ class AdmissionFence:
         # If no collected values but fence itself is fenced, use its own token/seq
         # as a participant entry when participants list is empty.
         with self._lock:
-            if not collected and self._fenced and self._token is not None and self._drained_seq is not None:
+            if not collected and not state_dirs and not participants_list and self._fenced and self._token is not None and self._drained_seq is not None:
                 collected.setdefault("self", (self._token, self._drained_seq))
 
         # Determine quorum.
@@ -1006,11 +1028,16 @@ class AdmissionFence:
                     error="participant token/sequence mismatch",
                     agreed=0,
                 )
-            if not self._fenced:
+            if not self._fenced or self._cut != cut or self._quiescing:
                 return ResumeResult(ok=False, cut=cut, error="not fenced")
 
-        # Success: resume.
-        with self._lock:
+            # Keep validation, durable release and publication under one lock.
+            members = tuple(participants_list) or self._participants
+            self._persist(
+                released_cuts=sorted(self._released | {cut}), fenced=False,
+                admission_open=True, cut=None, token=None, drained_seq=None,
+                quiesced_at=None, participants=list(members),
+            )
             self._released.add(cut)
             self._fenced = False
             self._admission_open = True
@@ -1018,9 +1045,7 @@ class AdmissionFence:
             self._token = None
             self._drained_seq = None
             self._quiesced_at = None
-            if participants_list:
-                self._participants = tuple(participants_list)
-            self._persist()
+            self._participants = members
             return ResumeResult(
                 ok=True,
                 cut=cut,

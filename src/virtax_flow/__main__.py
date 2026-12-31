@@ -847,6 +847,72 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
         return 1
 
 
+def certify_cmd(args: argparse.Namespace) -> int:
+    """Run ``python -m virtax-flow certify``."""
+    try:
+        point_ids = args.points
+        fake = args.simulate
+
+        if fake:
+            from virtax_flow.testing import Control
+
+            manager = Control()
+            cluster = manager.__enter__()
+            client = Client(cluster.endpoint, "test")
+            mid = client.machine.create(
+                client.image.oci("alpine").id, args=["sleep", "3600"]
+            ).id
+            captured = client.machine.capture(mid, wait=True)
+            point_id = captured.id
+            point_ids = [point_id]
+        else:
+            target = args.api or os.environ.get("VIRTAX_API")
+            if not target:
+                print(
+                    "certify  FAIL  no target: give --api or set VIRTAX_API "
+                    "(or pass --simulate to run on the fake control plane)"
+                )
+                return 2
+            client = Client(target, "test")
+
+        from .certify import certify_points
+
+        result = certify_points(
+            client,
+            point_ids=point_ids,
+            service=args.service,
+            timeout=args.timeout,
+            fresh_write=not args.no_fresh_write,
+        )
+        print(f"Certify result for cut {result.cut_id}:")
+        any_fail = False
+        for v in result.verdicts:
+            status = "PASS" if v.pass_ else "FAIL"
+            reasons_str = ", ".join(v.reasons) if v.reasons else "—"
+            digests_str = json.dumps(v.digests) if v.digests else "—"
+            print(
+                f"  [{status}] {v.candidate_id}: {reasons_str}",
+                f"digests: {digests_str}",
+            )
+            if not v.pass_:
+                any_fail = True
+        if any_fail:
+            print("Some candidates failed certification.")
+        else:
+            print("All candidates certified.")
+        if not result.cleanup_ok:
+            print("Warning: cleanup encountered issues.")
+        # Exit nonzero if any candidate failed or cleanup did not succeed
+        failure = 1 if (any_fail or not result.cleanup_ok) else 0
+        return failure
+    except (ValueError, OSError) as error:
+        print(f"certify  FAIL  {error}")
+        return 2
+    except Exception as error:
+        print(f"certify  FAIL  {error}")
+        return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     from .hooks import DEFAULT_IMAGE
 
@@ -874,6 +940,39 @@ def main(argv: list[str] | None = None) -> int:
     fleet.add_argument("--service", help="guest service (default: journal service or virtax-flow)")
     fleet.add_argument("--timeout", type=float, default=60.0, help="seconds per RPC")
     fleet.add_argument("--json", dest="json_path")
+
+    certify = commands.add_parser("certify", help="certify candidate restore points")
+    certify.add_argument(
+        "points",
+        nargs="+",
+        help="Point IDs to certify",
+    )
+    certify.add_argument(
+        "--api",
+        default=None,
+        help="API address (or VIRTAX_API env var)",
+    )
+    certify.add_argument(
+        "--simulate",
+        action="store_true",
+        help="Run on the bundled fake control plane",
+    )
+    certify.add_argument(
+        "--service",
+        default="virtax-flow",
+        help="Guest service name (default: virtax-flow)",
+    )
+    certify.add_argument(
+        "--timeout",
+        type=float,
+        default=30.0,
+        help="RPC timeout in seconds (default: 30.0)",
+    )
+    certify.add_argument(
+        "--no-fresh-write",
+        action="store_true",
+        help="Skip fresh-write verification step",
+    )
     gate = commands.add_parser("capacity-gate", help="check fork capacity without mutations")
     gate.add_argument(
         "manifest",
@@ -1119,6 +1218,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.command == "lineage":
         return lineage(endpoint=args.api, json_path=args.json_path, simulate=args.simulate)
+    if args.command == "certify":
+        return certify_cmd(args)
     if args.command == "minimize":
         return minimize(
             args.scenario,

@@ -8,23 +8,25 @@
 
 ## Hook
 
-**30 Dec 2026 · Primary evidence: concurrent SQLite v11.** Independent checkpoints split the ledgers in five immediate trials. Fleet Cut kept all 41,984 pre-cut orders, restored 42,112 matching rows per tier and accepted another 64 orders without a mismatch.
+**30 Dec 2026 · Primary evidence: concurrent SQLite run.** Independent checkpoints split the ledgers in five immediate trials. Fleet Cut kept all 41,984 pre-cut orders, restored 42,112 matching rows per tier and accepted another 64 orders without a mismatch.
 
 Eight clients wrote to three SQLite WAL databases on a single-worker virtax 0.1.25 cluster (rules 13, source synced to 0.1.27). Web and cache shared one guest; db ran on another. The run took 230.917 s and reached nine active requests.
 
 - **Independent checkpoints.** Spaced captures restored 135 rows each on web and cache versus 276 on db. Web lacked 145 of 154 capture-window orders. Without a forced gap, web/cache vs db counts were 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774. Five pairs on one stream do not establish a failure rate.
 - **Repair.** Replaying the restored db log over the restored network repaired 141 rows per derived tier with 0 conflicts. All three tiers matched at 276 rows with one payload digest. Replay is idempotent and reports conflicts, but **4 of 154** window orders were missing from db too and remain unrecovered.
-- **Fleet Cut.** The guest refused 27 requests as busy and drained active requests. All three tiers matched at **42,112** rows with the same SHA-256 over IDs and payloads, covering all 41,984 pre-cut and 128 window acknowledgments. Fresh web/db servers accepted a 64-order batch over the restored network (`acked=64, errors=0`), leaving **42,176** matching rows per tier ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json)).
+- **Fleet Cut.** The guest refused 27 requests as busy and drained active requests. All three tiers matched at **42,112** rows with the same SHA-256 over IDs and payloads, covering all 41,984 pre-cut and 128 window acknowledgments. Fresh web/db servers accepted a 64-order batch over the restored network (`acked=64, errors=0`), leaving **42,176** matching rows per tier ([report](docs/demo/concurrent-2026-12-30/REPORT.md), [JSON (gzip)](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz)).
 
-Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output](docs/demo/concurrent-2026-12-30/raw-run.log). The verifier checks the order and metrics of all 13 events in `raw-run.log` against `concurrent-orders.json`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.
+Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the three hashed files: report, JSON and [raw driver output (gzip)](docs/demo/concurrent-2026-12-30/raw-run.log.gz). The verifier checks the order and metrics of all 13 events in `raw-run.log.gz` against `concurrent-orders.json.gz`. ISO-8601 timestamps must include a time zone and never move backwards. It also compares the trailing stdout JSON summary with the run JSON for status, duration, cleanup, independent checkpoints, Fleet Cut and fresh writes. `--explain` prints the checked results for the spaced split, five immediate trials, recovery, Fleet Cut and fresh writes. The operator captured the log and generated the hashes; this is not external attestation.
 
 ## Earlier runs and films
 
 None of these films depicts the 30 Dec workload.
 
 - **29 Dec · Primary film.** **[Watch the 1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — actual screen recording of one live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** single-node cluster (1080p H.264 + AAC narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). [Run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
-- **28 Dec · Earlier [24-JSON bundle](evidence/cluster-2026-12-28-0125/)** (virtax 0.1.25, rules 13, build `14b855de77d891b0`). **[Companion 87 s summary film](docs/demo/winning-proof-0125.mp4)** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle ([transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md)).
-- **26 Dec · Earlier pinned [24-JSON bundle](evidence/cluster-2026-12-26/)** (virtax 0.1.21, rules 10, build `8c7846ee18fee6db`). The earlier [26 Dec 2026 0.1.21 (rules 10) film](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)) is kept for comparison; its numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/).
+- **28 Dec · Earlier [24-JSON bundle](evidence/cluster-2026-12-28-0125/)** (virtax 0.1.25, rules 13, build `14b855de77d891b0`). **[Companion 87 s summary film]** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle. [transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md). The `docs/demo/winning-proof-0125.mp4` file has been replaced by updated bundle artifacts.
+- **26 Dec · Earlier pinned [24-JSON bundle](evidence/cluster-2026-12-26/)** (virtax 0.1.21, rules 10, build `8c7846ee18fee6db`). Earlier 26 Dec 2026 film numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/); the `docs/demo/winning-proof.mp4` file has been replaced.
+- **31 Dec · 0.1.27/rules-15 single-worker upgrade.** Conformance 13/13, live transaction consistent in 54.35 s, Fleet Cut consistent. Build `c4473dc9b62ba4b2`. [Conformance JSON](evidence/cluster-2026-12-31-0127/conformance-0127.json) · [Live transaction JSON](evidence/cluster-2026-12-31-0127/live-transaction-0127.json).
+- **3D launch film.** [MP4](docs/demo/launch-film-3d/launch-film-3d.mp4) · [Poster](site/assets/launch-film-3d-poster.jpg) · [Captions](site/assets/launch-film-3d.vtt).
 
 ## Earlier 28 Dec transaction and recovery tests
 
@@ -60,10 +62,9 @@ Earlier pinned rules-10 bundle (24 JSON): `python3 -B scripts/verify_evidence.py
 
 ## What is new
 
-The [competition survey](docs/research/competition/differentiators.md) found
-prior art for individual fork workflows. What distinguishes this entry among
-the surveyed projects is the combination of guest-side capture controls,
-repeatable failure diagnosis and read-only placement checks in Python.
+Individual fork workflows have prior art. This project combines guest-side
+capture controls, repeatable failure diagnosis and read-only placement checks
+in Python.
 The workflows were built during the hackathon using the vendored virtax protos.
 
 ### 1. [Fleet Cut](docs/FLEET_CUT.md)
@@ -272,9 +273,9 @@ disk copy 0.052 s, start from a point 0.087 s, against 0.685 s for a cold boot
 (<https://docs.virtax.dev/internals/performance.md>; the sponsor's hardware,
 not ours).
 
-## Honest notes
+## Verification and limitations
 
-v11 gate: **ALL CHECKS PASSED** in 339.97 s. Hermetic result: **1,317 passed, 2 skipped, 1 xfailed**. The local examples use fake point bookkeeping.
+Recorded verification — full test suite: **1,423 passed, 3 skipped, 1 xfailed in 171.41 s (1,427 collected); ruff and mypy clean**. This is the pytest suite runtime, not the full check-script runtime. The local examples use fake point bookkeeping.
 
 - This package installs as `virtax_flow` and coexists with the official
   `virtax` PyPI SDK in one environment. `virtax_flow.adapt(official_client)`
@@ -312,7 +313,7 @@ v11 gate: **ALL CHECKS PASSED** in 339.97 s. Hermetic result: **1,317 passed, 2 
   restored order 210, session port 53518, and the real rules-10 capacity gate
   `deficit` (baseline and warm fit 6/6 on `worker-0`, one-worker loss leaves 6
   missing, advice 1 additional worker). `pytest -q -m cluster` passed 2 tests.
-  A 158 s 1080p terminal film, [real-cluster-proof.mp4](docs/demo/real-cluster-proof.mp4),
+  A 158 s 1080p terminal film (live Fleet Cut run, 29 Dec 2026),
   replays the captured commands and output (typeset replay, labelled in the
   frame and notes).
 - To re-run on another cluster, click **Actions → "live cluster proof" → Run
@@ -359,17 +360,17 @@ v11 gate: **ALL CHECKS PASSED** in 339.97 s. Hermetic result: **1,317 passed, 2 
 ## Links
 
 - Repository: https://github.com/tejas0111/virtax-python
-- **[Watch the live-run film](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4)** (1:49 actual screen recording, 29 Dec 2026 live Fleet Cut run) · **[Companion 87 s summary film](docs/demo/winning-proof-0125.mp4)** — 87 s product-release motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25 (rules 13) real-cluster run (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](docs/demo/winning-proof-0125/transcript.txt) · [Captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [Production notes and sources](docs/demo/winning-proof-0125/REPORT.md). Earlier 26 Dec 2026 virtax 0.1.21 (rules 10) film: [docs/demo/winning-proof.mp4](docs/demo/winning-proof.mp4) ([notes](docs/demo/winning-proof/REPORT.md)); its numbers are 26 Dec data in `evidence/cluster-2026-12-26/`. Site copies `site/assets/live-fleet-0125.mp4` and `site/assets/winning-proof-0125.mp4` are published.
+- **[Watch the live-run film](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4)** (1:49 actual screen recording, 29 Dec 2026 live Fleet Cut run) · **[Companion 87 s summary film]** — 87 s product-release motion reconstruction of the checked 28 Dec 2026 virtax 0.1.25 (rules 13) real-cluster run (build `14b855de77d891b0`; numbers in `evidence/cluster-2026-12-28-0125/`). 1080p H.264 + AAC neural narration. [Transcript](docs/demo/winning-proof-0125/transcript.txt) · [Captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [Production notes and sources](docs/demo/winning-proof-0125/REPORT.md). Earlier 26 Dec 2026 virtax 0.1.21 (rules 10) film numbers are 26 Dec data in `evidence/cluster-2026-12-26/`. Site copies `site/assets/live-fleet-0125.mp4` are published.
 
-- **[Live terminal run](site/assets/live-run.mp4)** — archive only: single-guest transaction passed, recovery failed (`wrong-phase` at 01:43). The successful SIGKILL drills are a separate run.
-- Simulated overview (58 s cut): `docs/demo/virtax-python-film-short.mp4`
+
+
   Chapters: torn checkpoint, Fleet Cut barrier and restore, Schedule Explorer,
   Rollback Horizon, capacity gate, evidence and limits
   (`docs/demo/virtax-python-film-short.chapters.txt`); full-cut chapters:
   `docs/demo/virtax-python-film.chapters.txt`
 - Simulated overview (89 s full cut): `docs/demo/virtax-python-film.mp4`
 - Captions: `docs/demo/virtax-python-film.srt`
-- Cover: `docs/demo/cover.jpg`
+
 - Landing page: https://tejas0111.github.io/virtax-python/
 - Interactive replay: https://tejas0111.github.io/virtax-python/replay.html
 - Fleet Cut step-through: https://tejas0111.github.io/virtax-python/fleet.html

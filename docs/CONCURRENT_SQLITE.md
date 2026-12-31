@@ -1,7 +1,7 @@
 # Concurrent SQLite workload (30 December 2026)
 
 [`docs/demo/concurrent-2026-12-30/REPORT.md`](demo/concurrent-2026-12-30/REPORT.md)
-records the v11 real-cluster run on the wide-bay box (virtax 0.1.25, build
+records the 30 Dec 2026 real-cluster run (virtax 0.1.25, build
 `14b855de77d891b0`, rules 13) using the current 0.1.27-synced source.
 The driver finished in **230.917 s** (`status=consistent`, `cleanup_ok=true`,
 no errors).
@@ -82,8 +82,9 @@ python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
 The verifier checks hashes for the report, run JSON and
-[raw driver log](demo/concurrent-2026-12-30/raw-run.log) (20,446,685 bytes;
-SHA-256 `ab46712087efa1657563d937f464298ecc6918c93d782843ee465ca50b84abac`).
+[raw driver log (gzip)](demo/concurrent-2026-12-30/raw-run.log.gz) (1,425,790 bytes;
+SHA-256 `6a7ffb73239038bac803ee897ab77b8eb05bc53ea63ebaddfd1216f4e7c272de`).
+Both payloads are hashed as stored, then decompressed automatically (128 MiB limit each).
 `verify_concurrent()` checks the sequence and metrics of all 13 progress
 events against the run JSON. Each ISO-8601 timestamp must include a time zone.
 Ties are allowed, but timestamps cannot move backwards. After the events,
@@ -93,9 +94,9 @@ metrics against the run JSON. This compares summary fields, not a second copy
 of every row. Seven regression tests cover invalid or out-of-order timestamps,
 summary mismatches and missing or malformed summaries.
 
-`--concurrent --explain` still prints seven lines covering the
+`--concurrent --explain` prints seven lines covering the
 checked split, five immediate trials, recovery, Fleet Cut, fresh writes and
-log agreement. See the [full output](REVIEW.md).
+log agreement. See the [full output](VERIFICATION.md).
 
 The operator captured stdout and stderr unchanged and generated the hashes.
 This is an integrity check, not external attestation. The JSON contains the

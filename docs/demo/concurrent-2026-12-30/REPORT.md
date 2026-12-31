@@ -1,14 +1,15 @@
 # Concurrent SQLite order workload — real cluster, 30 Dec 2026
 
-[Run JSON](concurrent-orders.json) · [Raw driver output](raw-run.log) ·
+[Run JSON (gzip)](concurrent-orders.json.gz) · [Raw driver output (gzip)](raw-run.log.gz) ·
 [SHA-256 manifest](MANIFEST.json) · [Guest workload](../../../guest/concurrent_orders.py) ·
 [Driver](../../../scripts/live_concurrent_orders.py)
 
 **Provenance:** operator-run integrity hashes and operator-captured log, not external attestation.
-`raw-run.log` combines UTC progress events on stderr with the driver's final JSON
+The manifest hashes the gzip files as stored and records the original SHA-256 values for reference.
+The verifier decompresses both files automatically. `raw-run.log.gz` combines UTC progress events on stderr with the driver's final JSON
 summary on stdout. The summary includes the spaced control, recovery and Fleet Cut
 (including fresh writes); the five immediate trials appear in the progress events.
-For the full rows and acknowledgment IDs from every trial, use `concurrent-orders.json`.
+For the full rows and acknowledgment IDs from every trial, use `concurrent-orders.json.gz`.
 
 **All five immediate independent capture pairs restored unequal ledgers.**
 Fleet Cut restored **42,112 matching rows per tier**, including all **41,984**

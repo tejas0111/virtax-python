@@ -64,6 +64,6 @@ test "$rc" -eq 0 || exit $?
 # distinct real points with equal positive shape.memory. Replace the
 # placeholder point IDs in examples/capacity-fleet.json, then run manually:
 #   python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API" > capacity-gate.json
-# and record the two points as capacity-manifest.json. See docs/FINAL_HANDOFF.md.
+# and record the two points as capacity-manifest.json. See docs/CAPACITY.md.
 
 echo "Wrote transaction-fleet.json fork-continue-live.json session-continue-live.json horizon-sqlite.json fleet-recovery-live.json fleet-paired-benchmark.json guest-hooks-commands.json state-fidelity-server.json fleet-cut-fenced.json schedules-replay-fail.json schedules-replay-pass.json"

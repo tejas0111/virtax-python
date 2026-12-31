@@ -1,0 +1,190 @@
+IDENTICAL REGULAR FILES launch-film-3d.mp4 20828428 81617307d5902bba99ecb98020a2eae722d5b4c7a116830e4007f2c63766e5de
+IDENTICAL REGULAR FILES launch-film-3d-poster.jpg 166681 6c05e129bb4d36bfca428be6dfe7d3fa8e94f9d004e6114299c25c919fb65775
+IDENTICAL REGULAR FILES captions.vtt 1699 efea68484162822cc482b9f44dee3400e747f32931d99f7ef82c163a7392d397
+{
+  "streams": [
+    {
+      "index": 0,
+      "codec_name": "h264",
+      "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+      "profile": "High",
+      "codec_type": "video",
+      "codec_tag_string": "avc1",
+      "codec_tag": "0x31637661",
+      "width": 1920,
+      "height": 1080,
+      "coded_width": 1920,
+      "coded_height": 1080,
+      "closed_captions": 0,
+      "film_grain": 0,
+      "has_b_frames": 2,
+      "pix_fmt": "yuv420p",
+      "level": 42,
+      "color_range": "tv",
+      "color_space": "bt709",
+      "color_transfer": "bt709",
+      "color_primaries": "bt709",
+      "chroma_location": "left",
+      "field_order": "progressive",
+      "refs": 1,
+      "is_avc": "true",
+      "nal_length_size": "4",
+      "id": "0x1",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/15360",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "duration_ts": 1044480,
+      "duration": "68.000000",
+      "bit_rate": "2203255",
+      "bits_per_raw_sample": "8",
+      "nb_frames": "4080",
+      "extradata_size": 49,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "language": "und",
+        "handler_name": "VideoHandler",
+        "vendor_id": "[0][0][0][0]",
+        "encoder": "Lavc61.19.101 libx264"
+      }
+    },
+    {
+      "index": 1,
+      "codec_name": "aac",
+      "codec_long_name": "AAC (Advanced Audio Coding)",
+      "profile": "LC",
+      "codec_type": "audio",
+      "codec_tag_string": "mp4a",
+      "codec_tag": "0x6134706d",
+      "sample_fmt": "fltp",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bits_per_sample": 0,
+      "initial_padding": 0,
+      "id": "0x2",
+      "r_frame_rate": "0/0",
+      "avg_frame_rate": "0/0",
+      "time_base": "1/48000",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "duration_ts": 3264000,
+      "duration": "68.000000",
+      "bit_rate": "234130",
+      "nb_frames": "3189",
+      "extradata_size": 5,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "language": "und",
+        "handler_name": "SoundHandler",
+        "vendor_id": "[0][0][0][0]"
+      }
+    }
+  ],
+  "format": {
+    "filename": "launch-film-3d.mp4",
+    "nb_streams": 2,
+    "nb_programs": 0,
+    "nb_stream_groups": 0,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "format_long_name": "QuickTime / MOV",
+    "start_time": "0.000000",
+    "duration": "68.000000",
+    "size": "20828428",
+    "bit_rate": "2450403",
+    "probe_score": 100,
+    "tags": {
+      "major_brand": "isom",
+      "minor_version": "512",
+      "compatible_brands": "isomiso2avc1mp41",
+      "encoder": "Lavf61.7.103"
+    }
+  }
+}
+FASTSTART: PASS ['ftyp', 'moov', 'free', 'mdat']
+FULL DECODE: PASS
+{'width': 1920, 'height': 1080, 'codec_name': 'h264', 'r_frame_rate': '60/1', 'pix_fmt': 'yuv420p', 'color_range': 'tv', 'color_space': 'bt709', 'color_transfer': 'bt709', 'color_primaries': 'bt709', 'nb_frames': '4080', 'duration': '68.000000', 'avg_frame_rate': '60/1'}
+
+
+  Integrated loudness:
+    I:         -16.1 LUFS
+    Threshold: -26.1 LUFS
+
+  Loudness range:
+    LRA:         6.0 LU
+    Threshold: -36.0 LUFS
+    LRA low:   -19.6 LUFS
+    LRA high:  -13.5 LUFS
+
+  True peak:
+    Peak:       -2.7 dBFS
+[out#0/null @ 0x55d946f19480] video:0KiB audio:12752KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:01:08.01 bitrate=N/A speed= 349x    
+
+SHA-256 (docs = site) launch-film-3d.mp4 81617307d5902bba99ecb98020a2eae722d5b4c7a116830e4007f2c63766e5de
+SHA-256 (docs = site) launch-film-3d-poster.jpg 6c05e129bb4d36bfca428be6dfe7d3fa8e94f9d004e6114299c25c919fb65775
+RGB 10 10 [242, 240, 234] [244, 241, 234]
+RGB 97 65 [21, 19, 17] [22, 21, 19]
+contrast [21, 20, 18] 16.32
+contrast [82, 75, 65] 7.63
+contrast [168, 58, 18] 5.68
+contrast [56, 89, 69] 6.94
+Frames checked for blank output: 4080
+0-4s: 0.00 s longest hold; median p95 78.7 px/s
+4-9s: 0.15 s longest hold; median p95 36.9 px/s
+9-14s: 0.07 s longest hold; median p95 65.2 px/s
+14-19s: 0.02 s longest hold; median p95 71.7 px/s
+19-24s: 0.08 s longest hold; median p95 76.8 px/s
+24-28s: 0.05 s longest hold; median p95 37.4 px/s
+28-32s: 0.02 s longest hold; median p95 55.4 px/s
+32-36s: 0.00 s longest hold; median p95 76.8 px/s
+36-42s: 0.15 s longest hold; median p95 53.1 px/s
+42-47s: 0.05 s longest hold; median p95 42.1 px/s
+47-52s: 0.00 s longest hold; median p95 57.6 px/s
+52-56s: 0.68 s longest hold; median p95 33.0 px/s
+56-62s: 0.20 s longest hold; median p95 37.3 px/s
+62-68s: 0.97 s longest hold; median p95 18.3 px/s
+Duplicates: 0 Hold share: 3.58%
+Longest hold (frames): 58
+REVIEW: low-motion shots exceed launch-film flow guidance

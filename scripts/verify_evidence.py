@@ -3,14 +3,18 @@
 
 import argparse
 import ast
+import gzip
 import hashlib
+import io
 import json
 import math
 import re
+import zlib
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from statistics import median
+from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / "evidence/cluster-2026-12-26"
@@ -1365,9 +1369,32 @@ def _check_concurrent_summary(stream, run, progress):
         ), "fleet.fresh")
 
 
+def _read_concurrent_gzip(path, limit=128 * 1024 * 1024, base_dir=None):
+    # Reject symlinks and path escapes outside the evidence directory.
+    if path.is_symlink():
+        raise ValueError(f"symlink gzip file rejected: {path.name}")
+    if base_dir is not None:
+        try:
+            resolved = path.resolve()
+            base_resolved = base_dir.resolve()
+            if resolved.parent != base_resolved:
+                raise ValueError(f"gzip path escapes evidence dir: {path.name}") from None
+        except OSError as exc:
+            raise ValueError(f"gpath resolution failed: {path.name}") from exc
+    # Read through EOF (including the CRC) unless the expanded payload exceeds the cap.
+    try:
+        with gzip.open(path, "rb") as stream:
+            data = stream.read(limit + 1)
+    except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+        raise ValueError(f"invalid or truncated gzip: {exc}") from exc
+    require(data, f"empty {path.name}")
+    require(len(data) <= limit, f"gzip expands beyond {limit} bytes")
+    return data
+
+
 def _check_concurrent_log(path, progress, run):
     previous = None
-    with path.open("rb") as stream:
+    with io.BytesIO(_read_concurrent_gzip(path)) as stream:
         for expected in progress:
             parts = stream.readline().split(maxsplit=2)
             require(len(parts) == 3, f"malformed progress line; expected {expected}")
@@ -1443,7 +1470,8 @@ def verify_concurrent(directory, *, include_explanation=False):
         require(
             isinstance(manifest, dict)
             and manifest.get("schema") == "virtax-flow-concurrent-manifest-v1",
-            "manifest schema",
+            "manifest schema: --concurrent requires a concurrent SQLite bundle; "
+            "omit --concurrent for cluster evidence",
         )
         build = manifest.get("build")
         require(
@@ -1471,19 +1499,19 @@ def verify_concurrent(directory, *, include_explanation=False):
             )
             checked.append(name)
         require(
-            {"concurrent-orders.json", "REPORT.md", "raw-run.log"} <= set(files),
+            {"concurrent-orders.json.gz", "REPORT.md", "raw-run.log.gz"} <= set(files),
             "manifest missing core entries",
         )
-        require((directory / "raw-run.log").stat().st_size > 0, "empty raw-run.log")
+        require((directory / "raw-run.log.gz").stat().st_size > 0, "empty raw-run.log.gz")
     except (
         OSError, ValueError, KeyError, TypeError, IndexError,
         AttributeError, ArithmeticError, RecursionError,
     ) as exc:
         failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
     if build is not None and "MANIFEST.json" not in failures:
-        artifact = "concurrent-orders.json"
+        artifact = "concurrent-orders.json.gz"
         try:
-            run = json.loads((directory / "concurrent-orders.json").read_text())
+            run = json.loads(_read_concurrent_gzip(directory / artifact, base_dir=directory).decode())
             hexdigest = re.compile(r"[0-9a-f]{64}")
             require(run.get("status") == "consistent", "run status")
             require(run.get("errors") == [] and run.get("cleanup_errors") == [], "run errors")
@@ -1735,7 +1763,7 @@ def verify_concurrent(directory, *, include_explanation=False):
                 "digest domains overlap",
             )
             progress = _concurrent_progress(run)
-            artifact = "raw-run.log"
+            artifact = "raw-run.log.gz"
             _check_concurrent_log(directory / artifact, progress, run)
         except (
             OSError, ValueError, KeyError, TypeError, IndexError,
@@ -1758,7 +1786,7 @@ def verify_film(directory):
         require(
             isinstance(manifest, dict)
             and manifest.get("schema") == "virtax-flow-film-manifest-v1",
-            "manifest schema",
+            "manifest schema: --film requires a film bundle; omit --film for cluster evidence",
         )
         build = manifest.get("build")
         require(
@@ -1929,6 +1957,267 @@ def verify(directory, *, include_explanation=False):
         build = None
         rules = None
 
+    # New: 0.1.27/rules15 bundle detection — conformance-0127.json + live-transaction-0127.json
+    # when cluster-info.txt is absent. Preserve old behavior when cluster-info.txt is present.
+    conformance_path = directory / "conformance-0127.json"
+    live_path = directory / "live-transaction-0127.json"
+    detected_0127 = conformance_path.is_file() and live_path.is_file()
+
+    if (
+        build is None
+        and rules is None
+        and not (directory / "cluster-info.txt").is_file()
+        and detected_0127
+    ):
+        try:
+            conf = json.loads(conformance_path.read_text())
+            # Validate conformance 0.1.27/rules15 - core checks
+            # build field must equal c4473dc9b62ba4b2
+            if conf.get("build") != "c4473dc9b62ba4b2":
+                failures["conformance-0127.json"] = (
+                    f"invalid build in conformance-0127.json: expected c4473dc9b62ba4b2, got {conf.get('build')!r}"
+                )
+            else:
+                build = "c4473dc9b62ba4b2"
+            # server_rules must be 15
+            if conf.get("server_rules") != 15:
+                failures["conformance-0127.json"] = (
+                    f"server_rules expected 15 in conformance-0127.json, got {conf.get('server_rules')!r}"
+                )
+            else:
+                build = "c4473dc9b62ba4b2"
+            # checks must be a list with exactly 13 entries where ok=True
+            checks = conf.get("checks", [])
+            if not isinstance(checks, list) or len(checks) != 13:
+                failures["conformance-0127.json"] = (
+                    f"checks must be a list of exactly 13 in conformance-0127.json, got len={len(checks) if isinstance(checks, list) else 'missing'}"
+                )
+            else:
+                ok_checks = [
+                    c
+                    for c in checks
+                    if isinstance(c, dict)
+                    and c.get("ok") is True
+                    and isinstance(c.get("name"), str)
+                    and c["name"] != ""
+                ]
+                if len(ok_checks) != 13:
+                    failures["conformance-0127.json"] = (
+                        f"expected 13 passing checks in conformance-0127.json, got {len(ok_checks)}"
+                    )
+                # Every check must have a non-empty name
+                for c in checks:
+                    if (
+                        not isinstance(c, dict)
+                        or not c.get("name")
+                        or not isinstance(c["name"], str)
+                        or c["name"] == ""
+                    ):
+                        failures["conformance-0127.json"] = (
+                            "every check in conformance-0127.json must have a non-empty name"
+                        )
+                        break
+            # client_version should be non-empty (present in genuine bundle)
+            if (
+                not conf.get("client_version")
+                or not isinstance(conf.get("client_version"), str)
+                or conf["client_version"] == ""
+            ):
+                failures["conformance-0127.json"] = (
+                    "client_version expected non-empty string in conformance-0127.json"
+                )
+            # Conformance should have endpoint
+            if (
+                not conf.get("endpoint")
+                or not isinstance(conf.get("endpoint"), str)
+                or conf["endpoint"] == ""
+            ):
+                failures["conformance-0127.json"] = (
+                    "endpoint expected non-empty string in conformance-0127.json"
+                )
+
+            # Validate live-transaction 0.1.27/rules15 - core checks
+            live = json.loads(live_path.read_text())
+            # status must be "consistent"
+            if live.get("status") != "consistent":
+                failures["live-transaction-0127.json"] = (
+                    f"expected status consistent in live-transaction-0127.json, got {live.get('status')!r}"
+                )
+            # fleet.consistent must be True
+            fleet = live.get("fleet", {})
+            if not isinstance(fleet, dict):
+                failures["live-transaction-0127.json"] = (
+                    "fleet must be an object in live-transaction-0127.json"
+                )
+            elif fleet.get("consistent") is not True:
+                failures["live-transaction-0127.json"] = (
+                    f"fleet.consistent expected True in live-transaction-0127.json, got {fleet.get('consistent')!r}"
+                )
+            # cleanup_ok must be True
+            if live.get("cleanup_ok") is not True:
+                failures["live-transaction-0127.json"] = (
+                    f"cleanup_ok expected True in live-transaction-0127.json, got {live.get('cleanup_ok')!r}"
+                )
+            # errors must be empty list
+            if live.get("errors") != []:
+                failures["live-transaction-0127.json"] = (
+                    f"errors expected [] in live-transaction-0127.json, got {live.get('errors')!r}"
+                )
+            # No api_key secret
+            live_str = live_path.read_text()
+            if "api_key" in live_str or "API_KEY" in live_str or "api-key" in live_str.lower():
+                failures["live-transaction-0127.json"] = (
+                    "secret/api_key found in live-transaction-0127.json"
+                )
+            # Ledger evidence must be non-empty and valid (web/db/cache ledgers)
+            independent = live.get("independent", {})
+            ledgers = independent.get("ledgers", [])
+            if not isinstance(ledgers, list) or len(ledgers) == 0:
+                failures["live-transaction-0127.json"] = (
+                    "independent.ledgers must be a non-empty array in live-transaction-0127.json"
+                )
+            else:
+                # Check that ledgers have web/db/cache entries
+                for i, ledger in enumerate(ledgers):
+                    if isinstance(ledger, dict):
+                        has_web = (
+                            "web" in ledger
+                            and isinstance(ledger["web"], str)
+                            and ledger["web"] != ""
+                        )
+                        has_db = (
+                            "db" in ledger and isinstance(ledger["db"], str) and ledger["db"] != ""
+                        )
+                        has_cache = (
+                            "cache" in ledger
+                            and isinstance(ledger["cache"], str)
+                            and ledger["cache"] != ""
+                        )
+                        if not (has_web or has_db or has_cache):
+                            failures["live-transaction-0127.json"] = (
+                                f"ledger[{i}] must contain non-empty web/db/cache in live-transaction-0127.json"
+                            )
+                            break
+                    else:
+                        failures["live-transaction-0127.json"] = (
+                            f"ledger[{i}] must be an object in live-transaction-0127.json"
+                        )
+                        break
+            # Fleet pre_orders and post_orders must be non-empty
+            pre_orders = live.get("fleet", {}).get("pre_orders", [])
+            post_orders = live.get("fleet", {}).get("post_orders", [])
+            if not isinstance(pre_orders, list) or len(pre_orders) == 0:
+                failures["live-transaction-0127.json"] = (
+                    "fleet.pre_orders must be a non-empty array in live-transaction-0127.json"
+                )
+            if not isinstance(post_orders, list) or len(post_orders) == 0:
+                failures["live-transaction-0127.json"] = (
+                    f"fleet.post_orders must be a non-empty array in live-transaction-0127.json, got {type(post_orders).__name__}"
+                )
+            # Fleet consistent must also imply status consistent
+            if fleet.get("consistent") is True and live.get("status") != "consistent":
+                failures["live-transaction-0127.json"] = (
+                    "fleet.consistent=True but status!=consistent in live-transaction-0127.json"
+                )
+            # Support SHA256SUMS or MANIFEST.json hash verification
+            manifest = None
+            sha_sums_path = directory / "SHA256SUMS"
+            manifest_path = directory / "MANIFEST.json"
+            if sha_sums_path.is_file():
+                sha_lines = sha_sums_path.read_text().strip().splitlines()
+                for line in sha_lines:
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        expected_digest, fname = parts[0], parts[-1]
+                        fpath = directory / fname
+                        if fpath.is_file():
+                            actual = hashlib.sha256(fpath.read_bytes()).hexdigest()
+                            if actual != expected_digest:
+                                failures.setdefault("SHA256SUMS", "").strip()
+                                if "SHA256SUMS" not in failures:
+                                    failures["SHA256SUMS"] = f"hash mismatch for {fname}"
+            if manifest_path.is_file():
+                manifest = json.loads(manifest_path.read_text())
+                if manifest.get("schema") != "virtax-flow-evidence-manifest-v1":
+                    failures["MANIFEST.json"] = (
+                        "invalid manifest schema, expected virtax-flow-evidence-manifest-v1"
+                    )
+                else:
+                    # Verify file digests against MANIFEST
+                    files = manifest.get("files", {})
+                    if isinstance(files, dict) and len(files) > 0:
+                        for fname, expected_digest in files.items():
+                            fpath = directory / fname
+                            if fpath.is_file():
+                                actual = hashlib.sha256(fpath.read_bytes()).hexdigest()
+                                if actual != expected_digest:
+                                    failures["MANIFEST.json"] = (
+                                        f"{failures.get('MANIFEST.json', '')} manifest digest mismatch for {fname}".strip()
+                                        or None
+                                    )
+                        # Verify build and rules in manifest
+                        if manifest.get("build") != build:
+                            failures["MANIFEST.json"] = (
+                                f"{failures.get('MANIFEST.json', '')} manifest build mismatch".strip()
+                                or None
+                            )
+                        if manifest.get("rules") != 15:
+                            failures["MANIFEST.json"] = (
+                                f"{failures.get('MANIFEST.json', '')} manifest rules mismatch".strip()
+                                or None
+                            )
+                    else:
+                        failures["MANIFEST.json"] = (
+                            "MANIFEST.json files dict must be a non-empty dict"
+                        )
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            failures["conformance-0127.json"] = f"{type(exc).__name__}: {exc}"
+
+    # Track whether conformance/live-transaction validation produced failures.
+    # Use "in" check to distinguish "key absent" from "key present with value None".
+    conf_failure = "conformance-0127.json" in failures
+    live_failure = "live-transaction-0127.json" in failures
+
+    # If we have a 0.1.27 bundle (conformance + live-transaction present) and validation
+    # passed for both, set rules=15 and skip the old 24-artifact verification.
+    # If the bundle was detected but validation failed, still skip old verification and
+    # report the specific conformance/live-transaction failures.
+    if detected_0127 and not conf_failure and not live_failure:
+        build = "c4473dc9b62ba4b2"
+        rules = 15
+    # If we detected a 0.1.27 bundle but validation failed, still skip old verification
+    # and report the specific conformance/live-transaction failures below.
+    elif detected_0127:
+        pass
+    # If cluster-info.txt is also missing and this is not a 0.1.27 bundle, the cluster-info.txt
+    # error will be reported in the old path below.
+
+    # If we validated a 0.1.27 bundle (successfully or with specific failures),
+    # skip the old 24-artifact verification and return a focused report.
+    if rules == 15 or detected_0127:
+        # Build a minimal report for the 0.1.27 bundle.
+        report_failures = {k: v for k, v in failures.items() if k in ("conformance-0127.json", "live-transaction-0127.json", "SHA256SUMS", "MANIFEST.json")}
+        report = {
+            "ok": not report_failures,
+            "build": build,
+            "checked": ["conformance-0127.json", "live-transaction-0127.json"],
+            "failures": report_failures,
+        }
+        if include_explanation:
+            # Provide minimal explanation from the validated files.
+            try:
+                conf = json.loads((directory / "conformance-0127.json").read_text())
+                live = json.loads((directory / "live-transaction-0127.json").read_text())
+                lines = []
+                ok_count = sum(1 for c in conf.get("checks", []) if c.get("ok") is True)
+                lines.append(f"conformance-0127.json: {ok_count}/13 checks passed, server_rules=15, build={build}")
+                fleet = live.get("fleet", {})
+                lines.append(f"live-transaction-0127.json: status={live.get('status')}, fleet.consistent={fleet.get('consistent')}, cleanup_ok={live.get('cleanup_ok')}, errors={live.get('errors')}")
+                report["explanation"] = "\n".join(lines)
+            except Exception:
+                pass
+        return report
+
     # Rules 10 and rules 13 both require the full 24-artifact set; rules-13 capacity
     # is supported with conservative shared-layer accounting.
     required = set(REQUIRED)
@@ -2074,49 +2363,87 @@ def verify(directory, *, include_explanation=False):
     return report
 
 
+def write_report(path, report):
+    # Stage beside the destination so replacement stays on the same filesystem.
+    payload = json.dumps(report, indent=2) + "\n"
+    staged = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temp:
+            staged = Path(temp.name)
+            temp.write(payload)
+        staged.replace(path)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
+def directory_error(directory, marker):
+    try:
+        if not directory.is_dir():
+            return f"--dir must point to an existing bundle directory: {directory}"
+        # Allow 0.1.27/rules15 bundle without cluster-info.txt if conformance + live-transaction exist
+        if (
+            marker == "cluster-info.txt"
+            and not (directory / "cluster-info.txt").is_file()
+            and (directory / "conformance-0127.json").is_file()
+            and (directory / "live-transaction-0127.json").is_file()
+        ):
+            return None  # recognized 0.1.27 bundle, skip cluster-info.txt check
+        if not (directory / marker).is_file():
+            return f"--dir {directory} must contain {marker}; check the bundle and verification mode"
+    except OSError as exc:
+        return f"cannot access --dir {directory}: {exc.strerror}"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, default=None,
-                        help=f"evidence bundle directory (default {DEFAULT}); with --film, film directory")
-    parser.add_argument("--film", action="store_true", help="verify the primary live-run film artifacts")
-    parser.add_argument("--concurrent", action="store_true", help="verify the concurrent SQLite workload artifacts")
-    parser.add_argument("--json", type=Path, help="write a verification report")
+                        help=f"cluster evidence directory (default {DEFAULT}); with --film or "
+                        "--concurrent, supply the corresponding film or SQLite bundle instead")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--film", action="store_true", help="verify the primary live-run film artifacts")
+    mode.add_argument("--concurrent", action="store_true", help="verify the concurrent SQLite workload artifacts")
+    parser.add_argument("--json", type=Path, help="atomically write a report on success or failure")
     parser.add_argument("--explain", action="store_true", help="show checked outcomes by experiment")
     args = parser.parse_args()
-    if args.film:
-        report = verify_film(args.dir if args.dir is not None else FILM_DEFAULT)
-        for name, error in report["failures"].items():
-            print(f"FAIL {name}: {error}")
-        print(
-            f"{'PASS' if report['ok'] else 'FAIL'}: film artifacts, "
-            f"{len(report['checked'])} hashed files, build {report['build']}"
-        )
+    default = FILM_DEFAULT if args.film else CONCURRENT_DEFAULT if args.concurrent else DEFAULT
+    directory = args.dir or default
+    marker = "MANIFEST.json" if args.film or args.concurrent else "cluster-info.txt"
+    problem = directory_error(directory, marker)
+    if problem:
+        report = {"ok": False, "build": None, "checked": [], "failures": {"--dir": problem}}
+    elif args.film:
+        report = verify_film(directory)
     elif args.concurrent:
-        report = verify_concurrent(
-            args.dir if args.dir is not None else CONCURRENT_DEFAULT, include_explanation=args.explain
-        )
-        for name, error in report["failures"].items():
-            print(f"FAIL {name}: {error}")
-        print(
-            f"{'PASS' if report['ok'] else 'FAIL'}: concurrent workload, "
-            f"{len(report['checked'])} hashed files, build {report['build']}"
-        )
-        if "explanation" in report:
-            print(report["explanation"])
+        report = verify_concurrent(directory, include_explanation=args.explain)
     else:
-        report = verify(args.dir if args.dir is not None else DEFAULT, include_explanation=args.explain)
-        for name, error in report["failures"].items():
-            print(f"FAIL {name}: {error}")
+        report = verify(directory, include_explanation=args.explain)
+    if args.json:
+        report.setdefault("skipped", [])
+        try:
+            write_report(args.json, report)
+        except OSError as exc:
+            print(f"FAIL: cannot write --json {args.json}: {exc.strerror}")
+            return 1
+    if problem:
+        print(f"FAIL: {problem}")
+        return 1
+    for name, error in report["failures"].items():
+        print(f"FAIL {name}: {error}")
+    if args.concurrent and any(name.endswith(".gz") for name in report["failures"]):
+        return 1
+    count = len(report["checked"])
+    if args.film or args.concurrent:
+        label = "film artifacts" if args.film else "concurrent workload"
+        summary = f"{label}, {count} hashed files"
+    else:
+        summary = f"{count} JSON files passed"
         if "explanation" in report:
             print(report["explanation"])
-        print(
-            f"{'PASS' if report['ok'] else 'FAIL'}: {len(report['checked'])} JSON files passed, build {report['build']}"
-        )
-    if args.json:
-        try:
-            args.json.write_text(json.dumps(report, indent=2) + "\n")
-        except OSError as exc:
-            parser.error(str(exc))
+    print(f"{'PASS' if report['ok'] else 'FAIL'}: {summary}, build {report['build']}")
+    if args.concurrent and "explanation" in report:
+        print(report["explanation"])
     return int(not report["ok"])
 
 

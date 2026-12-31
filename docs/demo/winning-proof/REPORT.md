@@ -2,7 +2,7 @@
 
 > **Run scope:** This film depicts the 26 Dec 2026 virtax 0.1.21/rules-10 run; the latest 28 Dec 2026 0.1.25/rules-13 bundle is `evidence/cluster-2026-12-28-0125/` (numbers differ).
 
-[Film](../winning-proof.mp4) · [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
+Historical export no longer shipped. Retained sources: [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
 
 Verified export: 87.000 seconds, 4826327 bytes. H.264, 1920×1080, 24 fps, yuv420p, 2,088 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural`.
 

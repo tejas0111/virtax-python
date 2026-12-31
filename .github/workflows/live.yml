@@ -1,6 +1,9 @@
 # Real-cluster proof: default `mode=remote` needs no KVM on the runner at all
 # (set VIRTAX_API / VIRTAX_API_KEY secrets); `mode=install` boots a real
-# single-node virtax 0.1.21 cluster on a KVM-capable runner.
+# single-node virtax 0.1.21 cluster on a disposable KVM-capable runner.
+# Install mode changes SSH keys, host permissions, services, forwarding and
+# persistent firewall rules and leaves cluster state on disk. Use an isolated
+# host with a fresh runner account; destroy it after the run, even on failure.
 #
 # Trigger: Actions -> "live cluster proof" -> Run workflow.
 # Follows https://docs.virtax.dev/setup/install/one-server with virtax 0.1.21,
@@ -19,6 +22,10 @@ on:
         description: One runner label (e.g. ubuntu-24.04, self-hosted, or virtax-kvm configured on your runner)
         default: "ubuntu-24.04"
         required: true
+      disposable_runner:
+        description: "Install only: I will destroy this isolated runner after persistent SSH, firewall and cluster changes"
+        type: boolean
+        default: false
       guest_service_image:
         description: Optional virtax-flow guest service OCI image for install mode
         type: string
@@ -42,13 +49,19 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
-      - name: Check KVM support
+      - name: Check disposable runner and KVM support
         if: ${{ inputs.mode == 'install' }}
+        env:
+          DISPOSABLE_RUNNER: ${{ inputs.disposable_runner }}
         run: |
+          test "$DISPOSABLE_RUNNER" = true || { echo "::error::Install requires disposable_runner confirmation; use mode=remote on persistent hosts"; exit 1; }
+          test ! -e "$HOME/.ssh/id_ed25519" || { echo "::error::Use a fresh runner account without existing keys"; exit 1; }
           test -e /dev/kvm || { echo "::error::/dev/kvm is missing on this runner; set runner to a KVM host, or set mode=remote with VIRTAX_API / VIRTAX_API_KEY secrets"; exit 1; }
           test -w /dev/kvm || { echo "::error::/dev/kvm is not writable on this runner"; exit 1; }
           echo "kernel: $(uname -r); processors: $(nproc)"
@@ -59,37 +72,29 @@ jobs:
             exit 1
           fi
 
-      - name: Use a pre-existing remote cluster
-        if: ${{ inputs.mode == 'remote' }}
-        env:
-          VIRTAX_API: ${{ secrets.VIRTAX_API }}
-          VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
+      - name: Install virtax_flow
         run: |
-          set -euo pipefail
-          test -n "$VIRTAX_API" || { echo "::error::VIRTAX_API secret is missing"; exit 1; }
-          test -n "$VIRTAX_API_KEY" || { echo "::error::VIRTAX_API_KEY secret is missing"; exit 1; }
-          echo "::add-mask::$VIRTAX_API_KEY"
-          echo "VIRTAX_API=$VIRTAX_API" >> "$GITHUB_ENV"
-          echo "VIRTAX_API_KEY<<VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
-          echo "$VIRTAX_API_KEY" >> "$GITHUB_ENV"
-          echo "VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
+          python -m pip install -e ".[dev]"
 
       - name: Install a single-node virtax cluster
+        id: install
         if: ${{ inputs.mode == 'install' }}
         env:
           VIRTAX_VERSION: ${{ inputs.version }}
           VIRTAX_FLOW_GUEST_SERVICE_IMAGE: ${{ inputs.guest_service_image }}
         run: |
           set -euo pipefail
+          [[ "$VIRTAX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected a numeric virtax release (e.g. 0.1.21)"; exit 1; }
           BASE=https://storage.googleapis.com/virtax-releases
           WORK="$HOME/virtax-live"
-          mkdir -p "$WORK" "$HOME/.ssh"
+          mkdir -m 700 "$WORK"
+          mkdir -p -m 700 "$HOME/.ssh"
           cd "$WORK"
           # Official installer: verifies SHA256SUMS and picks x86_64 or aarch64.
           curl -fsSL "$BASE/install-virtax-install.sh" \
             | VIRTAX_VERSION="$VIRTAX_VERSION" VIRTAX_INSTALL_DIR="$WORK" sh
           test -x ./virtax-install
-          [ -f "$HOME/.ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
+          ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/id_ed25519"
           grep -qF "$(cat "$HOME/.ssh/id_ed25519.pub")" "$HOME/.ssh/authorized_keys" 2>/dev/null || \
             cat "$HOME/.ssh/id_ed25519.pub" >> "$HOME/.ssh/authorized_keys"
           chmod 600 "$HOME/.ssh/authorized_keys"
@@ -135,7 +140,6 @@ jobs:
                   s/192\.0\.2\.10/$addr/g; s/203\.0\.113\.10/$addr/g; \
                   s/^outside = .*/outside = \"$card\"/" cluster.toml
           grep -q "$addr" cluster.toml || { echo "::error::cluster.toml has no example address to replace"; exit 1; }
-          grep -nE '^(version|outside|size) = |ssh = |at = |blocks = |addresses = ' cluster.toml
           if [[ -n "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE" ]]; then
             if [[ ! "$VIRTAX_FLOW_GUEST_SERVICE_IMAGE" =~ ^[a-zA-Z0-9._:/@+-]+$ ]]; then
               echo "::error::invalid guest_service_image"
@@ -150,17 +154,31 @@ jobs:
           hooks = ["before-capture", "after-start-from-point", "after-wake"]
           TOML
           fi
-          ./virtax-install up cluster.toml --dry-run
-          ./virtax-install up cluster.toml
+          # The installer can emit credentials before the runner can mask them.
+          # Keep diagnostics in the private work directory, outside artifacts.
+          ./virtax-install up cluster.toml --dry-run > install.log 2>&1 || { echo "::error::Dry run failed; inspect ~/virtax-live/install.log privately"; exit 1; }
+          if ! ./virtax-install up cluster.toml >> install.log 2>&1; then
+            echo "::error::Cluster installation failed; inspect ~/virtax-live/install.log privately on the disposable host"
+            exit 1
+          fi
           curl -fsSL "$BASE/install-vx.sh" | VIRTAX_VERSION="$VIRTAX_VERSION" sh
-          echo "::add-mask::$(cat .virtax-state/api-key)"
-          echo "VIRTAX_API=$addr" >> "$GITHUB_ENV"
-          echo "VIRTAX_API_KEY<<VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
-          echo "$(cat .virtax-state/api-key)" >> "$GITHUB_ENV"
-          echo "VIRTAX_ENV_EOF" >> "$GITHUB_ENV"
+          # Mask the generated credential before sharing it with two same-job steps.
+          key=$(cat .virtax-state/api-key)
+          test -n "$key"
+          while IFS= read -r line; do
+            [[ "$line" != VIRTAX_ENV_EOF ]] || exit 1
+            printf '::add-mask::%s\n' "${line//%/%25}"
+          done <<< "$key"
+          {
+            printf 'VIRTAX_API=%s\n' "$addr"
+            printf 'VIRTAX_API_KEY<<VIRTAX_ENV_EOF\n%s\nVIRTAX_ENV_EOF\n' "$key"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Wait for the cluster
         if: ${{ inputs.mode == 'install' }}
+        env:
+          VIRTAX_API: ${{ steps.install.outputs.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ steps.install.outputs.VIRTAX_API_KEY }}
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
@@ -170,19 +188,18 @@ jobs:
           done
           if ! [ "$(vx node list | grep -c alive)" -ge 2 ]; then
             echo "::error::cluster did not become ready"
-            vx node list
             exit 1
           fi
-          vx node list
-
-      - name: Install virtax_flow
-        run: pip install -e ".[dev]"
 
       - name: Record cluster information, run live proofs and smoke tests
         env:
+          VIRTAX_API: ${{ inputs.mode == 'remote' && secrets.VIRTAX_API || steps.install.outputs.VIRTAX_API }}
+          VIRTAX_API_KEY: ${{ inputs.mode == 'remote' && secrets.VIRTAX_API_KEY || steps.install.outputs.VIRTAX_API_KEY }}
           VIRTAX_FLOW_GUEST_SERVICE_IMAGE: ${{ inputs.guest_service_image }}
         run: |
           set -euo pipefail
+          test -n "${VIRTAX_API:-}" || { echo "::error::VIRTAX_API is missing"; exit 1; }
+          test -n "${VIRTAX_API_KEY:-}" || { echo "::error::VIRTAX_API_KEY is missing"; exit 1; }
           python - <<'PY' > cluster-info.txt
           import virtax_flow
           with virtax_flow.connect() as client:

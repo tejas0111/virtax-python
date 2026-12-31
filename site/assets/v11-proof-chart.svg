@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1044" viewBox="0 0 720 1044" role="img" aria-labelledby="chart-title chart-desc">
+  <title id="chart-title">v11 proof — concurrent SQLite restores (30 Dec 2026)</title>
+  <desc id="chart-desc">Spaced independent checkpoints restored 135/135/276 rows. Db-log repair reached 276/276/276. All five immediate trials diverged: 921 vs 1,091; 8,938 vs 9,138; 17,151 vs 17,296; 25,152 vs 25,315; 33,537 vs 33,774. Fleet Cut restored 42,112 equal rows per tier; fresh writes reached 42,176.</desc>
+  <rect width="720" height="1044" fill="#f4f1ea"/>
+  <text x="36" y="40" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="24" font-weight="400" fill="#151412" text-anchor="start">v11 proof — concurrent SQLite restores</text>
+  <text x="36" y="62" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">Recorded 30 Dec 2026 · 8 concurrent clients · 3 SQLite WAL tiers · virtax 0.1.25</text>
+  <line x1="36" y1="76" x2="684" y2="76" stroke="#d6cfbf" stroke-width="1"/>
+  <text x="36" y="106" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="19" font-weight="400" fill="#151412" text-anchor="start">Independent checkpoints diverged in all 5 immediate trials</text>
+  <text x="36" y="124" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">Rows restored per file · linear scale 0–33,774</text>
+  <rect x="534.0" y="113.0" width="11.0" height="11" rx="2" fill="#566653"/>
+  <text x="551" y="123" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">web / cache</text>
+  <rect x="640.0" y="113.0" width="11.0" height="11" rx="2" fill="#a83a12"/>
+  <text x="657" y="123" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">db</text>
+  <text x="36" y="140" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10" font-weight="600" fill="#5f584d" text-anchor="start">TRIAL</text>
+  <text x="444" y="140" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10" font-weight="600" fill="#5f584d" text-anchor="start">ROWS RESTORED</text>
+  <text x="684" y="140" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10" font-weight="600" fill="#5f584d" text-anchor="end">GAP</text>
+  <line x1="100.0" y1="146" x2="100.0" y2="380" stroke="#d6cfbf" stroke-width="0.7"/>
+  <line x1="199.48481080120803" y1="146" x2="199.48481080120803" y2="380" stroke="#d6cfbf" stroke-width="0.7"/>
+  <line x1="298.96962160241605" y1="146" x2="298.96962160241605" y2="380" stroke="#d6cfbf" stroke-width="0.7"/>
+  <line x1="398.4544324036241" y1="146" x2="398.4544324036241" y2="380" stroke="#d6cfbf" stroke-width="0.7"/>
+  <text x="36" y="164" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#151412" text-anchor="start">Trial 1</text>
+  <rect x="100.0" y="150.0" width="9.2" height="18" rx="2" fill="#566653"/>
+  <rect x="100.0" y="172.0" width="10.9" height="18" rx="2" fill="#a83a12"/>
+  <text x="444" y="164" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="400" fill="#151412" text-anchor="start">921 / 1,091</text>
+  <text x="684" y="164" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#a83a12" text-anchor="end">170 rows</text>
+  <text x="36" y="212" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#151412" text-anchor="start">Trial 2</text>
+  <rect x="100.0" y="198.0" width="88.9" height="18" rx="2" fill="#566653"/>
+  <rect x="100.0" y="220.0" width="90.9" height="18" rx="2" fill="#a83a12"/>
+  <text x="444" y="212" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="400" fill="#151412" text-anchor="start">8,938 / 9,138</text>
+  <text x="684" y="212" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#a83a12" text-anchor="end">200 rows</text>
+  <text x="36" y="260" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#151412" text-anchor="start">Trial 3</text>
+  <rect x="100.0" y="246.0" width="170.6" height="18" rx="2" fill="#566653"/>
+  <rect x="100.0" y="268.0" width="172.1" height="18" rx="2" fill="#a83a12"/>
+  <text x="444" y="260" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="400" fill="#151412" text-anchor="start">17,151 / 17,296</text>
+  <text x="684" y="260" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#a83a12" text-anchor="end">145 rows</text>
+  <text x="36" y="308" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#151412" text-anchor="start">Trial 4</text>
+  <rect x="100.0" y="294.0" width="250.2" height="18" rx="2" fill="#566653"/>
+  <rect x="100.0" y="316.0" width="251.8" height="18" rx="2" fill="#a83a12"/>
+  <text x="444" y="308" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="400" fill="#151412" text-anchor="start">25,152 / 25,315</text>
+  <text x="684" y="308" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#a83a12" text-anchor="end">163 rows</text>
+  <text x="36" y="356" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#151412" text-anchor="start">Trial 5</text>
+  <rect x="100.0" y="342.0" width="333.6" height="18" rx="2" fill="#566653"/>
+  <rect x="100.0" y="364.0" width="336.0" height="18" rx="2" fill="#a83a12"/>
+  <text x="444" y="356" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="400" fill="#151412" text-anchor="start">33,537 / 33,774</text>
+  <text x="684" y="356" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12.5" font-weight="600" fill="#a83a12" text-anchor="end">237 rows</text>
+  <line x1="100" y1="384" x2="436" y2="384" stroke="#151412" stroke-width="1.2"/>
+  <line x1="100.0" y1="384" x2="100.0" y2="389" stroke="#151412" stroke-width="1"/>
+  <text x="100.0" y="402" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">0</text>
+  <line x1="199.48481080120803" y1="384" x2="199.48481080120803" y2="389" stroke="#151412" stroke-width="1"/>
+  <text x="199.48481080120803" y="402" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">10,000</text>
+  <line x1="298.96962160241605" y1="384" x2="298.96962160241605" y2="389" stroke="#151412" stroke-width="1"/>
+  <text x="298.96962160241605" y="402" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">20,000</text>
+  <line x1="398.4544324036241" y1="384" x2="398.4544324036241" y2="389" stroke="#151412" stroke-width="1"/>
+  <text x="398.4544324036241" y="402" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">30,000</text>
+  <text x="100" y="419" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">rows restored (linear scale)</text>
+  <text x="684" y="419" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">top bar = web/cache · bottom bar = db</text>
+  <line x1="36" y1="428" x2="684" y2="428" stroke="#d6cfbf" stroke-width="1"/>
+  <text x="36" y="448" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="19" font-weight="400" fill="#151412" text-anchor="start">Spaced checkpoints, then db-log repair</text>
+  <text x="36" y="466" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">Rows restored per tier · zoomed linear scale 0–300</text>
+  <text x="36" y="498" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">Spaced</text>
+  <text x="36" y="514" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">independent</text>
+  <text x="160" y="492" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">web</text>
+  <rect x="168.0" y="480.0" width="110.7" height="15" rx="2" fill="#566653"/>
+  <text x="286.7" y="492" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">135</text>
+  <text x="160" y="511" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">cache</text>
+  <rect x="168.0" y="499.0" width="110.7" height="15" rx="2" fill="#566653"/>
+  <text x="286.7" y="511" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">135</text>
+  <text x="160" y="530" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">db</text>
+  <rect x="168.0" y="518.0" width="226.3" height="15" rx="2" fill="#a83a12"/>
+  <text x="402.32" y="530" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">276</text>
+  <text x="436" y="493" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">web missing 145/154 window acks</text>
+  <text x="436" y="510" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">db missing 4</text>
+  <text x="36" y="582" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">After db-log</text>
+  <text x="36" y="598" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11.5" font-weight="400" fill="#5f584d" text-anchor="start">repair</text>
+  <text x="160" y="576" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">web</text>
+  <rect x="168.0" y="564.0" width="226.3" height="15" rx="2" fill="#566653"/>
+  <text x="402.32" y="576" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">276</text>
+  <text x="160" y="595" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">cache</text>
+  <rect x="168.0" y="583.0" width="226.3" height="15" rx="2" fill="#566653"/>
+  <text x="402.32" y="595" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">276</text>
+  <text x="160" y="614" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="end">db</text>
+  <rect x="168.0" y="602.0" width="226.3" height="15" rx="2" fill="#a83a12"/>
+  <text x="402.32" y="614" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">276</text>
+  <text x="436" y="577" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">web/cache +141 rows each, 0 conflicts</text>
+  <text x="436" y="594" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">4 of 154 window acks unrecovered</text>
+  <text x="436" y="611" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="600" fill="#a83a12" text-anchor="start">Equal rows, 4 orders stay lost</text>
+  <line x1="168" y1="634" x2="414.0" y2="634" stroke="#151412" stroke-width="1.2"/>
+  <line x1="168.0" y1="634" x2="168.0" y2="639" stroke="#151412" stroke-width="1"/>
+  <text x="168.0" y="652" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">0</text>
+  <line x1="250.0" y1="634" x2="250.0" y2="639" stroke="#151412" stroke-width="1"/>
+  <text x="250.0" y="652" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">100</text>
+  <line x1="332.0" y1="634" x2="332.0" y2="639" stroke="#151412" stroke-width="1"/>
+  <text x="332.0" y="652" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">200</text>
+  <line x1="414.0" y1="634" x2="414.0" y2="639" stroke="#151412" stroke-width="1"/>
+  <text x="414.0" y="652" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">300</text>
+  <text x="168" y="669" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">rows restored (0–300 zoom)</text>
+  <line x1="36" y1="678" x2="684" y2="678" stroke="#d6cfbf" stroke-width="1"/>
+  <text x="36" y="698" font-family='"Newsreader", "Iowan Old Style", Georgia, "DejaVu Serif", serif' font-size="18.5" font-weight="400" fill="#151412" text-anchor="start">Fleet Cut coordinated the cut; fresh servers kept all three tiers equal</text>
+  <text x="36" y="716" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">Rows per tier · linear scale 0–45,000 · one bar = web, cache and db all equal</text>
+  <text x="36" y="748" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">Fleet Cut</text>
+  <rect x="168.0" y="734.0" width="299.5" height="18" rx="2" fill="#a83a12"/>
+  <text x="477.4631111111111" y="748" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">42,112 / 42,112 / 42,112</text>
+  <text x="168" y="770" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">41,984 pre-cut + 128/128 window acks restored; 27 busy refusals.</text>
+  <text x="36" y="814" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">Fresh +64</text>
+  <rect x="168.0" y="800.0" width="299.9" height="18" rx="2" fill="#566653"/>
+  <text x="477.91822222222225" y="814" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="12" font-weight="600" fill="#151412" text-anchor="start">42,176 / 42,176 / 42,176</text>
+  <text x="168" y="836" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">Fresh servers accepted 64 orders over the restored network; 0 errors.</text>
+  <line x1="168" y1="872" x2="488" y2="872" stroke="#151412" stroke-width="1.2"/>
+  <line x1="168.0" y1="872" x2="168.0" y2="877" stroke="#151412" stroke-width="1"/>
+  <text x="168.0" y="890" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">0</text>
+  <line x1="274.6666666666667" y1="872" x2="274.6666666666667" y2="877" stroke="#151412" stroke-width="1"/>
+  <text x="274.6666666666667" y="890" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">15,000</text>
+  <line x1="381.33333333333337" y1="872" x2="381.33333333333337" y2="877" stroke="#151412" stroke-width="1"/>
+  <text x="381.33333333333337" y="890" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">30,000</text>
+  <line x1="488.0" y1="872" x2="488.0" y2="877" stroke="#151412" stroke-width="1"/>
+  <text x="488.0" y="890" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="middle">45,000</text>
+  <text x="168" y="907" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="11" font-weight="400" fill="#5f584d" text-anchor="start">rows per tier (linear scale)</text>
+  <line x1="36" y1="916" x2="684" y2="916" stroke="#d6cfbf" stroke-width="1"/>
+  <text x="36" y="936" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">Source: recorded v11 run · 30 Dec 2026 · virtax 0.1.25, rules 13, build 14b855de77d891b0</text>
+  <text x="36" y="953" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#5f584d" text-anchor="start">Operator-captured · not external attestation · visualization of recorded evidence, not live telemetry.</text>
+  <text x="36" y="970" font-family='"IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace' font-size="10.5" font-weight="400" fill="#151412" text-anchor="start">Verify offline: python3 -B scripts/verify_evidence.py --concurrent --explain</text>
+</svg>

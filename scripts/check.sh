@@ -45,31 +45,65 @@ python scripts/check_proto_parity.py
 echo "== the recorded trace is reproducible =="
 python scripts/record_trace.py --verify > /dev/null
 
+echo "== offline evidence and live-film manifest verification =="
+python -B scripts/verify_evidence.py
+python -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125
+python -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-31-0127
+python -B scripts/verify_evidence.py --concurrent
+python -B scripts/verify_evidence.py --film
+
 echo "== the site's scripts and media =="
 if command -v node >/dev/null; then
   node --check site/main.js
   node --check site/replay.js
+  node --check site/fleet.js
+  node --check site/proof-lab.js
 fi
 if command -v ffprobe >/dev/null; then
   python - <<'PY'
-import json, subprocess, sys
+import hashlib
+import json
+import subprocess
 from pathlib import Path
-for name in ("virtax-python-film.mp4", "virtax-python-film-short.mp4"):
-    path = Path("docs/demo") / name
-    if not path.exists():
-        print("MISSING", path); sys.exit(1)
+
+def same_bytes(source, target):
+    assert target.is_file(), f"MISSING {target}"
+    assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(target.read_bytes()).digest(), (
+        f"docs/site copies differ: {source}, {target}"
+    )
+
+for folder, name, caption_name, site_caption in (
+    ("live-fleet-0125", "live-fleet-0125", "captions.vtt", "live-fleet-0125.vtt"),
+    ("launch-film-3d", "launch-film-3d", "captions.vtt", "launch-film-3d.vtt"),
+):
+    directory = Path("docs/demo") / folder
+    path = directory / f"{name}.mp4"
+    assert path.is_file(), f"MISSING {path}"
     info = json.loads(subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
-         "format=duration:stream=codec_type,codec_name",
+         "format=duration:stream=codec_type,codec_name,width,height",
          "-of", "json", str(path)], capture_output=True, text=True, check=True,
     ).stdout)
     duration = float(info["format"]["duration"])
     codecs = {s["codec_type"]: s["codec_name"] for s in info["streams"]}
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
     assert codecs.get("video") == "h264" and codecs.get("audio") == "aac", (name, codecs)
+    assert (video["width"], video["height"]) == (1920, 1080), (name, video)
     assert 0 < duration <= 180, (name, duration)
     print(f"{name}: {duration:.1f}s, h264+aac")
-    caption = path.with_suffix(".srt")
-    assert caption.exists() and caption.stat().st_size > 100, caption
+    caption = directory / caption_name
+    assert caption.is_file() and caption.stat().st_size > 100, caption
+    assert caption.read_text().startswith("WEBVTT") and " --> " in caption.read_text(), caption
+    same_bytes(path, Path("site/assets") / path.name)
+    same_bytes(caption, Path("site/assets") / site_caption)
+    report = directory / "REPORT.md"
+    assert report.is_file() and report.stat().st_size > 100, report
+
+live = Path("docs/demo/live-fleet-0125")
+for name in ("captions.srt", "transcript.txt", "MANIFEST.json"):
+    assert (live / name).is_file() and (live / name).stat().st_size > 100, name
+same_bytes(Path("docs/demo/launch-film-3d/launch-film-3d-poster.jpg"),
+           Path("site/assets/launch-film-3d-poster.jpg"))
 PY
 else
   echo "ffprobe not available; media check skipped"
@@ -92,15 +126,19 @@ print("0 broken local links")
 PY
 
 echo "== transcript-corruption scan =="
-if grep -rInE '<\|(end|start)\|>|<rfl:' --exclude-dir=.venv --exclude-dir=.git --exclude=check.sh --exclude=PROGRESS.md .; then
+if grep -rInE '<\|(end|start)\|>|<rfl:' --exclude-dir=.venv --exclude-dir=.git --exclude=check.sh --exclude=PROGRESS.md --exclude='.gate*.log' .; then
   echo "CORRUPTED TRANSCRIPT TEXT WAS FOUND"; exit 1
 else
   echo "no corrupted transcript text"
 fi
 
 echo "== secret scan =="
-secret_hits=$(grep -rIlE "(ghp_|github_pat_|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
-    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb --exclude=check.sh . || true)
+# Match credential-shaped values, not bare prefixes in scanner documentation.
+# Tool caches can contain generated examples; all source (including tests) is scanned.
+secret_hits=$(grep -rIlE "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
+    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb \
+    --exclude-dir=.pytest_cache --exclude-dir=.hypothesis --exclude-dir=.ruff_cache \
+    --exclude-dir=.mypy_cache --exclude-dir=__pycache__ --exclude=check.sh --exclude='.gate*.log' . || true)
 if [ -n "$secret_hits" ]; then
   # Print file names only; never echo a matching line into CI logs.
   printf '%s\n' "$secret_hits"

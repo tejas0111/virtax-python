@@ -63,6 +63,10 @@ def test_fleet_page():
         for key in ("src", "href", "poster"):
             url = urlsplit(attrs.get(key, ""))
             if tag != "a":
+                # Allow HTTPS on link and meta tags (canonical, OG/twitter meta, stylesheets)
+                if (tag == "link" and url.scheme == "https") or \
+                   (tag == "meta" and url.scheme == "https"):
+                    continue
                 assert not url.scheme and not url.netloc
             if url.path and not url.netloc:
                 assert (SITE / url.path).is_file()

@@ -77,6 +77,116 @@ def test_the_warm_fixture_example(virtax_client, virtax_sandbox):
     namespace["test_checkout"](virtax_client, virtax_sandbox)
 
 
+def test_replay_bisect_restores_the_previous_checkpoint_only_for_confirmation():
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is required to exercise the replay graph")
+    # Run the recorded graph builder in place of browser startup, without a DOM.
+    script = """
+        const source = require('fs').readFileSync('replay.js', 'utf8');
+        const recording = require('./assets/trace.json');
+        const index = recording.steps.findIndex(s => s.id === '04-bisect');
+        const {detail, events} = recording.steps[index];
+        const graph = require('vm').runInNewContext(source.replace('init();',
+            'trace = recording; return buildGraph(index);'), {recording, index});
+        const parent = id => detail.checkpoints.indexOf(graph.nodes.get(id).parent);
+        const disks = events.filter(e => e.kind === 'disk_created');
+        console.log(JSON.stringify({
+            branches: detail.probes.map(p => parent(p.branch)),
+            disks: disks.map(e => parent(e.data.disk)),
+        }));
+    """
+    result = json.loads(subprocess.check_output([node, "-e", script], cwd=ROOT / "site"))
+    # Check #4 reads point 6; check #6 reruns step 6 from point 5.
+    assert result["branches"] == [8, 0, 4, 6, 5, 5]
+    assert result["disks"] == [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 4, 6, 5, 5]
+
+
+
+
+def test_proof_certificate_exists_and_matches():
+    """Verify the proof certificate asset exists and its values match the MANIFEST."""
+    import hashlib
+    import json
+    from pathlib import Path
+
+    ROOT = Path(__file__).resolve().parent.parent
+
+    site = ROOT / "site"
+    cert_path = site / "assets" / "v11-proof-certificate.json"
+    manifest_path = Path("docs/demo/concurrent-2026-12-30/MANIFEST.json")
+
+    assert cert_path.is_file(), f"Certificate not found at {cert_path}"
+
+    cert = json.loads(cert_path.read_text())
+    manifest = json.loads(manifest_path.read_text())
+
+    # Check schema
+    assert cert["schema"] == "virtax-flow-proof-certificate-v1"
+
+    # Check run_date
+    assert cert["run_date"] == "2026-12-30"
+
+    # Check operator_captured and external_attestation
+    assert cert["operator_captured"] is True
+    assert cert["external_attestation"] is False
+
+    # Check metrics match MANIFEST/REPORT data
+    metrics = cert["metrics"]["independent"]
+    assert metrics["web"] == 135, f"expected web=135, got {metrics['web']}"
+    assert metrics["cache"] == 135, f"expected cache=135, got {metrics['cache']}"
+    assert metrics["db"] == 276, f"expected db=276, got {metrics['db']}"
+    assert metrics["equal"] is False
+    assert metrics["web_cache_equal"] is True
+    assert metrics["web_missing"] == 145
+    assert metrics["db_missing"] == 4
+
+    # Check fleet cut metrics
+    fc = cert["metrics"]["fleet_cut"]
+    assert fc["pre_acks"] == 41984
+    assert fc["window_acks"] == 128
+    assert fc["busy_replies"] == 27
+    assert fc["equal_rows"] == 42112
+
+    # Check fresh metrics
+    fr = cert["metrics"]["fresh"]
+    assert fr["acknowledged"] == 64
+    assert fr["final_rows"] == 42176
+
+    # Check file hashes match MANIFEST
+    for name, expected in manifest.get("files", {}).items():
+        # Read actual hash from gz file
+        gz_path = Path("docs/demo/concurrent-2026-12-30") / name
+        if gz_path.exists():
+            h = hashlib.sha256(gz_path.read_bytes()).hexdigest()
+            assert h == expected, f"Hash mismatch for {name}: expected {expected}, got {h}"
+
+    # Check verifier command
+    assert cert["verifier_command"] == "python3 -B scripts/verify_evidence.py --concurrent --explain"
+
+    # Check certificate hash is valid (deterministic)
+    cert_no_hash = {k: v for k, v in cert.items() if k != "certificate_hash_sha256"}
+    computed_hash = hashlib.sha256(
+        json.dumps(cert_no_hash, separators=(",", ":"), sort_keys=True).encode()
+    ).hexdigest()
+    assert cert["certificate_hash_sha256"] == computed_hash
+
+    # Check generator field
+    assert cert["generator"] == "scripts/make_proof_certificate.py"
+
+
+def test_proof_lab_proof_certificate_download_link():
+    """Verify the download link exists in proof-lab.html."""
+    site = ROOT / "site"
+    lab = (site / "proof-lab.html").read_text()
+    assert "assets/v11-proof-certificate.json" in lab
+    assert "download>" in lab or "download_text" in lab
 def test_mobile_layout_constrains_scrolling_children():
     from pathlib import Path
 
@@ -88,6 +198,49 @@ def test_mobile_layout_constrains_scrolling_children():
     assert "grid-template-columns: minmax(0, 1fr)" in style
     assert "min-width: 0" in replay
     assert "grid-template-columns: minmax(0, 1fr)" in replay
+
+
+def test_proof_lab_links_and_social_preview():
+    site = ROOT / "site"
+    base = "https://tejas0111.github.io/virtax-python/"
+    image = "assets/og-card.png"
+    assert (site / image).is_file()
+    assert base + "proof-lab.html" in (ROOT / "README.md").read_text()
+    lab = (site / "proof-lab.html").read_text()
+    for asset in ("proof-lab.js", "proof-lab.css"):
+        assert asset in lab and (site / asset).is_file()
+    for name in ("index.html", "docs.html", "replay.html", "proof-lab.html", "fleet.html"):
+        page = (site / name).read_text()
+        if name in ("index.html", "docs.html"):
+            assert 'href="proof-lab.html"' in page
+        canonical = base if name == "index.html" else base + name
+        assert f'rel="canonical" href="{canonical}"' in page
+        assert f'property="og:url" content="{canonical}"' in page
+        assert 'property="og:image:width" content="1200"' in page
+        assert 'property="og:image:height" content="630"' in page
+        for key in ("og:title", "og:description", "twitter:title", "twitter:description"):
+            assert re.search(rf'"{key}" content="[^"]+"', page)
+        assert f'property="og:image" content="{base}{image}"' in page
+        assert f'name="twitter:image" content="{base}{image}"' in page
+        assert 'name="twitter:card" content="summary_large_image"' in page
+
+
+def test_scrollable_examples_are_named_keyboard_regions():
+    for name in ("index.html", "docs.html", "replay.html"):
+        page = (ROOT / "site" / name).read_text()
+        assert page.count("<h1>") == 1
+        for attrs in re.findall(r"<pre\b([^>]*)>", page):
+            assert 'tabindex="0"' in attrs and 'role="region"' in attrs
+            assert re.search(r'aria-label="[^"]+"', attrs)
+
+
+def test_proof_lab_order_id_harden():
+    """Verify proof-lab.js order-ID lookup has length cap and bounded parse."""
+    js = (ROOT / "site" / "proof-lab.js").read_text()
+    # The trace function should include a length cap check and simple regex.
+    assert "maxIdLen" in js or "64" in js, "expected length cap in proof-lab.js"
+    assert ".trim()" in js, "expected input trim in proof-lab.js"
+    assert "\\d{1,8}" in js, "expected bounded regex in proof-lab.js"
 
 
 def test_primary_live_film_and_site_copy_are_synced():

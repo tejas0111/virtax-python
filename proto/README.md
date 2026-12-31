@@ -1,5 +1,13 @@
 # The protos
 
+The vendored protobuf definitions come from [Virtax, by Azin Tech Operating
+Company B.V.](https://github.com/boxd-sh/virtax/tree/v0.1.27), under the
+[Apache License 2.0](../LICENSE) (Apache-2.0). The virtax-flow contributors
+modified one RPC type reference as detailed below. We generate the [Python
+and gRPC bindings](../src/virtax_flow/_pb/) from these definitions locally,
+then rewrite imports from `virtax.*` to `virtax_flow._pb.virtax.*` and add
+package initializers in [`scripts/generate.sh`](../scripts/generate.sh).
+
 These are the protos of virtax: originally taken from the `virtax` npm package
 `0.1.16` (`package/proto`), now synced to upstream
 [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) tag `v0.1.27`

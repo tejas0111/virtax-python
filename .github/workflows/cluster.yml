@@ -7,12 +7,17 @@ name: cluster
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -30,7 +35,7 @@ jobs:
         env:
           VIRTAX_API: ${{ secrets.VIRTAX_API }}
           VIRTAX_API_KEY: ${{ secrets.VIRTAX_API_KEY }}
-        run: pytest tests/test_cluster.py -v -s
+        run: pytest tests/test_cluster.py -v --show-capture=no
       - name: Save the conformance report
         env:
           VIRTAX_API: ${{ secrets.VIRTAX_API }}

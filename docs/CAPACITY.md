@@ -1,6 +1,61 @@
 # Capacity gate: N-1 warm fleet
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) and adds the latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) where noted. The 28 Dec bundle has 24 JSON files including its rules-13 capacity artifacts; this page's detailed rules-10 walkthrough remains the earlier pinned measurement (see [README](../README.md)).
+## Try it offline first (synthetic, no cluster)
+
+From the repository root, with Python 3.10+ and the package installed:
+
+```bash
+# One-time setup if needed (dependency installation may require network access):
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+
+# Everything below runs offline: no API address, key, KVM or real VMs required.
+python3 examples/capacity-fleet-demo.py                 # expected exit 1: deficit
+python3 examples/capacity-fleet-demo.py --workers 3     # expected exit 0: fit
+pytest -q tests/test_capacity_example.py
+```
+
+The [demo script](../examples/capacity-fleet-demo.py) seeds the existing fake
+control plane with the exact IDs in [capacity-fleet.json](../examples/capacity-fleet.json),
+then calls the **real `capacity_gate()` implementation** over a loopback gRPC
+socket. It permits only the gate's four read-only RPC methods. It explicitly
+sets the local endpoint and a dummy key, ignoring `VIRTAX_API` and
+`VIRTAX_API_KEY`; it neither contacts nor modifies a real cluster. The fake
+server is closed at command exit. Run the two commands separately if your shell
+uses `set -e`: the first command's exit 1 is the intended failure demonstration.
+
+**Synthetic inventory:** two ready 1 GiB points requesting 4 + 2 simultaneous
+forks, whole copies on every worker, 512 MiB safety margin per worker. Each
+worker has 6.5 GiB total RAM and zero existing memory use. Under the deliberately
+selected rules-13 conservative shared-layer model, subtracting the margin and
+reserving two distinct point layers leaves **4 confirmed slots per worker**.
+This illustrates that model, not current cluster inventory or a hardware test.
+
+Expected results (all generated afresh; not recorded real-cluster evidence):
+
+| Command | Baseline warm flow | After any one worker loss | `report.decision` | `report.advice.additional_workers` | Exit |
+| --- | ---: | --- | --- | ---: | ---: |
+| Default (2 workers) | 6/6 | 4/6; 2 missing | `deficit` | 1 | 1 |
+| `--workers 3` | 6/6 | 6/6; 0 missing | `fit` | 0 | 0 |
+
+Stdout is a JSON **demo envelope**, not the bare CLI report:
+`{"simulated": true, "exit_code": 1, "report": {...}}` (default case).
+The nested report includes actual solver assignments, per-loss minimum cuts,
+`issues: []`, `rules: 13`, and `layer_accounting: "conservative_shared_layers"`.
+Its build is `virtax-fake-capacity-demo`; both timestamps are the fixed synthetic
+fixture time `2026-01-01T00:00:00.000000Z`, not measured wall-clock times. Output is
+deterministic across runs. Adding the third **simulated** worker remedies the
+N−1 capacity shortage; no worker is provisioned and no VM is launched.
+
+**Real-cluster boundary:** `capacity-gate` itself has no `--simulate` flag.
+The manifest's `pnt_demo_web` and `pnt_demo_db` are intentionally synthetic
+IDs backed by this demo, not usable IDs on your cluster. For a real deployment,
+use discovery below to generate a manifest from existing ready points, or
+replace both IDs with your own. The fake models API behavior, not actual VM
+resume, copy latency, scheduling or multi-worker failover.
+
+> **Run scope:** this page describes the **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) and the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`). The 28 Dec bundle has 24 JSON files including its rules-13 capacity artifacts. The detailed rules-10 walkthrough remains the earlier pinned measurement (see [README](../README.md)).
 
 > **Rules-13 live measurement (28 Dec 2026):** two real equal-640 MiB points
 > (6 forks each = demand 12, 512 MiB margin; points created for the gate and
@@ -58,7 +113,7 @@ local copies, both now and if any one candidate worker disappears before launch?
 The gate finds a fresh placement for each scenario. It reserves nothing, starts
 no forks and never relocates existing machines.
 
-## Run the gate
+## Run the gate on a real cluster
 
 [Configure the SDK](RUNNING_ON_A_CLUSTER.md). The fastest path is one command
 with no hand-written manifest: pass `--forks` and let the gate list ready
@@ -88,7 +143,9 @@ compatible worker) are skipped instead of failing the run; call
 waiting when the wait timeout expires, the run keeps the pre-apply report
 without re-evaluating; inspect the pending pin and re-run once it completes. You can still supply a manifest file, for example the
 [example manifest](../examples/capacity-fleet.json) after replacing its
-placeholder IDs (four forks of one point, two of another, 512 MiB margin):
+synthetic demo IDs with your own real point IDs (four forks of one point, two
+of another, 512 MiB margin). The unchanged file is runnable only through the
+offline demo above, which supplies those synthetic points:
 
 ```bash
 python -m virtax_flow capacity-gate examples/capacity-fleet.json --api "$VIRTAX_API"
@@ -362,4 +419,4 @@ test also verifies that adding `additional_workers` turns deficit cases to
 fit); on 26 December only a single-worker cluster was available, so the
 real-cluster run exercises deficit detection rather than a positive
 multi-worker fit. Multi-worker placement and failover remain untested on real
-hardware. See the [design and deployment checks](research/CAPACITY_GATE_DESIGN.md).
+hardware. See the [architecture](ARCHITECTURE.md) for deployment boundaries.

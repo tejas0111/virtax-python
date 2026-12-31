@@ -26,7 +26,7 @@ the same checks. A successful proof produces twelve JSON reports:
   successful cleanup and a non-simulated backend. `verified` requires all three
   lifecycle moments; `unavailable` requires empty hook and configuration logs
   and does not verify hooks. For install mode, set `guest_service_image` to a
-  [pullable OCI image with the launcher](FINAL_HANDOFF.md). The machine must
+  [pullable OCI image with the launcher](GUEST_SERVICE.md#install-on-a-cluster). The machine must
   provide Python 3.13 and matching glibc (`python:3.13-slim` by default).
   EFI machines cannot take guest services. For remote mode, register the
   [guest service](GUEST_SERVICE.md#install-on-a-cluster) on the cluster first.

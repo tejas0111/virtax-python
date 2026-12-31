@@ -1,8 +1,8 @@
 # Virtax Flow product release film — 0.1.25 / rules 13
 
-> **Run scope:** This film depicts the 28 Dec 2026 virtax 0.1.25/rules-13 run (build `14b855de77d891b0`), backed by the 24 JSON reports in `evidence/cluster-2026-12-28-0125/`. The earlier 26 Dec 2026 0.1.21/rules-10 film is [winning-proof.mp4](../winning-proof.mp4) ([notes](../winning-proof/REPORT.md)); its numbers differ.
+> **Run scope:** This film depicts the 28 Dec 2026 virtax 0.1.25/rules-13 run (build `14b855de77d891b0`), backed by the 24 JSON reports in `evidence/cluster-2026-12-28-0125/`. The earlier 26 Dec 2026 0.1.21/rules-10 export is no longer shipped ([retained notes](../winning-proof/REPORT.md)); its numbers differ.
 
-[Film](../winning-proof-0125.mp4) · [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
+Historical export no longer shipped. Retained sources: [Timed transcript](transcript.txt) · [Captions](captions.srt) / [VTT](captions.vtt) · [Storyboard data](scenes.json)
 
 Verified export: 87.000 seconds, 4837194 bytes. H.264, 1920×1080, 24 fps, yuv420p, 2,088 frames; stereo AAC at 48 kHz. Full audio/video decode passed. Narration uses Edge TTS, `en-US-AndrewNeural` (rate `+2%`). Source assertions, stream metadata, full decode and a review frame are verified by `check.py`.
 

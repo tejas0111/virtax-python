@@ -1,0 +1,268 @@
+{
+  "build": "c4473dc9b62ba4b2",
+  "simulated": false,
+  "service": "virtax-flow",
+  "writer_pids": {
+    "mch_979dfa00ab786c80eb14": 2,
+    "mch_aacd57f7554cc4969764": 2
+  },
+  "disks": [
+    "dsk_17bff8aab5836c18dd13",
+    "dsk_557f4e9560f0b9026a03"
+  ],
+  "unrelated_point": "pnt_664c3611c00dcca28aaf",
+  "drills": [
+    {
+      "name": "preparing",
+      "kill_point": "after first Quiesce acknowledgement",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_979dfa00ab786c80eb14": {
+          "fence": 108,
+          "before": 108,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 110
+        },
+        "mch_aacd57f7554cc4969764": {
+          "fence": null,
+          "before": 28,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 31
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "preparing",
+      "cut_id": "795c869319234d0f855c367db6ac777c",
+      "points": {},
+      "prepared": [
+        "mch_979dfa00ab786c80eb14"
+      ],
+      "resumed_before_kill": [],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_979dfa00ab786c80eb14"
+        ],
+        "released": [
+          "mch_aacd57f7554cc4969764"
+        ],
+        "removed": [],
+        "point_set": {
+          "journaled": 0,
+          "verified": [],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0861
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_979dfa00ab786c80eb14",
+          "mch_aacd57f7554cc4969764"
+        ],
+        "removed": [],
+        "point_set": {
+          "journaled": 0,
+          "verified": [],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0163
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 0.5679
+    },
+    {
+      "name": "capturing",
+      "kill_point": "after first point journaled",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_979dfa00ab786c80eb14": {
+          "fence": 114,
+          "before": 114,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 117
+        },
+        "mch_aacd57f7554cc4969764": {
+          "fence": 37,
+          "before": 37,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 39
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "capturing",
+      "cut_id": "88aa7e9420e74b04a496d8198ec963b1",
+      "points": {
+        "mch_979dfa00ab786c80eb14": "pnt_b90d125c84900d21e293"
+      },
+      "prepared": [
+        "mch_979dfa00ab786c80eb14",
+        "mch_aacd57f7554cc4969764"
+      ],
+      "resumed_before_kill": [],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_979dfa00ab786c80eb14",
+          "mch_aacd57f7554cc4969764"
+        ],
+        "released": [],
+        "removed": [
+          "pnt_b90d125c84900d21e293"
+        ],
+        "point_set": {
+          "journaled": 1,
+          "verified": [
+            "pnt_b90d125c84900d21e293"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.2657
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_979dfa00ab786c80eb14",
+          "mch_aacd57f7554cc4969764"
+        ],
+        "removed": [
+          "pnt_b90d125c84900d21e293"
+        ],
+        "point_set": {
+          "journaled": 1,
+          "verified": [
+            "pnt_b90d125c84900d21e293"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.02
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 0.7387
+    },
+    {
+      "name": "resuming",
+      "kill_point": "after first Resume acknowledgement with all points ready",
+      "status": "recovered",
+      "errors": [],
+      "cleanup_errors": [],
+      "guests": {
+        "mch_979dfa00ab786c80eb14": {
+          "fence": 122,
+          "before": 124,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 129
+        },
+        "mch_aacd57f7554cc4969764": {
+          "fence": 46,
+          "before": 46,
+          "cut": null,
+          "quiesced": false,
+          "pid": 2,
+          "epoch": 48
+        }
+      },
+      "child_returncode": -9,
+      "journal_phase": "resuming",
+      "cut_id": "11e0569565b249dba2927e4d58c96e88",
+      "points": {
+        "mch_979dfa00ab786c80eb14": "pnt_1978fcc132ece51ca2e5",
+        "mch_aacd57f7554cc4969764": "pnt_fa31c2eae937d77507a6"
+      },
+      "prepared": [
+        "mch_979dfa00ab786c80eb14",
+        "mch_aacd57f7554cc4969764"
+      ],
+      "resumed_before_kill": [
+        "mch_979dfa00ab786c80eb14"
+      ],
+      "recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [
+          "mch_aacd57f7554cc4969764"
+        ],
+        "released": [
+          "mch_979dfa00ab786c80eb14"
+        ],
+        "removed": [
+          "pnt_1978fcc132ece51ca2e5",
+          "pnt_fa31c2eae937d77507a6"
+        ],
+        "point_set": {
+          "journaled": 2,
+          "verified": [
+            "pnt_1978fcc132ece51ca2e5",
+            "pnt_fa31c2eae937d77507a6"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.1673
+      },
+      "second_recovery": {
+        "status": "recovered",
+        "journal_phase": "recovered",
+        "resumed": [],
+        "released": [
+          "mch_979dfa00ab786c80eb14",
+          "mch_aacd57f7554cc4969764"
+        ],
+        "removed": [
+          "pnt_1978fcc132ece51ca2e5",
+          "pnt_fa31c2eae937d77507a6"
+        ],
+        "point_set": {
+          "journaled": 2,
+          "verified": [
+            "pnt_1978fcc132ece51ca2e5",
+            "pnt_fa31c2eae937d77507a6"
+          ],
+          "issues": [],
+          "certified": true
+        },
+        "seconds": 0.0156
+      },
+      "writers_advanced": true,
+      "guests_idle": true,
+      "unrelated_point_preserved": true,
+      "cleanup_ok": true,
+      "seconds": 1.3591
+    }
+  ],
+  "errors": [],
+  "cleanup_errors": [],
+  "cleanup_ok": true,
+  "seconds": 33.4908,
+  "status": "consistent"
+}
