@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,28 @@ GATE = (ROOT / "scripts/check.sh").read_text()
 MEDIA = GATE.split("python - <<'PY'", 1)[1].split("\nPY", 1)[0]
 
 
+def test_launch_delivery_captions_and_retired_assets():
+    source = ROOT / "docs/demo/launch-film/captions.vtt"
+    delivery = ROOT / "site/assets/launch-film.vtt"
+    assert hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(delivery.read_bytes()).digest()
+    assert (ROOT / "site/assets/launch-film-poster.jpg").stat().st_size > 1000
+    retired = "launch-film" + "-3d"
+    assert not (ROOT / "docs/demo" / retired).exists()
+    assert not list((ROOT / "site/assets").glob(f"{retired}*"))
+    for path in [ROOT / "README.md", ROOT / "SUBMISSION.md", *(ROOT / "docs").glob("*.md"),
+                 ROOT / "site/index.html", ROOT / "site/docs.html"]:
+        assert retired not in path.read_text(), path
+
+
+def test_launch_hash_matches_finished_file_report_when_available():
+    # The film has one canonical MP4 in site/assets (no second 16 MB copy).
+    report = ROOT / "docs/demo/launch-film/verified.txt"
+    if not report.exists():
+        pytest.skip("media worker has not finalized the finished-file report")
+    digest = hashlib.sha256((ROOT / "site/assets/launch-film.mp4").read_bytes()).hexdigest()
+    assert digest in report.read_text()
+
+
 @pytest.mark.skipif(not shutil.which("ffprobe"), reason="media gate needs ffprobe")
 def test_release_media_gate_accepts_current_deliverables():
     result = subprocess.run(
@@ -21,23 +44,23 @@ def test_release_media_gate_accepts_current_deliverables():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "live-fleet-0125:" in result.stdout
-    assert "launch-film-3d:" in result.stdout
+    assert "launch-film:" in result.stdout
 
 
 @pytest.mark.skipif(not shutil.which("ffprobe"), reason="media gate needs ffprobe")
 @pytest.mark.parametrize("damage", ["missing-film", "caption-drift"])
 def test_release_media_gate_rejects_missing_or_drifted_delivery(tmp_path, damage):
     # Link the large, immutable media; only the damaged caption is a new file.
-    for folder in ("docs/demo/live-fleet-0125", "docs/demo/launch-film-3d", "site/assets"):
+    for folder in ("docs/demo/live-fleet-0125", "docs/demo/launch-film", "site/assets"):
         target = tmp_path / folder
         target.mkdir(parents=True)
         for source in (ROOT / folder).iterdir():
             if source.is_file():
                 (target / source.name).symlink_to(source.resolve())
     if damage == "missing-film":
-        (tmp_path / "site/assets/launch-film-3d.mp4").unlink()
+        (tmp_path / "site/assets/launch-film.mp4").unlink()
     else:
-        caption = tmp_path / "site/assets/launch-film-3d.vtt"
+        caption = tmp_path / "site/assets/launch-film.vtt"
         caption.unlink()
         caption.write_text("WEBVTT\n\n00:00.000 --> 00:01.000\nChanged delivery caption\n")
     result = subprocess.run(

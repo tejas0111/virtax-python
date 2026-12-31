@@ -1,56 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
-  <title>virtax-flow — Checkpoint-native correctness for virtax</title>
-  <desc>Spaced independent captures restored 135, 276 and 135 rows. Fleet Cut restored 42,112 equal rows per tier.</desc>
-  <!-- Open this SVG directly in Chromium at 1200x630. Local fonts and logo resolve relative to this file. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>virtax-flow — Restore your app without losing acknowledged orders.</title>
+  <desc>Fleet Cut: 42,112 equal rows per tier. Real single-worker recorded evidence, checked by a 13-event offline verifier.</desc>
   <style>
     @import url('../../../site/assets/fonts/fonts.css');
     text { fill:#151412; font-family:Inter,sans-serif; font-weight:500 }
-    .mono { font-family:'IBM Plex Mono',monospace; font-weight:600 }
-    .headline { font:400 70px Newsreader,serif; letter-spacing:-3px }
-    .accent { fill:#a83a12 }
-    .count { fill:#fffaf0; font-size:20px; text-anchor:middle }
+    .mono { font-family:'IBM Plex Mono',monospace; font-weight:500 }
+    .headline { font-family:Newsreader,serif; font-size:79px; font-weight:400; letter-spacing:-2px }
   </style>
-  <defs>
-    <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#b9b19f"/></pattern>
-    <radialGradient id="fade"><stop offset=".48" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-    <mask id="soft"><ellipse cx="941" cy="246" rx="300" ry="276" fill="url(#fade)"/></mask>
-    <linearGradient id="face">
-      <stop stop-color="#000" stop-opacity=".38"/><stop offset=".22" stop-color="#fff" stop-opacity=".04"/>
-      <stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".42"/>
-    </linearGradient>
-    <path id="side" d="M-78 0v46a78 21 0 0 0 156 0V0Z"/>
-    <g id="tier">
-      <use xlink:href="#side" fill="currentColor"/><use xlink:href="#side" fill="url(#face)"/>
-      <ellipse rx="78" ry="21" fill="currentColor"/>
-      <ellipse rx="77.5" ry="20.5" fill="#fff" fill-opacity=".3" stroke="#f4f1ea" stroke-opacity=".6"/>
-      <ellipse rx="64" ry="15" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      <circle cx="-58" cy="34" r="3.5" fill="#f4f1ea"/>
-    </g>
-  </defs>
   <rect width="1200" height="630" fill="#f4f1ea"/>
-  <rect width="1200" height="530" fill="url(#grid)" mask="url(#soft)"/>
-  <image xlink:href="../../../site/assets/logo.svg" x="60" y="54" width="52" height="52"/>
-  <text x="128" y="93" class="mono" font-size="38" letter-spacing="-1">virtax<tspan class="accent">-</tspan>flow</text>
-  <text x="56" y="220" class="headline">Checkpoint-native</text>
-  <text x="56" y="298" class="headline">correctness for <tspan class="accent">virtax</tspan></text>
-  <g transform="translate(824 109)" color="#a83a12">
-    <use xlink:href="#tier" y="180"/><text class="mono count" y="230">135</text>
-    <use xlink:href="#tier" x="-35" y="90"/><text class="mono count" x="-35" y="140">276</text>
-    <use xlink:href="#tier"/><text class="mono count" y="50">135</text>
-  </g>
-  <g transform="translate(1056 109)" color="#566653">
-    <use xlink:href="#tier" y="180"/><text class="mono count" y="230">42,112</text>
-    <use xlink:href="#tier" y="90"/><text class="mono count" y="140">42,112</text>
-    <use xlink:href="#tier"/><text class="mono count" y="50">42,112</text>
-  </g>
-  <path d="M908 223h49m-13-13 13 13-13 13" fill="none" stroke="#151412" stroke-width="4"/>
-  <path d="M60 385H1140" stroke="#b9b19f"/>
-  <g font-size="28" letter-spacing="-.7">
-    <text x="60" y="430">5/5 independent captures diverged</text>
-    <text x="60" y="476" class="mono accent">135 vs 276 rows <tspan font-size="22" font-weight="500">(spaced)</tspan></text>
-    <text x="650" y="430">Fleet Cut restored</text>
-    <text x="650" y="476" class="mono" style="fill:#455740">42,112 equal rows per tier</text>
-  </g>
-  <rect y="530" width="1200" height="100" fill="#151412"/>
-  <text class="mono" x="600" y="589" text-anchor="middle" font-size="23" style="fill:#f4f1ea">30 Dec v11 gate: 1,317 tests <tspan fill="#e06a3d">·</tspan> 3 hashed artifacts <tspan fill="#e06a3d">·</tspan> 13-event verifier</text>
+  <rect x="60" y="56" width="8" height="37" fill="#a83a12"/>
+  <text x="86" y="87" class="mono" font-size="30">virtax-flow</text>
+  <text x="1140" y="82" text-anchor="end" class="mono" font-size="19">COORDINATED VM CHECKPOINTS</text>
+  <text x="56" y="210" class="headline">Restore your app without</text>
+  <text x="56" y="295" class="headline">losing acknowledged orders.</text>
+  <path d="M60 349H1140" stroke="#d6cfbf"/>
+  <text x="60" y="409" class="mono" font-size="20">FLEET CUT · RECORDED SQLITE WORKLOAD</text>
+  <text x="60" y="480" font-size="48" style="fill:#41634f">42,112 equal rows per tier</text>
+  <g fill="#41634f"><rect x="915" y="392" width="58" height="96" rx="3"/><rect x="992" y="392" width="58" height="96" rx="3"/><rect x="1069" y="392" width="58" height="96" rx="3"/></g>
+  <rect y="540" width="1200" height="90" fill="#151412"/>
+  <text x="60" y="594" class="mono" font-size="21" style="fill:#f4f1ea">13-event offline verifier · real single-worker evidence · Python</text>
 </svg>

@@ -9,6 +9,10 @@ still matched at **42,176** rows per tier. This was a single-worker virtax **0.1
 0.1.27 server. The client matches the official **0.1.27** SDK (30/30 protobuf
 descriptors, 27/27 semantic checks on the fake control plane).
 
+**Separate latest-release proof — [31 Dec 0.1.27 / rules 15](../evidence/cluster-2026-12-31-0127/README):** conformance 13/13; live transaction consistent (64 pre-orders, 66 restored rows/tier, next order 67); Fleet Cut consistent; three recovery drills recovered. Strict four-report bundle, not an eight-client concurrent rerun.
+
+**Benchmark caveat:** independent-arm restored forks can advance before first read while Fleet Cut forks wait fenced. The 4/10 vs 0/10 paired comparison describes those run procedures, not capture-time corruption or superiority. [Methodology](FLEET_CUT.md#paired-live-benchmark).
+
 ## 1. Verify the saved run offline
 
 Use Python 3.10+. After cloning, the verifier needs only the standard library:
@@ -136,8 +140,8 @@ single-writer durable redo log, not multi-master consensus.
   one fork continued the same established TCP connection on port 53518; SQLite
   rollback horizon 2 → 3; schedules 2 pass / 4 fail. Verify with the default
   `python3 -B scripts/verify_evidence.py`.
-- **Recorded 3D reconstruction:** the current 68 s launch film illustrates the
-  real 30 Dec v11 evidence, not live telemetry or a captured product interface.
+- **Recorded motion reconstruction:** the current 68 s launch film illustrates
+  real 30 Dec evidence with actual Proof Lab pixels, not live telemetry.
 - **Simulated / fake plane (labelled):** historical 58 s and 89 s overview films,
   [Fleet Cut step-through](https://tejas0111.github.io/virtax-python/fleet.html),
   [204-event replay](https://tejas0111.github.io/virtax-python/replay.html),
@@ -241,7 +245,7 @@ JSON, the film manifest and both cluster bundles.
   about acknowledged-order survival and recovery, not about them.
 - **The site is published** at <https://tejas0111.github.io/virtax-python/>
   from `site/`; re-check the deployed revision after any late edit. The current
-  68 s 3D film reconstructs recorded real 30 Dec evidence (not live telemetry).
+  68 s launch film reconstructs recorded real 30 Dec evidence (not live telemetry).
   Historical 58 s / 89 s films, replay and Fleet Cut step-through are fake-plane overviews; the
   87 s summary film is a motion reconstruction of the 28 Dec bundle; the 1:49
   film is a real screen recording; the 158 s replay typesets captured output.
@@ -259,5 +263,5 @@ evidence rows, and the supporting diagnosis and capacity tools in one SDK.
 ## 8. 31 Dec 2026 · 0.1.27/rules-15 evidence
 The single-worker cluster was upgraded to 0.1.27/rules 15. Conformance passed 13/13; the live transaction run was consistent in **55.052 s** (64 pre-orders, 66 restored rows on each tier, fresh-stack order 67 accepted; 94 post-orders observed on the original), and Fleet Cut was consistent. The transaction JSON does not record `max_active`; 66 is a ledger length, not concurrency. Build `c4473dc9b62ba4b2`. [Conformance JSON](../evidence/cluster-2026-12-31-0127/conformance-0127.json) · [Live transaction JSON](../evidence/cluster-2026-12-31-0127/live-transaction-0127.json) · [SHA256SUMS](../evidence/cluster-2026-12-31-0127/SHA256SUMS) · [Run narrative](../evidence/cluster-2026-12-31-0127/README). This is separate from the 30 Dec concurrent SQLite run (0.1.25 cluster, rules 13) and the 28 Dec rules-13 bundle.
 
-## 9. 3D launch film
-[MP4](demo/launch-film-3d/launch-film-3d.mp4) · [Poster](../site/assets/launch-film-3d-poster.jpg) · [Captions](../site/assets/launch-film-3d.vtt). The site serves copies at `assets/launch-film-3d.mp4` and `assets/launch-film-3d.vtt`.
+## 9. Launch film · native 1080p60
+[MP4](../site/assets/launch-film.mp4) · [Poster](../site/assets/launch-film-poster.jpg) · [Captions](../site/assets/launch-film.vtt) · [Sources and production report](demo/launch-film/REPORT.md). A 68-second motion reconstruction of recorded evidence, not live telemetry. The separate actual 1:49 screen recording is retained above.

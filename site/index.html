@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>virtax-flow — Fleet Cut under concurrent SQLite writes</title>
-<meta name="description" content="On 30 Dec, all five immediate checkpoint pairs diverged. Fleet Cut restored 42,112 matching rows per SQLite tier. Verify the run and driver log offline.">
+<title>virtax-flow — Restore your app without losing acknowledged orders</title>
+<meta name="description" content="Coordinated VM checkpoints for cooperating services. Fleet Cut restored 42,112 equal rows per tier in a recorded SQLite workload. Verify the evidence offline.">
 <link rel="canonical" href="https://tejas0111.github.io/virtax-python/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tejas0111.github.io/virtax-python/">
-<meta property="og:title" content="virtax-flow — Fleet Cut under concurrent SQLite writes">
-<meta property="og:description" content="On 30 Dec, all five immediate checkpoint pairs diverged. Fleet Cut restored 42,112 matching rows per SQLite tier. Verify the run and driver log offline.">
+<meta property="og:title" content="virtax-flow — Restore your app without losing acknowledged orders">
+<meta property="og:description" content="Coordinated VM checkpoints. 42,112 equal rows per tier. Real single-worker evidence and a 13-event offline verifier.">
 <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="virtax-flow — Fleet Cut under concurrent SQLite writes">
-<meta name="twitter:description" content="On 30 Dec, all five immediate checkpoint pairs diverged. Fleet Cut restored 42,112 matching rows per SQLite tier. Verify the run and driver log offline.">
+<meta name="twitter:title" content="virtax-flow — Restore your app without losing acknowledged orders">
+<meta name="twitter:description" content="Coordinated VM checkpoints. 42,112 equal rows per tier. Real single-worker evidence and a 13-event offline verifier.">
 <meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <style>
 .proof-hero { display: grid; gap: 40px; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); }
-.proof-hero h1 { font-size: clamp(46px, 6vw, 74px); }
+.proof-hero h1 { font-size: clamp(42px, 4.4vw, 62px); text-wrap: balance; }
 .proof-hero .lede { font-size: 20px; }
 .proof-hero .cta-row { gap: 14px; margin: 26px 0 0; }
 .restore-table { width: 100%; border-collapse: collapse; margin: 28px 0 8px; font-family: var(--mono); font-size: 13px; }
@@ -33,9 +33,11 @@
 .restore-table td code { font-size: 13px; white-space: nowrap; }
 .restore-table .outcome { display: block; margin-top: 4px; }
 .visual-proof { padding: 24px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.visual-proof-inner { max-width: var(--page); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 28px; align-items: center; }
+.visual-proof-inner { max-width: var(--page); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 28px; align-items: start; }
 .visual-proof img { width: 100%; height: auto; border: none; display: block; }
-.visual-proof .terminal-demo { max-width: 420px; }
+.visual-proof figure { margin: 0; }
+.visual-proof figcaption { font: 12px/1.6 var(--sans); color: var(--muted); margin-top: 10px; }
+.mobile-summary { display: none; }
 .visual-proof .proof-chart { max-width: 100%; }
 .visual-proof p { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .restore-table .bad { color: var(--signal); }
@@ -50,13 +52,22 @@
   .restore-table tr { border-bottom: 1px solid var(--rule); padding: 10px 0; }
   .restore-table tbody th, .restore-table td { border: 0; padding: 2px 0; white-space: normal; }
   .visual-proof-inner { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .mobile-summary { display: none; }
   @media (max-width: 390px) {
     .mobile-summary { display: block; }
-    .visual-proof-inner { flex-direction: column; gap: 16px; }
-    .visual-proof .terminal-demo { max-width: 100%; }
+    .visual-proof-inner { gap: 16px; }
     .visual-proof .proof-chart { max-width: 100%; }
   }
+}
+@media (prefers-reduced-motion: reduce) { .mobile-summary { display: block; } }
+@media (max-width: 480px) {
+  .proof-hero { gap: 24px; }
+  .proof-hero .verified-badge { display: none; }
+  .proof-hero .lede { font-size: 18px; }
+  .proof-hero .cta-row { margin-top: 18px; gap: 10px; }
+  .proof-hero .cta-row a { font-size: 12px; }
+  .proof-hero .cta-row .solid { padding: 12px; }
+  .proof-hero .facts { margin-top: 16px; }
+  .proof-hero .overlay-badge { top: 6px; left: 6px; right: 6px; font-size: 9px; }
 }
 </style>
 </head>
@@ -85,52 +96,50 @@
     <div>
       <span class="verified-badge">Real 0.1.25 cluster &middot; one worker &middot; eight concurrent clients</span>
       <p class="eyebrow">30 Dec 2026 &middot; concurrent SQLite run</p>
-      <h1>Fleet Cut restored 42,112 matching rows per tier.</h1>
-      <p class="lede">Independent checkpoints split the SQLite ledgers in all five immediate trials. <strong>virtax-flow</strong> paused new orders and drained active requests before capture. After 64 more orders on fresh servers, all three ledgers still matched.</p>
+      <h1>Restore your app without losing acknowledged orders.</h1>
+      <p class="lede"><strong>virtax-flow</strong> is a Python toolkit for coordinated VM checkpoints. Fleet Cut closes your application’s admission gate, drains active writes and captures cooperating services behind one barrier.</p>
       <p class="cta cta-row">
         <a href="proof-lab.html" class="solid">Explore the recorded run</a>
         <a href="#result">Verify the run</a>
       </p>
-      <p class="facts"><span>41,984</span> pre-cut orders &middot; <span>1,496</span> tests passed (Python 3.10–3.11; <a href="docs.html">CI matrix and skips</a>)</p>
+      <p class="facts"><span>42,112</span> equal rows per tier &middot; <span>41,984</span> pre-cut orders retained · <a href="docs.html">Verification and CI matrix</a></p>
     </div>
     <section id="film" aria-labelledby="film-title">
-      <p class="kicker" id="film-title">Earlier run &middot; 29 Dec 2026 &middot; separate from the SQLite trial</p>
+      <p class="kicker" id="film-title">One cut. Three matching ledgers. &middot; 1080p60</p>
       <div class="player">
-        <span class="overlay-badge">ACTUAL SCREEN RECORDING &middot; 1:49</span>
-        <video controls preload="metadata" poster="assets/live-fleet-poster.jpg" playsinline aria-labelledby="film-title">
-          <source src="assets/live-fleet-0125.mp4" type="video/mp4">
-          <track kind="captions" src="assets/live-fleet-0125.vtt" srclang="en" label="English captions">
-          <a href="assets/live-fleet-0125.mp4">Download the live-run film</a>
+        <span class="overlay-badge">MOTION RECONSTRUCTION OF RECORDED EVIDENCE · 68 s</span>
+        <video controls preload="metadata" poster="assets/launch-film-poster.jpg" playsinline aria-labelledby="film-title">
+          <source src="assets/launch-film.mp4" type="video/mp4">
+          <track kind="captions" src="assets/launch-film.vtt" srclang="en" label="English captions">
+          <a href="assets/launch-film.mp4">Download the launch film</a>
         </video>
       </div>
       <p class="film-links">
-        <a href="#film" id="play-proof" data-play="#film video">Play 29 Dec recording</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/transcript.txt">Transcript</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/captions.vtt">Captions VTT</a> &middot;
-        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/REPORT.md">Film provenance</a>
+        <a href="#film" id="play-proof" data-play="#film video">Play launch film</a> &middot;
+        <a href="assets/launch-film.vtt">Captions VTT</a> &middot;
+        <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/launch-film/REPORT.md">Sources and production report</a> &middot;
+        <a href="#live-recording">Actual live recording · 1:49</a>
       </p>
     </section>
+  </section>
+
+  <section class="release-proof" aria-label="Latest release verification">
+    <p class="kicker">Separate live checks · 31 Dec 2026 · virtax 0.1.27 / rules 15</p>
+    <p><strong>Conformance 13/13. Live transaction consistent.</strong> 64 pre-orders → 66 restored rows per tier → next order 67 accepted. Fleet Cut consistent; three coordinator recovery drills recovered. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-31-0127/README">Strict four-report evidence bundle</a>. One worker; a separate experiment, not an eight-client concurrent rerun.</p>
+    <p class="method-note"><strong>Read comparisons carefully.</strong> Independent-arm restored forks can advance before the first read; Fleet Cut forks wait fenced. The 4/10 vs 0/10 paired result describes those procedures, not capture-time corruption or superiority. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Benchmark methodology</a>.</p>
   </section>
 
   <!-- Recorded verifier output and results chart -->
   <section class="visual-proof">
     <div class="visual-proof-inner">
-      <picture>
-        <!-- Static fallback for reduced-motion or small viewports -->
-        <source type="image/png" media="(prefers-reduced-motion: reduce), (max-width: 390px)" srcset="assets/terminal-demo-static.png">
-        <!-- Animated GIF for larger viewports with full motion -->
-        <img class="terminal-demo" src="assets/terminal-demo.gif" alt="Animated playback of the 30 Dec 2026 verifier output (not a live capture)" loading="lazy" decoding="async">
-      </picture>
-      <p>Animated playback of the recorded verifier output; the command is reproducible offline.</p>
-      <!-- Mobile-only summary: shown when GIF source is hidden (reduced-motion or narrow view) -->
-      <details class="mobile-summary" open>
-        <summary>Show mobile summary</summary>
-        <p><strong>30 Dec 2026 results:</strong> 135/135/276 → repair 276/276/276 → Fleet Cut 42,112 → fresh 42,176 equal rows per tier.</p>
-        <p>Full-size chart: <a href="assets/v11-proof-chart.svg">SVG (open in new tab)</a></p>
-      </details>
+      <figure>
+        <a href="proof-lab.html"><img src="assets/launch-film-poster.jpg" alt="Recorded evidence in motion: 42,112 matching rows on each tier" loading="lazy" decoding="async"></a>
+        <figcaption>Inspect the recorded IDs, row digests and acknowledgment coverage in the <a href="proof-lab.html">interactive Proof Lab</a>. Recorded evidence, not live telemetry.</figcaption>
+      </figure>
       <div>
         <img class="proof-chart" src="assets/v11-proof-chart.svg" alt="30 Dec 2026 results: independent checkpoints diverged; Fleet Cut restored 42,112 equal rows per tier; fresh writes reached 42,176">
         <p>30 Dec 2026 results: 135/135/276 → repair 276/276/276 → Fleet Cut 42,112 → fresh 42,176 equal rows per tier. <a href="assets/v11-proof-chart.svg">Full-size chart (SVG)</a></p>
+        <details class="mobile-summary"><summary>Read the chart as text</summary><p>Spaced checkpoints: 135/135/276. Repair: 276 each, four orders unrecovered. Fleet Cut: 42,112 each. Fresh writes: 42,176 each.</p></details>
       </div>
     </div>
   </section>
@@ -180,7 +189,7 @@ raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre></
     </div>
     <div class="scope-sim">
       <p class="kicker">Simulations &middot; fake control plane</p>
-      <p>The overview films, interactive replay and Fleet Cut step-through use an in-process control plane that simulates checkpoints. <a href="#install">Install locally</a> to try the examples without a cluster.</p>
+      <p>The interactive replay and Fleet Cut step-through use an in-process control plane that simulates checkpoints. The launch film is a motion reconstruction of recorded real evidence, not live telemetry. <a href="#install">Install locally</a> to try the simulated examples without a cluster.</p>
     </div>
   </section>
 
@@ -201,7 +210,7 @@ raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre></
   <details class="scope-banner">
     <summary><strong>Earlier evidence and runs</strong></summary>
     <h3>29 Dec 2026 &middot; live Fleet Cut recording</h3>
-    <p>The <a href="#film">1:49 screen recording</a> shows four microVMs on virtax 0.1.25 (rules 13). Fleet Cut kept 5,446 pre-cut orders, restored 5,456 per tier and accepted order 5,457 on a fresh stack. The recording skips the labelled boot wait and runs at 1.5&times; then 2.5&times; speed. Terminal output is unedited.</p>
+    <p>The <a href="#live-recording">1:49 screen recording</a> shows four microVMs on virtax 0.1.25 (rules 13). Fleet Cut kept 5,446 pre-cut orders, restored 5,456 per tier and accepted order 5,457 on a fresh stack. The recording skips the labelled boot wait and runs at 1.5&times; then 2.5&times; speed. Terminal output is unedited.</p>
     <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-transaction-fleet.json">Run JSON</a> &middot;
         <a href="assets/live-fleet-0125.mp4">Open MP4</a> &middot;
         <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/live-fleet-0125.mp4">GitHub</a> &middot;
@@ -216,7 +225,6 @@ raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre></
       <li>The capacity gate fit 12 forks in the pool but none warm. Losing the only worker left a deficit of 12. Rules 13 uses conservative shared-layer accounting, not an exact fit.</li>
     </ul>
     <p><strong>87 s summary film</strong> &middot; motion reconstruction of the 28 Dec bundle, not a screen recording. Scenes and captions kept in `docs/demo/winning-proof-0125/` for test reference.</p>
-    <p><strong>3D launch film</strong> &middot; true-3D launch film. <a href="assets/launch-film-3d.mp4">Open MP4</a> · <a href="assets/launch-film-3d.vtt">Captions VTT</a> · <a href="assets/launch-film-3d-poster.jpg">Poster</a>.</p>
     <h3>26 Dec 2026 &middot; <a href="https://github.com/tejas0111/virtax-python/tree/main/evidence/cluster-2026-12-26">Pinned bundle</a> on virtax 0.1.21 (rules 10)</h3>
     <p>Earlier film numbers are 26 Dec data in `evidence/cluster-2026-12-26/`. The terminal archive showing recovery failure is documented in upgrade notes.</p>
     <p>The 158 s terminal replay typesets captured output, not continuous footage. Its <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/real-cluster-proof-transcript.txt">transcript</a> and <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/real-cluster-proof-notes.md">production notes</a> are available in the repository; the video is not published here.</p>
@@ -229,27 +237,28 @@ $ python3 -B scripts/verify_evidence.py --film
 PASS: film artifacts, 8 hashed files, build 14b855de77d891b0</code></pre>
   </details>
 
-  <section id="overview" class="film-section">
+  <section id="live-recording" class="film-section">
     <div class="film-head">
       <div>
-        <p class="kicker">3D reconstruction &middot; recorded evidence in 68 seconds</p>
-        <h2>How do you checkpoint a fleet together?</h2>
+        <p class="kicker">Actual live screen recording · 1:49 · 29 Dec separate run</p>
+        <h2>Watch the real cluster run.</h2>
       </div>
-      <p class="prose">Watch the 30 Dec concurrent SQLite evidence reconstructed in 3D: independent checkpoints diverge, db-log repair cannot recover four orders, and Fleet Cut restores matching ledgers. This is recorded evidence, not live telemetry; the hardware and motion are visual metaphors.</p>
+      <p class="prose">Actual screen capture on virtax 0.1.25, rules 13: 5,446 pre-cut orders → 5,456 restored per tier → fresh order 5,457 accepted. Separate from the 30 Dec SQLite experiment. Boot wait skipped and labelled; 1.5×/2.5× speed; terminal output unedited.</p>
     </div>
     <div class="player">
-      <span class="overlay-badge">3D reconstruction of recorded evidence (not live telemetry)</span>
-      <video controls preload="metadata" poster="assets/launch-film-3d-poster.jpg" playsinline>
-        <source src="assets/launch-film-3d.mp4" type="video/mp4">
-        <track kind="captions" src="assets/launch-film-3d.vtt" srclang="en" label="English captions">
+      <span class="overlay-badge">ACTUAL SCREEN RECORDING · 1:49 · SEPARATE RUN</span>
+      <video controls preload="metadata" poster="assets/live-fleet-poster.jpg" playsinline>
+        <source src="assets/live-fleet-0125.mp4" type="video/mp4">
+        <track kind="captions" src="assets/live-fleet-0125.vtt" srclang="en" label="English captions">
         Your browser does not support the video tag.
-        <a href="assets/launch-film-3d.mp4">Download the film</a>.
+        <a href="assets/live-fleet-0125.mp4">Download the actual recording</a>.
       </video>
     </div>
     <p class="film-links">
-      Captions VTT: <a href="https://github.com/tejas0111/virtax-python/blob/main/site/assets/launch-film-3d.vtt">VTT</a>
-      &middot; <a href="assets/launch-film-3d-poster.jpg">Poster</a>
-      &middot; <a href="replay.html">Replay 204 recorded events</a>
+      <a href="assets/live-fleet-0125.mp4">Open actual recording</a> &middot;
+      <a href="assets/live-fleet-0125.vtt">Captions VTT</a> &middot;
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/transcript.txt">Transcript</a> &middot;
+      <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/live-fleet-0125/REPORT.md">Recording provenance</a>
     </p>
   </section>
 
@@ -438,7 +447,7 @@ with explore(client, machine.id, plans) as run:
       </div>
       <div>
         <strong>Test suite</strong>
-        <p>Hermetic checks use real gRPC sockets. Two tests were skipped and one failed as expected. For a separate conformance check, run the 13 probes below against your cluster.</p>
+        <p>Hermetic checks use real gRPC sockets. Recorded CI has 6–7 skips depending on Python and headless Chromium availability, plus one expected failure (xfail); see the <a href="docs.html">recorded CI matrix</a>. The conformance command below runs 13 checks against your own cluster.</p>
       </div>
     </div>
   </section>

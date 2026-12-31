@@ -1,5 +1,19 @@
 # Reproduce the complete 24-artifact evidence bundle
 
+## Start here: verify real saved evidence without a cluster
+
+Python 3.10+ and the standard library are sufficient:
+
+```bash
+git clone https://github.com/tejas0111/virtax-python && cd virtax-python
+python3 -B scripts/verify_evidence.py --concurrent --explain
+# Expected: PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0
+python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-31-0127
+# Expected: PASS: 4 JSON files passed, build c4473dc9b62ba4b2
+```
+
+These check recorded operator-captured evidence, not a fresh live run. The 31 Dec 0.1.27/rules-15 bundle is a separate transaction/Fleet Cut/recovery check, not a rerun of the eight-client 30 Dec SQLite experiment. For an install-and-run **simulation** of Fleet Cut, see the [README quickstart](../README.md#quick-start-60-seconds).
+
 ## Latest run — 28 December 2026 (virtax 0.1.25, rules 13)
 
 This is the procedure that produced `evidence/cluster-2026-12-28-0125/`

@@ -1,0 +1,19 @@
+{
+  "proxy_resolution": [
+    480,
+    270
+  ],
+  "comparison_count": 4079,
+  "exact_consecutive_duplicates": 0,
+  "longest_duplicate_run_seconds": 0.0,
+  "mean_absolute_frame_difference_percentiles": {
+    "min": 0.07622685185185185,
+    "p01": 0.087879012345679,
+    "median": 0.1335108024691358,
+    "p99": 1.8962734567901194,
+    "max": 65.40593364197531
+  },
+  "optical_flow_sample_interval_seconds": 0.1,
+  "optical_flow_includes_static_background": true,
+  "motion_gate": "Analytic continuous travel plus zero exact duplicate proxies; no claim of meeting a camera-heavy 3D p95 threshold."
+}

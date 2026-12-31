@@ -116,7 +116,7 @@ accepted; staggered missing 1,369), a fresh `guest-hooks` run (`verified`,
 moments `before-capture, after-start-from-point, before-capture, after-wake`,
 cleanup ok), and a fresh `live_fleet_recovery.py` run (`status=consistent`,
 real cluster, `cleanup_ok=true`, drills preparing/capturing/resuming, no
-errors). The current source (cycle 654, synced to virtax 0.1.27) was re-checked
+errors). The source synced to virtax 0.1.27 was re-checked
 live on wide-bay on 30 Dec 2026 against the still-running 0.1.25/rules-13
 cluster: conformance 13/13, guest-hooks `verified`, `live_fleet_recovery.py`
 `consistent`, and `live_transaction_fleet.py --progress` **consistent in

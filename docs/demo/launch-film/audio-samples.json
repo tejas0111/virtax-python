@@ -1,0 +1,12 @@
+{
+  "decoded_samples_per_channel": 3264512,
+  "decoded_peak_dbfs": -2.677983045578003,
+  "samples_at_or_above_full_scale": 0,
+  "tail_rms_dbfs": {
+    "1": -31.075488059642026,
+    "0.5": -42.52803847319663,
+    "0.1": -75.09249050606786
+  },
+  "first_second_rms_dbfs": -19.255344253458176,
+  "listening": "No human listening performed; these are numerical checks, not a perceptual claim."
+}

@@ -51,10 +51,12 @@
     </div>
     <div class="console">
       <div class="readout"><span id="result"></span><span id="count"></span></div>
+      <div class="lane-scroll" role="region" aria-label="Machine lanes by phase — scroll horizontally for all phases" tabindex="0">
       <table aria-label="Machine lanes by phase">
         <thead><tr><th>Tier</th><th>Live</th><th>Quiesce</th><th>Capture</th><th>Ready</th><th>Resume</th><th>Point</th></tr></thead>
         <tbody id="lanes"></tbody>
       </table>
+      </div>
       <div class="readout"><span id="barrier"></span><span id="writes"></span></div>
       <p id="status" role="status" aria-live="polite" aria-atomic="true">Loading recording…</p>
       <noscript>Enable JavaScript to step through the recording, or read the terminal output below.</noscript>

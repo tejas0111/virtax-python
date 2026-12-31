@@ -1,0 +1,15 @@
+{
+  "videoWidth": 1920,
+  "videoHeight": 1080,
+  "duration": 68,
+  "playedTo": 1,
+  "seeks": [
+    7,
+    31,
+    65
+  ],
+  "error": null,
+  "muted": true,
+  "captionCues": 11,
+  "activeEndCue": "virtax-flow. One cut. Three matching ledgers.\ngithub.com/tejas0111/virtax-python · tejas0111.github.io/virtax-python\nMotion reconstruction of recorded single-worker evidence, not live telemetry.\n1:49 actual screen recording and offline verifier in the repository."
+}

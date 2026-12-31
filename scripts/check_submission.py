@@ -71,8 +71,11 @@ FILM_REQUIRED = {
     "captions.srt": DOCS / "demo" / "live-fleet-0125" / "captions.srt",
     "captions.vtt": DOCS / "demo" / "live-fleet-0125" / "captions.vtt",
     "MANIFEST.json": DOCS / "demo" / "live-fleet-0125" / "MANIFEST.json",
-    "launch-film-3d.mp4": DOCS / "demo" / "launch-film-3d" / "launch-film-3d.mp4",
-    "launch-film-3d-poster.jpg": DOCS / "demo" / "launch-film-3d" / "launch-film-3d-poster.jpg",
+    "launch-film.mp4": SITE / "assets" / "launch-film.mp4",
+    "launch-film-poster.jpg": SITE / "assets" / "launch-film-poster.jpg",
+    "launch-film.vtt": SITE / "assets" / "launch-film.vtt",
+    "launch-film source captions": DOCS / "demo" / "launch-film" / "captions.vtt",
+    "launch-film REPORT.md": DOCS / "demo" / "launch-film" / "REPORT.md",
 }
 
 SITE_PAGES = {
@@ -165,7 +168,7 @@ def check_no_secrets() -> list[str]:
 def check_local_links() -> list[str]:
     failures: list[str] = []
     markdown_pages = [ROOT / "README.md", ROOT / "SUBMISSION.md"]
-    html_pages = [SITE / "index.html", SITE / "proof-lab.html"]
+    html_pages = list(SITE.glob("*.html"))
 
     for html_p in markdown_pages + html_pages:
         if not html_p.exists():
@@ -180,8 +183,11 @@ def check_local_links() -> list[str]:
             # Skip external/absolute URLs
             if href.startswith("http://") or href.startswith("https://"):
                 continue
-            # Skip fragment-only anchors (same-page, not file paths)
             if _is_fragment_only(href):
+                if html_p.suffix == ".html" and not re.search(
+                    rf'\bid=["\x27]{re.escape(href[1:])}["\x27]', text,
+                ):
+                    failures.append(f"BROKEN LOCAL FRAGMENT: {html_p.name} -> {href}")
                 continue
             # Strip fragment for path checking; keep path part only
             path_part = href.split("#")[0]
@@ -193,6 +199,12 @@ def check_local_links() -> list[str]:
                     f"BROKEN LOCAL LINK: {html_p.name} -> {href} "
                     f"(resolved path {target} missing)"
                 )
+            elif target.suffix == ".html" and "#" in href:
+                fragment = href.split("#", 1)[1]
+                if fragment and not re.search(
+                    rf'\bid=["\x27]{re.escape(fragment)}["\x27]', target.read_text(),
+                ):
+                    failures.append(f"BROKEN LOCAL FRAGMENT: {html_p.name} -> {href}")
     return failures
 
 
@@ -281,7 +293,7 @@ def check_media_sanity() -> list[str]:
     """
     failures: list[str] = []
     film_mp4 = DOCS / "demo" / "live-fleet-0125" / "live-fleet-0125.mp4"
-    launch_mp4 = DOCS / "demo" / "launch-film-3d" / "launch-film-3d.mp4"
+    launch_mp4 = SITE / "assets" / "launch-film.mp4"
 
     # Check that ffprobe is available
     try:
@@ -301,7 +313,7 @@ def check_media_sanity() -> list[str]:
         return failures
 
     # Verify each media file with ffprobe; skip gracefully on failure
-    for name, path in [("live-fleet-0125.mp4", film_mp4), ("launch-film-3d.mp4", launch_mp4)]:
+    for name, path in [("live-fleet-0125.mp4", film_mp4), ("launch-film.mp4", launch_mp4)]:
         if not path.exists():
             failures.append(
                 f"MEDIA SKIP: {name} - file missing"

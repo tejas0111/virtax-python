@@ -74,14 +74,14 @@ def same_bytes(source, target):
 
 for folder, name, caption_name, site_caption in (
     ("live-fleet-0125", "live-fleet-0125", "captions.vtt", "live-fleet-0125.vtt"),
-    ("launch-film-3d", "launch-film-3d", "captions.vtt", "launch-film-3d.vtt"),
+    ("launch-film", "launch-film", "captions.vtt", "launch-film.vtt"),
 ):
     directory = Path("docs/demo") / folder
-    path = directory / f"{name}.mp4"
+    path = (Path("site/assets") if name == "launch-film" else directory) / f"{name}.mp4"
     assert path.is_file(), f"MISSING {path}"
     info = json.loads(subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
-         "format=duration:stream=codec_type,codec_name,width,height",
+         "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate",
          "-of", "json", str(path)], capture_output=True, text=True, check=True,
     ).stdout)
     duration = float(info["format"]["duration"])
@@ -90,6 +90,10 @@ for folder, name, caption_name, site_caption in (
     assert codecs.get("video") == "h264" and codecs.get("audio") == "aac", (name, codecs)
     assert (video["width"], video["height"]) == (1920, 1080), (name, video)
     assert 0 < duration <= 180, (name, duration)
+    if name == "launch-film":
+        audio = next(s for s in info["streams"] if s["codec_type"] == "audio")
+        assert video["r_frame_rate"] == "60/1" and abs(duration - 68) < 0.1, info
+        assert audio["sample_rate"] == "48000", audio
     print(f"{name}: {duration:.1f}s, h264+aac")
     caption = directory / caption_name
     assert caption.is_file() and caption.stat().st_size > 100, caption
@@ -102,8 +106,17 @@ for folder, name, caption_name, site_caption in (
 live = Path("docs/demo/live-fleet-0125")
 for name in ("captions.srt", "transcript.txt", "MANIFEST.json"):
     assert (live / name).is_file() and (live / name).stat().st_size > 100, name
-same_bytes(Path("docs/demo/launch-film-3d/launch-film-3d-poster.jpg"),
-           Path("site/assets/launch-film-3d-poster.jpg"))
+poster = Path("site/assets/launch-film-poster.jpg")
+assert poster.is_file() and poster.stat().st_size > 1000, poster
+finished = Path("docs/demo/launch-film/verified.txt")
+if finished.is_file():
+    for asset in (Path("site/assets/launch-film.mp4"), poster,
+                  Path("site/assets/launch-film.vtt")):
+        digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+        assert f"{digest}  {asset}" in finished.read_text(), f"finished-file hash differs: {asset}"
+retired = "launch-film" + "-3d"
+assert not (Path("docs/demo") / retired).exists(), "retired film source remains"
+assert not list(Path("site/assets").glob(f"{retired}*")), "retired film delivery remains"
 PY
 else
   echo "ffprobe not available; media check skipped"

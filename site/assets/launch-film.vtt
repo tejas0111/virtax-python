@@ -1,0 +1,47 @@
+WEBVTT
+
+00:00.000 --> 00:07.000
+30 Dec 2026. Eight concurrent SQLite clients.
+Fleet Cut restored 42,112 matching rows on every tier, including all 41,984 pre-cut acknowledgments.
+
+00:07.000 --> 00:12.000
+Independent checkpoints drifted in all five immediate pairs on this recorded stream.
+Five observations, not a failure-rate estimate.
+
+00:12.000 --> 00:17.000
+Spaced checkpoints restored 135 / 135 / 276 rows.
+Replay repaired them to 276 each, but four window acknowledgments remained unrecovered.
+
+00:17.000 --> 00:23.000
+Fleet Cut closes admission and drains active writes.
+The schematic illustrates the sequence, not measured packet timing.
+
+00:23.000 --> 00:29.000
+Cooperating writers pause behind one barrier.
+Both data guests capture memory points before writers resume.
+
+00:29.000 --> 00:34.000
+Capture ready. Resume writers. The run recorded 27 busy refusals.
+A fresh capture of the actual Proof Lab shows recorded evidence, not a live cluster.
+
+00:34.000 --> 00:41.000
+IDs and payloads match across all three tiers.
+41,984 pre-cut plus 128 window acknowledgments: 42,112 restored rows per tier.
+
+00:41.000 --> 00:48.000
+Fresh servers accepted 64 more orders with zero errors.
+All three restored files still matched at 42,176 rows. This tested fresh processes, not an existing session.
+
+00:48.000 --> 00:55.000
+Separate 31 Dec checks on virtax 0.1.27, rules 15: conformance 13/13;
+live transaction and Fleet Cut consistent; three recovery drills recovered. Not an eight-client SQLite rerun.
+
+00:55.000 --> 01:01.000
+Verify offline: python3 -B scripts/verify_evidence.py --concurrent --explain
+PASS: three hashed files; thirteen progress events agree. No credentials required. Output excerpts are replayed.
+
+01:01.000 --> 01:08.000
+virtax-flow. One cut. Three matching ledgers.
+github.com/tejas0111/virtax-python · tejas0111.github.io/virtax-python
+Motion reconstruction of recorded single-worker evidence, not live telemetry.
+1:49 actual screen recording and offline verifier in the repository.

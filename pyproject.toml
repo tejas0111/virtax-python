@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "virtax-flow"
 version = "0.1.0"
-description = "Speculative execution, checkpointed bisect and warm-VM tests for virtax, on a typed Python control client."
+description = "Coordinated Fleet Cut checkpoints and offline restore-evidence verification for virtax clusters, with a typed Python control client."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"

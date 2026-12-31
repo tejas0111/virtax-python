@@ -1,0 +1,1071 @@
+--- 3.0 s ---
+Estimating resolution as 256
+virtax-flow
+
+ONE CUT
+
+THREE MATCHING LEDGERS.
+
+30 DEC 2026 / CONCURRENT SQLITE
+
+42,112
+
+matching rows. Every tier.
+
+Fleet Cut restored all 41,984 pre-cut acknowledgments.
+
+WEB
+
+42,112
+
+CACHE
+
+42,112
+
+DB
+
+42,112
+
+8 concurrent clients - SQLite WAL - one worker - virtax 0.1.25 / rules 13
+
+-
+
+=
+
+=
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+=_
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+=_
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+@1 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 9.0 s ---
+Estimating resolution as 265
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS.
+
+THE PROBLEM
+
+Independent checkpoints drift.
+
+Five immediate pairs. All five diverged on the same recorded stream.
+
+PAIR 01
+
+PAIR 02
+
+PAIR 03
+
+PAIR 04
+
+PAIR 05
+
+__
+
+| mm
+
+TY
+
+———
+
+et
+
+———SS—————Ea =
+
+De
+
+Ls
+
+———————
+
+5555S
+
+O2a
+
+8,938
+
+ALZ/ , dUsyal
+
+25) , NS
+
+35} , 3337/
+
+AL (OSL
+
+G) , dlsks}
+
+ALY, AN)
+
+PS) SAB)
+
+337714
+
+Web / cache
+
+Db
+
+Five observations, not a failure-rate estimate.
+
+-
+
+-
+
+=
+
+=
+
+-
+
+-
+
+-
+
+=
+
+=
+
+-
+
+-
+
+-
+
+=
+
+-
+
+=
+
+-
+
+-
+
+=
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+-_
+
+=
+
+@2 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 15.0 s ---
+Estimating resolution as 267
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS
+
+REPAIR HAS A BOUNDARY
+
+Equal is not always complete.
+
+Spaced restore: 135 / 135 / 276 rows. Db-log replay repairs the derived tiers.
+
+WEB
+
+ § 276
+
+CACHE
+
+a 276
+
+DB
+
+OO C—“(‘PEECOURQ’
+
+After replay: 276 / 276 / 276
+
+4 window acknowledgments remain unrecovered.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+=
+
+-
+
+=
+
+-
+
+@3 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 20.0 s ---
+Estimating resolution as 222
+ONE CUT. THREE MATCHING LEDGERS.
+
+virtax-flow
+
+HOW FLEET CUT WORKS
+
+First, stop new work.
+
+Close admission, then drain requests already in flight.
+
+01
+
+02
+
+03
+
+04
+
+05
+
+Close admission
+
+Drain active writes
+
+Pause behind barrier
+
+Capture memory points
+
+Resume writers
+
+APPLICATION FENCE
+
+f
+
+i
+
+f
+
+a
+
+|
+
+i
+
+web
+
+Guest A
+
+8 CLIENTS
+
+|
+
+a
+
+|
+
+|
+
+i
+
+a
+
+i
+
+cache
+
+Guest A
+
+i
+
+|
+
+i
+
+i
+
+|
+
+i
+
+i
+
+db
+
+Guest B
+
+Schematic sequence
+
+not measured packet timing
+
+@4 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 26.0 s ---
+Estimating resolution as 223
+ONE CUT. THREE MATCHING LEDGERS.
+
+virtax-flow
+
+HOW FLEET CUT WORKS
+
+One barrier. Both data guests.
+
+Pause cooperating writers before taking the memory points.
+
+01
+
+02
+
+03
+
+04
+
+05
+
+—_—_——_—_—_——.
+
+Close admission
+
+Drain active writes
+
+Pause behind barrier
+
+Capture memory points
+
+Resume writers
+
+MEMORY POINTS READY
+
+i
+
+jaz)
+
+web
+
+Guest A
+
+8 CLIENTS
+
+ESREG
+
+cache
+
+Guest A
+
+i
+
+|
+
+EERE
+
+db
+
+Guest B
+
+Schematic sequence
+
+not measured packet timing
+
+@5 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 31.0 s ---
+Estimating resolution as 213
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS.
+
+THE ACTUAL PROOF LAB
+
+ot 1i
+
+Capture ready.
+
+Equal IDs
+
+payload:
+
+FLEET CUT
+
+b
+
+cache
+
+db
+
+Resume writers.
+
+42,112
+
+42,112
+
+42,112
+
+Web
+
+One shared Bourtiaty:
+
+ork
+
+tive
+
+sts
+
+befor
+
+ture. E
+
+y pl
+
+order an
+
+rder
+
+ackni
+
+ledged in thi
+
+rviv
+
+three
+
+Sa
+
+ti
+
+SS
+
+SS
+
+SS
+
+SS
+
+SS
+
+=
+
+SS
+
+=
+
+Ww
+
+db
+
+42,112 / 42,112 / 42,112
+
+See
+
+ace
+
+27
+
+Pr
+
+it
+
+41,984
+
+128 / 128
+
+busy refusals recorded
+
+Gue
+
+Guest B
+
+ale: 41,
+
+27
+
+=
+
+The application enforces
+
+= -
+
+the admission fence.
+
+ed
+
+Repair
+
+Immediate x5
+
+Fleet Cut
+
+Fresh write:
+
+This
+
+sualization uses recorded evidence. Draa or use arrow kevs. Steps follow loa order, not elapsed time.
+
+Hela
+
+ts show the top 276 ro
+
+relative to db. Trace an order
+
+v
+
+Fresh native-1080p capture - recorded run, not live
+
+@6 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 38.0 s ---
+Estimating resolution as 263
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS.
+
+RESTORED PROOF / 30 DEC 2026
+
+The IDs match. The payloads match.
+
+42,112 equal rows per tier, including every pre-cut acknowledgment.
+
+128
+
+41,9384
+
+42,112
+
+PRE-CUT ACKNOWLEDGMENTS
+
+WINDOW ACKNOWLEDGMENTS
+
+RESTORED / EACH TIER
+
+41,984 + 128 = 42,112
+
+Same SHA-256 over order IDs and payloads across web, cache and db.
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+es
+
+-
+
+-_
+
+=
+
+-
+
+-
+
+-
+
+=
+
+-
+
+-
+
+-
+
+_
+
+-
+
+=
+
+-
+
+=
+
+-
+
+-
+
+=
+
+=
+
+-
+
+@7 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 45.0 s ---
+Estimating resolution as 265
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS.
+
+THE RESTORE KEEPS WORKING
+
+64 more orders. Still equal.
+
+Fresh servers opened the restored files. This is not an existing-session claim
+
+WEB
+
+CACHE
+
+DB
+
+42,176
+
+42,176
+
+42,176
+
++64 acknowledged
+
+O errors
+
+42,176 matching rows on each tier - fresh processes - restored network path
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+-_
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+=-
+
+-
+
+-
+
+-
+
+_
+
+-
+
+=
+
+-
+
+_
+
+-
+
+S
+
+=
+
+=
+
+-
+
+-
+
+=
+
+@8 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 52.0 s ---
+Estimating resolution as 260
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS
+
+SEPARATE RECHECK / 31 DEC 2026
+
+Verified again on virtax 0.1.27.
+
+Rules 15 - build c4473dc9b62ba4b2 - one worker
+
+Live transaction: consistent
+
+13/13
+
+Fleet Cut: consistent
+
+CONFORMANCE CHECKS
+
+Recovery: 3 drills recovered
+
+Separate experiment. Not an eight-client SQLite rerun.
+
+Transaction: 64 pre-orders — 66 restored rows per tier — order 67 accepted.
+
+_
+
+-
+
+-
+
+-
+
+=-
+
+=
+
+=
+
+-~
+
+-
+
+-
+
+-
+
+-
+
+=
+
+=
+
+-
+
+-
+
+-
+
+=-
+
+-
+
+-
+
+-
+
+_
+
+-~-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+-
+
+@9 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 58.0 s ---
+Estimating resolution as 217
+virtax-flow
+
+ONE CUT. THREE
+
+MATCHING LEDGERS.
+
+REPRODUCE THE RESULT
+
+Your machine. No credentials.
+
+red
+
+4:4:
+
+$ python3 -B
+
+Se
+
+FLEET CUT
+
+b
+
+he
+
+scripts/verify_evidence.py
+
+One shared boundary.
+
+42,112
+
+42,112
+
+42, 112
+
+9b refu
+
+d drained
+
+--concurrent --explain
+
+ord
+
+AR
+
+db
+
+PASS:
+
+42,142 / 42,112 / 42,112
+
+concurrent workload,
+
+41,984
+
+G
+
+tA
+
+Guest B
+
+128 / 128
+
+3 hashed files
+
+ie: a
+
+Busy
+
+refusals
+
+27
+
+13 progress events agree
+
+=
+
+ced
+
+Repair
+
+Inme'
+
+Rae
+
+Fresh
+
+writes
+
+Th
+
+talization use
+
+recorded ev
+
+:
+
+peace Es
+
+order. not elaosed time
+
+Joh
+
+how the too 276 rows relative to db. Trac
+
+y
+
+Verbatim output excerpts - replayed, not a live shell
+
+Fresh capture of the actual Proof Lab - recorded observations
+
+@9 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry
+
+--- 65.0 s ---
+Estimating resolution as 271
+virtax-flow
+
+ONE CUT. THREE MATCHING LEDGERS.
+
+VIRTAX-FLOW
+
+One cut.
+
+Three matching ledgers.
+
+github.com/tejas0111/virtax-python
+
+tejas0111. github.io/virtax-python
+
+python3 -B scripts/verify_evidence.py --concurrent --explain
+
+Motion reconstruction of recorded single-worker evidence, not live telemetry.
+
+1:49 actual screen recording + offline verifier in the repository.
+
+=
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=
+
+S
+
+-
+
+=
+
+-
+
+-
+
+-
+
+-
+
+=
+
+=
+
+-
+
+-
+
+-
+
+@9 / EVIDENCE IN MOTION
+
+Recorded single-worker evidence - motion reconstruction - not live telemetry

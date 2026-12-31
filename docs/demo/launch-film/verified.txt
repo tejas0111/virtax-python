@@ -1,0 +1,173 @@
+764634185087dea2b91c52a9e2215939a6e2e60a1b20f8cc1fa3f9519c370089  site/assets/launch-film.mp4
+7d06904e87a4a646be071139897d4dd7083bf80ecb3dd1c2daf9a9df189acca0  site/assets/launch-film-poster.jpg
+3fd375a4e602ba74f0d22d8f78fc776a8ab32e7de12b438d523853e3781377e8  site/assets/launch-film.vtt
+dea9265f6b5b46724b8da4a072f223f0ad8f55aa9c169a3bb6e552efb78aa891  docs/demo/launch-film/score.m4a
+
+COMMAND: ffprobe -v error -show_streams -show_format -of json site/assets/launch-film.mp4
+{
+  "streams": [
+    {
+      "index": 0,
+      "codec_name": "h264",
+      "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+      "profile": "High",
+      "codec_type": "video",
+      "codec_tag_string": "avc1",
+      "codec_tag": "0x31637661",
+      "width": 1920,
+      "height": 1080,
+      "coded_width": 1920,
+      "coded_height": 1080,
+      "closed_captions": 0,
+      "film_grain": 0,
+      "has_b_frames": 2,
+      "pix_fmt": "yuv420p",
+      "level": 42,
+      "color_range": "tv",
+      "color_space": "bt709",
+      "color_transfer": "bt709",
+      "color_primaries": "bt709",
+      "chroma_location": "left",
+      "field_order": "progressive",
+      "refs": 1,
+      "is_avc": "true",
+      "nal_length_size": "4",
+      "id": "0x1",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/15360",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "duration_ts": 1044480,
+      "duration": "68.000000",
+      "bit_rate": "1686700",
+      "bits_per_raw_sample": "8",
+      "nb_frames": "4080",
+      "extradata_size": 50,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "language": "und",
+        "handler_name": "VideoHandler",
+        "vendor_id": "[0][0][0][0]",
+        "encoder": "Lavc61.19.101 libx264"
+      }
+    },
+    {
+      "index": 1,
+      "codec_name": "aac",
+      "codec_long_name": "AAC (Advanced Audio Coding)",
+      "profile": "LC",
+      "codec_type": "audio",
+      "codec_tag_string": "mp4a",
+      "codec_tag": "0x6134706d",
+      "sample_fmt": "fltp",
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bits_per_sample": 0,
+      "initial_padding": 0,
+      "id": "0x2",
+      "r_frame_rate": "0/0",
+      "avg_frame_rate": "0/0",
+      "time_base": "1/48000",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "duration_ts": 3264000,
+      "duration": "68.000000",
+      "bit_rate": "234130",
+      "nb_frames": "3189",
+      "extradata_size": 5,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "language": "und",
+        "handler_name": "SoundHandler",
+        "vendor_id": "[0][0][0][0]"
+      }
+    }
+  ],
+  "format": {
+    "filename": "/data/home/virtax-hackathon/site/assets/launch-film.mp4",
+    "nb_streams": 2,
+    "nb_programs": 0,
+    "nb_stream_groups": 0,
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "format_long_name": "QuickTime / MOV",
+    "start_time": "0.000000",
+    "duration": "68.000000",
+    "size": "16432307",
+    "bit_rate": "1933212",
+    "probe_score": 100,
+    "tags": {
+      "major_brand": "isom",
+      "minor_version": "512",
+      "compatible_brands": "isomiso2avc1mp41",
+      "encoder": "Lavf61.7.103"
+    }
+  }
+}
+
+COMMAND: ffmpeg -nostdin -v error -xerror -i site/assets/launch-film.mp4 -f null -
+EXIT 0; no decode errors
+
+Atoms: ['ftyp', 'moov', 'free', 'mdat']; faststart PASS
+Frames checked: 4080; nonblank PASS; exact consecutive 480x270 proxy duplicates: 0; longest frozen sequence 0.000 s
+Native 1920x1080 composition; PNG streaming; no image upscale.
+227-frame contact sheet; 11 full-size scene stills and OCR.
+VTT: 11 non-overlapping scene-aligned cues, 0–68 s.
+Size: 16432307 bytes
+Summary:
+
+  Integrated loudness:
+    I:         -16.1 LUFS
+    Threshold: -26.1 LUFS
+
+  Loudness range:
+    LRA:         6.0 LU
+    Threshold: -36.0 LUFS
+    LRA low:   -19.6 LUFS
+    LRA high:  -13.5 LUFS
+
+  True peak:
+    Peak:       -2.7 dBFS
+[out#0/null @ 0x55e9fdc475c0] video:1753KiB audio:12752KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame= 4080 fps= 97 q=-0.0 Lsize=N/A time=00:01:08.00 bitrate=N/A speed=1.62x    

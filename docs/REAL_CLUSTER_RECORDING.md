@@ -9,7 +9,7 @@ run is no longer shipped as an MP4; retained sources are its
 output verbatim with waits omitted and labelled, plus one fresh `doctor` call.
 It is not continuous screen footage. For a live capture, record this on a
 connected virtax cluster when one is available. The historical 58 s and
-89 s fake-plane films are overviews only; the current 68 s 3D launch film
+89 s fake-plane films are overviews only; the current 68 s launch film
 reconstructs recorded real 30 Dec v11 evidence, not live telemetry. The proof is the terminal recording:
 show the commands, the cluster's responses and the actual outcomes. The values
 below are expectations, not measurements from this sandbox.
@@ -32,12 +32,12 @@ below are expectations, not measurements from this sandbox.
 
 ## 0–30 s · Identify the cluster and check the API
 
-**0–12 s:** Show the build and the SDK's connection and leader checks. If `vx`
-is not installed, use `doctor` alone.
+**0–12 s:** Show the SDK version, then the cluster build, connection and leader
+checks reported by `doctor`.
 
 ```bash
-vx cluster version
-python -m virtax_flow doctor
+python3 -m virtax_flow version
+python3 -m virtax_flow doctor
 ```
 
 **12–30 s:** Hold on the pass/fail summary and any failed checks.

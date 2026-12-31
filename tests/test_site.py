@@ -11,10 +11,24 @@ from __future__ import annotations
 import html
 import pathlib
 import re
+import runpy
 
 import virtax_flow
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def test_submission_gate_checks_cross_page_html_fragments(tmp_path, monkeypatch):
+    check = runpy.run_path(str(ROOT / "scripts/check_submission.py"))["check_local_links"]
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.html").write_text('<a href="other.html#missing">Broken</a>')
+    (site / "other.html").write_text('<section id="present"></section>')
+    monkeypatch.setitem(check.__globals__, "ROOT", tmp_path)
+    monkeypatch.setitem(check.__globals__, "SITE", site)
+    assert check() == ["BROKEN LOCAL FRAGMENT: index.html -> other.html#missing"]
+    (site / "index.html").write_text('<a href="other.html#present">Valid</a>')
+    assert check() == []
 
 
 def blocks(name: str) -> list[str]:
@@ -73,7 +87,7 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
 
 def test_the_warm_fixture_example(virtax_client, virtax_sandbox):
     namespace: dict = {}
-    exec(compile(DOCS[4], "site/docs.html", "exec"), namespace)
+    exec(compile(block_with(DOCS, "def test_"), "site/docs.html", "exec"), namespace)
     namespace["test_checkout"](virtax_client, virtax_sandbox)
 
 
@@ -299,13 +313,18 @@ def test_proof_lab_invalid_then_valid_preserves_table(tmp_path):
     assert '<pre id="regression-result">PASS: invalid-to-valid lookup (4 inputs, 9 rows each)</pre>' in result.stdout
 
 
-def test_current_3d_film_labels_describe_recorded_evidence():
+def test_current_launch_film_labels_describe_recorded_evidence():
     index = (ROOT / "site/index.html").read_text()
-    overview = index.split('<section id="overview"', 1)[1].split('</section>', 1)[0]
-    assert "68 seconds" in overview
-    assert "3D reconstruction of recorded evidence (not live telemetry)" in overview
-    assert "58 seconds" not in overview and "FAKE PLANE" not in overview
-    assert "SIMULATION" not in overview
+    hero = index.split('<section id="film"', 1)[1].split('</section>', 1)[0]
+    assert "MOTION RECONSTRUCTION OF RECORDED EVIDENCE · 68 s" in hero
+    for name in ("launch-film.mp4", "launch-film-poster.jpg", "launch-film.vtt"):
+        assert f'assets/{name}' in hero
+    assert index.count('<source src="assets/launch-film.mp4"') == 1
+    assert "Restore your app without losing acknowledged orders." in index
+    assert "not capture-time corruption or superiority" in index
+    assert "Strict four-report evidence bundle" in index
+    assert "0.1.27 / rules 15" in index
+    assert 'id="live-recording"' in index
 
 
 def test_primary_live_film_and_site_copy_are_synced():

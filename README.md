@@ -1,10 +1,21 @@
-# virtax-flow — Can a restore keep every pre-cut order and equal ledgers?
+# virtax-flow — Restore your app without losing acknowledged orders.
 
 **[Verification guide](docs/VERIFICATION.md)** · [Live site](https://tejas0111.github.io/virtax-python/) · [Proof Lab](https://tejas0111.github.io/virtax-python/proof-lab.html) · [1:49 film (29 Dec)](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4) · [Verify offline](#verify-evidence-offline) · [Quick start](#quick-start-60-seconds) · [Architecture](#architecture) · [Real vs simulated](#limitations-and-prior-art)
 
-**[30 Dec 2026 concurrent SQLite run](docs/demo/concurrent-2026-12-30/REPORT.md).** With eight clients writing orders, independent checkpoints restored different row sets in all five immediate trials. Fleet Cut closed admission, drained active requests and restored **42,112 matching rows on each tier**, including all **41,984 pre-cut acknowledgments**. Fresh servers accepted **64 more orders** and all three databases still matched at **42,176 rows**.
+## What this is / why it matters
+
+**A Python toolkit for coordinated virtax VM checkpoints.** Restoring services separately can leave their ledgers disagreeing. Fleet Cut closes your application’s admission gate, drains active writes and captures cooperating services behind one barrier. Your application must enforce the fence; post-Resume writes are outside the captured point.
+
+**Strongest workload proof — [30 Dec 2026 concurrent SQLite run](docs/demo/concurrent-2026-12-30/REPORT.md).** With eight clients writing orders, Fleet Cut restored **42,112 matching rows on each tier**, including all **41,984 pre-cut acknowledgments**. Fresh servers accepted **64 more orders** and all three databases still matched at **42,176 rows**. Real single-worker 0.1.25/rules-13 cluster; operator-captured, not external attestation.
+
+**Latest release proof — [31 Dec 0.1.27 / rules 15](evidence/cluster-2026-12-31-0127/README).** Conformance **13/13**; live transaction consistent (**64 pre-orders → 66 restored rows/tier → next order 67**); Fleet Cut consistent; **three recovery drills** recovered. Strict four-report bundle, separate from—not a rerun of—the eight-client experiment.
+
+**Methodology matters.** In the paired benchmark, independent-arm restored forks can advance before the first read while Fleet Cut forks wait fenced. **4/10 vs 0/10** describes these run procedures, not capture-time corruption or superiority. [Benchmark methodology](docs/FLEET_CUT.md#paired-live-benchmark).
+
+### First success: verify real evidence, no install
 
 ```sh
+git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -B scripts/verify_evidence.py --concurrent --explain
 ```
 
@@ -16,44 +27,29 @@ The [offline verifier](#verify-evidence-offline) checks all 13 events in the [ra
 [![CI](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml/badge.svg)](https://github.com/tejas0111/virtax-python/actions/workflows/ci.yml)
 [![site: live](https://img.shields.io/badge/site-live-brightgreen)](https://tejas0111.github.io/virtax-python/)
 
-**See the proof.**
-<div style="display:grid;grid-template-columns:minmax(0,1fr)minmax(0,1.2fr);gap:24px;margin:16px 0;">
-  <div>
-    <img src="docs/demo/screens/terminal-demo.gif" alt="Animated playback of the 30 Dec 2026 verifier output (not a live capture)" style="width:100%;max-width:420px;height:auto;border:none;">
-    <p style="font-size:12px;color:#5f584d;margin-top:8px;">Animated playback of the recorded verifier output; the command is reproducible offline.</p>
-  </div>
-  <div>
-    <a href="site/assets/v11-proof-chart.svg"><img src="site/assets/v11-proof-chart.svg" alt="30 Dec 2026 results: independent checkpoints diverged; Fleet Cut restored 42,112 equal rows per tier; fresh writes reached 42,176" style="width:100%;max-width:600px;height:auto;border:none;"></a>
-    <p style="font-size:12px;color:#5f584d;margin-top:8px;">30 Dec 2026 results: spaced 135/135/276, repair to 276/276/276, Fleet Cut 42,112 equal rows per tier, fresh writes 42,176. <a href="site/assets/v11-proof-chart.svg">Full-size chart (SVG)</a>.</p>
-  </div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr)minmax(0,1.2fr);gap:24px;margin:16px 0;">
-  <div>
-    <a href="site/proof-lab.html" style="color:var(--signal);text-decoration:underline;">Proof Lab →</a>
-    <p style="font-size:12px;color:#5f584d;margin-top:8px;">Scrub the recorded run interactively.</p>
-  </div>
-  <div>
-    <a href="docs/ARCHITECTURE.md" style="color:var(--signal);text-decoration:underline;">Architecture →</a>
-    <p style="font-size:12px;color:#5f584d;margin-top:8px;">Diagram of Fleet Cut coordination.</p>
-  </div>
-</div>
-<div style="margin-top:12px;">
-  <a href="docs/VERIFICATION.md" style="color:var(--muted);font-size:12px;text-decoration:underline;">Verification guide</a> ·
-  <a href="docs/ARCHITECTURE.md" style="color:var(--muted);font-size:12px;text-decoration:underline;">Architecture</a>
-</div>
-</div>
+**See the proof.** [68-second launch film](https://tejas0111.github.io/virtax-python/#film) — native 1080p60 motion reconstruction of recorded evidence, **not live telemetry**. [Actual 1:49 screen recording](https://tejas0111.github.io/virtax-python/#live-recording) — separate 29 Dec live run. [Interactive Proof Lab](https://tejas0111.github.io/virtax-python/proof-lab.html) · [Full-size results chart (SVG)](site/assets/v11-proof-chart.svg).
 
-![Historical virtax-flow site screenshot: Fleet Cut restored equal ledgers where independent captures diverged; 30 Dec verifier passed; then-recorded 1,464 tests passed](docs/demo/screens/index.png)
+[![virtax-flow homepage: restore your app without losing acknowledged orders; recorded evidence and native 1080p60 launch film](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
 
 ## Quick start (60 seconds)
+
+Start with the **real offline verifier above**. To explore the protocol locally without a cluster, install and run this explicitly **simulated Fleet Cut**:
 
 ```bash
 git clone https://github.com/tejas0111/virtax-python && cd virtax-python
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-python3 -m virtax_flow guest-hooks --simulate
-python3 examples/memory_live_state.py
+python3 examples/fleet_cut.py
 ```
+
+Expected simulation output:
+
+```text
+independent captures: web=1,db=2,cache=3 (inconsistent)
+fleet cut protocol: web=3,db=3,cache=3 (points ready), resumed -> web=4,db=4,cache=4
+```
+
+The simulation also prints generated point IDs. “Points ready” is a protocol result; application consistency still needs workload verification.
 
 Run `pytest -q` separately for the [full suite](#tests).
 
@@ -154,7 +150,7 @@ The 28 Dec bundle procedure (virtax 0.1.25, rules 13) is at the top of [Reproduc
 | Prior real-cluster evidence bundle (24 JSON, 28 Dec 2026) | **virtax 0.1.25**, build `14b855de77d891b0`, rules 13 — single-node KVM 8 vCPU / 32 GiB, 2 members (`worker-0` + `ingress-0`), one worker; includes a rules-13 capacity-gate run with conservative shared-layer accounting |
 | Earlier pinned bundle (24 JSON, 26 Dec 2026) | **virtax 0.1.21**, build `8c7846ee18fee6db`, rules 10 — kept pinned to that build for reproducibility |
 | [Separate client check, 27 Dec](evidence/client-2026-12-27/conformance.json) | **13/13** with 0.1.23-synced virtax-flow source against the **0.1.21 server**, not a rules-12 or rules-13 run |
-| Fake control plane, local demos, historical 58 s / 89 s films | simulated and labelled; the current 68 s 3D film reconstructs recorded real evidence, not live telemetry |
+| Fake control plane, local demos, historical 58 s / 89 s films | simulated and labelled; the current 68 s launch film is a motion reconstruction of recorded real evidence, not live telemetry |
 
 **Capacity rules in one line.** Under rules 12 a disk whose worker lost its newest writes carries `lost`, the capacity gate blocks its point with `disk_lost`, and discovery skips it. Under rules 13 the gate accepts the generation with conservative shared-layer accounting: physical slots minus distinct demanded points, capped at demand (`layer_accounting="conservative_shared_layers"`), because node inventory exposes no layer graph — a conservative bound, not an exact cluster fit. Rules 13 also lets captures of ended runs fail explicitly, blocks doubtful disks and counts shared memory layers per worker; descriptor agreement is not permission to use rules-12 sizing. See [UPGRADE_NOTES.md](docs/UPGRADE_NOTES.md).
 
@@ -213,14 +209,9 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 
 **Quick links.** [Verification guide](docs/VERIFICATION.md) · [Transaction experiment](docs/TRANSACTION.md) · [Fleet Cut](docs/FLEET_CUT.md) · [Capacity gate](docs/CAPACITY.md) · [Upgrade notes](docs/UPGRADE_NOTES.md) · [Reproduce all](docs/REPRODUCE_ALL.md) · [Evidence coverage](evidence/README.md) · [Architecture](docs/ARCHITECTURE.md) · [API coverage](docs/API_COVERAGE.md) · [Tutorial](docs/TUTORIAL.md) · [Landing page](https://tejas0111.github.io/virtax-python/) · [Docs site](https://tejas0111.github.io/virtax-python/docs.html).
 
-<p align="center">
-
-</p>
-
-| | |
+| More evidence | Source |
 | - | - |
-
-| **Earlier real-cluster replay** | [live-fleet-0125.mp4](docs/demo/live-fleet-0125/live-fleet-0125.mp4) · [transcript](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [provenance notes](docs/demo/live-fleet-0125/REPORT.md) · [raw evidence](evidence/cluster-2026-12-26/) |
+| **Earlier real-cluster recording** | [live-fleet-0125.mp4](docs/demo/live-fleet-0125/live-fleet-0125.mp4) · [transcript](docs/demo/live-fleet-0125/transcript.txt) · [provenance notes](docs/demo/live-fleet-0125/REPORT.md) |
 | **Earlier pinned 0.1.21 bundle (24 JSON)** | [evidence/cluster-2026-12-26/](evidence/cluster-2026-12-26/) · verify with default `python3 -B scripts/verify_evidence.py` |
 | **Interactive replay (fake plane)** | [Step through 204 recorded events](https://tejas0111.github.io/virtax-python/replay.html) · [Step through a Fleet Cut](https://tejas0111.github.io/virtax-python/fleet.html) |
 | **Cross-SDK wire check** | 27/27 semantic checks agree on the fake ([report](docs/VERIFICATION.md)); differential against official 0.1.25 has 0 differences |
@@ -231,13 +222,13 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 - **Independent captures can lose acknowledged orders** (43 of 43 back-to-back, 1,337 staggered). Use Fleet Cut to restore confirmed orders.
 - **Certified drain needs application cooperation**: guest-service quiesce/resume hooks plus an admission gate (reference `AdmissionFence`).
 - **Fresh stack vs live state.** Fresh stacks from ledger bytes reject order 7; continuing processes or sockets needs restored forks + guest-service Resume.
-- **Simulated vs real.** Historical 58 s / 89 s films, replay, Fleet Cut step-through and `examples/` use the fake plane; the current 68 s 3D launch film reconstructs recorded real 30 Dec v11 evidence (not live telemetry); the 24 JSON reports per bundle are real-cluster artifacts; the 1:49 live-run film is an actual screen recording of a live 29 Dec 0.1.25 run, and the 87 s summary film is a motion reconstruction of the checked 28 Dec 0.1.25 run.
+- **Simulated vs real.** Historical 58 s / 89 s films, replay, Fleet Cut step-through and `examples/` use the fake plane; the current 68 s launch film is a motion reconstruction of recorded real 30 Dec evidence (not live telemetry); the 24 JSON reports per bundle are real-cluster artifacts; the 1:49 live-run film is an actual screen recording of a live 29 Dec 0.1.25 run, and the 87 s summary film is a motion reconstruction of the checked 28 Dec 0.1.25 run.
 
 ## 31 Dec 2026 · 0.1.27/rules-15 evidence
 The single-worker cluster was upgraded to 0.1.27/rules 15. Conformance passed 13/13; the live transaction run was consistent in **55.052 s** (64 pre-orders, 66 restored rows on each tier, fresh-stack order 67 accepted; 94 post-orders observed on the original), and Fleet Cut was consistent. The transaction JSON does not record `max_active`; 66 is a ledger length, not concurrency. Build `c4473dc9b62ba4b2`. [Conformance JSON](evidence/cluster-2026-12-31-0127/conformance-0127.json) · [Live transaction JSON](evidence/cluster-2026-12-31-0127/live-transaction-0127.json) · [SHA256SUMS](evidence/cluster-2026-12-31-0127/SHA256SUMS) · [Run narrative](evidence/cluster-2026-12-31-0127/README). This is separate from the 30 Dec concurrent SQLite run (0.1.25 cluster, rules 13) and the 28 Dec rules-13 bundle.
 
-## 3D launch film
-[Watch the 3D launch film](docs/demo/launch-film-3d/launch-film-3d.mp4) · [Poster](site/assets/launch-film-3d-poster.jpg) · [Captions](site/assets/launch-film-3d.vtt). The site serves copies at `assets/launch-film-3d.mp4` and `assets/launch-film-3d.vtt`.
+## Launch film · 68 seconds · native 1080p60
+[Watch the launch film](site/assets/launch-film.mp4) · [Poster](site/assets/launch-film-poster.jpg) · [Captions](site/assets/launch-film.vtt) · [Sources, disclosure and production report](docs/demo/launch-film/REPORT.md). Motion reconstruction of recorded evidence, not live telemetry. The actual screen recording remains [separately available](docs/demo/live-fleet-0125/live-fleet-0125.mp4).
 - **Prior art.** Individual fork workflows and scheduling/rollback checks have prior art; this entry claims the combination of guest capture controls, Fleet Cut recovery/continuity, repeatable diagnosis, capacity advice and an offline verifier in one SDK.
 
 ## Five minutes
