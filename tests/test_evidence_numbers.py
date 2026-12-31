@@ -177,3 +177,30 @@ def test_public_benchmark_medians_match_latest_json():
         assert "+0.797" in text
     bench = (root / "docs/BENCHMARKS.md").read_text()
     assert "4/10" in bench and "0/10" in bench and "Overhead disclosure" in bench
+
+
+def test_rules15_transaction_narrative_matches_hashed_json():
+    """The 31 Dec loopback run must not inherit a previous run's numbers."""
+    import hashlib
+
+    root = Path(__file__).resolve().parents[1]
+    bundle = root / "evidence/cluster-2026-12-31-0127"
+    raw = (bundle / "live-transaction-0127.json").read_bytes()
+    run = json.loads(raw)
+    fleet = run["fleet"]
+    narrative = (bundle / "README").read_text()
+    assert f"Duration: {run['seconds']:.3f} seconds (JSON seconds: {run['seconds']})" in narrative
+    assert "Max active: not recorded" in narrative and "max_active" not in run
+    assert f"Independent points: {', '.join(run['independent']['points'])}" in narrative
+    assert f"Pre-orders: 1-{len(fleet['pre_orders'])}, Post-orders: 1-{len(fleet['post_orders'])}" in narrative
+    assert f"Fleet cut_id: {fleet['cut_id']}" in narrative
+    restored = len(fleet["parsed"]["web"])
+    assert all(len(rows) == restored for rows in fleet["parsed"].values())
+    assert f"Restored ledgers: web/db/cache orders 1-{restored} ({restored} rows each)" in narrative
+    assert f"Fleet next order: {fleet['next']['order']} accepted" in narrative
+    assert hashlib.sha256(raw).hexdigest() in narrative
+    for name in ("README.md", "docs/VERIFICATION.md", "SUBMISSION.md"):
+        text = (root / name).read_text()
+        assert f"{run['seconds']:.3f} s" in text
+        assert f"{restored} restored rows" in text
+        assert "54.35 s" not in text

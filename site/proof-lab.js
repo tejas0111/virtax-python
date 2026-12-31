@@ -151,6 +151,13 @@ const observations = [
 const orderInput = byId('order-id');
 const examples = byId('examples');
 const membership = byId('membership');
+// Clear only result rows: replacing the table itself removes its header and tbody.
+const membershipBody = () => membership.tBodies[0] || membership.createTBody();
+function clearMembership() {
+  membership.hidden = true;
+  membershipBody().replaceChildren();
+  for (const button of examples.children) button.setAttribute('aria-pressed', false);
+}
 function trace(value) {
   pause();
   // Hardened: trim, length cap, simple bounded parse — no backtracking.
@@ -159,8 +166,7 @@ function trace(value) {
   if (raw.length > maxIdLen) {
     byId('identity').textContent = 'Outside this sample';
     byId('explanation').textContent = 'ID exceeds length cap';
-    byId('membership').hidden = true;
-    byId('membership').innerHTML = '';
+    clearMembership();
     return;
   }
   const id = raw.replace(/^(?:(run|fresh)-)?(\d{1,8})$/, (_, prefix, n) =>
@@ -172,8 +178,7 @@ function trace(value) {
   if (!order) {
     byId('identity').textContent = 'Outside this sample';
     byId('explanation').textContent = 'Choose an example or enter a sampled ID. An unlisted ID tells us nothing about whether an order survived.';
-    byId('membership').hidden = true;
-    byId('membership').innerHTML = '';
+    clearMembership();
     return;
   }
   membership.hidden = false;
@@ -181,7 +186,7 @@ function trace(value) {
   byId('identity').textContent = `${id} · ${order.payload}`;
   const pair = trials.findIndex((_, i) => order.stages[`immediate${i + 1}`].db) + 1;
   byId('explanation').textContent = outcomes[order.category][1].replace('PAIR', pair);
-  membership.tBodies[0].innerHTML = observations.map(([key, name], i) => {
+  membershipBody().innerHTML = observations.map(([key, name], i) => {
     const snapshot = order.stages[key];
     const missing = snapshot.db || (order.category === 'lost' && i < 2);
     const cells = tiers.map(tier => snapshot[tier] ? '<td><span class="yes">Yes</span></td>' :

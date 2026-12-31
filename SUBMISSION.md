@@ -20,13 +20,14 @@ Run `python3 -B scripts/verify_evidence.py --concurrent --explain` to check the 
 
 ## Earlier runs and films
 
-None of these films depicts the 30 Dec workload.
+The 26–29 Dec films below depict their own earlier runs. The current 68-second
+3D launch film reconstructs the recorded 30 Dec v11 workload, not live telemetry.
 
 - **29 Dec · Primary film.** **[Watch the 1:49 live-run film](docs/demo/live-fleet-0125/live-fleet-0125.mp4)** — actual screen recording of one live Fleet Cut run on the real **29 Dec 2026 virtax 0.1.25 (rules 13, build `14b855de77d891b0`)** single-node cluster (1080p H.264 + AAC narration, burned captions; boot wait skipped and labelled, 1.5×/2.5× speed, output unedited). [Run JSON](docs/demo/live-fleet-0125/live-transaction-fleet.json) · [Transcript](docs/demo/live-fleet-0125/transcript.txt) · [Captions SRT](docs/demo/live-fleet-0125/captions.srt) / [VTT](docs/demo/live-fleet-0125/captions.vtt) · [Notes and provenance](docs/demo/live-fleet-0125/REPORT.md).
 - **28 Dec · Earlier [24-JSON bundle](evidence/cluster-2026-12-28-0125/)** (virtax 0.1.25, rules 13, build `14b855de77d891b0`). **[Companion 87 s summary film]** — product-release motion reconstruction of the checked **28 Dec 2026** evidence bundle. [transcript](docs/demo/winning-proof-0125/transcript.txt) · [captions SRT](docs/demo/winning-proof-0125/captions.srt) / [VTT](docs/demo/winning-proof-0125/captions.vtt) · [notes](docs/demo/winning-proof-0125/REPORT.md). The `docs/demo/winning-proof-0125.mp4` file has been replaced by updated bundle artifacts.
 - **26 Dec · Earlier pinned [24-JSON bundle](evidence/cluster-2026-12-26/)** (virtax 0.1.21, rules 10, build `8c7846ee18fee6db`). Earlier 26 Dec 2026 film numbers are 26 Dec data in [`evidence/cluster-2026-12-26/`](evidence/cluster-2026-12-26/); the `docs/demo/winning-proof.mp4` file has been replaced.
-- **31 Dec · 0.1.27/rules-15 single-worker upgrade.** Conformance 13/13, live transaction consistent in 54.35 s, Fleet Cut consistent. Build `c4473dc9b62ba4b2`. [Conformance JSON](evidence/cluster-2026-12-31-0127/conformance-0127.json) · [Live transaction JSON](evidence/cluster-2026-12-31-0127/live-transaction-0127.json).
-- **3D launch film.** [MP4](docs/demo/launch-film-3d/launch-film-3d.mp4) · [Poster](site/assets/launch-film-3d-poster.jpg) · [Captions](site/assets/launch-film-3d.vtt).
+- **31 Dec · 0.1.27/rules-15 single-worker upgrade.** Conformance 13/13, live transaction consistent in **55.052 s** (64 pre-orders, 66 restored rows per tier, fresh-stack order 67 accepted; 94 post-orders on the original), Fleet Cut consistent. `max_active` is not recorded; ledger length is not concurrency. Build `c4473dc9b62ba4b2`. [Conformance JSON](evidence/cluster-2026-12-31-0127/conformance-0127.json) · [Live transaction JSON](evidence/cluster-2026-12-31-0127/live-transaction-0127.json). Separate from the 30 Dec v11 concurrent SQLite run on 0.1.25/rules 13.
+- **68-second 3D launch film.** Reconstruction of recorded real 30 Dec v11 evidence (not live telemetry). [MP4](docs/demo/launch-film-3d/launch-film-3d.mp4) · [Poster](site/assets/launch-film-3d-poster.jpg) · [Captions](site/assets/launch-film-3d.vtt).
 
 ## Earlier 28 Dec transaction and recovery tests
 

@@ -46,17 +46,24 @@ GAPS / UNTESTED
 LIVE TRANSACTION PROOF (0.1.27/rules15)
 ---------------------------------------
 - Script: scripts/live_transaction.py
-- Duration: 54.35 seconds
+- Duration: 55.052 seconds (JSON seconds: 55.05217786799767)
 - Status: consistent
 - Fleet consistent: true
 - Cleanup ok: true
 - Errors: []
-- Max active: 65
-- Independent points: pnt_b9ece9a1a6c529ed782e, pnt_8ab0c2c3d7397bb9a676
-- Pre-orders: 1-63, Post-orders: 1-93
-- Fleet cut_id: ea069ba3d62b4f9a92e8507791b8b5e5
-- Ledgers: web/db/cache orders 1-65
-- SHA256: c69497d1ddea5df92189d2d9bd2fccd6e7cfafbe2a3837f63ed42471bd16378a
+- Max active: not recorded in this JSON; restored ledger length is not concurrency
+- Independent points: pnt_bb2fc2b7e5f0d439db3b, pnt_3f931197be461cf89be9
+- Independent restored lengths (web/db/cache): 3/4/4 and 34/35/35; torn: true
+- Independent next order: 35 accepted (not a rejected-order result)
+- Pre-orders: 1-64, Post-orders: 1-94
+- Fleet cut_id: c562eccfc9df493e9107b7638bbb458f
+- Restored ledgers: web/db/cache orders 1-66 (66 rows each)
+- Fleet next order: 67 accepted; all three fresh-stack ledgers contain orders 1-67
+- SHA256 (live-transaction-0127.json): d99e11878fa7174e45382fa7b5829f1f3f6b0196ff7af527820c9fc443081057
+
+These operator-captured results are a separate loopback transaction experiment,
+not the 30 Dec v11 concurrent SQLite run (0.1.25/rules13). No max_active metric
+or eight-client concurrent SQLite result is present in this transaction JSON.
 
 ADDITIONAL EVIDENCE (0.1.27/rules15)
 -------------------------------------

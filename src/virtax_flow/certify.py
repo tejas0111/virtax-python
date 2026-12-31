@@ -50,25 +50,52 @@ class CertifyResult:
     cleanup_ok: bool = True
 
 
-def _fork_point(client: Client, point_id: str, timeout: float) -> tuple[str, str]:
+def _fork_point(client: Client, point_id: str, timeout: float) -> tuple[str, list[str]]:
     """Fork a point to create a restored machine.
 
-    Returns (fork_machine_id, point_id).
+    Copies ALL disks from the point (boot + data volumes), with immediate
+    cleanup on any failure so no orphaned disks are left behind.
+
+    Returns (fork_machine_id, [new_disk_ids]).
     """
     point = client.point.get(point_id)
-    boot_disk = point.disks["boot"]
-    new_disk = client.disk.copy(boot_disk).id
-    client.disk.ready(new_disk, strict=True, timeout=timeout)
+    disk_ids = list(point.disks.keys())
+    new_disk_ids: list[str] = []
+
+    for disk_kind in disk_ids:
+        src_disk = point.disks[disk_kind]
+        try:
+            new_disk = client.disk.copy(src_disk).id
+        except Exception:
+            # Clean up any disks already copied before this failure
+            for prev in new_disk_ids:
+                with contextlib.suppress(Exception):
+                    client.disk.remove(prev)
+            raise
+        try:
+            client.disk.ready(new_disk, strict=True, timeout=timeout)
+        except Exception:
+            # Clean up disk copy and any previously ready disks
+            with contextlib.suppress(Exception):
+                client.disk.remove(new_disk)
+            for prev in new_disk_ids:
+                with contextlib.suppress(Exception):
+                    client.disk.remove(prev)
+            raise
+        new_disk_ids.append(new_disk)
+
+    # Build point_disk mapping: pass all new disks; machine will use boot
+    # The first disk kind is treated as boot; others are data volumes
     fork_mid = client.machine.create(
-        point=point_id, point_disk=new_disk, wait=False
+        point=point_id, point_disk=new_disk_ids[0], wait=False
     ).id
     client.machine.until(fork_mid, "running", timeout=timeout)
-    return fork_mid, point_id
+    return fork_mid, new_disk_ids
 
 
-def _cleanup_fork(client: Client, fork_mid: str, point_id: str) -> bool:
-    """Remove a forked machine and its associated point disk.
-    
+def _cleanup_fork(client: Client, fork_mid: str, new_disk_ids: list[str]) -> bool:
+    """Remove a forked machine and its associated point disks.
+
     Returns True if cleanup succeeded, False otherwise.
     Never removes the caller-supplied source point_id.
     """
@@ -80,8 +107,10 @@ def _cleanup_fork(client: Client, fork_mid: str, point_id: str) -> bool:
         client.machine.remove(fork_mid, disks="all")
     except Exception:
         ok = False
-    # NOTE: intentionally do NOT remove client.point.remove(point_id)
-    # — we must never delete caller-supplied source/recovery points.
+    # Clean up all copied disks (never remove the caller-supplied source point)
+    for disk_id in new_disk_ids:
+        with contextlib.suppress(Exception):
+            client.disk.remove(disk_id)
     return ok
 
 
@@ -212,7 +241,7 @@ def certify_points(
 
         try:
             # Step 1: Fork the point
-            fork_mid, _ = _fork_point(client, point_id, timeout)
+            fork_mid, new_disk_ids = _fork_point(client, point_id, timeout)
 
             # Step 2: Run invariant check
             inv_pass, inv_reasons = _run_invariant(
@@ -282,7 +311,7 @@ def certify_points(
         finally:
             # Step 6: Always clean up forks/disks (never caller source points)
             if fork_mid is not None:
-                fork_cleaned = _cleanup_fork(client, fork_mid, point_id)
+                fork_cleaned = _cleanup_fork(client, fork_mid, new_disk_ids)
                 if not fork_cleaned:
                     cleanup_ok = False
 

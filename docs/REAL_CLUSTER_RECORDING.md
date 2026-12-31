@@ -8,8 +8,9 @@ run is no longer shipped as an MP4; retained sources are its
 [notes](demo/real-cluster-proof-notes.md)); it replays captured commands and
 output verbatim with waits omitted and labelled, plus one fresh `doctor` call.
 It is not continuous screen footage. For a live capture, record this on a
-connected virtax cluster when one is available. The 58 s and
-89 s fake-plane films are overviews only. The proof is the terminal recording:
+connected virtax cluster when one is available. The historical 58 s and
+89 s fake-plane films are overviews only; the current 68 s 3D launch film
+reconstructs recorded real 30 Dec v11 evidence, not live telemetry. The proof is the terminal recording:
 show the commands, the cluster's responses and the actual outcomes. The values
 below are expectations, not measurements from this sandbox.
 

@@ -1958,10 +1958,17 @@ def verify(directory, *, include_explanation=False):
         rules = None
 
     # New: 0.1.27/rules15 bundle detection — conformance-0127.json + live-transaction-0127.json
-    # when cluster-info.txt is absent. Preserve old behavior when cluster-info.txt is present.
+    # + fleet-cut-0127.json + fleet-recovery-0127.json. Preserve old behavior when cluster-info.txt is present.
     conformance_path = directory / "conformance-0127.json"
     live_path = directory / "live-transaction-0127.json"
-    detected_0127 = conformance_path.is_file() and live_path.is_file()
+    fleet_cut_path = directory / "fleet-cut-0127.json"
+    fleet_recovery_path = directory / "fleet-recovery-0127.json"
+    detected_0127 = (
+        conformance_path.is_file()
+        and live_path.is_file()
+        and fleet_cut_path.is_file()
+        and fleet_recovery_path.is_file()
+    )
 
     if (
         build is None
@@ -1969,6 +1976,29 @@ def verify(directory, *, include_explanation=False):
         and not (directory / "cluster-info.txt").is_file()
         and detected_0127
     ):
+        # SHA256SUMS validation for 0.1.27/rules15 bundle — must cover all 4 required JSON files.
+        sha_sums_path = directory / "SHA256SUMS"
+        if sha_sums_path.is_file():
+            sha_lines = sha_sums_path.read_text().strip().splitlines()
+            required_files = {"conformance-0127.json", "live-transaction-0127.json", "fleet-cut-0127.json", "fleet-recovery-0127.json"}
+            checked_sha = set()
+            for line in sha_lines:
+                parts = line.split()
+                if len(parts) >= 2:
+                    expected_digest, fname = parts[0], parts[-1]
+                    fpath = directory / fname
+                    if fpath.is_file() and fname in required_files:
+                        actual = hashlib.sha256(fpath.read_bytes()).hexdigest()
+                        if actual != expected_digest:
+                            failures["SHA256SUMS"] = f"hash mismatch for {fname}"
+                        else:
+                            checked_sha.add(fname)
+            # Every required file must have a matching SHA256SUMS entry.
+            missing_sha = required_files - checked_sha
+            if missing_sha:
+                failures["SHA256SUMS"] = f"SHA256SUMS missing entries for: {', '.join(sorted(missing_sha))}"
+        else:
+            failures["SHA256SUMS"] = "SHA256SUMS not found"
         try:
             conf = json.loads(conformance_path.read_text())
             # Validate conformance 0.1.27/rules15 - core checks
@@ -2119,23 +2149,255 @@ def verify(directory, *, include_explanation=False):
                 failures["live-transaction-0127.json"] = (
                     "fleet.consistent=True but status!=consistent in live-transaction-0127.json"
                 )
-            # Support SHA256SUMS or MANIFEST.json hash verification
+            # Conformance 0.1.27/rules15 - core checks
+            # build field must equal c4473dc9b62ba4b2
+            if conf.get("build") != "c4473dc9b62ba4b2":
+                failures["conformance-0127.json"] = (
+                    f"invalid build in conformance-0127.json: expected c4473dc9b62ba4b2, got {conf.get('build')!r}"
+                )
+            else:
+                build = "c4473dc9b62ba4b2"
+            # server_rules must be 15
+            if conf.get("server_rules") != 15:
+                failures["conformance-0127.json"] = (
+                    f"server_rules expected 15 in conformance-0127.json, got {conf.get('server_rules')!r}"
+                )
+            else:
+                build = "c4473dc9b62ba4b2"
+            # checks must be a list with exactly 13 entries where ok=True
+            checks = conf.get("checks", [])
+            if not isinstance(checks, list) or len(checks) != 13:
+                failures["conformance-0127.json"] = (
+                    f"checks must be a list of exactly 13 in conformance-0127.json, got len={len(checks) if isinstance(checks, list) else 'missing'}"
+                )
+            else:
+                ok_checks = [
+                    c
+                    for c in checks
+                    if isinstance(c, dict)
+                    and c.get("ok") is True
+                    and isinstance(c.get("name"), str)
+                    and c["name"] != ""
+                ]
+                if len(ok_checks) != 13:
+                    failures["conformance-0127.json"] = (
+                        f"expected 13 passing checks in conformance-0127.json, got {len(ok_checks)}"
+                    )
+                # Every check must have a non-empty name
+                for c in checks:
+                    if (
+                        not isinstance(c, dict)
+                        or not c.get("name")
+                        or not isinstance(c["name"], str)
+                        or c["name"] == ""
+                    ):
+                        failures["conformance-0127.json"] = (
+                            "every check in conformance-0127.json must have a non-empty name"
+                        )
+                        break
+            # client_version should be non-empty (present in genuine bundle)
+            if (
+                not conf.get("client_version")
+                or not isinstance(conf.get("client_version"), str)
+                or conf["client_version"] == ""
+            ):
+                failures["conformance-0127.json"] = (
+                    "client_version expected non-empty string in conformance-0127.json"
+                )
+            # Conformance should have endpoint
+            if (
+                not conf.get("endpoint")
+                or not isinstance(conf.get("endpoint"), str)
+                or conf["endpoint"] == ""
+            ):
+                failures["conformance-0127.json"] = (
+                    "endpoint expected non-empty string in conformance-0127.json"
+                )
+
+            # Validate live-transaction 0.1.27/rules15 - core checks
+            live = json.loads(live_path.read_text())
+            # status must be "consistent"
+            if live.get("status") != "consistent":
+                failures["live-transaction-0127.json"] = (
+                    f"expected status consistent in live-transaction-0127.json, got {live.get('status')!r}"
+                )
+            # fleet.consistent must be True
+            fleet = live.get("fleet", {})
+            if not isinstance(fleet, dict):
+                failures["live-transaction-0127.json"] = (
+                    "fleet must be an object in live-transaction-0127.json"
+                )
+            elif fleet.get("consistent") is not True:
+                failures["live-transaction-0127.json"] = (
+                    f"fleet.consistent expected True in live-transaction-0127.json, got {fleet.get('consistent')!r}"
+                )
+            # cleanup_ok must be True
+            if live.get("cleanup_ok") is not True:
+                failures["live-transaction-0127.json"] = (
+                    f"cleanup_ok expected True in live-transaction-0127.json, got {live.get('cleanup_ok')!r}"
+                )
+            # errors must be empty list
+            if live.get("errors") != []:
+                failures["live-transaction-0127.json"] = (
+                    f"errors expected [] in live-transaction-0127.json, got {live.get('errors')!r}"
+                )
+            # No api_key secret
+            live_str = live_path.read_text()
+            if "api_key" in live_str or "API_KEY" in live_str or "api-key" in live_str.lower():
+                failures["live-transaction-0127.json"] = (
+                    "secret/api_key found in live-transaction-0127.json"
+                )
+            # Ledger evidence must be non-empty and valid (web/db/cache ledgers)
+            independent = live.get("independent", {})
+            ledgers = independent.get("ledgers", [])
+            if not isinstance(ledgers, list) or len(ledgers) == 0:
+                failures["live-transaction-0127.json"] = (
+                    "independent.ledgers must be a non-empty array in live-transaction-0127.json"
+                )
+            else:
+                # Check that ledgers have web/db/cache entries
+                for i, ledger in enumerate(ledgers):
+                    if isinstance(ledger, dict):
+                        has_web = (
+                            "web" in ledger
+                            and isinstance(ledger["web"], str)
+                            and ledger["web"] != ""
+                        )
+                        has_db = (
+                            "db" in ledger and isinstance(ledger["db"], str) and ledger["db"] != ""
+                        )
+                        has_cache = (
+                            "cache" in ledger
+                            and isinstance(ledger["cache"], str)
+                            and ledger["cache"] != ""
+                        )
+                        if not (has_web or has_db or has_cache):
+                            failures["live-transaction-0127.json"] = (
+                                f"ledger[{i}] must contain non-empty web/db/cache in live-transaction-0127.json"
+                            )
+                            break
+                    else:
+                        failures["live-transaction-0127.json"] = (
+                            f"ledger[{i}] must be an object in live-transaction-0127.json"
+                        )
+                        break
+            # Fleet pre_orders and post_orders must be non-empty
+            pre_orders = live.get("fleet", {}).get("pre_orders", [])
+            post_orders = live.get("fleet", {}).get("post_orders", [])
+            if not isinstance(pre_orders, list) or len(pre_orders) == 0:
+                failures["live-transaction-0127.json"] = (
+                    "fleet.pre_orders must be a non-empty array in live-transaction-0127.json"
+                )
+            if not isinstance(post_orders, list) or len(post_orders) == 0:
+                failures["live-transaction-0127.json"] = (
+                    f"fleet.post_orders must be a non-empty array in live-transaction-0127.json, got {type(post_orders).__name__}"
+                )
+            # Fleet consistent must also imply status consistent
+            if fleet.get("consistent") is True and live.get("status") != "consistent":
+                failures["live-transaction-0127.json"] = (
+                    "fleet.consistent=True but status!=consistent in live-transaction-0127.json"
+                )
+
+            # Validate fleet-cut-0127.json semantic checks
+            fc = json.loads(fleet_cut_path.read_text())
+            if fc.get("status") != "consistent":
+                failures["fleet-cut-0127.json"] = (
+                    f"expected status consistent in fleet-cut-0127.json, got {fc.get('status')!r}"
+                )
+            if fc.get("cleanup_ok") is not True:
+                failures["fleet-cut-0127.json"] = (
+                    f"cleanup_ok expected True in fleet-cut-0127.json, got {fc.get('cleanup_ok')!r}"
+                )
+            if fc.get("errors") != []:
+                failures["fleet-cut-0127.json"] = (
+                    f"errors expected [] in fleet-cut-0127.json, got {fc.get('errors')!r}"
+                )
+            # No api_key secret in fleet-cut
+            fc_str = fleet_cut_path.read_text()
+            if "api_key" in fc_str or "API_KEY" in fc_str or "api-key" in fc_str.lower():
+                failures["fleet-cut-0127.json"] = (
+                    "secret/api_key found in fleet-cut-0127.json"
+                )
+            # cut_id must be non-empty 32-char hex
+            cut_id = fc.get("cut_id", "")
+            if not (isinstance(cut_id, str) and len(cut_id) == 32 and all(c in "0123456789abcdef" for c in cut_id)):
+                failures["fleet-cut-0127.json"] = (
+                    f"cut_id expected 32-char hex string in fleet-cut-0127.json, got {cut_id!r}"
+                )
+            # report.status must be consistent, cleanup_ok True
+            if "report" in fc and fc["report"].get("status") != "consistent":
+                failures["fleet-cut-0127.json"] = (
+                    f"report.status expected consistent in fleet-cut-0127.json, got {fc['report'].get('status')!r}"
+                )
+            if "report" in fc and fc["report"].get("cleanup_ok") is not True:
+                failures["fleet-cut-0127.json"] = (
+                    f"report.cleanup_ok expected True in fleet-cut-0127.json, got {fc['report'].get('cleanup_ok')!r}"
+                )
+
+            # Validate fleet-recovery-0127.json semantic checks
+            fr = json.loads(fleet_recovery_path.read_text())
+            if fr.get("status") != "consistent":
+                failures["fleet-recovery-0127.json"] = (
+                    f"expected status consistent in fleet-recovery-0127.json, got {fr.get('status')!r}"
+                )
+            if fr.get("cleanup_ok") is not True:
+                failures["fleet-recovery-0127.json"] = (
+                    f"cleanup_ok expected True in fleet-recovery-0127.json, got {fr.get('cleanup_ok')!r}"
+                )
+            # drills must have meaningful results (non-empty array)
+            drills = fr.get("drills", [])
+            if not isinstance(drills, list) or len(drills) == 0:
+                failures["fleet-recovery-0127.json"] = (
+                    "drills must be a non-empty array in fleet-recovery-0127.json"
+                )
+            else:
+                for i, drill in enumerate(drills):
+                    if isinstance(drill, dict):
+                        # Each drill must have status=recovered, errors=[], cleanup_ok=True
+                        if drill.get("status") != "recovered":
+                            failures["fleet-recovery-0127.json"] = (
+                                f"drills[{i}].status expected recovered in fleet-recovery-0127.json, got {drill.get('status')!r}"
+                            )
+                            break
+                        if drill.get("errors") != []:
+                            failures["fleet-recovery-0127.json"] = (
+                                f"drills[{i}].errors expected [] in fleet-recovery-0127.json, got {drill.get('errors')!r}"
+                            )
+                            break
+                        if drill.get("cleanup_ok") is not True:
+                            failures["fleet-recovery-0127.json"] = (
+                                f"drills[{i}].cleanup_ok expected True in fleet-recovery-0127.json, got {drill.get('cleanup_ok')!r}"
+                            )
+                            break
+                        # point_set may be present and certified, or empty (genuine bundle).
+                        # If present, it must be certified with issues=[]; empty is also acceptable.
+                        ps = drill.get("point_set", {})
+                        if ps and not isinstance(ps, dict):
+                            failures["fleet-recovery-0127.json"] = (
+                                f"drills[{i}].point_set must be dict or empty in fleet-recovery-0127.json"
+                            )
+                            break
+                        if ps and not (ps.get("certified") is True and ps.get("issues") == []):
+                            # Empty point_set is acceptable for genuine 0.1.27 bundles.
+                            failures["fleet-recovery-0127.json"] = (
+                                f"drills[{i}].point_set expected certified with issues=[] or empty in fleet-recovery-0127.json"
+                            )
+                            break
+                    else:
+                        failures["fleet-recovery-0127.json"] = (
+                            f"drills[{i}] must be an object in fleet-recovery-0127.json"
+                        )
+                        break
+            # No api_key secret in fleet-recovery
+            fr_str = fleet_recovery_path.read_text()
+            if "api_key" in fr_str or "API_KEY" in fr_str or "api-key" in fr_str.lower():
+                failures["fleet-recovery-0127.json"] = (
+                    "secret/api_key found in fleet-recovery-0127.json"
+                )
+
+            # Support MANIFEST.json hash verification (optional, after core checks)
             manifest = None
-            sha_sums_path = directory / "SHA256SUMS"
             manifest_path = directory / "MANIFEST.json"
-            if sha_sums_path.is_file():
-                sha_lines = sha_sums_path.read_text().strip().splitlines()
-                for line in sha_lines:
-                    parts = line.split()
-                    if len(parts) >= 2:
-                        expected_digest, fname = parts[0], parts[-1]
-                        fpath = directory / fname
-                        if fpath.is_file():
-                            actual = hashlib.sha256(fpath.read_bytes()).hexdigest()
-                            if actual != expected_digest:
-                                failures.setdefault("SHA256SUMS", "").strip()
-                                if "SHA256SUMS" not in failures:
-                                    failures["SHA256SUMS"] = f"hash mismatch for {fname}"
             if manifest_path.is_file():
                 manifest = json.loads(manifest_path.read_text())
                 if manifest.get("schema") != "virtax-flow-evidence-manifest-v1":
@@ -2196,11 +2458,11 @@ def verify(directory, *, include_explanation=False):
     # skip the old 24-artifact verification and return a focused report.
     if rules == 15 or detected_0127:
         # Build a minimal report for the 0.1.27 bundle.
-        report_failures = {k: v for k, v in failures.items() if k in ("conformance-0127.json", "live-transaction-0127.json", "SHA256SUMS", "MANIFEST.json")}
+        report_failures = {k: v for k, v in failures.items() if k in ("conformance-0127.json", "live-transaction-0127.json", "fleet-cut-0127.json", "fleet-recovery-0127.json", "SHA256SUMS", "MANIFEST.json")}
         report = {
             "ok": not report_failures,
             "build": build,
-            "checked": ["conformance-0127.json", "live-transaction-0127.json"],
+            "checked": ["conformance-0127.json", "live-transaction-0127.json", "fleet-cut-0127.json", "fleet-recovery-0127.json"],
             "failures": report_failures,
         }
         if include_explanation:
@@ -2208,11 +2470,15 @@ def verify(directory, *, include_explanation=False):
             try:
                 conf = json.loads((directory / "conformance-0127.json").read_text())
                 live = json.loads((directory / "live-transaction-0127.json").read_text())
+                fc = json.loads((directory / "fleet-cut-0127.json").read_text())
+                fr = json.loads((directory / "fleet-recovery-0127.json").read_text())
                 lines = []
                 ok_count = sum(1 for c in conf.get("checks", []) if c.get("ok") is True)
                 lines.append(f"conformance-0127.json: {ok_count}/13 checks passed, server_rules=15, build={build}")
                 fleet = live.get("fleet", {})
                 lines.append(f"live-transaction-0127.json: status={live.get('status')}, fleet.consistent={fleet.get('consistent')}, cleanup_ok={live.get('cleanup_ok')}, errors={live.get('errors')}")
+                lines.append(f"fleet-cut-0127.json: status={fc.get('status')}, fleet.consistent={fc.get('cleanup_ok')}, cut_id={fc.get('cut_id', '')[:8]}...")
+                lines.append(f"fleet-recovery-0127.json: status={fr.get('status')}, drills={len(fr.get('drills', []))} drills")
                 report["explanation"] = "\n".join(lines)
             except Exception:
                 pass

@@ -243,6 +243,67 @@ def test_proof_lab_order_id_harden():
     assert "\\d{1,8}" in js, "expected bounded regex in proof-lab.js"
 
 
+def test_proof_lab_invalid_then_valid_preserves_table(tmp_path):
+    """Exercise both invalid branches and recovery in a real Chromium DOM."""
+    import shutil
+    import subprocess
+
+    import pytest
+
+    chromium = shutil.which("chromium") or shutil.which("chromium-browser")
+    if not chromium:
+        pytest.skip("Chromium is required for the proof-lab DOM regression")
+    page = (ROOT / "site/proof-lab.html").read_text()
+    source = (ROOT / "site/proof-lab.js").read_text()
+    page = page.replace('<script defer src="proof-lab.js"></script>', "")
+    harness = r"""
+      const result = document.createElement('pre');
+      result.id = 'regression-result';
+      document.body.append(result);
+      try {
+        const table = document.getElementById('membership');
+        const body = table.tBodies[0];
+        const header = table.tHead;
+        const submit = value => {
+          document.getElementById('order-id').value = value;
+          document.getElementById('lookup').requestSubmit();
+        };
+        const check = (ok, message) => { if (!ok) throw Error(message); };
+        for (const invalid of ['99999999', 'x'.repeat(65), 'not-an-id', '']) {
+          submit(invalid);
+          check(table.hidden, 'invalid lookup must hide results');
+          check(table.tBodies[0] === body, 'tbody must survive invalid input');
+          check(table.tHead === header, 'column headers must survive invalid input');
+          check(body.rows.length === 0, 'prior result rows must be cleared');
+          submit('run-00000278');
+          check(!table.hidden && body.rows.length === 9, 'valid lookup must restore nine observations');
+          check(document.getElementById('identity').textContent.startsWith('run-00000278'), 'valid identity');
+          check(body.rows[0].cells.length === 4, 'observation and three tier cells');
+        }
+        result.textContent = 'PASS: invalid-to-valid lookup (4 inputs, 9 rows each)';
+      } catch (error) { result.textContent = 'FAIL: ' + error.message; }
+    """
+    page = page.replace("</body>", f"<script>{source}</script><script>{harness}</script></body>")
+    fixture = tmp_path / "proof-lab.html"
+    fixture.write_text(page)
+    result = subprocess.run(
+        [chromium, "--headless", "--no-sandbox", "--disable-gpu",
+         f"--user-data-dir={tmp_path / 'chromium'}", "--dump-dom", fixture.as_uri()],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert '<pre id="regression-result">PASS: invalid-to-valid lookup (4 inputs, 9 rows each)</pre>' in result.stdout
+
+
+def test_current_3d_film_labels_describe_recorded_evidence():
+    index = (ROOT / "site/index.html").read_text()
+    overview = index.split('<section id="overview"', 1)[1].split('</section>', 1)[0]
+    assert "68 seconds" in overview
+    assert "3D reconstruction of recorded evidence (not live telemetry)" in overview
+    assert "58 seconds" not in overview and "FAKE PLANE" not in overview
+    assert "SIMULATION" not in overview
+
+
 def test_primary_live_film_and_site_copy_are_synced():
     import pytest
 
