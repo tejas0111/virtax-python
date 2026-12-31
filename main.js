@@ -1,6 +1,49 @@
 // Small enhancements only: the page works without this file.
 // Copy buttons on shell blocks, current section marked in the nav, hero video play.
 
+document.documentElement.classList.add("js");
+const menuButton = document.querySelector(".nav-toggle");
+const siteNav = document.querySelector(".site-nav");
+if (menuButton && siteNav) {
+  const closeMenu = () => {
+    menuButton.setAttribute("aria-expanded", "false");
+    siteNav.classList.remove("is-open");
+  };
+  menuButton.addEventListener("click", () => {
+    const expanded = menuButton.getAttribute("aria-expanded") !== "true";
+    menuButton.setAttribute("aria-expanded", String(expanded));
+    siteNav.classList.toggle("is-open", expanded);
+  });
+  siteNav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) closeMenu();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
+      closeMenu();
+      menuButton.focus();
+    }
+  });
+  window.matchMedia("(max-width: 640px)").addEventListener("change", closeMenu);
+}
+
+// Open any evidence disclosure targeted by an incoming or in-page fragment.
+function revealFragment() {
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  const target = document.getElementById(id);
+  if (!target) return;
+  let revealed = false;
+  for (let parent = target; parent; parent = parent.parentElement) {
+    if (parent.tagName === "DETAILS" && !parent.open) {
+      parent.open = true;
+      revealed = true;
+    }
+  }
+  if (revealed) requestAnimationFrame(() => target.scrollIntoView({block: "start"}));
+}
+revealFragment();
+window.addEventListener("hashchange", revealFragment);
+
 for (const block of document.querySelectorAll("pre.shell")) {
   const button = document.createElement("button");
   button.type = "button";

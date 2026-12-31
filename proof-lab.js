@@ -238,7 +238,7 @@ const setCertStatus = (text, state) => {
 };
 (async () => {
   if (!('fetch' in window) || !('crypto' in window) || !crypto.subtle || typeof TextEncoder === 'undefined') {
-    setCertStatus('From the proof certificate generator (live re-check unavailable in this browser).', '');
+    setCertStatus('Generator-provided evidence hash (browser integrity re-check unavailable).', '');
     return;
   }
   try {
@@ -251,7 +251,7 @@ const setCertStatus = (text, state) => {
     const digest = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJSON(withoutHash))));
     certHash.textContent = digest;
     if (digest === embedded && (!expectedHash || digest === expectedHash)) {
-      setCertStatus('Verified: recomputed canonical SHA-256 matches the certificate JSON.', 'ok');
+      setCertStatus('Integrity verified: recomputed SHA-256 matches the evidence summary JSON. Not independent certification.', 'ok');
     } else {
       setCertStatus('Mismatch: recomputed hash, embedded hash and expected hash differ.', 'bad');
     }
@@ -290,5 +290,5 @@ verifyButton.addEventListener('click', async () => {
   verifyFeedback.classList.toggle('ok', copied);
   verifyButton.textContent = copied ? 'Copied ✓' : 'Command selected';
   clearTimeout(verifyReset);
-  verifyReset = setTimeout(() => { verifyButton.textContent = 'Verify offline'; }, 2400);
+  verifyReset = setTimeout(() => { verifyButton.textContent = 'Copy verification command'; }, 2400);
 });
