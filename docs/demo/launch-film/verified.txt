@@ -1,4 +1,4 @@
-764634185087dea2b91c52a9e2215939a6e2e60a1b20f8cc1fa3f9519c370089  site/assets/launch-film.mp4
+f4c262924d6a93db184275d7ca24b2f1c82f3758241ba34ff1bad929553c828d  site/assets/launch-film.mp4
 7d06904e87a4a646be071139897d4dd7083bf80ecb3dd1c2daf9a9df189acca0  site/assets/launch-film-poster.jpg
 3fd375a4e602ba74f0d22d8f78fc776a8ab32e7de12b438d523853e3781377e8  site/assets/launch-film.vtt
 dea9265f6b5b46724b8da4a072f223f0ad8f55aa9c169a3bb6e552efb78aa891  docs/demo/launch-film/score.m4a
@@ -40,7 +40,7 @@ COMMAND: ffprobe -v error -show_streams -show_format -of json site/assets/launch
       "start_time": "0.000000",
       "duration_ts": 1044480,
       "duration": "68.000000",
-      "bit_rate": "1686700",
+      "bit_rate": "1686586",
       "bits_per_raw_sample": "8",
       "nb_frames": "4080",
       "extradata_size": 50,
@@ -134,8 +134,8 @@ COMMAND: ffprobe -v error -show_streams -show_format -of json site/assets/launch
     "format_long_name": "QuickTime / MOV",
     "start_time": "0.000000",
     "duration": "68.000000",
-    "size": "16432307",
-    "bit_rate": "1933212",
+    "size": "16431333",
+    "bit_rate": "1933098",
     "probe_score": 100,
     "tags": {
       "major_brand": "isom",
@@ -154,7 +154,7 @@ Frames checked: 4080; nonblank PASS; exact consecutive 480x270 proxy duplicates:
 Native 1920x1080 composition; PNG streaming; no image upscale.
 227-frame contact sheet; 11 full-size scene stills and OCR.
 VTT: 11 non-overlapping scene-aligned cues, 0–68 s.
-Size: 16432307 bytes
+Size: 16431333 bytes
 Summary:
 
   Integrated loudness:
@@ -169,5 +169,5 @@ Summary:
 
   True peak:
     Peak:       -2.7 dBFS
-[out#0/null @ 0x55e9fdc475c0] video:1753KiB audio:12752KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
-frame= 4080 fps= 97 q=-0.0 Lsize=N/A time=00:01:08.00 bitrate=N/A speed=1.62x    
+[out#0/null @ 0x564f615dd5c0] video:1753KiB audio:12752KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame= 4080 fps=477 q=-0.0 Lsize=N/A time=00:01:08.00 bitrate=N/A speed=7.95x

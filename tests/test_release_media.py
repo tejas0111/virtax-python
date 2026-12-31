@@ -37,6 +37,12 @@ def test_launch_hash_matches_finished_file_report_when_available():
     assert digest in report.read_text()
 
 
+def test_launch_footer_scene_numbers_do_not_clamp_at_nine():
+    source = (ROOT / "docs/demo/launch-film/film.js").read_text()
+    assert "String(n+1).padStart(2,'0')" in source
+    assert "Math.min(n+1,9)" not in source
+
+
 @pytest.mark.skipif(not shutil.which("ffprobe"), reason="media gate needs ffprobe")
 def test_release_media_gate_accepts_current_deliverables():
     result = subprocess.run(

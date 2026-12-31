@@ -1,0 +1,22 @@
+[
+  {
+    "seconds": 52,
+    "expected_scene": "09",
+    "decoded_footer_ocr": "09"
+  },
+  {
+    "seconds": 57,
+    "expected_scene": "10",
+    "decoded_footer_ocr": "10 / EVIDENCE IN MOTION"
+  },
+  {
+    "seconds": 63,
+    "expected_scene": "11",
+    "decoded_footer_ocr": "11 / EVIDENCE IN MOTION"
+  },
+  {
+    "seconds": 67,
+    "expected_scene": "11",
+    "decoded_footer_ocr": "11 / EVIDENCE IN MOTION"
+  }
+]

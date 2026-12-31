@@ -65,7 +65,7 @@ keys.save(HERE/'key-stills.jpg',quality=92)
 motion_summary={'proxy_resolution':[480,270],'comparison_count':len(differences),'exact_consecutive_duplicates':duplicates,'longest_duplicate_run_seconds':longest/60,'mean_absolute_frame_difference_percentiles':dict(zip(['min','p01','median','p99','max'],map(float,np.percentile(differences,[0,1,50,99,100])))),'optical_flow_sample_interval_seconds':.1,'optical_flow_includes_static_background':True,'motion_gate':'Analytic continuous travel plus zero exact duplicate proxies; no claim of meeting a camera-heavy 3D p95 threshold.'}
 (HERE/'motion-summary.json').write_text(json.dumps(motion_summary,indent=2)+'\n')
 meter=run(['ffmpeg','-hide_banner','-nostats','-i',str(VIDEO),'-af','ebur128=peak=true','-f','null','-'])
-summary=meter[meter.rfind('Summary:'):]
+summary='\n'.join(line.rstrip() for line in meter[meter.rfind('Summary:'):].splitlines())+'\n'
 (HERE/'audio-meter.txt').write_text(summary)
 assert 'I:         -16.1 LUFS' in summary
 assert 'Peak:       -2.7 dBFS' in summary

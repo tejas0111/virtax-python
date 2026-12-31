@@ -218,7 +218,7 @@ The matched 1.914 s window (pre-snapshot to the Fleet Cut call's return) recorde
 
 ## Limitations and prior art
 
-- **Single-worker real cluster.** All real-cluster numbers come from one KVM host with one `virtax-worker` (latest rules 13; earlier pinned rules 10). Multi-worker placement/failover is tested in-process but **untested on real hardware**.
+- **Single-worker real cluster.** All real-cluster numbers come from one KVM host with one `virtax-worker` (0.1.27/rules 15 rechecks; earlier captured bundles rules 13 and rules 10). Multi-worker placement/failover is tested in-process but **untested on real hardware**.
 - **Independent captures can lose acknowledged orders** (43 of 43 back-to-back, 1,337 staggered). Use Fleet Cut to restore confirmed orders.
 - **Certified drain needs application cooperation**: guest-service quiesce/resume hooks plus an admission gate (reference `AdmissionFence`).
 - **Fresh stack vs live state.** Fresh stacks from ledger bytes reject order 7; continuing processes or sockets needs restored forks + guest-service Resume.

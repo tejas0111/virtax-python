@@ -2,7 +2,7 @@
   "purpose": "Pinned composition inputs; not an attestation of the historical cluster run",
   "files": {
     "docs/demo/launch-film/film.html": "8d9835267abd323ce18b5fd4c09def8d7d02b0df83e1f575ddd99876f69abf5d",
-    "docs/demo/launch-film/film.js": "2f51153dd6310923b3b4b18f8c710d897d490a7b83fd43ac1181d0760bb259d9",
+    "docs/demo/launch-film/film.js": "35dddf86e9a29ee39147177d15affbf0dd02a9fe68f1386b7b3205e7b7aeecb2",
     "docs/demo/launch-film/render.mjs": "b1a63981a6bb583aa306be1338d2f35753a40c7c84cb55b67a3d1886b53c35ba",
     "docs/demo/launch-film/proof-lab-fleet.png": "e965c1b85b1deef8137a33169b975b01a32e3e6db71ae6d6e9b9b89c82705d85",
     "docs/demo/launch-film/score.m4a": "dea9265f6b5b46724b8da4a072f223f0ad8f55aa9c169a3bb6e552efb78aa891",

@@ -984,7 +984,7 @@ Verbatim output excerpts - replayed, not a live shell
 
 Fresh capture of the actual Proof Lab - recorded observations
 
-@9 / EVIDENCE IN MOTION
+10 / EVIDENCE IN MOTION
 
 Recorded single-worker evidence - motion reconstruction - not live telemetry
 
@@ -1010,6 +1010,52 @@ Motion reconstruction of recorded single-worker evidence, not live telemetry.
 
 1:49 actual screen recording + offline verifier in the repository.
 
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+=-
+
+-
+
+-
+
+=
+
+-
+
+-
+
+=
+
+-
+
+=-
+
+=
+
+-
+
+-_
+
+-
+
+-
+
+_
+
+-
+
 =
 
 -
@@ -1020,52 +1066,6 @@ Motion reconstruction of recorded single-worker evidence, not live telemetry.
 
 -
 
--
-
--
-
-=
-
--
-
-=
-
--
-
--
-
--
-
--
-
--
-
-=
-
-S
-
--
-
-=
-
--
-
--
-
--
-
--
-
-=
-
-=
-
--
-
--
-
--
-
-@9 / EVIDENCE IN MOTION
+11 / EVIDENCE IN MOTION
 
 Recorded single-worker evidence - motion reconstruction - not live telemetry
