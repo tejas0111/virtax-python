@@ -86,6 +86,7 @@ python3 examples/fleet_cut.py
 # independent captures: web=1,db=2,cache=3 (inconsistent)
 # fleet cut protocol: web=3,db=3,cache=3 (points ready), resumed -&gt; web=4,db=4,cache=4</code></pre>
       <p>The simulation also prints generated point IDs. “Points ready” is a protocol result; application consistency still needs workload verification.</p>
+      <p><a href="https://github.com/tejas0111/virtax-python/blob/main/docs/INTEGRATION.md">Read the integration recipe</a> for guest registration, application fencing, journaled cut/recovery, restore and cleanup, with live-cluster prerequisites explicit.</p>
       <h2>Run the examples</h2>
       <p>Install <code>virtax_flow</code> with Python 3.10 or later. The bundled simulated control
         plane lets you try capture hooks, lost updates and rollback checks without a cluster.</p>
