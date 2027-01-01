@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="chrome.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-inner">
     <a class="wordmark" href="index.html"><img src="assets/logo.svg" alt="" width="22" height="22"><span>virtax<span class="signal">-</span>flow</span></a>
@@ -36,7 +37,6 @@
     </nav>
   </div>
 </header>
-<a class="skip" href="#main">Skip to content</a>
 <main id="main">
   <div class="intro">
     <div><div class="eyebrow">Proof Lab &nbsp;/&nbsp; SQLite &nbsp;·&nbsp; 30 Dec 2026</div>
@@ -89,6 +89,10 @@
     </div>
   </section>
   <p class="note">This visualization uses recorded evidence. Drag or use arrow keys. Steps follow log order, not elapsed time. Heights show the top 276 rows relative to db. <a href="#trace">Trace an order ↓</a></p>
+  <aside class="comparison-note" aria-label="Comparison limits">
+    <p><strong>Read the comparison, not a superiority claim.</strong> These are separate restores from one advancing workload, not matched inputs. Independent forks could run before inspection; Fleet Cut forks remained fenced. The observed gaps do not isolate capture-time corruption. Fleet Cut retained all measured pre-cut acknowledgments in this run. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/CONCURRENT_SQLITE.md">SQLite method ↗</a></p>
+    <p>The separate paired benchmark’s <strong>4/10 vs 0/10</strong> first-read divergence compares procedures: independent forks could advance before the first read while Fleet Cut forks waited fenced. It does not establish capture-time corruption or superiority. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Paired benchmark method ↗</a></p>
+  </aside>
   <section id="trace" aria-labelledby="trace-title">
     <div class="lookup">
       <div class="eyebrow">Synthetic orders · 30 Dec 2026 sample</div>

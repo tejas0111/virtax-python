@@ -172,6 +172,8 @@ code.inline { display: inline; padding: 0; background: none; font-size: 12px; }
 }
 
 /* Keep explanatory labels readable on a phone; the plot remains a visual aid. */
+.comparison-note { margin: 20px 0 32px; padding: 8px 20px; border-left: 3px solid var(--rust); background: #eae5da; font-size: 15px; line-height: 1.6; }
+.comparison-note p { margin: 12px 0; }
 .heading, .legend, .scale, .note, .cert-label, .cert-status, .feedback { font-size: 14px; }
 .intro p { font-size: 14px; }
 @media (max-width: 740px) {
