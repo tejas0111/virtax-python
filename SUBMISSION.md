@@ -10,6 +10,15 @@ Built by Tejas ([@tejas0111](https://github.com/tejas0111)).
 - **Introduction — 68-second walkthrough:** https://tejas0111.github.io/virtax-python/assets/launch-film.mp4
 - **Website:** https://tejas0111.github.io/virtax-python/
 
+## Judge route · separate proof legs, not one continuous execution
+
+1. **Saved evidence:** [trace `run-00000278`](https://tejas0111.github.io/virtax-python/proof-lab.html#trace): acknowledged in the spaced control's `independent.window_ack_ids`, absent from every `independent.recovered.rows` tier after repair to 276 each.
+2. **Saved evidence:** [run the concurrent verifier](#reproduce): all 41,984 pre-cut acknowledgments retained; 64 fresh writes accepted. Protection ends at admission closing, not cut return. [Offline rehashed negative control](docs/VERIFICATION.md#why-hashes-are-not-enough).
+3. **Separate saved evidence:** [28 Dec recovery card](docs/FLEET_CUT.md#recover-after-a-coordinator-crash): three kill stages, explicit operator invocation, repeat recovery and owned cleanup.
+4. **Actual recording:** use the **1:49 execution video** above (separate 29 Dec run); the 68-second reconstruction is supplementary. Local demos are simulations.
+
+[Canonical run/version/media and claim provenance](docs/VERIFICATION.md#run-version-and-claim-provenance).
+
 ## The problem
 
 An operator restores web, cache and database from separate checkpoints. Each VM

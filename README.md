@@ -8,6 +8,15 @@ Separate checkpoints can leave web, cache and database disagreeing. **Fleet Cut 
 
 The walkthrough reconstructs recorded evidence; it is **not live telemetry**. The 1:49 video is an actual screen recording of a separate 29 Dec 2026 cluster run ([provenance](docs/demo/live-fleet-0125/REPORT.md)).
 
+### Judge route: one order, then the boundary
+
+1. **Saved evidence:** [trace `run-00000278`](https://tejas0111.github.io/virtax-python/proof-lab.html#trace). It is in the spaced control's `independent.window_ack_ids` but absent from all `independent.recovered.rows` tiers—even after repair makes them 276 / 276 / 276.
+2. **Saved evidence:** run the concurrent verifier below; inspect the **41,984 pre-cut acknowledgments** retained and **64 fresh writes** accepted. The protected prefix ends when admission closes, not when the cut call returns. [Try a rehashed semantic rejection](docs/VERIFICATION.md#why-hashes-are-not-enough) offline too.
+3. **Separate saved recovery evidence:** [three coordinator kill stages](docs/FLEET_CUT.md#recover-after-a-coordinator-crash), with explicit operator recovery, repeat recovery and owned cleanup (28 Dec; not the concurrent run).
+4. **Actual recording:** [watch the 1:49 execution](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4) from a separate 29 Dec run. The 68-second reconstructed walkthrough is supplementary.
+
+[Canonical run/version/media map](docs/VERIFICATION.md#run-version-and-claim-provenance): these are separate proof legs, not one continuous execution. Local protocol demos below are simulations.
+
 ## First success: verify the recorded run
 
 Python 3.10+; no install, account or cluster required:
@@ -102,7 +111,7 @@ python3 examples/transaction_fleet.py
 
 Expect `admission while fenced: allowed=False response=busy`, `mismatched resume: ok=False`, then `resume: ok=True agreed=3`; the failure/recovery checks should both pass. The TCP demo reports `equal=True pre_cut_preserved=True` and a next order accepted on all three tiers. Its host processes and sockets are real, but point bookkeeping is fake and restore copies ledger bytes only.
 
-**For deployment, follow the [integration guide](docs/INTEGRATION.md):** register the guest image/hooks, attach it to your machines, put every write through `AdmissionFence`, connect application-specific close/drain/flush/resume commands, then call `fleet_cut(client, machines, journal=...)`. The fence CLI alone cannot update an application's in-memory gate. The guide covers exact cut/recovery/restore APIs and cleanup, with live-cluster prerequisites explicit.
+**For deployment, use the [single adoption checklist](docs/INTEGRATION.md#adoption-boundary-at-each-step):** it distinguishes manual/API integration from these local rehearsals. In particular, hooks must reach the **same running application gate**; a separate fence CLI cannot update that gate. Exact cut/recovery/restore APIs, isolation responsibilities and owned cleanup live in that guide.
 
 ## How it works — and why virtax
 
@@ -135,7 +144,7 @@ The [28 Dec paired benchmark](docs/FLEET_CUT.md#paired-live-benchmark) observed 
 
 Fleet Cut restored **5,404** equal rows, retaining all **5,396** pre-snapshot acknowledgments; fresh services persisted order **5,405**. In the **1.914 s** call window, 10 more acknowledgments and one `busy` refusal were recorded: eight acknowledgments were in the restored prefix; two were timestamped after Resume and excluded. The original served **7,258** post-Resume orders. These are client timestamps, not an independent Resume clock or server admission log.
 
-Three **28 Dec coordinator SIGKILL drills** recovered after first Quiesce, first journaled point and first Resume. Full drills took 0.55 / 0.75 / 1.13 s; first recovery calls took 0.084 / 0.245 / 0.211 s. Replays succeeded and certified their journaled point sets. [Recovery report](evidence/cluster-2026-12-28-0125/fleet-recovery-live.json).
+Three **28 Dec coordinator SIGKILL drills** recovered after first Quiesce, first journaled point and first Resume. Full drills took 0.55 / 0.75 / 1.13 s; first recovery calls took 0.084 / 0.245 / 0.211 s (not RTO). Replays succeeded; point-set certification checks recorded ownership/inventory, not application correctness. [Recovery card and limits](docs/FLEET_CUT.md#recover-after-a-coordinator-crash).
 
 | Scope | Version and evidence |
 | --- | --- |

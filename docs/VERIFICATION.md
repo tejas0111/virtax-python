@@ -13,6 +13,89 @@ descriptors, 27/27 semantic checks on the fake control plane).
 
 **Benchmark caveat:** independent-arm restored forks can advance before first read while Fleet Cut forks wait fenced. The 4/10 vs 0/10 paired comparison describes those run procedures, not capture-time corruption or superiority. [Methodology](FLEET_CUT.md#paired-live-benchmark).
 
+## Judge route: inspect, verify, recover, watch
+
+1. **Saved evidence:** [Proof Lab trace](https://tejas0111.github.io/virtax-python/proof-lab.html#trace), order `run-00000278`. In the [run JSON](demo/concurrent-2026-12-30/concurrent-orders.json.gz), `independent.window_ack_ids` includes it; `independent.rows.db` and every `independent.recovered.rows` tier omit it. Repair's `equal=true` and 276 rows/tier do not recover that acknowledgment. Four window IDs remain missing; this is not loss from the protected pre-cut prefix.
+2. **Saved evidence:** run `python3 -B scripts/verify_evidence.py --concurrent --explain` below. Check 41,984 protected pre-cut acknowledgments and +64 fresh writes, not just equal totals. Protection requires every writer to honor admission closing and drain. The [negative control](#why-hashes-are-not-enough) checks rejection offline, not live app enforcement.
+3. **Separate saved evidence:** inspect the [28 Dec recovery card](FLEET_CUT.md#recover-after-a-coordinator-crash). Its preparing/capturing/resuming drills have `child_returncode=-9`, recovered and repeat-recovered status, writer progress and owned cleanup. Recovery requires explicit operator invocation; these are not SQLite or host power-loss experiments.
+4. **Actual recording:** [1:49 execution video](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4), a separate 29 Dec run. The 68-second reconstructed walkthrough is supplementary; local fake-plane demos are simulations. These stops are not one continuous execution.
+
+## Run, version and claim provenance
+
+This is the canonical map for the headline proof legs. Check commands run from the repository root against **saved operator-captured artifacts**, not a live cluster; hashes are not external attestation. The earlier 26 Dec archive and historical CI remain separately labelled below.
+
+| Proof leg / exact identity | Mechanism and allowed headline | Check / excluded claim |
+| --- | --- | --- |
+| **30 Dec concurrent SQLite** · 0.1.25 / rules 13 · build `14b855de77d891b0` · one worker | Application fence + WAL file restore: 41,984 pre-cut acks → 42,112 restored/tier → +64 → 42,176. Spaced db-log repair reaches 276 each but leaves four window acks unrecovered. [Run](demo/concurrent-2026-12-30/REPORT.md) | `python3 -B scripts/verify_evidence.py --concurrent --explain` · Fresh servers/files, not general process continuity; five immediate controls are not a frequency estimate. |
+| **29 Dec actual 1:49 recording** · separate 0.1.25 / rules 13 run · build `14b855de77d891b0` | Actual screen capture: 5,446 pre-cut → 5,456 restored → fresh order 5,457. Labelled omitted boot wait and speed changes. [Media provenance](demo/live-fleet-0125/REPORT.md) | `python3 -B scripts/verify_evidence.py --film` · Not the concurrent run. The 68-second [walkthrough](demo/launch-film/REPORT.md) reconstructs 30 Dec evidence, not live telemetry. |
+| **28 Dec recovery/process/session experiments** · 0.1.25 / rules 13 · build `14b855de77d891b0` | Three coordinator kill stages with explicit recovery; separate process fork 208 → 209 and established-session 171 → 183 checks. [Bundle](../evidence/cluster-2026-12-28-0125/) | `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` · Not concurrent SQLite, arbitrary TCP preservation, automatic failover or host power-loss proof. |
+| **31 Dec four-report release bundle** · 0.1.27 / rules 15 · build `c4473dc9b62ba4b2` | 13/13 conformance; loopback transaction 64 pre-orders → 66 restored → order 67; separate Fleet Cut/recovery. [Latest tested release check](../evidence/cluster-2026-12-31-0127/README) | `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-31-0127` · Not an eight-client rerun; 66 is ledger length, not concurrency. |
+| **Newer upstream** · official SDK 0.1.30 upload dated 1 Jan · 0.1.30 / rules 16 **unvalidated here** | Compatibility boundary only: capacity guard fails closed. [Upgrade notes](UPGRADE_NOTES.md) | `pytest -q -p no:cacheprovider tests/test_capacity_gate.py` (development install; local guard fixtures only) · No live 0.1.30 compatibility claim; historical pins are not deployment/security advice. |
+
+## Why hashes are not enough
+
+**Offline artifact-verifier negative control**, not a live VM injection or enforcement against bypassing writers. From the repository root, this stdlib-only recipe copies the 0.1.27 bundle to a system temporary directory outside the checkout, changes the existing `accepted_false` case, updates its hashes, and invokes the same verifier. No source evidence is modified. The original must pass before and after; the copy must exit **1** for a semantic failure in `live-transaction-0127.json`, not a checksum failure.
+
+<!-- test: semantic-negative-control -->
+```python
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root = Path.cwd()
+source = root / "evidence/cluster-2026-12-31-0127"
+verifier = root / "scripts/verify_evidence.py"
+
+def snapshot():
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in source.iterdir() if p.is_file()}
+
+def check(bundle):
+    result = subprocess.run(
+        [sys.executable, "-B", str(verifier), "--dir", str(bundle)],
+        capture_output=True, text=True,
+    )
+    print(result.stdout, end="")
+    print(f"verifier exit: {result.returncode}")
+    return result
+
+before = snapshot()
+assert check(source).returncode == 0
+with tempfile.TemporaryDirectory(prefix="fleet-negative-") as temporary:
+    bundle = shutil.copytree(source, Path(temporary) / "bundle")
+    path = bundle / "live-transaction-0127.json"
+    data = json.loads(path.read_text())
+    data["fleet"]["next"]["accepted"] = False
+    path.write_text(json.dumps(data))
+    sums = bundle / "SHA256SUMS"
+    names = [line.split()[1] for line in sums.read_text().splitlines() if line.strip()]
+    sums.write_text("".join(
+        f"{hashlib.sha256((bundle / name).read_bytes()).hexdigest()}  {name}\n"
+        for name in names
+    ))
+    rejected = check(bundle)
+    assert rejected.returncode == 1
+    assert "FAIL live-transaction-0127.json:" in rejected.stdout
+    assert "FAIL SHA256SUMS" not in rejected.stdout
+assert check(source).returncode == 0
+assert snapshot() == before
+print("Original bundle unchanged; rehashed semantic mutation rejected.")
+```
+
+The copy reports `FAIL live-transaction-0127.json: next order not accepted` followed by `FAIL: 4 JSON files checked, build c4473dc9b62ba4b2` and exit 1. The latter summary counts checked files; it does **not** mean the bad evidence passed. Both original checks report `PASS: 4 JSON files passed, build c4473dc9b62ba4b2`, exit 0.
+
+Matching existing regression test (after `pip install -e ".[dev]"`):
+
+```sh
+pytest -q -p no:cacheprovider 'tests/test_verify_evidence.py::test_0127_rejects_rehashed_restore_mutations[accepted_false]'
+```
+
+A green pytest result means the test observed semantic **rejection**, not verifier acceptance. [Existing mutations and rehash helper](../tests/test_verify_evidence.py) also cover unequal ledgers and missing tiers.
+
 ## 1. Verify the saved run offline
 
 Use Python 3.10+. After cloning, the verifier needs only the standard library:

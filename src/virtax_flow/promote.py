@@ -18,7 +18,7 @@ import inspect
 import queue
 import threading
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -86,7 +86,7 @@ class Promotion:
         The port API has no compare-and-swap: callers must serialize route
         changes during this operation. Refuse an already-observed external move.
         """
-        if self.committed or self._finalizing:
+        if self.committed or self._rolled_back or self._finalizing:
             return
         self._finalizing = True
         try:
@@ -101,11 +101,32 @@ class Promotion:
                 raise
             raise self._incomplete("rollback", error, reason) from error
         try:
-            self.client.machine.stop(self.branch.id)
-            self.client.machine.until(self.branch.id, "stopped", timeout=60)
-            self.client.machine.remove(self.branch.id, disks="all")
+            failures = []
+            try:
+                self.client.machine.stop(self.branch.id)
+            except Exception as error:
+                if not isinstance(error, VirtaxError) or error.code != "no-such-machine":
+                    failures.append(error)
+            # A lost stop reply is recoverable, but never remove resources if
+            # shutdown cannot be confirmed (unless the branch is already gone).
+            try:
+                self.client.machine.until(self.branch.id, "stopped", timeout=60)
+            except VirtaxError as error:
+                if error.code != "no-such-machine":
+                    raise
+            try:
+                self.client.machine.remove(self.branch.id, disks="all")
+            except VirtaxError as error:
+                if error.code != "no-such-machine":
+                    raise
             for point_id in reversed(self.points):
-                self.client.point.remove(point_id)
+                try:
+                    self.client.point.remove(point_id)
+                except Exception as error:
+                    if not isinstance(error, VirtaxError) or error.code != "no-such-point":
+                        failures.append(error)
+            if failures:
+                raise failures[0]
         except BaseException as error:
             self._finalizing = False
             if not isinstance(error, Exception):
@@ -167,11 +188,30 @@ class Promotion:
                 raise
             raise self._incomplete("rollback", error, reason) from error
         try:
-            await self.client.machine.stop(self.branch.id)
-            await self.client.machine.until(self.branch.id, "stopped", timeout=60)
-            await self.client.machine.remove(self.branch.id, disks="all")
+            failures = []
+            try:
+                await self.client.machine.stop(self.branch.id)
+            except Exception as error:
+                if not isinstance(error, VirtaxError) or error.code != "no-such-machine":
+                    failures.append(error)
+            try:
+                await self.client.machine.until(self.branch.id, "stopped", timeout=60)
+            except VirtaxError as error:
+                if error.code != "no-such-machine":
+                    raise
+            try:
+                await self.client.machine.remove(self.branch.id, disks="all")
+            except VirtaxError as error:
+                if error.code != "no-such-machine":
+                    raise
             for point_id in reversed(self.points):
-                await self.client.point.remove(point_id)
+                try:
+                    await self.client.point.remove(point_id)
+                except Exception as error:
+                    if not isinstance(error, VirtaxError) or error.code != "no-such-point":
+                        failures.append(error)
+            if failures:
+                raise failures[0]
         except BaseException as error:
             self._finalizing = False
             if not isinstance(error, Exception):
@@ -218,6 +258,17 @@ def _promotion(client, production, branch, given, net, inside, made) -> Promotio
     )
 
 
+@contextmanager
+def _pending_promotion(owned: list[Promotion]):
+    """Keep ownership if branches teardown fails before canary can return."""
+    try:
+        yield
+    except BaseException:
+        for promotion in owned:
+            promotion.rollback("canary interrupted before ownership transfer")
+        raise
+
+
 def canary(
     client,
     machine: str,
@@ -261,7 +312,8 @@ def canary(
             )
         )
 
-    with client.machine.branches(
+    owned: list[Promotion] = []
+    with _pending_promotion(owned), client.machine.branches(
         production.id, count=len(plans), name=name, timeout=timeout, keep=keep
     ) as made:
         threads = [
@@ -301,6 +353,7 @@ def canary(
         promotion = _promotion(
             client, production, winner.branch, client.port.get(port), net, inside, made
         )
+        owned.append(promotion)
         keep.add(winner.branch.id)
 
     try:

@@ -36,6 +36,20 @@ def test_the_readme_branches_example():
     exec(compile(marked(README, "branches"), "README.md", "exec"), {})
 
 
+def test_documented_rehashed_negative_control_preserves_original(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT)
+    guide = (ROOT / "docs/VERIFICATION.md").read_text()
+    source = marked(guide, "semantic-negative-control")
+    exec(compile(source, "docs/VERIFICATION.md:semantic-negative-control", "exec"), {})
+    output = capsys.readouterr().out
+    assert output.count("verifier exit: 0") == 2
+    assert output.count("verifier exit: 1") == 1
+    reason = "FAIL live-transaction-0127.json: next order not accepted"
+    assert reason in output and reason in guide
+    assert "FAIL SHA256SUMS" not in output
+    assert "Original bundle unchanged; rehashed semantic mutation rejected." in output
+
+
 def test_certification_example_ids_follow_point_validation():
     from virtax_flow.ids import point
 

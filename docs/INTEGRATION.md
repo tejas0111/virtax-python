@@ -5,6 +5,24 @@ admitting writes, drain in-flight work and flush durable state before Quiesce
 succeeds. This guide uses existing examples; it does not imply your app is
 already wired to a fence.
 
+## Adoption boundary at each step
+
+This is an API/manual integration path, not a one-command isolated-stack manager.
+The [Fence adapter](FENCE_ADAPTER.md) is a reference protocol, not automatic
+writer interception. The runnable local rehearsal below establishes only its
+labelled fake/local behavior.
+
+| Step | Responsibility / evidence level | Existing source or fixture |
+| --- | --- | --- |
+| Register guest | **Manual live setup:** build/register image, attach hooks to every VM. Local example only simulates registration. | [Guest registration](GUEST_SERVICE.md#install-on-a-cluster), [fake demo](../examples/fleet_cut.py) |
+| Wire every writer | **Application API integration:** share the running gate, durably drain before replying; bypassing writers are not controlled. | [AdmissionFence reference](FENCE_ADAPTER.md), [local fence demo](../examples/transaction_fence.py) |
+| Journaled cut | **Live API after setup:** `fleet_cut(..., journal=...)`; protocol success still needs application invariants. | [Cut source](../src/virtax_flow/fleet.py), [lost-reply fixture](../tests/test_fleet_cut.py) `test_prepare_lost_reply_resumes_attempted_only` |
+| Recover interrupted cut | **Explicit operator/API invocation**, not automatic failover. Keep unresolved journals; wrong owners remain unresolved. | [Recovery fixtures](../tests/test_fleet_recovery.py) `test_partial_prepare`, `test_guest_failure`, `test_failed_cleanup_retry` |
+| Construct restore topology | **Manual isolation:** choose fork networks/routes and external-side-effect restrictions before starting/routing restored workloads. | [Inspected live-fork driver](../scripts/live_fork_continue.py); no fork-only/deny-egress default established |
+| Reconcile inherited fence | **Manual/API:** inspect Hooks on restored IDs; Resume only the matching owner, not another cut. | [Restoring fenced points](FLEET_CUT.md#restoring-fenced-points), [fork driver](../scripts/live_fork_continue.py) |
+| Prove next durable write | **Application-specific validation:** preserved acknowledged IDs/payloads, then a new durable order across tiers. Local TCP demo restarts from bytes, not VM memory. | [Local TCP demo](../examples/transaction_fleet.py), [saved process-fork evidence](../evidence/cluster-2026-12-28-0125/fork-continue-live.json) |
+| Remove only owned resources | **Caller cleanup:** preserve source/unrelated points; inspect cleanup errors and retry unresolved removals. | [Owned rollback fixture](../tests/test_fleet_cut.py) `test_strict_failure_only_rolls_back_owned_points`; [recovery fixtures](../tests/test_fleet_recovery.py) `test_failed_cleanup_retry`, `test_recovery_certifies_removed_point_on_second_pass` |
+
 ## 1. Register the guest service and application gate
 
 Build and push `guest/virtax-flow-guest.Dockerfile` to your registry. Register
@@ -105,6 +123,13 @@ journal="cut.json")` and, after interruption, `recover_fleet_cut(client,
 `client.machine.create(point_id, wait=True)` restores a fork; the
 [fork driver](../scripts/live_fork_continue.py) shows ownership checks, network
 setup and the `/virtax.flow.State/Resume` payload.
+
+**Isolation is not supplied by that example.** The inspected
+`scripts/live_fork_continue.py` creates a workload network shared by its source
+workload and uses the restore path; it does not establish fork-only network or
+deny-egress defaults. Build and validate your own isolated restore topology,
+credentials, routing and external-side-effect policy before using production
+state. A recommendation to isolate is not a packet-level isolation test.
 
 Clean owned forks with `machine.stop`, `machine.until(..., "stopped")`, then
 `machine.remove(..., disks="all")`; remove owned points with `point.remove`

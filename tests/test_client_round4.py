@@ -10,7 +10,7 @@ import grpc
 import pytest
 
 from virtax_flow import AsyncClient, Client, _common
-from virtax_flow._pb.virtax.control import cluster_pb2_grpc
+from virtax_flow._pb.virtax.control import cluster_pb2, cluster_pb2_grpc
 from virtax_flow.aio import _started
 from virtax_flow.errors import Failure, VirtaxError
 
@@ -41,44 +41,79 @@ def stalled_events(request, monkeypatch):
     port = server.add_insecure_port("127.0.0.1:0")
     server.start()
     try:
-        yield f"127.0.0.1:{port}", entered, ended
+        yield f"127.0.0.1:{port}", entered, ended, request.param
     finally:
         server.stop(0).wait()
 
 
 def test_sync_until_deadline_includes_headers(stalled_events, monkeypatch):
-    endpoint, entered, ended = stalled_events
+    endpoint, entered, ended, reconnect = stalled_events
     with Client(endpoint, "test") as client:
         monkeypatch.setattr(client.machine, "_get", lambda *a, **kw: SimpleNamespace(
             phase="stopped", called_off=None,
         ))
-        start = time.monotonic()
-        with pytest.raises(VirtaxError) as caught:
-            client.machine.until("mch_test", "running", timeout=0.08)
-        assert caught.value.code == "timed-out"
-        assert time.monotonic() - start < 0.25
-        assert entered.is_set()
-        assert ended.wait(0.5)  # Still inside the open client context.
+        calls = [client._cluster.Events(
+            cluster_pb2.EventsRequest(follow=True), timeout=5 if reconnect else None,
+        )]
+        try:
+            if reconnect:
+                calls[0].initial_metadata()
+                calls.append(client._cluster.Events(cluster_pb2.EventsRequest(follow=True)))
+            # Exclude channel/thread startup from the short deadline. The real
+            # stalled RPCs have no transport deadline: until must bound header waiting
+            # itself, on both the first subscription and a reopened stream.
+            assert entered.wait(5), "stalled Events handler did not start"
+            prepared = iter(calls)
+            monkeypatch.setattr(client, "_open", lambda *a, **kw: next(prepared))
+            start = time.monotonic()
+            with pytest.raises(VirtaxError) as caught:
+                client.machine.until("mch_test", "running", timeout=0.03)
+            elapsed = time.monotonic() - start
+            assert caught.value.code == "timed-out"
+            # Allow scheduling jitter, but reject immediate failure or the
+            # default ten-second header wait instead of the caller's deadline.
+            assert 0.015 <= elapsed < 1.0
+            assert ended.wait(2)  # Still inside the open client context.
+        finally:
+            for call in calls:
+                call.cancel()  # Also release the handler if any assertion fails.
 
 
 async def test_async_until_deadline_includes_headers(stalled_events, monkeypatch):
-    endpoint, entered, ended = stalled_events
+    endpoint, entered, ended, reconnect = stalled_events
     async with AsyncClient(endpoint, "test") as client:
         async def get(*args, **kwargs):
             return SimpleNamespace(phase="stopped", called_off=None)
 
         monkeypatch.setattr(client.machine, "_get", get)
-        start = time.monotonic()
-        with pytest.raises(VirtaxError) as caught:
-            await client.machine.until("mch_test", "running", timeout=0.08)
-        assert caught.value.code == "timed-out"
-        assert time.monotonic() - start < 0.25
-        assert entered.is_set()
-        assert await asyncio.to_thread(ended.wait, 0.5)
+        calls = [client._cluster.Events(
+            cluster_pb2.EventsRequest(follow=True), timeout=5 if reconnect else None,
+        )]
+        try:
+            if reconnect:
+                await asyncio.wait_for(calls[0].initial_metadata(), 5)
+                calls.append(client._cluster.Events(cluster_pb2.EventsRequest(follow=True)))
+            assert await asyncio.to_thread(entered.wait, 5), "stalled Events handler did not start"
+            prepared = iter(calls)
+
+            async def opened(*args, **kwargs):
+                return next(prepared)
+
+            monkeypatch.setattr(client, "_open", opened)
+            start = time.monotonic()
+            with pytest.raises(VirtaxError) as caught:
+                await client.machine.until("mch_test", "running", timeout=0.03)
+            elapsed = time.monotonic() - start
+            assert caught.value.code == "timed-out"
+            assert 0.015 <= elapsed < 1.0
+            assert await asyncio.to_thread(ended.wait, 2)
+        finally:
+            for call in calls:
+                call.cancel()
 
 
 async def test_async_cancel_before_headers_cancels_rpc(stalled_events, monkeypatch):
-    endpoint, entered, ended = stalled_events
+    endpoint, entered, ended, _ = stalled_events
     async with AsyncClient(endpoint, "test") as client:
         async def get(*args, **kwargs):
             return SimpleNamespace(phase="stopped", called_off=None)

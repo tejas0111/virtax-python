@@ -9,6 +9,7 @@ import io
 import json
 import math
 import re
+import sys
 import zlib
 from collections import Counter
 from datetime import datetime
@@ -62,6 +63,51 @@ TIERS = ("web", "db", "cache")
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def evidence_json(payload):
+    """Evidence records are objects, with unambiguous keys at every depth."""
+    value = json.loads(payload, object_pairs_hook=_unique_json_object)
+    require(isinstance(value, dict), "evidence JSON must be an object")
+    return value
+
+
+def bundle_path(directory, name):
+    path = directory / name
+    require(path.resolve().is_relative_to(directory.resolve()),
+            f"path escapes bundle root: {name}")
+    return path
+
+
+def bundle_error(directory):
+    """Check before reading: manifests/markers and nested directories count too.
+
+    Do not follow directory symlinks while walking. Inside-root symlinks are
+    permitted here (individual manifest policies may be stricter).
+    """
+    try:
+        require(directory.is_dir(), f"bundle directory does not exist: {directory}")
+        root = directory.resolve()
+        pending = [directory]
+        while pending:
+            for path in pending.pop().iterdir():
+                if path.is_symlink():
+                    require(path.resolve().is_relative_to(root),
+                            f"symlink escapes bundle root: {path.relative_to(directory)}")
+                elif path.is_dir():
+                    pending.append(path)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return {"ok": False, "build": None, "checked": [], "skipped": [],
+                "failures": {"MANIFEST.json": str(exc)}}
+    return None
 
 
 def expect(obj, **fields):
@@ -382,7 +428,7 @@ def transaction_fleet(ind, fleet, fast):
 def transaction_fleet_raw_log(directory, data):
     """Cross-check transaction-fleet.json against the retained raw run summary."""
     path = directory / "proof-tx-fleet-rerun.log"
-    raw = json.loads(path.read_text())
+    raw = evidence_json(path.read_text())
     require(isinstance(raw, dict), "raw log summary is not an object")
     require(raw.get("status") == data["status"], "raw log status mismatch")
     require(raw.get("independent_torn") is data["independent"]["torn"], "raw log torn mismatch")
@@ -1456,7 +1502,7 @@ def _check_concurrent_log(path, progress, run):
                     f"{name}: timestamp out of order: {timestamp} precedes {previous}")
             previous = timestamp
             try:
-                metrics = json.loads(payload)
+                metrics = evidence_json(payload)
                 require(isinstance(metrics, dict), "expected metrics object")
                 for field, value in progress[name].items():
                     actual = metrics.get(field)
@@ -1506,11 +1552,14 @@ def _explain_concurrent(progress):
 
 def verify_concurrent(directory, *, include_explanation=False):
     """Validate the concurrent SQLite workload run JSON, progress log and manifest."""
+    problem = bundle_error(directory)
+    if problem is not None:
+        return problem
     failures = {}
     checked = []
     build = None
     try:
-        manifest = json.loads((directory / "MANIFEST.json").read_text())
+        manifest = evidence_json((directory / "MANIFEST.json").read_text())
         require(
             isinstance(manifest, dict)
             and manifest.get("schema") == "virtax-flow-concurrent-manifest-v1",
@@ -1555,7 +1604,7 @@ def verify_concurrent(directory, *, include_explanation=False):
     if build is not None and "MANIFEST.json" not in failures:
         artifact = "concurrent-orders.json.gz"
         try:
-            run = json.loads(_read_concurrent_gzip(directory / artifact, base_dir=directory).decode())
+            run = evidence_json(_read_concurrent_gzip(directory / artifact, base_dir=directory).decode())
             hexdigest = re.compile(r"[0-9a-f]{64}")
             require(run.get("status") == "consistent", "run status")
             require(run.get("errors") == [] and run.get("cleanup_errors") == [], "run errors")
@@ -1822,11 +1871,14 @@ def verify_concurrent(directory, *, include_explanation=False):
 
 def verify_film(directory):
     """Validate the primary live-run film's hashed artifacts and embedded run JSON."""
+    problem = bundle_error(directory)
+    if problem is not None:
+        return problem
     failures = {}
     checked = []
     build = None
     try:
-        manifest = json.loads((directory / "MANIFEST.json").read_text())
+        manifest = evidence_json((directory / "MANIFEST.json").read_text())
         require(
             isinstance(manifest, dict)
             and manifest.get("schema") == "virtax-flow-film-manifest-v1",
@@ -1888,7 +1940,7 @@ def verify_film(directory):
         failures["MANIFEST.json"] = f"{type(exc).__name__}: {exc}"
     if build is not None and "MANIFEST.json" not in failures:
         try:
-            run = json.loads((directory / "live-transaction-fleet.json").read_text())
+            run = evidence_json((directory / "live-transaction-fleet.json").read_text())
             check("transaction-fleet", run, build)
             require(
                 run["backend"]["simulated"] is False and run["backend"]["build"] == build,
@@ -1907,7 +1959,7 @@ def verify_film(directory):
             failures["live-transaction-fleet.json"] = f"{type(exc).__name__}: {exc}"
     if build is not None and not failures:
         try:
-            run = json.loads((directory / "live-transaction-fleet.json").read_text())
+            run = evidence_json((directory / "live-transaction-fleet.json").read_text())
             fleet = run["fleet"]
             independent = run["independent"]
             report = (directory / "REPORT.md").read_text()
@@ -1985,7 +2037,9 @@ def verify_film(directory):
 
 
 def verify(directory, *, include_explanation=False):
-
+    problem = bundle_error(directory)
+    if problem is not None:
+        return problem
     failures = {}
     checked = []
     artifacts = {}
@@ -2043,7 +2097,7 @@ def verify(directory, *, include_explanation=False):
         else:
             failures["SHA256SUMS"] = "SHA256SUMS not found"
         try:
-            conf = json.loads(conformance_path.read_text())
+            conf = evidence_json(conformance_path.read_text())
             # Validate conformance 0.1.27/rules15 - core checks
             # build field must equal c4473dc9b62ba4b2
             if conf.get("build") != "c4473dc9b62ba4b2":
@@ -2110,7 +2164,7 @@ def verify(directory, *, include_explanation=False):
                 )
 
             # Validate live-transaction 0.1.27/rules15 - core checks
-            live = json.loads(live_path.read_text())
+            live = evidence_json(live_path.read_text())
             # status must be "consistent"
             if live.get("status") != "consistent":
                 failures["live-transaction-0127.json"] = (
@@ -2263,7 +2317,7 @@ def verify(directory, *, include_explanation=False):
                 )
 
             # Validate live-transaction 0.1.27/rules15 - core checks
-            live = json.loads(live_path.read_text())
+            live = evidence_json(live_path.read_text())
             # status must be "consistent"
             if live.get("status") != "consistent":
                 failures["live-transaction-0127.json"] = (
@@ -2348,7 +2402,7 @@ def verify(directory, *, include_explanation=False):
                 )
 
             # Validate fleet-cut-0127.json semantic checks
-            fc = json.loads(fleet_cut_path.read_text())
+            fc = evidence_json(fleet_cut_path.read_text())
             if fc.get("status") != "consistent":
                 failures["fleet-cut-0127.json"] = (
                     f"expected status consistent in fleet-cut-0127.json, got {fc.get('status')!r}"
@@ -2384,7 +2438,7 @@ def verify(directory, *, include_explanation=False):
                 )
 
             # Validate fleet-recovery-0127.json semantic checks
-            fr = json.loads(fleet_recovery_path.read_text())
+            fr = evidence_json(fleet_recovery_path.read_text())
             if fr.get("status") != "consistent":
                 failures["fleet-recovery-0127.json"] = (
                     f"expected status consistent in fleet-recovery-0127.json, got {fr.get('status')!r}"
@@ -2448,7 +2502,7 @@ def verify(directory, *, include_explanation=False):
             manifest = None
             manifest_path = directory / "MANIFEST.json"
             if manifest_path.is_file():
-                manifest = json.loads(manifest_path.read_text())
+                manifest = evidence_json(manifest_path.read_text())
                 if manifest.get("schema") != "virtax-flow-evidence-manifest-v1":
                     failures["MANIFEST.json"] = (
                         "invalid manifest schema, expected virtax-flow-evidence-manifest-v1"
@@ -2458,7 +2512,7 @@ def verify(directory, *, include_explanation=False):
                     files = manifest.get("files", {})
                     if isinstance(files, dict) and len(files) > 0:
                         for fname, expected_digest in files.items():
-                            fpath = directory / fname
+                            fpath = bundle_path(directory, fname)
                             if fpath.is_file():
                                 actual = hashlib.sha256(fpath.read_bytes()).hexdigest()
                                 if actual != expected_digest:
@@ -2519,10 +2573,10 @@ def verify(directory, *, include_explanation=False):
         if include_explanation:
             # Provide minimal explanation from the validated files.
             try:
-                conf = json.loads((directory / "conformance-0127.json").read_text())
-                live = json.loads((directory / "live-transaction-0127.json").read_text())
-                fc = json.loads((directory / "fleet-cut-0127.json").read_text())
-                fr = json.loads((directory / "fleet-recovery-0127.json").read_text())
+                conf = evidence_json((directory / "conformance-0127.json").read_text())
+                live = evidence_json((directory / "live-transaction-0127.json").read_text())
+                fc = evidence_json((directory / "fleet-cut-0127.json").read_text())
+                fr = evidence_json((directory / "fleet-recovery-0127.json").read_text())
                 lines = []
                 ok_count = sum(1 for c in conf.get("checks", []) if c.get("ok") is True)
                 lines.append(f"conformance-0127.json: {ok_count}/13 checks passed, server_rules=15, build={build}")
@@ -2547,7 +2601,7 @@ def verify(directory, *, include_explanation=False):
     for name in sorted(required | present):
         path = directory / f"{name}.json"
         try:
-            data = json.loads(path.read_text())
+            data = evidence_json(path.read_text())
             check(name, data, build)
             loaded[name] = data
             if include_explanation and name in {
@@ -2640,7 +2694,7 @@ def verify(directory, *, include_explanation=False):
     manifest_path = directory / "MANIFEST.json"
     if manifest_path.exists():
         try:
-            manifest = json.loads(manifest_path.read_text())
+            manifest = evidence_json(manifest_path.read_text())
             require(
                 isinstance(manifest, dict)
                 and manifest.get("schema") == "virtax-flow-evidence-manifest-v1",
@@ -2745,6 +2799,7 @@ def main():
             return 1
     if problem:
         print(f"FAIL: {problem}")
+        print(f"FAIL: {problem}", file=sys.stderr)
         return 1
     for name, error in report["failures"].items():
         print(f"FAIL {name}: {error}")

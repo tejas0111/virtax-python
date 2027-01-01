@@ -26,6 +26,35 @@ These check recorded operator-captured evidence, not a fresh live run. The 31 De
 All real runs used one worker. Latest tested client/protos are synced to 0.1.27;
 that does not change the server version recorded in older measurements.
 
+### Adoption and isolation are separate from reproduction
+
+The [step-by-step adoption boundary](INTEGRATION.md#adoption-boundary-at-each-step)
+distinguishes **manual/API work** (register guest, wire every writer to the shared
+gate, journaled cut, explicit recovery, construct restore topology, reconcile
+the inherited fence, prove a next durable write, remove only owned resources)
+from **runnable fake/local demos**. The [Fence adapter](FENCE_ADAPTER.md) does not
+intercept bypassing writers or isolate restored networks.
+
+The live drivers below require your own disposable cluster, credentials and
+registered hooks. They reproduce their synthetic workloads, not integration of
+your service. In particular, the inspected
+[`scripts/live_fork_continue.py`](../scripts/live_fork_continue.py) does **not**
+establish fork-only/deny-egress defaults; choose and verify isolation, routes,
+credentials and external-side-effect controls manually before restoring
+production state. No egress test is claimed here.
+
+Existing **local fixtures**, not live hardware evidence:
+[`tests/test_fleet_cut.py`](../tests/test_fleet_cut.py)
+`test_prepare_lost_reply_resumes_attempted_only` and
+`test_strict_failure_only_rolls_back_owned_points`;
+[`tests/test_fleet_recovery.py`](../tests/test_fleet_recovery.py)
+`test_partial_prepare`, `test_guest_failure` (wrong owner),
+`test_failed_cleanup_retry` and `test_recovery_certifies_removed_point_on_second_pass`.
+Preserve source/unrelated points and unresolved journals; inspect `cleanup_ok`
+and `cleanup_errors`, and resolve/retry only owned cleanup. Recovery is explicit,
+not automatic failover. [Saved recovery card](FLEET_CUT.md#recover-after-a-coordinator-crash)
+· [Canonical run/version/media map](VERIFICATION.md#run-version-and-claim-provenance).
+
 ## Full 24-report run — 28 December 2026 (virtax 0.1.25, rules 13)
 
 This is the procedure that produced `evidence/cluster-2026-12-28-0125/`

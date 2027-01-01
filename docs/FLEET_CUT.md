@@ -475,11 +475,36 @@ removed by discovery.
 
 ## Recover after a coordinator crash
 
-In the 28 Dec run on build `14b855de77d891b0` (rules 13), three
-**SIGKILL** drills recovered: the `preparing` drill in **0.55 s**, the
-`capturing` drill in **0.75 s**, and the `resuming` drill in **1.13 s**
-([live evidence](../evidence/cluster-2026-12-28-0125/fleet-recovery-live.json)).
-[Drill script](../scripts/live_fleet_recovery.py)
+**Saved live evidence · 28 Dec · 0.1.25 / rules 13 · build `14b855de77d891b0`.**
+The [three coordinator SIGKILL drills](../evidence/cluster-2026-12-28-0125/fleet-recovery-live.json)
+record these fields directly. Recovery is an **explicit operator invocation**,
+not automatic failover. This is separate from concurrent SQLite, process/session
+continuation and host power-loss; see the [run provenance map](VERIFICATION.md#run-version-and-claim-provenance).
+
+In this report, `point_set.certified` concerns the **journaled inventory and
+recorded ownership checks** (including previously verified removed points on
+retry), not application correctness or proof that an unknown, unjournaled
+capture never happened. Inspect application invariants separately.
+
+| Kill point → `journal_phase` | `child_returncode` | `status` / `recovery.status` / `second_recovery.status` | `writers_advanced` | `guests_idle` | `unrelated_point_preserved` | `cleanup_ok` | `cleanup_errors` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| First Quiesce acknowledgment → `preparing` | -9 | recovered / recovered / recovered | true | true | true | true | [] |
+| First **journaled** point → `capturing` | -9 | recovered / recovered / recovered | true | true | true | true | [] |
+| First Resume acknowledgment, all points ready → `resuming` | -9 | recovered / recovered / recovered | true | true | true | true | [] |
+
+Full-drill `seconds` are 0.5538 / 0.7505 / 1.1314; first
+`recovery.seconds` are 0.0839 / 0.2447 / 0.2108. These different timing
+fields are **not an RTO**. Both writers advanced after release; the report's
+top-level `cleanup_ok=true` and `cleanup_errors=[]` include drill teardown.
+The separate [31 Dec 0.1.27 release bundle](../evidence/cluster-2026-12-31-0127/README)
+is not a rerun of the concurrent workload.
+
+[Drill script](../scripts/live_fleet_recovery.py) ·
+[Matching recovery tests](../tests/test_fleet_recovery.py): `test_partial_prepare`,
+`test_partial_points`, `test_guest_failure` (including wrong owner),
+`test_failed_cleanup_retry`, `test_recovery_certifies_removed_point_on_second_pass`
+and `test_real_coordinator_sigkill_releases_lock_and_recovers`.
+The last uses a real child-process kill with a local test control plane, not KVM.
 
 To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service registered:
 
@@ -487,7 +512,7 @@ To reproduce with `VIRTAX_API` and `VIRTAX_API_KEY` set and the guest service re
 python scripts/live_fleet_recovery.py --json fleet-recovery-live.json
 ```
 
-From the repo root, `python scripts/verify_evidence.py` checks the [published bundle](../evidence/README.md), including both live reports.
+From the repo root, `python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --explain` checks this [saved bundle](../evidence/README.md), including recovery. It does not execute new drills.
 
 The drill covers coordinator process death with a surviving journal. Recovery removes only journaled points; an unacknowledged capture whose ID never reached disk requires separate inspection.
 

@@ -2272,8 +2272,22 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                 stdin.put(None)
 
         typed_in = bytearray()
-        for item in chunks():
+        while context.is_active():
+            remaining = deadline - time.monotonic() if deadline is not None else None
+            if remaining is not None and remaining <= 0:
+                context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
+            try:
+                item = stdin.get(timeout=min(0.2, remaining) if remaining is not None else 0.2)
+            except queue.Empty:
+                continue
+            if item is None or isinstance(item, str):
+                break
+            assert isinstance(item, bytes)
             typed_in += item
+        if not context.is_active():
+            return
+        if deadline is not None and time.monotonic() >= deadline:
+            context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
         kept_as = getattr(start.exec, "as")
         if start.exec.keep and kept_as:
             self.c._kept.setdefault(start.machine, {})[kept_as] = command
@@ -2291,16 +2305,15 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                 except BaseException as error:
                     failures.append(error)
 
-            if limit:
-                worker = threading.Thread(target=compute, daemon=True)
-                worker.start()
-                worker.join(limit)
-                if worker.is_alive():
-                    context.abort(
-                        grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long"
-                    )
-            else:
-                compute()
+            worker = threading.Thread(target=compute, daemon=True)
+            worker.start()
+            while worker.is_alive() and context.is_active():
+                remaining = deadline - time.monotonic() if deadline is not None else None
+                if remaining is not None and remaining <= 0:
+                    context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
+                worker.join(min(0.2, remaining) if remaining is not None else 0.2)
+            if not context.is_active():
+                return
             if failures or not completed:
                 # Match untimed handler failures: fail the RPC, never synthesize
                 # an empty successful command result after a worker crashed.
@@ -2315,6 +2328,8 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         else:
             output, errors, code = self.c._default_exec(command, bytes(typed_in), machine)
             signal = None
+        if deadline is not None and time.monotonic() >= deadline:
+            context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
         written = self._written(
             {"output": output, "errors": errors, "code": code, "signal": signal},
             start.machine,

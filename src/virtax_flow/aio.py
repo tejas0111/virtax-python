@@ -1169,19 +1169,62 @@ class AsyncMachineOperations(_AsyncGroup):
                 )
                 made.append(placed)
                 made[-1] = await self.until(placed.id, "running", timeout=timeout)
-        except BaseException:
-            for one in made:
-                with suppress(VirtaxError):
-                    await self.stop(one.id)
-                with suppress(VirtaxError):
-                    await self.until(one.id, "stopped", timeout=60)
-                with suppress(VirtaxError):
-                    await self.remove(one.id, disks="all")
-            for disk in copies:
-                with suppress(VirtaxError):
-                    await self._client.disk.remove(disk)
-            with suppress(VirtaxError):
-                await self._client.point.remove(point.id)
+        except BaseException as setup_error:
+            async def cleanup() -> None:
+                failures: list[str] = []
+                retained = False
+                for one in made:
+                    for action in (
+                        lambda one=one: self.stop(one.id),
+                        lambda one=one: self.until(one.id, "stopped", timeout=60),
+                    ):
+                        try:
+                            await action()
+                        except VirtaxError as error:
+                            if error.code != "no-such-machine":
+                                failures.append(f"{one.id}: {error}")
+                    try:
+                        await self.remove(one.id, disks="all")
+                    except VirtaxError as error:
+                        if error.code != "no-such-machine":
+                            retained = True
+                            failures.append(f"remove {one.id}: {error}")
+                for disk in copies:
+                    try:
+                        await self._client.disk.remove(disk)
+                    except VirtaxError as error:
+                        if error.code != "no-such-disk":
+                            failures.append(f"remove {disk}: {error}")
+                if not retained:
+                    try:
+                        await self._client.point.remove(point.id)
+                    except VirtaxError as error:
+                        if error.code != "no-such-point":
+                            failures.append(f"remove {point.id}: {error}")
+                if failures:
+                    raise VirtaxError(Failure(
+                        "unavailable", "cleanup-incomplete", "; ".join(failures),
+                        {"machines": [one.id for one in made], "disks": copies,
+                         "points": [point.id]},
+                    ))
+
+            teardown = asyncio.create_task(cleanup())
+            cancelled: asyncio.CancelledError | None = None
+            while not teardown.done():
+                try:
+                    await asyncio.shield(teardown)
+                except asyncio.CancelledError as error:
+                    cancelled = error
+                except Exception:
+                    break
+            try:
+                teardown.result()
+            except BaseException as cleanup_error:
+                if cancelled is not None:
+                    raise cancelled from cleanup_error
+                raise setup_error from cleanup_error
+            if cancelled is not None:
+                raise cancelled from setup_error
             raise
         if point_out is not None:
             point_out.append(point)

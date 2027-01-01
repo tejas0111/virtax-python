@@ -30,7 +30,8 @@ def test_invalid_directory_one_failure(tmp_path, mode):
     empty.mkdir()
     for path in (tmp_path / "missing", CLI, empty):
         result = run(*mode, "--dir", path, "--json", report, "--explain")
-        assert result.returncode == 1 and not result.stderr
+        assert result.returncode == 1
+        assert result.stderr.strip() == f"FAIL: {json.loads(report.read_text())['failures']['--dir']}"
         data = json.loads(report.read_text())
         assert data["ok"] is False and data["checked"] == [] and data["build"] is None
         assert list(data["failures"]) == ["--dir"]
@@ -781,7 +782,7 @@ def test_concurrent_fleet_ack_ids(tmp_path, change, reason):
 
 
 @pytest.mark.parametrize("name", ["concurrent-orders.json.gz", "raw-run.log.gz"])
-@pytest.mark.parametrize("damage", ["truncated", "crc"])
+@pytest.mark.parametrize("damage", ["truncated", "crc", "length", "magic"])
 def test_rehashed_gzip_damage(tmp_path, name, damage):
     src = ROOT / "docs/demo/concurrent-2026-12-30"
     if not src.exists():
@@ -791,8 +792,12 @@ def test_rehashed_gzip_damage(tmp_path, name, damage):
     payload = bytearray(path.read_bytes())
     if damage == "truncated":
         del payload[-1:]
-    else:
+    elif damage == "crc":
         payload[-8] ^= 1
+    elif damage == "length":
+        payload[-4] ^= 1
+    else:
+        payload[0] ^= 1
     path.write_bytes(payload)
     _rehash_manifest(bundle, name)
     result = run("--concurrent", "--dir", bundle, "--explain")
@@ -1199,3 +1204,132 @@ def test_0127_bundle_manifest_bad_schema(tmp_path):
     (dst / "MANIFEST.json").write_text(json.dumps(manifest))
     result = verify(dst)
     assert "MANIFEST.json" in result["failures"]
+
+
+@pytest.mark.parametrize("mode", [(), ("--film",), ("--concurrent",)])
+@pytest.mark.parametrize("payload", ["[]", '"text"', "null"])
+def test_nonobject_manifest(tmp_path, mode, payload):
+    (tmp_path / "MANIFEST.json").write_text(payload)
+    validator = runpy.run_path(str(CLI))[
+        "verify_film" if mode == ("--film",) else
+        "verify_concurrent" if mode else "verify"
+    ]
+    result = validator(tmp_path)
+    assert not result["ok"]
+    assert "JSON must be an object" in result["failures"]["MANIFEST.json"]
+
+
+@pytest.mark.parametrize("mode", ["verify", "verify_film", "verify_concurrent"])
+def test_duplicate_manifest_keys(tmp_path, mode):
+    (tmp_path / "MANIFEST.json").write_text('{"schema":"wrong","schema":"last"}')
+    result = runpy.run_path(str(CLI))[mode](tmp_path)
+    assert not result["ok"]
+    assert "duplicate JSON key 'schema'" in result["failures"]["MANIFEST.json"]
+
+
+def _rehash_0127(directory):
+    (directory / "SHA256SUMS").write_text("".join(
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+        for path in sorted(directory.glob("*.json"))
+    ))
+
+
+@pytest.mark.parametrize("filename,field", [
+    ("conformance-0127.json", "build"),
+    ("live-transaction-0127.json", "status"),
+    ("live-transaction-0127.json", "parsed"),
+])
+def test_duplicate_semantic_fields_0127(tmp_path, filename, field):
+    directory = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    path = directory / filename
+    text = path.read_text()
+    # A conflicting first occurrence must not be hidden by the genuine last value.
+    text = text.replace(f'"{field}":', f'"{field}": null, "{field}":', 1)
+    path.write_text(text)
+    _rehash_0127(directory)
+    result = verify(directory)
+    assert not result["ok"], result
+    assert f"duplicate JSON key '{field}'" in str(result["failures"])
+
+
+def test_duplicate_tier_keys_cannot_be_hidden_before_parsed():
+    api = runpy.run_path(str(CLI))
+    with pytest.raises(ValueError, match="duplicate JSON key 'web'"):
+        api["parsed"](api["evidence_json"](
+            '{"web":"999\\n","web":"1\\n","db":"1\\n","cache":"1\\n"}'
+        ))
+
+
+def test_duplicate_legacy_report_keys(bundle):
+    path = bundle / "conformance.json"
+    path.write_text(path.read_text().replace('"build":', '"build":null,"build":', 1))
+    result = verify(bundle)
+    assert not result["ok"]
+    assert "duplicate JSON key 'build'" in result["failures"][path.name]
+
+
+def test_0127_escaping_symlink_with_genuine_content(tmp_path):
+    directory = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    path = directory / "conformance-0127.json"
+    outside = tmp_path / "outside.json"
+    path.rename(outside)
+    path.symlink_to(outside)
+    # Existing digests still match. Containment, not hash checking, must reject it.
+    result = verify(directory)
+    assert not result["ok"]
+    assert "symlink escapes bundle root: conformance-0127.json" in str(result["failures"])
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+def test_0127_manifest_paths_cannot_escape_root(tmp_path, absolute):
+    directory = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    outside = tmp_path / "outside.json"
+    outside.write_text("{}")
+    (directory / "MANIFEST.json").write_text(json.dumps({
+        "schema": "virtax-flow-evidence-manifest-v1", "build": "c4473dc9b62ba4b2",
+        "rules": 15, "files": {
+            str(outside) if absolute else "../outside.json": hashlib.sha256(outside.read_bytes()).hexdigest(),
+        },
+    }))
+    result = verify(directory)
+    assert not result["ok"]
+    assert "path escapes bundle root" in str(result["failures"])
+
+
+@pytest.mark.parametrize("filename", [
+    "conformance-0127.json", "live-transaction-0127.json",
+    "fleet-cut-0127.json", "fleet-recovery-0127.json",
+])
+@pytest.mark.parametrize("payload", ["[]", '"text"', "null"])
+def test_nonobject_0127_report(tmp_path, filename, payload):
+    directory = shutil.copytree(ROOT / "evidence/cluster-2026-12-31-0127", tmp_path / "bundle")
+    (directory / filename).write_text(payload)
+    _rehash_0127(directory)
+    result = verify(directory)
+    assert not result["ok"]
+    assert "JSON must be an object" in str(result["failures"])
+
+
+@pytest.mark.parametrize("mode", ["verify", "verify_film", "verify_concurrent"])
+@pytest.mark.parametrize("kind", ["file", "directory"])
+def test_bundle_rejects_escaping_symlinks(tmp_path, mode, kind):
+    directory = tmp_path / "bundle"
+    directory.mkdir()
+    outside = tmp_path / "outside"
+    if kind == "directory":
+        outside.mkdir()
+        (outside / "secret.json").write_text("{}")
+    else:
+        outside.write_text("{}")
+    (directory / "external").symlink_to(outside, target_is_directory=kind == "directory")
+    result = runpy.run_path(str(CLI))[mode](directory)
+    assert not result["ok"]
+    assert "symlink escapes bundle root" in str(result["failures"])
+
+
+@pytest.mark.parametrize("mode", [(), ("--film",), ("--concurrent",)])
+def test_traversal_to_nonexistent_directory_has_stderr(tmp_path, mode):
+    result = run(*mode, "--dir", tmp_path / "missing" / ".." / "also-missing")
+    assert result.returncode == 1
+    assert "--dir must point to an existing bundle directory" in result.stderr
+    assert "Traceback" not in result.stderr

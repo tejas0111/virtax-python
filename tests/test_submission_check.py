@@ -5,6 +5,9 @@ Tests verify the checker runs correctly and accepts the maintained public tree.
 
 from __future__ import annotations
 
+import gzip
+import hashlib
+import json
 import runpy
 import shutil
 import sys
@@ -84,6 +87,48 @@ class TestV11Artifacts:
         """The current v11 MANIFEST.json should exist at the checked path."""
         _MANIFEST = CHECKER["_MANIFEST"]
         assert _MANIFEST.exists(), f"{_MANIFEST} should exist"
+
+    @pytest.mark.parametrize("damage", ["crc", "duplicate", "nonobject", "symlink"])
+    def test_rejects_invalid_evidence_via_real_verifier(self, tmp_path, monkeypatch, damage):
+        """The submission gate inherits strict evidence parsing, not just hashes."""
+        scripts = tmp_path / "scripts"
+        scripts.mkdir()
+        shutil.copy2(ROOT / "scripts/verify_evidence.py", scripts)
+        relative = "docs/demo/concurrent-2026-12-30"
+        bundle = shutil.copytree(ROOT / relative, tmp_path / relative)
+        artifact = bundle / "concurrent-orders.json.gz"
+        if damage == "symlink":
+            outside = tmp_path / "outside.gz"
+            artifact.rename(outside)
+            artifact.symlink_to(outside)
+            expected = "symlink escapes bundle root"
+        else:
+            payload = bytearray(artifact.read_bytes())
+            if damage == "crc":
+                payload[-8] ^= 1
+                expected = "gzip"
+            elif damage == "duplicate":
+                text = gzip.decompress(payload).decode()
+                payload = gzip.compress(text.replace('"status":', '"status":null,"status":', 1).encode())
+                expected = "duplicate JSON key"
+            else:
+                payload = gzip.compress(b"null")
+                expected = "JSON must be an object"
+            artifact.write_bytes(payload)
+        manifest_path = bundle / "MANIFEST.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["files"][artifact.name] = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        manifest_path.write_text(json.dumps(manifest))
+        check = CHECKER["check_v11_artifacts"]
+        for name, value in {
+            "ROOT": tmp_path, "SCRIPTS": scripts, "_CONCURRENT_GZ": artifact,
+            "_RAW_GZ": bundle / "raw-run.log.gz", "_MANIFEST": manifest_path,
+        }.items():
+            monkeypatch.setitem(check.__globals__, name, value)
+        failures = check()
+        assert len(failures) == 1, failures
+        assert failures[0].startswith("VERIFIER FAIL (concurrent):")
+        assert expected in failures[0]
 
 
 class TestMediaSanity:

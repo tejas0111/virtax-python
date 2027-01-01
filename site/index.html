@@ -61,7 +61,7 @@
           <a href="assets/launch-film.mp4">Download the launch film</a>
         </video>
       </div>
-      <p class="film-caption">68-second walkthrough · Animated from a recorded run.</p>
+      <p class="film-caption">68-second walkthrough · Animated from a recorded run. Supplementary reconstruction, not live telemetry.</p>
       <p class="film-caption">Use fullscreen for terminal detail.</p>
       <p class="film-links"><a href="#film" id="play-proof" data-play="#film video">Watch the walkthrough</a><br><a href="#live-recording">Watch the actual cluster recording (1:49)</a></p>
       <details class="film-sources"><summary>Transcript and sources</summary><p><a href="assets/launch-film.vtt">English captions (VTT)</a> · <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/launch-film/REPORT.md">Sources and production report</a></p></details>
@@ -69,6 +69,18 @@
   </section>
 
 
+  <section class="compact-section" aria-labelledby="judge-route-title">
+    <p class="kicker">Judge route · existing evidence, not a fresh cut</p>
+    <h2 id="judge-route-title">Trace one order. Check the boundary.</h2>
+    <ol>
+      <li><strong>Saved evidence:</strong> <a href="proof-lab.html#trace">trace <code>run-00000278</code></a>. In the spaced control it was acknowledged, but absent from every repaired tier—even when all three reached 276 rows.</li>
+      <li><strong>Saved evidence:</strong> <a href="#result">run the concurrent verifier</a>: 41,984 pre-cut acknowledgments retained, then 64 fresh writes accepted. Protection ends at admission closing, not cut return. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/VERIFICATION.md#why-hashes-are-not-enough">Try the offline rehashed negative control</a>.</li>
+      <li><strong>Separate saved evidence:</strong> <a href="#coordinator-recovery">inspect three coordinator kill stages</a> from 28 Dec, with explicit operator recovery and repeat recovery.</li>
+      <li><strong>Actual recording:</strong> <a href="assets/live-fleet-0125.mp4">watch the 1:49 execution</a> from a separate 29 Dec run. The 68-second reconstructed walkthrough is supplementary.</li>
+    </ol>
+    <p class="scope-line">Not one continuous execution. Local protocol demos are simulations. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/VERIFICATION.md#run-version-and-claim-provenance">Canonical run/version/media and claim provenance ↗</a></p>
+    <p class="scope-line"><strong>Compatibility:</strong> latest tested server is 0.1.27 / rules 15; newer upstream 0.1.30 / rules 16 is unvalidated here, and the capacity guard fails closed. Historic evidence is not deployment advice. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">Read upgrade boundaries ↗</a></p>
+  </section>
   <section class="recorded-result" aria-labelledby="recorded-title">
     <div class="section-heading"><div><p class="kicker">Recorded SQLite restore · 30 Dec 2026</p><h2 id="recorded-title">Matching rows. Accounted-for orders.</h2></div><a href="assets/v11-proof-chart.svg">View all five trials ↗</a></div>
     <p class="result-context">Stages of one recorded workload, not a normalized benchmark. Rows are shown as web / cache / database.</p>
@@ -138,10 +150,17 @@ raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre></
     <div><p class="kicker">Why virtax?</p><h2>Restore the process, not just its files.</h2><p>Memory points, copied disks and resumed machines let you continue from a running state. Separate live checks on 28 Dec 2026 demonstrated both paths:</p></div>
     <div class="continuity-results"><p><strong>A restored live-process fork accepted its next order over TCP.</strong><br>Order 209 accepted; all three ledgers matched. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/fork-continue-live.json">Inspect the process-fork result ↗</a></p><p><strong>An established TCP session continued on the restored fork.</strong><br>Contiguous acknowledgments 171 → 183. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-28-0125/session-continue-live.json">Inspect the same-session result ↗</a></p><p class="scope-line">Separate single-worker checks, not the 30 Dec SQLite run or a general guarantee that connections survive every restore.</p></div>
   </section>
-  <section class="release-proof compact-section" aria-label="Latest release verification">
+  <section id="coordinator-recovery" class="release-proof compact-section" aria-labelledby="recovery-title">
+    <p class="kicker">Separate saved recovery evidence · 28 Dec · 0.1.25 / rules 13</p>
+    <h2 id="recovery-title">Recover an interrupted coordinator.</h2>
+    <p>First Quiesce acknowledgment → <code>preparing</code>; first journaled point → <code>capturing</code>; first Resume acknowledgment with all points ready → <code>resuming</code>.</p>
+    <p>Each recorded <code>child_returncode=-9</code>, recovered and repeat-recovered status, <code>writers_advanced=true</code>, <code>guests_idle=true</code>, <code>unrelated_point_preserved=true</code>, <code>cleanup_ok=true</code> and <code>cleanup_errors=[]</code>.</p>
+    <p class="scope-line">Explicit operator invocation—not automatic failover, host power-loss proof or the concurrent SQLite run. Full-drill durations are not RTO. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#recover-after-a-coordinator-crash">Recovery table, JSON, tests and invocation ↗</a></p>
+  </section>
+  <section class="release-proof compact-section" aria-label="Latest tested release verification">
     <p class="kicker">Separate live checks · 31 Dec 2026 · virtax 0.1.27 / rules 15</p>
     <p><strong>The latest tested release (0.1.27 / rules 15) passed all 13 conformance checks and restored matching transaction data.</strong> The coordinator recovered in all three failure drills.</p>
-    <details><summary>Latest release: four-report evidence bundle</summary><p>64 orders before the cut → 66 restored rows per tier → next order 67 accepted. Fleet Cut consistent. One worker; a separate experiment, not an eight-client concurrent rerun. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-31-0127/README">Read all four reports</a>.</p></details>
+    <details><summary>Latest tested release: four-report evidence bundle</summary><p>64 orders before the cut → 66 restored rows per tier → next order 67 accepted. Fleet Cut consistent. One worker; a separate experiment, not an eight-client concurrent rerun. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-31-0127/README">Read all four reports</a>.</p></details>
   </section>
   <details id="live-recording" class="recording-details"><summary>Watch the actual cluster recording (1:49) · 29 Dec separate run</summary><section class="film-section">
     <div class="film-head">

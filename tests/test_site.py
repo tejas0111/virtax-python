@@ -335,9 +335,21 @@ def test_current_launch_film_labels_describe_recorded_evidence():
     assert "not capture-time corruption or superiority" in index
     assert "provides the capture-time evidence" not in index
     assert "not isolated capture-time consistency" in index
-    assert "Latest release: four-report evidence bundle" in index
+    assert "Latest tested release: four-report evidence bundle" in index
     assert "0.1.27 / rules 15" in index
     assert 'id="live-recording"' in index
+
+
+def test_judge_route_links_separate_saved_proof_and_compatibility():
+    index = (ROOT / "site/index.html").read_text()
+    route = index.split('id="judge-route-title"', 1)[1].split("</section>", 1)[0]
+    for text in (
+        "run-00000278", "proof-lab.html#trace", "Saved evidence:",
+        "41,984", "64 fresh writes", "#coordinator-recovery",
+        "Actual recording:", "separate 29 Dec run", "Not one continuous execution",
+        "#run-version-and-claim-provenance", "0.1.30 / rules 16 is unvalidated",
+    ):
+        assert text in route
 
 
 def test_polished_site_navigation_credit_and_scope():
