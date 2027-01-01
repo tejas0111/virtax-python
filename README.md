@@ -201,7 +201,7 @@ It requires Node, Chromium, FFmpeg and the dependencies documented in the
 It uses the pinned captures and supplied score; it does not rerun the cluster.
 `make video-legacy` is only for the historical Pillow films, not the promoted walkthrough.
 
-[Recorded CI run 53112026938](https://github.com/tejas0111/virtax-python/actions/runs/53112026938), commit `750cfc9`: **1,520 collected**; Python 3.10–3.11: **1,512 passed, 7 skipped, 1 xfailed**; Python 3.12–3.13: **1,511 passed, 8 skipped, 1 xfailed**. All jobs succeeded, including packaging; ruff and mypy were clean. The additional 3.12–3.13 skip was a headless Chromium timeout, not a passing browser check. These are historical CI results, not a claim about every subsequent checkout. [Verification details](docs/VERIFICATION.md).
+[Recorded CI run 53148802091](https://github.com/tejas0111/virtax-python/actions/runs/53148802091), commit `00c1d02`: **1,601 collected**; Python 3.10–3.11: **1,594 passed, 7 skipped**; Python 3.12–3.13: **1,593 passed, 8 skipped**. All jobs succeeded, including packaging; ruff and mypy were clean. The additional 3.12–3.13 skip was a headless Chromium timeout, not a passing browser check. These are historical CI results, not a claim about every subsequent checkout. [Verification details](docs/VERIFICATION.md).
 
 ## Authors and credits
 

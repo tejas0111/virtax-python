@@ -124,12 +124,12 @@ official Python SDK wheels:
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the
   official 0.1.23+ SDK model has (capacity already handled point `doubtful`
   blockers from the raw proto).
-- **Full test suite:** [CI run 53112026938](https://github.com/tejas0111/virtax-python/actions/runs/53112026938),
-  commit `750cfc9`, with `virtax==0.1.27` installed: **1,520 collected;
-  Python 3.10: 1,512 passed, 7 skipped, 1 xfailed in 202.66 s;
-  Python 3.11: 1,512 passed, 7 skipped, 1 xfailed in 242.90 s;
-  Python 3.12: 1,511 passed, 8 skipped, 1 xfailed in 232.65 s;
-  Python 3.13: 1,511 passed, 8 skipped, 1 xfailed in 198.63 s;
+- **Full test suite:** [CI run 53148802091](https://github.com/tejas0111/virtax-python/actions/runs/53148802091),
+  commit `00c1d02`, with `virtax==0.1.27` installed: **1,601 collected;
+  Python 3.10: 1,594 passed, 7 skipped in 217.03 s;
+  Python 3.11: 1,594 passed, 7 skipped in 239.98 s;
+  Python 3.12: 1,593 passed, 8 skipped in 178.46 s;
+  Python 3.13: 1,593 passed, 8 skipped in 221.23 s;
   all jobs succeeded; ruff and mypy clean**. The extra skip on 3.12–3.13 is
   the headless Chromium DOM check timing out, not a passing browser check.
 
