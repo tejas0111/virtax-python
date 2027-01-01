@@ -44,6 +44,9 @@
   color: var(--ink); cursor: pointer; min-height: 44px;
 }
 .btn:hover { background: #ece7dc; }
+.replay-page :disabled { opacity: 0.55; cursor: not-allowed; }
+#load-status { font-size: 14px; margin: 10px 0 0; }
+#retry { margin-top: 10px; }
 .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--paper); }
 .btn-primary:hover { background: var(--ink); border-color: var(--ink); }
 .speed, .scrub {

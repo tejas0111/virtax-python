@@ -50,28 +50,30 @@
   <section class="replay-controls" aria-label="Playback controls">
     <div class="step-tabs" id="step-tabs" role="tablist" aria-label="Recorded steps"></div>
     <div class="transport">
-      <button type="button" id="prev" class="btn" aria-label="Previous step">&larr;</button>
-      <button type="button" id="play" class="btn btn-primary" aria-label="Play or pause">Play</button>
-      <button type="button" id="next" class="btn" aria-label="Next step">&rarr;</button>
+      <button type="button" id="prev" class="btn" aria-label="Previous step" disabled aria-disabled="true">&larr;</button>
+      <button type="button" id="play" class="btn btn-primary" aria-label="Play or pause" disabled aria-disabled="true">Play</button>
+      <button type="button" id="next" class="btn" aria-label="Next step" disabled aria-disabled="true">&rarr;</button>
       <label class="speed">Speed
-        <select id="speed">
+        <select id="speed" disabled aria-disabled="true">
           <option value="5000">1&times;</option>
           <option value="2800" selected>2&times;</option>
           <option value="1400">4&times;</option>
         </select>
       </label>
       <label class="scrub">Step
-        <input type="range" id="scrub" min="1" max="6" value="1">
+        <input type="range" id="scrub" min="1" max="6" value="1" disabled aria-disabled="true">
         <output id="scrub-out">1 / 6</output>
       </label>
     </div>
+    <p id="load-status" role="status" aria-live="polite" aria-atomic="true">Loading recording… Playback is unavailable until it loads.</p>
+    <button type="button" id="retry" class="btn" hidden>Retry loading recording</button>
   </section>
 
   <section class="replay-grid" id="replay-grid" role="tabpanel" aria-labelledby="step-title">
     <div class="column main-col">
       <div class="panel-head">
         <span class="step-index" id="step-index">01 / 06</span>
-        <h2 id="step-title">A running machine</h2>
+        <h2 id="step-title">Loading the recording…</h2>
       </div>
       <p class="step-narration" id="step-narration"></p>
       <div class="call-line" id="step-call"></div>
@@ -101,7 +103,7 @@
             <span class="kicker">Recorded events &middot; dashed links inferred</span>
             <h3>Control-plane event graph</h3>
           </div>
-          <label class="toggle"><input type="checkbox" id="show-removed"> show removed</label>
+          <label class="toggle"><input type="checkbox" id="show-removed" disabled aria-disabled="true"> show removed</label>
         </div>
         <div class="dag-scroll">
           <svg id="dag" viewBox="0 0 680 460" role="group" aria-label="Interactive graph of machines, points, disks, networks and ports created so far"></svg>
