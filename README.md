@@ -177,7 +177,7 @@ python3 -B scripts/check_submission.py
 ./scripts/check.sh
 ```
 
-[Recorded CI run 53047092965](https://github.com/tejas0111/virtax-python/actions/runs/53047092965), commit `1a540cd`: **1,517 collected**; Python 3.10–3.11: **1,510 passed, 6 skipped, 1 xfailed**; Python 3.12–3.13: **1,509 passed, 7 skipped, 1 xfailed**. All jobs succeeded, including packaging; ruff and mypy were clean. The additional 3.12–3.13 skip was a headless Chromium timeout, not a passing browser check. These are historical CI results, not a claim about every subsequent checkout. [Verification details](docs/VERIFICATION.md).
+[Recorded CI run 53112026938](https://github.com/tejas0111/virtax-python/actions/runs/53112026938), commit `750cfc9`: **1,520 collected**; Python 3.10–3.11: **1,512 passed, 7 skipped, 1 xfailed**; Python 3.12–3.13: **1,511 passed, 8 skipped, 1 xfailed**. All jobs succeeded, including packaging; ruff and mypy were clean. The additional 3.12–3.13 skip was a headless Chromium timeout, not a passing browser check. These are historical CI results, not a claim about every subsequent checkout. [Verification details](docs/VERIFICATION.md).
 
 ## Authors and credits
 

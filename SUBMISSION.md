@@ -62,8 +62,8 @@ replayed successfully. [Protocol and results](docs/FLEET_CUT.md#recover-after-a-
 
 **Compatibility and tests:** 30/30 descriptors agree with official virtax 0.1.27;
 27/27 fake-plane dual-SDK semantic checks agree. Recorded
-[CI run 53047092965](https://github.com/tejas0111/virtax-python/actions/runs/53047092965)
-collected 1,517 tests and passed all jobs, including packaging. Version-specific
+[CI run 53112026938](https://github.com/tejas0111/virtax-python/actions/runs/53112026938)
+collected 1,520 tests and passed all jobs, including packaging. Version-specific
 skips and full counts are in the [README](README.md#tests).
 
 ## Reproduce
