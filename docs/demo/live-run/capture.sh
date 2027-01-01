@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Capture a real terminal session to docs/demo/live-run/raw-capture.mp4.
+# Generated raw video is ignored by git; the historical capture is not retained.
 # Run from /data/home/virtax-hackathon.
 set -euo pipefail
 
@@ -7,6 +8,7 @@ BASE=/data/home/virtax-hackathon/docs/demo/live-run
 DISP=:99
 RAW="$BASE/raw-capture.mp4"
 LOG="$BASE/capture.log"
+mkdir -p "$BASE"
 : > "$LOG"
 
 cleanup() {

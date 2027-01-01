@@ -343,9 +343,11 @@ as the earlier 24-JSON run.
   total: independent 1.423 s (p95 1.663 s), Fleet Cut 2.220 s (p95 2.378 s).
 - **Guest hooks/state:** `guest-hooks` and `guest-hooks-commands` verified;
   `state-fidelity` and `state-fidelity-server` identical.
-- **Caveats unchanged:** the 0.1.25 archive recording (live-run.mp4 replaced) still shows the
-  single-guest transaction passed and recovery failed with `wrong-phase` at
-  01:43 (archive only; the three recovered SIGKILL drills are a separate run).
+- **Caveats unchanged:** the [26 Dec 0.1.21 archive notes](demo/live-run/REPORT.md)
+  document a passed single-guest transaction and failed recovery with
+  `wrong-phase` at 01:43. The raw capture and edited export are no longer
+  retained in this checkout; the transcript and separate-run JSON records remain
+  (the three recovered SIGKILL drills are a separate run).
   The rules-13 capacity gate reports a conservative shared-layer bound rather
   than an exact cluster fit; the 26 Dec rules-10 capacity result stays pinned
   alongside the latest rules-13 measurement.

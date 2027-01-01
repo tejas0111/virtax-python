@@ -779,6 +779,12 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
     from .fleet import _demo_journal, fleet_cut, recover_fleet_cut, validate_options
     from .guest_service import validate_participants
 
+    if not args.simulate and args.recover is None and not args.machines:
+        print(
+            "fleet-cut  FAIL  supply --machines with --api or VIRTAX_API for a live cut, "
+            "or use --simulate for the fenced demo"
+        )
+        return 2
     ok, target = _choose_target(args.api, args.simulate, "fleet-cut")
     if not ok:
         return 2
@@ -791,7 +797,12 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
             raise ValueError("--recover excludes --journal, --machines and --simulate")
         if args.cleanup_points and args.recover is None:
             raise ValueError("--cleanup-points requires --recover")
-        if args.checkpoint_only and (args.recover is not None or args.simulate):
+        if args.checkpoint_only and args.simulate:
+            raise ValueError(
+                "--checkpoint-only cannot be combined with --simulate; "
+                "omit --checkpoint-only to run the fenced demo"
+            )
+        if args.checkpoint_only and args.recover is not None:
             raise ValueError("--checkpoint-only is for a new live cut only")
         journal = args.recover if args.recover is not None else args.journal
         if (
@@ -813,8 +824,6 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
             backend = {"simulated": True, "build": "virtax-fake", "endpoint": "fake"}
             print(f"independent captures: {torn}; fleet cut: {frozen}; resumed: {live}")
         else:
-            if args.recover is None and not args.machines:
-                raise ValueError("--machines is required")
             if args.machines:
                 machines = validate_participants([mid.strip() for mid in args.machines.split(",")])
             with Client(target, timeout=args.timeout) as client:

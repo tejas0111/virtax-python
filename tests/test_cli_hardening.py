@@ -1,5 +1,7 @@
 import importlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,6 +17,47 @@ SCENARIOS = {
     "horizon": "examples/horizon-rollback.json",
 }
 ORDER = "A.read,A.commit,B.read,B.commit"
+
+
+def test_fleet_cut_missing_machines_explains_usage_before_connect(monkeypatch, capsys):
+    monkeypatch.delenv("VIRTAX_API", raising=False)
+    with patch("virtax_flow.__main__.Client") as factory:
+        for options in ([], ["--api", "external"]):
+            assert main(["fleet-cut", *options]) == 2
+            output = capsys.readouterr().out
+            assert "--machines" in output and "--simulate" in output
+            assert "Traceback" not in output
+        factory.assert_not_called()
+
+
+def test_fleet_cut_checkpoint_only_simulation_explains_alternative(capsys):
+    with patch("virtax_flow.__main__.Client") as factory:
+        assert main(["fleet-cut", "--checkpoint-only", "--simulate"]) == 2
+        output = capsys.readouterr().out
+        assert "omit --checkpoint-only" in output
+        assert "fenced demo" in output
+        factory.assert_not_called()
+
+
+def test_certify_invalid_id_is_graceful_and_nonzero(capsys):
+    with patch("virtax_flow.__main__.Client") as factory:
+        assert main(["certify", "bad", "--api", "external"]) == 2
+        output = capsys.readouterr().out
+        assert "certify  FAIL" in output and "not a point id" in output
+        assert "Traceback" not in output
+        assert not factory.return_value.point.mock_calls
+        assert not factory.return_value.disk.mock_calls
+        assert not factory.return_value.machine.mock_calls
+
+
+def test_certify_module_rejects_invalid_id_without_traceback():
+    result = subprocess.run(
+        [sys.executable, "-m", "virtax_flow.certify", "bad"],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "invalid point value" in result.stderr
+    assert "Traceback" not in result.stdout + result.stderr
 
 
 def test_simulate_ignores_inherited_endpoint(monkeypatch):

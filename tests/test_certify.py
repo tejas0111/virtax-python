@@ -12,6 +12,7 @@ import pytest
 
 from virtax_flow.certify import CertifyVerdict, certify_point, certify_points
 from virtax_flow.client import Client
+from virtax_flow.ids import InvalidId
 from virtax_flow.testing import Control
 
 
@@ -27,6 +28,32 @@ def client(cluster):
     """Provide a test client connected to the fake."""
     with Client(cluster.endpoint, "test") as c:
         yield c
+
+
+def test_certify_rejects_empty_candidates_before_setup(client, monkeypatch):
+    def unexpected_get(*args, **kwargs):
+        pytest.fail("empty candidates must not reach point setup")
+
+    monkeypatch.setattr(client.point, "get", unexpected_get)
+    with pytest.raises(ValueError, match="point_ids must contain at least one point"):
+        certify_points(client, point_ids=[])
+
+
+@pytest.mark.parametrize("invalid", ["bad", "", "   ", "pnt_", "mch_example", None, 42])
+def test_certify_validates_all_ids_before_creating_resources(client, monkeypatch, invalid):
+    point = _detached_point(client)
+    before = {d.id for d in client.disk.list()}
+
+    def unexpected_setup(*args, **kwargs):
+        pytest.fail("all candidate IDs must be validated before setup")
+
+    monkeypatch.setattr(client.point, "get", unexpected_setup)
+    monkeypatch.setattr(client.disk, "copy", unexpected_setup)
+    monkeypatch.setattr(client.machine, "create", unexpected_setup)
+    with pytest.raises(InvalidId, match="not a point id"):
+        certify_points(client, point_ids=[point.id, invalid])
+    assert client.machine.list() == []
+    assert {d.id for d in client.disk.list()} == before
 
 
 def test_certify_structural_shape(client, cluster):

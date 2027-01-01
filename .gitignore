@@ -21,6 +21,8 @@ vendor/
 .coverage
 docs/demo/voice/
 docs/demo/virtax-python-silent.mp4
+# Regenerated historical terminal capture; not retained in the checkout.
+docs/demo/live-run/raw-capture.mp4
 docs/demo/film/score.wav
 docs/demo/film/*-audio.m4a
 docs/demo/film/voice/

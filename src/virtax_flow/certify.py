@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from . import ids
 from .client import Client
 from .errors import MissingError
 from .testing import Control
@@ -228,7 +229,15 @@ def certify_points(
     Returns a CertifyResult with overall cut_id, per-candidate verdicts,
     elapsed seconds, and whether cleanup succeeded (never deletes
     caller-supplied source points).
+
+    Raises ValueError for an empty candidate list or malformed point IDs,
+    before looking up any points or creating resources.
     """
+    if not point_ids:
+        raise ValueError("point_ids must contain at least one point")
+    for point_id in point_ids:
+        ids.point(point_id)
+
     started = time.monotonic()
     verdicts: list[CertifyVerdict] = []
     cleanup_ok = True
@@ -402,6 +411,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "points",
         nargs="+",
+        type=ids.point,
         help="Point IDs to certify",
     )
     parser.add_argument(
