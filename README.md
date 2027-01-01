@@ -181,6 +181,8 @@ python3 -B scripts/check_submission.py
 
 ## Authors and credits
 
+All virtax-flow-specific code, tests, docs, site, films and evidence in this repository were created by Tejas during the hackathon. The upstream virtax platform, official SDK and proto definitions are prior work used as dependencies.
+
 **Built by Tejas ([@tejas0111](https://github.com/tejas0111)).** Thanks to [boxd-sh/virtax](https://github.com/boxd-sh/virtax) for the platform, official SDK and upstream protos. This project adds Python workflows, a typed sync/async client, a fake control plane, tests, docs and evidence tooling; no virtax source was changed. Individual fork and rollback workflows have prior art; no world-first or head-to-head superiority claim is made.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Public submission summary](SUBMISSION.md)

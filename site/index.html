@@ -130,7 +130,7 @@ raw-run.log: 13 progress events agree with concurrent-orders.json</code></pre></
       <li><span>03</span><h3>Resume safely</h3><p>Release the fence. A durable journal lets the coordinator reconcile interrupted cuts.</p></li>
     </ol>
     <div id="proof" class="boundary-note"><strong>Which orders survive?</strong> The protected boundary is admission closing at Quiesce—not the cut call returning. Your application must enforce the fence. Writes accepted after Resume can be rolled back on restore. Without a working fence, <code>consistent</code> certifies only the RPC protocol. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FENCE_ADAPTER.md">Integrate the application fence ↗</a></div>
-    <p class="secondary-links"><a href="fleet.html">Step through Fleet Cut <span class="sim-label">(recorded simulation · no live cluster)</span></a> · <a href="docs.html">Read the integration guide</a></p>
+    <p class="secondary-links"><a href="fleet.html">Step through Fleet Cut <span class="sim-label">(recorded simulation · no live cluster)</span></a> · <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/INTEGRATION.md">Read the integration recipe</a></p>
   </section>
   <section id="why" class="why-virtax compact-section">
     <div><p class="kicker">Why virtax?</p><h2>Restore the process, not just its files.</h2><p>Memory points, copied disks and resumed machines let you continue from a running state. Separate live checks on 28 Dec 2026 demonstrated both paths:</p></div>

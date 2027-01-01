@@ -124,6 +124,8 @@ execution; use the walkthrough to understand the result.
 
 ## Credits and license
 
+All virtax-flow-specific code, tests, docs, site, films and evidence in this repository were created by Tejas during the hackathon. The upstream virtax platform, official SDK and proto definitions are prior work used as dependencies; individual fork/rollback workflows have prior art.
+
 Built by Tejas ([@tejas0111](https://github.com/tejas0111)). Built on
 [boxd-sh/virtax](https://github.com/boxd-sh/virtax); upstream protos and official
 SDK are credited in [proto/README.md](proto/README.md). Apache-2.0; see [LICENSE](LICENSE).
