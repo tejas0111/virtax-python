@@ -7,6 +7,7 @@ from virtax_flow import connect
 from virtax_flow.__main__ import main
 from virtax_flow.guest_service import HOOK_BEFORE_CAPTURE, GuestServiceCore
 from virtax_flow.hooks import register_simulated_service, verify_guest_hooks
+from virtax_flow.state import GUEST_SERVICE, compare_states, inspect_state
 from virtax_flow.testing import Control
 
 
@@ -35,6 +36,26 @@ def test_lifecycle_and_fork_hash(service):
         "/missing": "MISSING",
     }
     assert report.cleanup_ok and inventory(service) == before
+
+
+def test_simulated_inspection_has_complete_deterministic_agent_schema(service):
+    boot = service.image.oci("python:3.13-slim")
+    machine = service.machine.create(boot.id, services=[(GUEST_SERVICE, {})], wait=True)
+    service.machine.fs.write(machine.id, "/proof", b"synthetic")
+    before = inspect_state(service, machine.id, ["/proof", "/missing"], transport="guest")
+    after = inspect_state(service, machine.id, ["/proof", "/missing"], transport="guest")
+    assert before.to_dict() == after.to_dict()
+    assert before.hostname == "simulated-guest" and before.boot_id == "simulated-boot"
+    assert before.processes == ({
+        "pid": 1, "comm": "sleep", "state": "S", "ppid": 0,
+        "rss_kb": 1024, "kernel": False,
+    },)
+    assert before.sockets == ()
+    assert before.memory["rss_kb"] == sum(p["rss_kb"] for p in before.processes)
+    assert before.files == {
+        "/proof": hashlib.sha256(b"synthetic").hexdigest(), "/missing": "MISSING",
+    }
+    assert compare_states(before, after).identical
 
 
 def test_started_configure_does_not_prove_config_update(service, monkeypatch):

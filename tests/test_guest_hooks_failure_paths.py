@@ -105,23 +105,28 @@ def test_hooks_rpc_deadline_reaches_grpc(service, monkeypatch, stall_at):
     original = GuestServiceCore.call
     calls = 0
     release = threading.Event()
+    stalled = threading.Event()
 
     def stall(self, method, payload, **kwargs):
         nonlocal calls
         calls += 1
         if calls >= stall_at:
+            stalled.set()
             release.wait(40)
         return original(self, method, payload, **kwargs)
 
     monkeypatch.setattr(GuestServiceCore, "call", stall)
     started = time.monotonic()
     try:
-        # Generous deadline: the first in-memory RPCs must complete even
-        # under heavy host load before the stalled call is reached; the stalled
-        # call itself is still cut off by the RPC deadline (not the 40 s wait).
-        report = verify_guest_hooks(service, timeout=8.0)
-        assert time.monotonic() - started < 30.0
+        # Allow slow CI setup to reach the selected RPC. The fifth Hooks call
+        # follows Inspect, so incomplete state evidence must not abort first.
+        # Returning before release (and the 40 s server wait) proves that the
+        # RPC deadline, not the handler finishing, unblocked verification.
+        report = verify_guest_hooks(service, timeout=20.0)
+        assert time.monotonic() - started < 35.0
+        assert stalled.is_set() and not release.is_set()
         assert calls >= stall_at
         assert report.status == "failed" and report.cleanup_ok and report.errors
+        assert any("timed-out" in error or "deadline" in error for error in report.errors)
     finally:
         release.set()

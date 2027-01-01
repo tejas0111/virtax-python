@@ -324,7 +324,23 @@ def register_simulated_service(cluster) -> None:
             files = cluster.files(self.machine)
             hashes = {p: hashlib.sha256(files[p.encode()]).hexdigest() if p.encode() in files
                       else "MISSING" for p in paths}
-            return json.dumps({"schema": 1, "files": hashes}).encode()
+            # Synthetic observations, not host /proc evidence. Keep the full
+            # agent schema so simulations exercise the same strict validator
+            # as real guests without reading the host's processes or memory.
+            return json.dumps({
+                "schema": 1,
+                "hostname": "simulated-guest",
+                "boot_id": "simulated-boot",
+                "processes": [{
+                    "pid": 1, "comm": "sleep", "state": "S", "ppid": 0,
+                    "rss_kb": 1024, "kernel": False,
+                }],
+                "sockets": [],
+                "memory": {
+                    "mem_total_kb": 65536, "mem_available_kb": 64512, "rss_kb": 1024,
+                },
+                "files": hashes,
+            }).encode()
 
     cluster.define_guest_service(GUEST_SERVICE, hooks=_HOOKS)
     cluster.register_guest_service(GUEST_SERVICE, SimulatedCore(GUEST_SERVICE))
