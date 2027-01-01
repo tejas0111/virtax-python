@@ -94,7 +94,8 @@ python3 examples/fleet_cut.py
 python3 -m venv .venv &amp;&amp; . .venv/bin/activate
 pip install -e ".[dev]"</code></pre>
 <details class="docs-archive"><summary>Recorded results, historical runs and CI matrix</summary>
-      <p><strong>Latest release · 31 Dec · 0.1.27 / rules 15:</strong> all 13 conformance checks passed; restored transaction data matched (64 orders before the cut, 66 restored rows/tier, next order 67 accepted). Fleet Cut was consistent, and the coordinator recovered in all three failure drills. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-31-0127/README">Four-report evidence bundle</a>. Separate one-worker evidence, not an eight-client concurrent rerun.</p>
+      <p><strong>Latest tested release · 31 Dec · 0.1.27 / rules 15:</strong> all 13 conformance checks passed; restored transaction data matched (64 orders before the cut, 66 restored rows/tier, next order 67 accepted). Fleet Cut was consistent, and the coordinator recovered in all three failure drills. <a href="https://github.com/tejas0111/virtax-python/blob/main/evidence/cluster-2026-12-31-0127/README">Four-report evidence bundle</a>. Separate one-worker evidence, not an eight-client concurrent rerun.</p>
+      <p>Newer upstream releases through <strong>0.1.30 / rules 16</strong> exist but are not validated here. Source/protobuf parity remains pinned to 0.1.27; the capacity gate fails closed on rules 16. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/UPGRADE_NOTES.md">Compatibility and upstream security/restore changes</a>.</p>
       <p><strong>Benchmark caveat:</strong> independent-arm restored forks can advance before first read while Fleet Cut forks wait fenced. The 4/10 vs 0/10 comparison describes these procedures, not capture-time corruption or superiority. <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/FLEET_CUT.md#paired-live-benchmark">Methodology</a>.</p>
       <p><strong>30 Dec 2026 · concurrent SQLite run.</strong> All five immediate checkpoint pairs diverged. In the spaced trial, replay restored web and cache to db’s 276 rows but could not recover 4 of 154 window orders missing from db. Fleet Cut retained all 41,984 pre-cut acknowledgments among 42,112 matching rows per tier. Fresh servers accepted 64 more orders, leaving 42,176 matching rows.</p>
       <p class="cta cta-row"><a class="solid" href="proof-lab.html">Explore the recorded run</a></p>
@@ -314,12 +315,22 @@ with control() as cluster:                       # on a cluster: delete this blo
         running processes, not a reboot.</p>
 
       <h2>Now try several changes at once</h2>
-      <pre tabindex="0" role="region" aria-label="Try several changes"><code>with virtax_flow.explore(client, machine.id, {
-    "a": ["sh", "-c", "migrate --variant a"],
-    "b": ["sh", "-c", "migrate --variant b"],
-}) as run:
-    for outcome in run.outcomes:
-        print(outcome.plan, outcome.ok, outcome.seconds)</code></pre>
+      <p>This standalone simulation creates a fresh fake client and machine; the
+        previous block has already closed its client and fake server. The
+        <code>migrate</code> commands are application-specific placeholders, not
+        installed programs or a migration test on real VMs.</p>
+      <pre tabindex="0" role="region" aria-label="Try several changes"><code>import virtax_flow
+from virtax_flow.testing import control
+
+with control() as cluster:
+    with virtax_flow.connect(cluster.endpoint, api_key="demo") as client:
+        machine = client.machine.create(client.image.oci("busybox").id, wait=True)
+        with virtax_flow.explore(client, machine.id, {
+            "a": ["sh", "-c", "migrate --variant a"],
+            "b": ["sh", "-c", "migrate --variant b"],
+        }) as run:
+            for outcome in run.outcomes:
+                print(outcome.plan, outcome.ok, outcome.seconds)</code></pre>
       <p>Compare results before the block removes the branches. For persistent port
         routing, promote a branch with <code>canary()</code>.</p>
     </section>
