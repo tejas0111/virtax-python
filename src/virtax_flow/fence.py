@@ -467,13 +467,14 @@ class AdmissionFence:
         remaining = max(0.0, target - time.monotonic())
         if remaining <= 0:
             return FlushResult(ok=False, error="flush timeout")
-        result: dict[str, Any] = {"value": None, "error": None}
+        result: dict[str, Any] = {"value": None, "error": None, "completed": False}
 
         def worker() -> None:
             try:
                 result["value"] = cb()
-            except Exception as error:  # never raise out of the fence
-                result["error"] = str(error)
+                result["completed"] = True
+            except BaseException as error:  # worker interruption is not durable completion
+                result["error"] = f"{type(error).__name__}: {error}"
 
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
@@ -482,6 +483,8 @@ class AdmissionFence:
             return FlushResult(ok=False, error="flush timeout")
         if result["error"] is not None:
             return FlushResult(ok=False, error=result["error"])
+        if not result["completed"]:
+            return FlushResult(ok=False, error="flush worker did not complete")
         value = result["value"]
         if value is False:
             return FlushResult(ok=False, error="flush returned false")

@@ -9,7 +9,7 @@ still matched at **42,176** rows per tier. This was a single-worker virtax **0.1
 0.1.27 server. The client matches the official **0.1.27** SDK (30/30 protobuf
 descriptors, 27/27 semantic checks on the fake control plane).
 
-**Separate latest-release proof — [31 Dec 0.1.27 / rules 15](../evidence/cluster-2026-12-31-0127/README):** conformance 13/13; live transaction consistent (64 pre-orders, 66 restored rows/tier, next order 67); Fleet Cut consistent; three recovery drills recovered. Strict four-report bundle, not an eight-client concurrent rerun.
+**Separate latest-tested release proof — [31 Dec 0.1.27 / rules 15](../evidence/cluster-2026-12-31-0127/README):** conformance 13/13; live transaction consistent (64 pre-orders, 66 restored rows/tier, next order 67); Fleet Cut consistent; three recovery drills recovered. Strict four-report bundle, not an eight-client concurrent rerun. Newer upstream releases through 0.1.30/rules 16 are unvalidated here; see [upgrade notes](UPGRADE_NOTES.md).
 
 **Benchmark caveat:** independent-arm restored forks can advance before first read while Fleet Cut forks wait fenced. The 4/10 vs 0/10 paired comparison describes those run procedures, not capture-time corruption or superiority. [Methodology](FLEET_CUT.md#paired-live-benchmark).
 

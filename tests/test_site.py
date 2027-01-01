@@ -18,6 +18,14 @@ import virtax_flow
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def test_proof_lab_membership_changes_have_polite_live_semantics():
+    page = (ROOT / "site/proof-lab.html").read_text()
+    table = re.search(r'<table\b[^>]*id="membership"[^>]*>', page)
+    assert table is not None
+    assert 'aria-live="polite"' in table.group()
+    assert 'aria-atomic="true"' in table.group()
+
+
 def test_submission_gate_checks_cross_page_html_fragments(tmp_path, monkeypatch):
     check = runpy.run_path(str(ROOT / "scripts/check_submission.py"))["check_local_links"]
     site = tmp_path / "site"
@@ -52,8 +60,11 @@ def test_the_self_contained_site_examples_run():
     namespace: dict = {}
     exec(compile(block_with(INDEX, "from virtax_flow.testing import control"),
                  "site/index.html", "exec"), namespace)
-    exec(compile(block_with(DOCS, "from virtax_flow.testing import control"),
+    exec(compile(block_with(DOCS, 'name="checkout-1"'),
                  "site/docs.html", "exec"), namespace)
+    # Follow the tutorial in reading order: the first client/server is closed.
+    exec(compile(block_with(DOCS, '"a": ["sh", "-c", "migrate --variant a"]'),
+                 "site/docs.html#tutorial", "exec"), namespace)
 
 
 def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
@@ -77,7 +88,6 @@ def test_the_docs_fragments_run_with_the_context_the_page_implies(cluster):
             block_with(DOCS, 'client.network.create(name="web")'),
             block_with(DOCS, "except virtax_flow.VirtaxError"),
             block_with(INDEX, "with explore(client, machine.id, plans)"),
-            block_with(DOCS, '"a": ["sh", "-c", "migrate --variant a"]'),
             block_with(DOCS, "from virtax_flow.speculate import explore, race"),
         ):
             exec(compile(source, "site", "exec"), namespace)

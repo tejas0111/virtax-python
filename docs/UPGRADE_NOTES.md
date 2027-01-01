@@ -1,7 +1,28 @@
 # Upstream virtax 0.1.22–0.1.27 and compatibility notes
 
-Reviewed 30 Dec 2026 against the upstream release notes and the published
-official Python SDK wheels:
+Compatibility status, 1 Jan 2027: **latest tested: virtax 0.1.27 / rules 15**.
+Source/protobuf parity and the dev dependency remain pinned to 0.1.27; this is
+not a claim of compatibility with the newest upstream release. Newer upstream
+releases exist through **0.1.30 / rules 16**; no 0.1.28–0.1.30 runtime,
+descriptor parity or official-adapter validation is claimed here.
+
+Release-note review only (not upgrade testing):
+
+- [0.1.28](https://github.com/boxd-sh/virtax/releases/tag/v0.1.28) retains rules
+  15 and includes security fixes, including a conditional 0.1.27 restore of the
+  wrong memory region after earlier host restarts. Read upstream Security and
+  Upgrading before deployment; the pinned evidence does not establish whether
+  that condition applied to the recorded lab.
+- [0.1.29](https://github.com/boxd-sh/virtax/releases/tag/v0.1.29) introduces
+  rules 16. The capacity gate rejects rules 16 as `unsupported_version`
+  (`decision=unknown`, exit 3); generic RPC connectivity is not compatibility
+  proof.
+- [0.1.30](https://github.com/boxd-sh/virtax/releases/tag/v0.1.30) changes official
+  Python SDK waits and fixes calls while capture holds a machine. Those deltas
+  need separate adapter and real cut/recovery/restore/fresh-write validation.
+
+The 0.1.22–0.1.27 review below used upstream release notes and published
+official Python SDK wheels (30 Dec 2026), with evidence scope updated below:
 
 - `v0.1.22` (26 Dec 2026, rules 10 → 11): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.22>
 - `v0.1.23` (27 Dec 2026, rules 11 → 12): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.23>
@@ -10,7 +31,7 @@ official Python SDK wheels:
 - `v0.1.26` (29 Dec 2026, rules 13 → 14): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.26>
 - `v0.1.27` (30 Dec 2026, rules 14 → 15): <https://github.com/boxd-sh/virtax/releases/tag/v0.1.27>
 
-## Upstream 0.1.26–0.1.27 (rules 14–15) — source sync only, live evidence stays 0.1.25
+## Upstream 0.1.26–0.1.27 (rules 14–15) — source sync and scoped 31 Dec evidence
 
 - **Rules 14 (0.1.26):** workers drain only after releasing their disks and
   their last machine; `memory_kept`/put-away placement is bounded by both the
@@ -37,12 +58,20 @@ official Python SDK wheels:
   `scripts/differential.py` default target is `virtax==0.1.27` (27/27 checks on
   the fake). The vendored stub generation still applies the documented
   `files.proto` qualification needed by `protoc`; descriptors are unaffected.
-- **Capacity gate and fake:** capacity rules 1–13 remain supported and
-  rules 14–15 inventory fail closed as `unsupported_version` until validated
-  live. The fake and high-level helpers emulate the 0.1.25 control surface;
-  new 0.1.26/0.1.27 fields are present in the generated protobuf classes.
+- **Capacity gate and fake:** capacity rules **1–13 and 15** are allowlisted;
+  rules **14 and 16** (and other unreviewed generations) fail closed as
+  `unsupported_version`. Rules 13/15 use the existing-layer guard, and rules 15
+  also rejects put-away inventory with hidden accounting. See [CAPACITY.md](CAPACITY.md)
+  for synthetic coverage and limits; this is not live multi-worker validation.
+  The fake models the 0.1.25 control surface with selected rules-15 inventory
+  fixtures; generated fields alone do not emulate new platform behavior.
 - **Evidence scope:** start with the [30 Dec concurrent SQLite report](demo/concurrent-2026-12-30/REPORT.md) and [verification guide](VERIFICATION.md). The committed real-cluster evidence bundles remain
-  historical 0.1.25/rules-13 (28 Dec) and 0.1.21/rules-10 (26 Dec). A fresh
+  historical 0.1.25/rules-13 (28 Dec) and 0.1.21/rules-10 (26 Dec), plus the
+  separate [31 Dec 0.1.27/rules-15 four-report check](../evidence/cluster-2026-12-31-0127/README)
+  (build `c4473dc9b62ba4b2`): conformance 13/13, consistent Fleet Cut, three
+  recovered coordinator drills, transaction 64 pre-orders → 66 restored rows
+  per tier → fresh order 67 accepted. The concurrent SQLite experiment was
+  **not rerun** on 0.1.27. A fresh
   30 Dec live check on the 0.1.25 cluster with the synced client passed
   conformance 13/13, guest-hooks verified, live recovery consistent, and a
   204.4 s consistent Fleet Cut transaction run (pre-cut 5,391 → restored 5,399
@@ -101,7 +130,7 @@ official Python SDK wheels:
 - **SDK dependency pinned to `virtax==0.1.27`** in the `dev` extra;
   `scripts/differential.py` runs against official 0.1.27 and reports
   **27/27** semantic checks agree on the fake.
-- **Capacity gate accepts rules 1–13.** Rules 11 leaves placement inputs
+- **Capacity gate accepts rules 1–13 and 15.** Rules 11 leaves placement inputs
   unchanged. Under rules 12 a disk with `lost` set blocks its point with issue
   `disk_lost` (so the point supplies no pool or warm slots and is never named
   in `warm_copy_targets`); one-command discovery skips points over lost disks
@@ -117,8 +146,12 @@ official Python SDK wheels:
   shows member `memory_given` increments by exactly one `shape.memory` per live
   machine regardless of shared point layers, so the layer-inclusive placement
   accounting is not observable from node inventory; the model is a conservative
-  bound, not an exact cluster fit. Generations newer than 13 still fail closed
-  as `unsupported_version`. See [`CAPACITY.md`](CAPACITY.md)
+  bound, not an exact cluster fit. With nonzero or absent RAM counters on a
+  candidate, the existing-layer guard now yields no confirmed slots and
+  incomplete evidence; these historical reports predate that guard. Rules 15
+  uses the same guard plus the put-away refusal described above; rules 14 and
+  unreviewed generations including 16 fail closed as `unsupported_version`.
+  See [`CAPACITY.md`](CAPACITY.md)
   and the capacity tests in `tests/test_capacity_gate.py` and
   `tests/test_capacity_auto.py`.
 - **`models.Disk.lost` and `models.Point.doubtful`** expose the fields the

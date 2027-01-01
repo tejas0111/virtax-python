@@ -3,6 +3,10 @@
 ## Supported cluster rules
 
 The gate supports **rules 1–13 and 15** (including virtax **0.1.27**).
+This is the **latest tested** compatibility boundary, not newest-release
+support: upstream **0.1.30 / rules 16** exists but is unvalidated here. Rules 16
+fails closed as `unsupported_version` (unknown, exit 3), even if the endpoint
+answers other RPCs. See [upgrade notes](UPGRADE_NOTES.md).
 Rules 10 retain their existing behavior; rules 13 uses the stricter layer-accounting
 guard below. Rules **14**, absent/default
 rules (`0`), and unreviewed future generations fail closed: `decision=unknown`,

@@ -29,7 +29,13 @@ To run the coordination protocol locally, jump to the [60-second quick start](#q
 
 **42,112 equal rows on each tier, including all 41,984 pre-cut acknowledgments.** In the [30 Dec concurrent SQLite run](docs/demo/concurrent-2026-12-30/REPORT.md), eight clients wrote to three WAL databases on two data guests, with a third guest driving traffic. Fleet Cut retained another 128 window acknowledgments. Fresh servers on the restored files accepted 64 more orders with zero errors, leaving **42,176 matching rows per tier**. This is one operator-captured, single-worker **0.1.25 / rules 13** experiment, not a general reliability rate. [Workload and inspection limits](docs/CONCURRENT_SQLITE.md).
 
-**Current-release check, separate workload:** [31 Dec 0.1.27 / rules 15](evidence/cluster-2026-12-31-0127/README) passed conformance **13/13**, Fleet Cut and three recovery drills. Its loopback transaction run took **55.052 s**: 64 pre-orders → **66 restored rows** per tier → fresh-stack order 67 accepted. The eight-client SQLite experiment was **not rerun** on this release.
+**Latest tested release check, separate workload:** [31 Dec 0.1.27 / rules 15](evidence/cluster-2026-12-31-0127/README) passed conformance **13/13**, Fleet Cut and three recovery drills. Its loopback transaction run took **55.052 s**: 64 pre-orders → **66 restored rows** per tier → fresh-stack order 67 accepted. The eight-client SQLite experiment was **not rerun** on this release.
+
+**Compatibility boundary:** tested with **virtax 0.1.27 / rules 15**, not the
+newest upstream release. Upstream releases through **0.1.30 / rules 16** now
+exist and include relevant security/restore/SDK fixes; they are **not validated
+here**. Capacity rules 16 fails closed. Review [upgrade notes](docs/UPGRADE_NOTES.md)
+before deployment; historical evidence is not a recommendation to deploy 0.1.27.
 
 [![Restore services to the same point: current Python toolkit homepage, recorded evidence and application-fence boundary](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
 
@@ -44,7 +50,7 @@ python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-28-0125 --e
 python3 -B scripts/verify_evidence.py
 ```
 
-These verify, respectively: the current four-report bundle; the actual recording's eight hashed artifacts; the 28 Dec 24-report bundle; and the earlier pinned 26 Dec 24-report bundle. [Evidence coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · [Reproduce all](docs/REPRODUCE_ALL.md).
+These verify, respectively: the latest tested four-report bundle; the actual recording's eight hashed artifacts; the 28 Dec 24-report bundle; and the earlier pinned 26 Dec 24-report bundle. [Evidence coverage](evidence/README.md) · [Tamper tests](tests/test_verify_evidence.py) · [Reproduce all](docs/REPRODUCE_ALL.md).
 
 ## Quick start (60 seconds)
 
@@ -134,7 +140,7 @@ Three **28 Dec coordinator SIGKILL drills** recovered after first Quiesce, first
 | Scope | Version and evidence |
 | --- | --- |
 | Current source/protos | **0.1.27 / rules 15**, 30/30 descriptors byte-identical to official 0.1.27, 27/27 fake-plane dual-SDK checks ([upgrade notes](docs/UPGRADE_NOTES.md)) |
-| Current release proof, 31 Dec | **0.1.27 / rules 15**, build `c4473dc9b62ba4b2`; four reports, not a concurrent rerun |
+| Latest tested release proof, 31 Dec | **0.1.27 / rules 15**, build `c4473dc9b62ba4b2`; four reports, not a concurrent rerun |
 | Concurrent SQLite, 30 Dec | **0.1.25 / rules 13**, build `14b855de77d891b0`, client source synced to 0.1.27 |
 | Full 24-report bundle, 28 Dec | **0.1.25 / rules 13**, same build; includes transaction, forks, session, recovery and capacity |
 | Earlier pinned bundle, 26 Dec | **0.1.21 / rules 10**, build `8c7846ee18fee6db`; 24 reports |
@@ -158,7 +164,7 @@ The 28 Dec rules-13 capacity run returned `deficit`: two 640 MiB points, 12 requ
 
 ### Warm VMs for tests
 
-The installed pytest plugin prepares one golden machine per session, then gives each test a disposable warm fork:
+The installed pytest plugin prepares one golden machine per session, then gives each test a disposable warm fork. **Fixtures use the fake control plane by default, not real VMs.** For real VMs, override the session-scoped `virtax_client` fixture with `connect()` ([recipe below](#real-cluster-pytest-fixtures)); configure your cluster first.
 
 <!-- test: warm -->
 ```python
@@ -182,6 +188,28 @@ with control() as cluster:
 ```
 
 ## Tests
+
+### Real-cluster pytest fixtures
+
+In your own `conftest.py`, after [cluster setup](docs/RUNNING_ON_A_CLUSTER.md),
+override the fake client. This opts tests into creating/removing real VMs and
+points using `VIRTAX_API` and `VIRTAX_API_KEY`; use an isolated test cluster.
+
+```python
+import pytest
+from virtax_flow import connect
+
+@pytest.fixture(scope="session")
+def virtax_client():
+    with connect() as client:
+        yield client
+```
+
+The plugin's `virtax_golden` and `virtax_sandbox` fixtures then use this real
+client. Async tests must also override `avirtax_client` to the same endpoint;
+see the [plugin's fixture contract](src/virtax_flow/testing/pytest_plugin.py).
+
+### Repository checks
 
 ```sh
 ruff check src tests examples scripts guest

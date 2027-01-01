@@ -1,6 +1,6 @@
 # Acknowledged orders across real TCP services and the Fleet Cut fence
 
-> **Run scope:** the top of this page reports the latest **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The earlier **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) is recorded below under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10).
+> **Run scope:** the top of this page reports the **28 December 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`, single-node 8 vCPU / 32 GiB with one worker). The earlier **26 December 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) is recorded below under [Earlier run — 26 December 2026 (virtax 0.1.21, rules 10)](#earlier-run--26-december-2026-virtax-0121-rules-10).
 
 ## Three networked guests on the real cluster · 28 December 2026
 

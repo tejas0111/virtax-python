@@ -18,12 +18,12 @@ These check recorded operator-captured evidence, not a fresh live run. The 31 De
 
 | Evidence | Server / rules | Scope |
 | --- | --- | --- |
-| Current release check, 31 Dec 2026 | 0.1.27 / 15 | Four reports: conformance, loopback transaction, Fleet Cut and recovery; not a concurrent rerun |
+| Latest tested release check, 31 Dec 2026 | 0.1.27 / 15 | Four reports: conformance, loopback transaction, Fleet Cut and recovery; not a concurrent rerun |
 | Concurrent SQLite, 30 Dec 2026 | 0.1.25 / 13 | Eight clients; [workload reproduction](CONCURRENT_SQLITE.md#reproduce-on-a-connected-cluster) |
 | Full 24-report bundle, 28 Dec 2026 | 0.1.25 / 13 | Procedure below, pinned to its original version |
 | Earlier 24-report bundle, 26 Dec 2026 | 0.1.21 / 10 | Historical procedure further below |
 
-All real runs used one worker. Current client/protos are synced to 0.1.27;
+All real runs used one worker. Latest tested client/protos are synced to 0.1.27;
 that does not change the server version recorded in older measurements.
 
 ## Full 24-report run — 28 December 2026 (virtax 0.1.25, rules 13)
@@ -158,7 +158,7 @@ the run JSON, edited film, committed raw x11grab capture, transcript, captions
 and report) and validates `live-transaction-fleet.json` with the same
 `transaction-fleet` checker as the bundles.
 
-> **Run scope:** the procedure below describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The **28 Dec full bundle** uses **0.1.25 / rules 13**. The **31 Dec current-release check** uses **0.1.27 / rules 15** with a narrower scope; see the table above.
+> **Run scope:** the procedure below describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The **28 Dec full bundle** uses **0.1.25 / rules 13**. The **31 Dec latest-tested release check** uses **0.1.27 / rules 15** with a narrower scope; see the table above and [newer upstream compatibility boundaries](UPGRADE_NOTES.md).
 
 This procedure produces 24 JSON evidence reports, `MANIFEST.json`,
 `cluster-info.txt`, `proof3.log`, and a raw proof transcript. Run it from the

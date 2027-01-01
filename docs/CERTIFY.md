@@ -75,7 +75,7 @@ Cleanup runs in a `finally` block once a fork has been created. It removes the
 temporary fork and its disks, not the caller's source point. Check
 `CertifyResult.cleanup_ok` separately from the per-point verdicts.
 
-## CLI
+## CLI: negative / fail-closed demonstration
 
 ```bash
 python -m virtax_flow certify pnt_example1 pnt_example2 --service virtax-flow \
@@ -94,14 +94,56 @@ application-specific invariant and probe callbacks; see the
 [CLI reference](CLI_REFERENCE.md) for command options.
 
 The current CLI does not supply those callbacks, so its checks fail closed
-with `invariant_failed`, including in simulation. Use the Python API for
-application-specific certification.
+with `invariant_failed` for otherwise usable points (exit **1**), including in
+simulation. This is a negative demonstration, not a success/promotion recipe.
+With `--simulate`, **all supplied point IDs are replaced by one generated
+candidate** on the fake plane; the output does not certify the supplied IDs.
+Use the [Python success recipe](#runnable-python-success-recipe-synthetic) for
+application-specific callbacks. The CLI cannot accept those callbacks today.
 
 ## Hermetic testing
 
 Tests use the in-process fake control plane (`virtax_flow.testing.Control`),
 so no KVM, no root, no external cluster is needed.  Every verdict is derived
 from exercised RPC calls against the fake; no external proof is claimed.
+
+### Runnable Python success recipe (synthetic)
+
+After installing the package, run this block as Python from the repository root.
+It creates its own valid `pnt_` ID instead of relying on illustrative IDs. The
+invariant checks a captured marker; the probe checks fake machine state, **not
+an actual service endpoint**. A real application must supply its own state and
+health checks. All resources here belong to the disposable fake server.
+
+<!-- test: certify-success -->
+```python
+from virtax_flow import connect, certify_points
+from virtax_flow.testing import control
+
+with control() as cluster:
+    with connect(cluster.endpoint, api_key="test") as client:
+        machine = client.machine.create(client.image.oci("alpine").id, wait=True)
+        client.machine.fs.write(machine.id, "/epoch", "1")
+        point = client.machine.capture(machine.id, wait=True)
+
+        def invariant(c, fork_mid, service, timeout):
+            return c.machine.fs.read_text(fork_mid, "/epoch") == "1"
+
+        def probe(c, fork_mid, service, timeout):
+            return c.machine.get(fork_mid).phase == "running"
+
+        result = certify_points(
+            client, point_ids=[point.id], invariant=invariant, probe=probe,
+            fresh_write=True,
+        )
+        assert result.cleanup_ok
+        assert all(verdict.pass_ for verdict in result.verdicts), result
+        print("PASS: synthetic invariant, probe, fresh write and fork cleanup")
+```
+
+[Executable doc regression](../tests/test_docs.py) runs this recipe;
+[certification tests](../tests/test_certify.py) also cover missing callbacks,
+callback failures, fresh writes and multidisk cleanup.
 
 ## Failure mode (fail closed)
 
@@ -115,6 +157,11 @@ from exercised RPC calls against the fake; no external proof is claimed.
 
 ## Example
 
+Application sketch only: `client` and a real point must already exist and the
+guest must populate both files. A positive PID file alone does **not** prove a
+writer is alive; replace this file-marker probe with an actual health request
+for deployment.
+
 ```python
 def my_invariant(client, fork_mid, service, timeout):
     # The restored guest must have epoch >= 1
@@ -122,7 +169,7 @@ def my_invariant(client, fork_mid, service, timeout):
     return epoch >= 1
 
 def my_probe(client, fork_mid, service, timeout):
-    # The writer process must be alive
+    # Illustrative PID marker only; use a real health probe in production.
     pid = int(client.machine.fs.read_text(fork_mid, "/run/fleet.pid"))
     return pid > 0
 

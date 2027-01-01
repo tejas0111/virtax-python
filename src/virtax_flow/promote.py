@@ -59,6 +59,8 @@ class Promotion:
     committed: bool = False
     points: tuple[str, ...] = ()
     _finalizing: bool = field(default=False, init=False)
+    _rolled_back: bool = field(default=False, init=False)
+    _rollback_task: asyncio.Task | None = field(default=None, init=False, repr=False)
 
     @property
     def candidate_target(self) -> Target:
@@ -79,14 +81,24 @@ class Promotion:
         ))
 
     def rollback(self, reason: str = "") -> None:
-        """Point the port back to production and remove the winning branch."""
+        """Restore our route and remove the branch; preserve resources on conflict.
+
+        The port API has no compare-and-swap: callers must serialize route
+        changes during this operation. Refuse an already-observed external move.
+        """
         if self.committed or self._finalizing:
             return
         self._finalizing = True
         try:
-            restored = self.client.port.point(self.port, to=self.original_target)
-            _verify_route(restored, self.original_target)
-        except Exception as error:
+            current = self.client.port.get(self.port)
+            if _target(current) != self.original_target:
+                _verify_route(current, self.candidate_target)
+                restored = self.client.port.point(self.port, to=self.original_target)
+                _verify_route(restored, self.original_target)
+        except BaseException as error:
+            self._finalizing = False
+            if not isinstance(error, Exception):
+                raise
             raise self._incomplete("rollback", error, reason) from error
         try:
             self.client.machine.stop(self.branch.id)
@@ -94,8 +106,12 @@ class Promotion:
             self.client.machine.remove(self.branch.id, disks="all")
             for point_id in reversed(self.points):
                 self.client.point.remove(point_id)
-        except Exception as error:
+        except BaseException as error:
+            self._finalizing = False
+            if not isinstance(error, Exception):
+                raise
             raise self._incomplete("cleanup", error, reason) from error
+        self._rolled_back = True
 
     def commit(self) -> None:
         """Promote the branch to production by removing the old machine.
@@ -120,14 +136,35 @@ class Promotion:
         self.committed = True
 
     async def arollback(self, reason: str = "") -> None:
-        """The async form of :meth:`rollback`."""
-        if self.committed or self._finalizing:
+        """Roll back, joining owned teardown before propagating cancellation."""
+        if self._rollback_task is not None:
+            await _finish_cleanup(self._rollback_task)
             return
+        if self.committed or self._rolled_back:
+            return
+        if self._finalizing:
+            raise RuntimeError("promotion already finalized or awaiting recovery")
+        self._finalizing = True
+        task = asyncio.create_task(self._arollback(reason))
+        self._rollback_task = task
+        try:
+            await _finish_cleanup(task)
+        finally:
+            if task.done():
+                self._rollback_task = None
+
+    async def _arollback(self, reason: str) -> None:
         self._finalizing = True
         try:
-            restored = await self.client.port.point(self.port, to=self.original_target)
-            _verify_route(restored, self.original_target)
-        except Exception as error:
+            current = await self.client.port.get(self.port)
+            if _target(current) != self.original_target:
+                _verify_route(current, self.candidate_target)
+                restored = await self.client.port.point(self.port, to=self.original_target)
+                _verify_route(restored, self.original_target)
+        except BaseException as error:
+            self._finalizing = False
+            if not isinstance(error, Exception):
+                raise
             raise self._incomplete("rollback", error, reason) from error
         try:
             await self.client.machine.stop(self.branch.id)
@@ -135,8 +172,12 @@ class Promotion:
             await self.client.machine.remove(self.branch.id, disks="all")
             for point_id in reversed(self.points):
                 await self.client.point.remove(point_id)
-        except Exception as error:
+        except BaseException as error:
+            self._finalizing = False
+            if not isinstance(error, Exception):
+                raise
             raise self._incomplete("cleanup", error, reason) from error
+        self._rolled_back = True
 
     async def acommit(self) -> None:
         """The async form of :meth:`commit`."""
@@ -410,11 +451,10 @@ async def acanary(
             passed = await passed
         if passed:
             return promotion
-    except asyncio.CancelledError:
-        await _finish_cleanup(promotion.arollback("canary cancelled"))
-        raise
-    except Exception as error:
+    except BaseException as error:
         await promotion.arollback(str(error))
+        if not isinstance(error, Exception):
+            raise
         raise promotion._rejected(str(error)) from error
     reason = "the probe rejected the branch"
     await promotion.arollback(reason)

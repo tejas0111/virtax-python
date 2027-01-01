@@ -47,6 +47,27 @@ def test_certification_example_ids_follow_point_validation():
         assert point(point_id) == point_id
 
 
+def test_certification_success_recipe_runs_on_fake():
+    guide = (ROOT / "docs/CERTIFY.md").read_text()
+    exec(compile(marked(guide, "certify-success"), "docs/CERTIFY.md", "exec"), {})
+
+
+def test_cli_reference_make_targets_exist():
+    import subprocess
+
+    guide = (ROOT / "docs/CLI_REFERENCE.md").read_text()
+    targets = re.findall(r"^\| `make ([\w-]+)`", guide, re.M)
+    assert set(targets) == {"check", "verify", "lint", "test"}
+    for target in targets:
+        result = subprocess.run(
+            ["make", "-n", target], cwd=ROOT, capture_output=True, text=True,
+        )
+        assert result.returncode == 0, result.stderr
+    assert "| **fleet-cut** |" in guide
+    for flag in ("--journal", "--recover", "--cleanup-points", "--checkpoint-only"):
+        assert flag in guide
+
+
 def test_video_target_builds_promoted_pipeline():
     import subprocess
 

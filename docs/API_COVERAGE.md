@@ -104,8 +104,10 @@ The 0.1.26/0.1.27 additions include cluster internal fields (`Worker.holding`,
 `Proposed.controls`), the internal `Nodes.AgreedUpTo` and guest-init `Forget`
 RPCs, `TooManyProcessors`, `WriteRequest.new`, and `Net.former`. They are
 present as generated protobuf fields in the vendored stubs; the high-level
-sync/async helpers and fake emulate the 0.1.25 control surface, so the latest
-rules-14/15 behaviors are not claimed as live-tested.
+sync/async helpers and fake emulate the 0.1.25 control surface. The separate
+31 Dec 0.1.27/rules-15 bundle tests conformance, transaction, Fleet Cut and
+recovery, not every new rules-14/15 behavior. Newer upstream releases through
+0.1.30/rules 16 are not validated here; see [compatibility boundaries](UPGRADE_NOTES.md).
 
 ## What this table means
 

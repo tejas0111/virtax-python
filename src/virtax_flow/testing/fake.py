@@ -2195,6 +2195,8 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         machine = self.c._inside_machine(context, start.machine)
         context.send_initial_metadata(())
         command = list(start.exec.command)
+        limit = start.exec.timeout if start.exec.HasField("timeout") else None
+        deadline = time.monotonic() + limit if limit else None
         # Feed stdin on a thread, so the handler can emit output before the
         # client closes its request half. This models interactive and
         # cancellable bidi streams rather than waiting for all input first.
@@ -2243,20 +2245,25 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                     for answer in stream_handler(command, chunks(), machine):
                         out.put(answer)
                     out.put(done)
-                except Exception as error:
+                except BaseException as error:
                     out.put(error)
 
             threading.Thread(target=produce, daemon=True).start()
             try:
                 while context.is_active():
+                    remaining = deadline - time.monotonic() if deadline is not None else None
+                    if remaining is not None and remaining <= 0:
+                        context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
                     try:
-                        item = out.get(timeout=0.2)
+                        item = out.get(timeout=min(0.2, remaining) if remaining is not None else 0.2)
                     except queue.Empty:
                         continue
+                    if deadline is not None and time.monotonic() >= deadline:
+                        context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "the command ran too long")
                     if item is done:
                         return
-                    if isinstance(item, Exception):
-                        raise item
+                    if isinstance(item, BaseException):
+                        context.abort(grpc.StatusCode.UNKNOWN, f"exec handler failed: {item!r}")
                     if isinstance(item, dict):
                         yield from self._written(item, start.machine)
                 stdin.put(None)
@@ -2271,15 +2278,17 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         if start.exec.keep and kept_as:
             self.c._kept.setdefault(start.machine, {})[kept_as] = command
         handler = self.c._exec_handler
-        limit = start.exec.timeout if start.exec.HasField("timeout") else None
         if handler is not None:
             answer: dict = {}
-            failures: list[Exception] = []
+            failures: list[BaseException] = []
+            completed = False
 
             def compute() -> None:
+                nonlocal completed
                 try:
                     answer.update(handler(command, bytes(typed_in), machine) or {})
-                except Exception as error:
+                    completed = True
+                except BaseException as error:
                     failures.append(error)
 
             if limit:
@@ -2292,10 +2301,13 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                     )
             else:
                 compute()
-            if failures:
+            if failures or not completed:
                 # Match untimed handler failures: fail the RPC, never synthesize
                 # an empty successful command result after a worker crashed.
-                raise failures[0]
+                context.abort(
+                    grpc.StatusCode.UNKNOWN,
+                    f"exec handler failed: {failures[0]!r}" if failures else "exec worker did not complete",
+                )
             output = answer.get("output", b"")
             errors = answer.get("errors", b"")
             code = answer.get("code", 0)

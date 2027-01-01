@@ -1,6 +1,6 @@
 # Measured numbers
 
-The tables below are the **28 Dec full-bundle measurements**, not the current
+The tables below are the **28 Dec full-bundle measurements**, not the latest-tested
 release check. For **31 Dec 0.1.27 / rules 15** compatibility/transaction/recovery
 evidence and the separate **30 Dec concurrent workload**, see [Reproduce all](REPRODUCE_ALL.md).
 

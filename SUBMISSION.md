@@ -49,7 +49,7 @@ zero errors**, leaving **42,176 equal rows per tier**. This is one single-worker
 virtax **0.1.25 / rules 13** experiment with 0.1.27-synced client source.
 [Report](docs/demo/concurrent-2026-12-30/REPORT.md) · [Workload/methodology](docs/CONCURRENT_SQLITE.md).
 
-**31 Dec current-release check:** virtax **0.1.27 / rules 15**, build
+**31 Dec latest-tested release check:** virtax **0.1.27 / rules 15**, build
 `c4473dc9b62ba4b2`; conformance **13/13**, Fleet Cut consistent and three recovery
 drills recovered. The separate loopback transaction took **55.052 s**:
 64 pre-orders → **66 restored rows** per tier → fresh-stack order 67 accepted.

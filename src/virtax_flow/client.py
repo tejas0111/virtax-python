@@ -787,9 +787,17 @@ class MachineOperations(_Group):
             request = cluster_pb2.EventsRequest(machine=given, follow=True)
             if after is not None:
                 request.after = after
-            call = self._client._open(self._client._cluster.Events, request, timeout=None)
+            remaining = left()
+            call = self._client._open(self._client._cluster.Events, request, timeout=remaining)
             made = Follower(call)
-            if not made.started():
+            try:
+                remaining = left()
+                started = made.started(10 if remaining is None else min(10, remaining))
+                left()
+            except BaseException:
+                made.close()
+                raise
+            if not started:
                 made.close()
                 raise VirtaxError(
                     Failure(
@@ -856,7 +864,10 @@ class MachineOperations(_Group):
                     # Nothing consumed yet means an event may have gone by
                     # between the stream ending and this reopen: the loop's
                     # next state read covers it, without scanning history.
-                    time.sleep(_common.REOPEN_PAUSE)
+                    remaining = left()
+                    time.sleep(_common.REOPEN_PAUSE if remaining is None else min(
+                        remaining, _common.REOPEN_PAUSE
+                    ))
                     follower = following(after)
                     continue
                 except grpc.RpcError as error:
@@ -864,7 +875,10 @@ class MachineOperations(_Group):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     follower.close()
-                    time.sleep(_common.REOPEN_PAUSE)
+                    remaining = left()
+                    time.sleep(_common.REOPEN_PAUSE if remaining is None else min(
+                        remaining, _common.REOPEN_PAUSE
+                    ))
                     follower = following(after)
                     continue
                 after = event.at
@@ -1347,24 +1361,51 @@ class MachineOperations(_Group):
         )
         branch_set = models.Branches(made)
         branch_set.points = [point.id for point in held_points]
+        body_error: BaseException | None = None
         try:
             yield branch_set
+        except BaseException as error:
+            body_error = error
+            raise
         finally:
+            failures: list[str] = []
+            retained: list[str] = []
             for one in made:
                 if keep and one.id in keep:
+                    retained.append(one.id)
                     continue
-                with suppress(VirtaxError):
-                    self.stop(one.id)
-                with suppress(VirtaxError):
-                    self.until(one.id, "stopped", timeout=60)
-                with suppress(VirtaxError):
+                for action in (
+                    lambda one=one: self.stop(one.id),
+                    lambda one=one: self.until(one.id, "stopped", timeout=60),
+                ):
+                    try:
+                        action()
+                    except VirtaxError as error:
+                        if error.code != "no-such-machine":
+                            failures.append(f"{one.id}: {error}")
+                try:
                     self.remove(one.id, disks="all")
+                except VirtaxError as error:
+                    if error.code != "no-such-machine":
+                        retained.append(one.id)
+                        failures.append(f"remove {one.id} and its disks: {error}")
             # Release the point only when every branch is gone; a kept winner
             # may still share its memory pages on a real cluster.
-            if not keep:
+            if not retained:
                 for point in reversed(held_points):
-                    with suppress(VirtaxError):
+                    try:
                         self._client.point.remove(point.id)
+                    except VirtaxError as error:
+                        if error.code != "no-such-point":
+                            failures.append(f"remove {point.id}: {error}")
+            if failures:
+                failure = VirtaxError(Failure(
+                    "unavailable", "cleanup-incomplete", "; ".join(failures),
+                    {"machines": [one.id for one in made], "points": branch_set.points},
+                ))
+                if body_error is not None:
+                    raise body_error from failure
+                raise failure
 
     def fork(
         self,

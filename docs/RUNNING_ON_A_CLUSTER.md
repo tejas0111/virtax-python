@@ -1,6 +1,6 @@
 # Running it on a real cluster
 
-> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The latest **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md)).
+> **Run scope:** this page describes the earlier **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`). The **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`) has updated numbers (see [README](../README.md) for the separate latest-tested 0.1.27 check and newer-upstream limits).
 
 ## Fastest path: one GitHub Action (`mode=remote`, no KVM needed)
 
@@ -204,7 +204,7 @@ python scripts/verify_evidence.py --dir .
 # PASS: 24 JSON files passed, build <build>
 ```
 
-For the latest **28 Dec 2026** run (virtax 0.1.25, rules 13), see the
+For the **28 Dec 2026** run (virtax 0.1.25, rules 13), see the
 [28 Dec full-bundle procedure](REPRODUCE_ALL.md#full-24-report-run--28-december-2026-virtax-0125-rules-13),
 which also documents `python3 scripts/make_manifest.py` (operator-run integrity
 hashes, not an external attestation).

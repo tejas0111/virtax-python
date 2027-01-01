@@ -86,24 +86,28 @@ _DEFAULT = object()
 # lives in _common.RECHECK, shared with the sync client.
 
 
-async def _started(call) -> None:
+async def _started(call, timeout: float = 10.0) -> None:
     """Wait until the server has started a stream, so its cursor is fixed."""
     ask = getattr(call, "initial_metadata", None)
     if ask is None:
         return
     try:
-        await asyncio.wait_for(ask(), 10)
+        await asyncio.wait_for(ask(), timeout)
     except asyncio.TimeoutError:
         call.cancel()
         raise VirtaxError(
             Failure(
                 "unavailable",
                 "timed-out",
-                "the cluster's events did not start within 10 s",
+                f"the cluster's events did not start within {timeout} s",
             )
         ) from None
     except grpc.RpcError as error:
+        call.cancel()
         raise from_rpc_error(error) from None
+    except BaseException:
+        call.cancel()
+        raise
 
 
 class AsyncClient:
@@ -614,23 +618,6 @@ class AsyncMachineOperations(_AsyncGroup):
         given = ids.machine(machine)
         deadline = None if timeout is None else asyncio.get_running_loop().time() + timeout
 
-        async def following(after: int | None):
-            request = cluster_pb2.EventsRequest(machine=given, follow=True)
-            if after is not None:
-                request.after = after
-            call = await self._client._open(
-                self._client._cluster.Events, request, timeout=None
-            )
-            await _started(call)
-            return call
-
-        after: int | None = None
-        events = await following(after)
-        # grpc.aio may start the RPC only on the first read, and the server
-        # takes its starting cursor then. Start the read before asking the
-        # phase, so a change between the two is still in the stream.
-        pending = asyncio.ensure_future(events.read())
-
         def left() -> float | None:
             if deadline is None:
                 return None
@@ -645,6 +632,32 @@ class AsyncMachineOperations(_AsyncGroup):
                     )
                 )
             return remaining
+
+        async def following(after: int | None):
+            request = cluster_pb2.EventsRequest(machine=given, follow=True)
+            if after is not None:
+                request.after = after
+            remaining = left()
+            call = await self._client._open(
+                self._client._cluster.Events, request, timeout=remaining
+            )
+            try:
+                remaining = left()
+                await _started(call, 10 if remaining is None else min(10, remaining))
+                left()
+            except VirtaxError:
+                call.cancel()
+                left()  # Normalize an RPC deadline racing the local timer.
+                raise
+            except BaseException:
+                call.cancel()
+                raise
+            return call
+
+        after: int | None = None
+        events = await following(after)
+        # Fix the stream cursor before reading the machine's phase.
+        pending = asyncio.ensure_future(events.read())
 
         try:
             while True:
@@ -694,7 +707,10 @@ class AsyncMachineOperations(_AsyncGroup):
                     if failure.failure.class_ != "unavailable":
                         raise failure from None
                     events.cancel()
-                    await asyncio.sleep(_common.REOPEN_PAUSE)
+                    remaining = left()
+                    await asyncio.sleep(_common.REOPEN_PAUSE if remaining is None else min(
+                        remaining, _common.REOPEN_PAUSE
+                    ))
                     events = await following(after)
                     pending = asyncio.ensure_future(events.read())
                     continue
@@ -703,7 +719,10 @@ class AsyncMachineOperations(_AsyncGroup):
                     # The stream ended (aio answers an _EOF sentinel): follow
                     # again from the last event.
                     events.cancel()
-                    await asyncio.sleep(_common.REOPEN_PAUSE)
+                    remaining = left()
+                    await asyncio.sleep(_common.REOPEN_PAUSE if remaining is None else min(
+                        remaining, _common.REOPEN_PAUSE
+                    ))
                     events = await following(after)
                     pending = asyncio.ensure_future(events.read())
                     continue
@@ -1196,22 +1215,69 @@ class AsyncMachineOperations(_AsyncGroup):
         )
         branch_set = models.Branches(made)
         branch_set.points = [point.id for point in held_points]
+        body_error: BaseException | None = None
         try:
             yield branch_set
+        except BaseException as error:
+            body_error = error
+            raise
         finally:
-            for one in made:
-                if keep and one.id in keep:
-                    continue
-                with suppress(VirtaxError):
-                    await self.stop(one.id)
-                with suppress(VirtaxError):
-                    await self.until(one.id, "stopped", timeout=60)
-                with suppress(VirtaxError):
-                    await self.remove(one.id, disks="all")
-            if not keep:
-                for point in reversed(held_points):
-                    with suppress(VirtaxError):
-                        await self._client.point.remove(point.id)
+            async def cleanup() -> None:
+                failures: list[str] = []
+                retained: list[str] = []
+                for one in made:
+                    if keep and one.id in keep:
+                        retained.append(one.id)
+                        continue
+                    for action in (
+                        lambda one=one: self.stop(one.id),
+                        lambda one=one: self.until(one.id, "stopped", timeout=60),
+                    ):
+                        try:
+                            await action()
+                        except VirtaxError as error:
+                            if error.code != "no-such-machine":
+                                failures.append(f"{one.id}: {error}")
+                    try:
+                        await self.remove(one.id, disks="all")
+                    except VirtaxError as error:
+                        if error.code != "no-such-machine":
+                            retained.append(one.id)
+                            failures.append(f"remove {one.id} and its disks: {error}")
+                if not retained:
+                    for point in reversed(held_points):
+                        try:
+                            await self._client.point.remove(point.id)
+                        except VirtaxError as error:
+                            if error.code != "no-such-point":
+                                failures.append(f"remove {point.id}: {error}")
+                if failures:
+                    raise VirtaxError(Failure(
+                        "unavailable", "cleanup-incomplete", "; ".join(failures),
+                        {"machines": [one.id for one in made], "points": branch_set.points},
+                    ))
+
+            # Shield AND join: cancellation (even repeated cancellation) must
+            # not abandon the task that owns the disposable resources.
+            teardown = asyncio.create_task(cleanup())
+            cancelled: asyncio.CancelledError | None = None
+            while not teardown.done():
+                try:
+                    await asyncio.shield(teardown)
+                except asyncio.CancelledError as error:
+                    cancelled = error
+                except Exception:
+                    break  # Retrieve and report the cleanup failure below.
+            try:
+                teardown.result()
+            except BaseException as error:
+                if cancelled is not None:
+                    raise cancelled from error
+                if body_error is not None:
+                    raise body_error from error
+                raise
+            if cancelled is not None:
+                raise cancelled
 
     async def spawn(
         self,
