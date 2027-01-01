@@ -68,7 +68,7 @@ def test_hashed_invalid_run_never_explained(tmp_path, raw, reason):
     [
         ("missing", "must contain MANIFEST.json"),
         ("empty-log", "empty raw-run.log.gz"),
-        ("external-link", "manifest symlink REPORT.md"),
+        ("external-link", "symlink escapes bundle root: REPORT.md"),
         ("regular-file", "must point to an existing bundle directory"),
     ],
 )

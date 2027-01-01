@@ -47,13 +47,25 @@ async def test_fork_setup_repeated_cancel_joins_cleanup(aclient, monkeypatch, cl
         await asyncio.wait_for(task, 3)
     assert pending, "setup teardown must retain ownership through repeated cancellation"
     if cleanup_fails:
-        cause = caught.value.__cause__
+        # Older asyncio Tasks replace a propagated CancelledError, retaining
+        # the original in __context__ rather than copying its explicit cause.
+        # Verify the public exception chain, not a version-specific Task wrapper.
+        # Do not inspect task.exception()/result() first: cancellation exception
+        # retrieval itself consumes the original exception on older runtimes.
+        cause = caught.value
+        seen = set()
+        while cause is not None and not isinstance(cause, VirtaxError):
+            assert id(cause) not in seen, "cyclic cancellation exception chain"
+            seen.add(id(cause))
+            cause = cause.__cause__ or cause.__context__
         assert isinstance(cause, VirtaxError) and cause.code == "cleanup-incomplete"
-        assert len(cause.failure.fields["machines"]) == 1
-        assert len(cause.failure.fields["points"]) == 1
-        assert len(cause.failure.fields["disks"]) == 1
-        assert len(await aclient.machine.list()) == 2
-        assert len(await aclient.point.list()) == 1
+        machines = {m.id for m in await aclient.machine.list()}
+        points = {p.id for p in await aclient.point.list()}
+        disks = {d.id for d in await aclient.disk.list()}
+        assert set(cause.failure.fields["machines"]) == machines - {source.id}
+        assert set(cause.failure.fields["points"]) == points
+        assert set(cause.failure.fields["disks"]) == disks - before
+        assert len(machines) == 2 and len(points) == 1 and len(disks - before) == 1
         return
     assert [m.id for m in await aclient.machine.list()] == [source.id]
     assert not await aclient.point.list()
