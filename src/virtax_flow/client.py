@@ -318,6 +318,10 @@ class Client:
             try:
                 self._cluster = cluster_pb2_grpc.ClusterStub(fresh)
                 answer = leadership()
+            except grpc.RpcError as error:
+                raise from_rpc_error(error) from None
+            except StopIteration:
+                return None
             finally:
                 self._cluster = cluster_pb2_grpc.ClusterStub(self._channel)
                 fresh.close()
@@ -1198,20 +1202,25 @@ class MachineOperations(_Group):
         keep: bool,
         as_name: str | None,
     ) -> Iterator[inside_pb2.ExecRequest]:
-        yield inside_pb2.ExecRequest(
-            start=self._exec_start(
-                machine, command, cwd, env, user, terminal, timeout, keep, as_name
-            )
+        # Construct eagerly: exceptions inside a gRPC request generator become
+        # transport failures instead of the caller's original validation error.
+        start = self._exec_start(
+            machine, command, cwd, env, user, terminal, timeout, keep, as_name
         )
-        if input is not None:
-            data = input.read() if hasattr(input, "read") else input
-            if isinstance(data, bytes):
-                pieces: Iterable[bytes] = _common.chunks(data)
-            else:
-                pieces = data
-            for piece in pieces:
-                yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=piece))
-        yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True))
+
+        def requests() -> Iterator[inside_pb2.ExecRequest]:
+            yield inside_pb2.ExecRequest(start=start)
+            if input is not None:
+                data = input.read() if hasattr(input, "read") else input
+                if isinstance(data, bytes):
+                    pieces: Iterable[bytes] = _common.chunks(data)
+                else:
+                    pieces = data
+                for piece in pieces:
+                    yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=piece))
+            yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(end=True))
+
+        return requests()
 
     @property
     def fs(self) -> FsOperations:

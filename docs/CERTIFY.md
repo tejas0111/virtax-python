@@ -24,7 +24,7 @@ from virtax_flow import certify_point, certify_points
 # Certify a single point
 verdict = certify_point(
     client,
-    point_id="pt_x1",
+    point_id="pnt_example1",
     service="virtax-flow",
     invariant=lambda client, fork_mid, service, timeout: True,
     probe=lambda client, fork_mid, service, timeout: True,
@@ -34,7 +34,7 @@ verdict = certify_point(
 # Certify many points at once
 result = certify_points(
     client,
-    point_ids=["pt_x1", "pt_x2"],
+    point_ids=["pnt_example1", "pnt_example2"],
     service="virtax-flow",
     invariant=my_invariant,
     probe=my_probe,
@@ -78,13 +78,16 @@ temporary fork and its disks, not the caller's source point. Check
 ## CLI
 
 ```bash
-python -m virtax_flow certify pt_x1 pt_x2 [--service virtax-flow] \
-    --timeout 30 [--no-fresh-write]
+python -m virtax_flow certify pnt_example1 pnt_example2 --service virtax-flow \
+    --timeout 30
 ```
 
 - `--service` — guest service name (default: `virtax-flow`)
 - `--timeout` — RPC timeout in seconds (default: `30.0`)
 - `--no-fresh-write` — skip the fresh-write verification step
+
+Replace these illustrative `pnt_...` IDs with actual captured point IDs from
+your cluster. The command above uses the default fresh-write check.
 
 Outputs per-point `PASS/FAIL` status, reasons, and digests. The Python API accepts
 application-specific invariant and probe callbacks; see the
@@ -125,7 +128,7 @@ def my_probe(client, fork_mid, service, timeout):
 
 verdict = certify_point(
     client,
-    point_id="pt-abc123",
+    point_id="pnt_example1",
     service="virtax-flow",
     invariant=my_invariant,
     probe=my_probe,

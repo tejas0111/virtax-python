@@ -2274,9 +2274,13 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
         limit = start.exec.timeout if start.exec.HasField("timeout") else None
         if handler is not None:
             answer: dict = {}
+            failures: list[Exception] = []
 
             def compute() -> None:
-                answer.update(handler(command, bytes(typed_in), machine) or {})
+                try:
+                    answer.update(handler(command, bytes(typed_in), machine) or {})
+                except Exception as error:
+                    failures.append(error)
 
             if limit:
                 worker = threading.Thread(target=compute, daemon=True)
@@ -2288,6 +2292,10 @@ class _InsideService(inside_pb2_grpc.InsideServicer):
                     )
             else:
                 compute()
+            if failures:
+                # Match untimed handler failures: fail the RPC, never synthesize
+                # an empty successful command result after a worker crashed.
+                raise failures[0]
             output = answer.get("output", b"")
             errors = answer.get("errors", b"")
             code = answer.get("code", 0)

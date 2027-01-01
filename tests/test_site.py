@@ -368,3 +368,29 @@ def test_primary_live_film_and_site_copy_are_synced():
     assert 'src="assets/live-fleet-0125.mp4"' in index
     for name in ("transcript.txt", "captions.srt", "captions.vtt", "live-transaction-fleet.json"):
         assert (ROOT / "docs/demo/live-fleet-0125" / name).stat().st_size > 100
+
+
+def test_primary_headline_and_recorded_evidence_scope():
+    index = (ROOT / "site/index.html").read_text()
+    artwork = (ROOT / "docs/demo/screens/og-card.svg").read_text()
+    readme = (ROOT / "README.md").read_text()
+    headline = "Restore services to the same point."
+    assert headline in index and headline in artwork and headline in readme.splitlines()[0]
+    assert "Restore your app without losing" not in artwork
+    assert "Python toolkit" in index
+    assert "inspect recorded evidence, not a fresh cut" in index
+    assert readme.index("python3 -B scripts/verify_evidence.py --concurrent") < readme.index("## The recorded result")
+    lab = (ROOT / "site/proof-lab.html").read_text()
+    note = lab.split('class="comparison-note"', 1)[1].split("</aside>", 1)[0]
+    for phrase in ("4/10 vs 0/10", "before the first read", "waited fenced", "capture-time corruption or superiority", "docs/FLEET_CUT.md#paired-live-benchmark"):
+        assert phrase in note
+    assert lab.index('class="comparison-note"') < lab.index('id="trace"')
+    assert lab.index('class="skip"') < lab.index('<header')
+
+
+def test_social_preview_png_dimensions():
+    import struct
+
+    image = (ROOT / "site/assets/og-card.png").read_bytes()
+    assert image[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", image[16:24]) == (1200, 630)

@@ -36,7 +36,7 @@ from __future__ import annotations
 import inspect
 import time
 from collections.abc import Callable, Sequence
-from contextlib import suppress
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -245,6 +245,55 @@ async def _aremove_disk_quietly(client, disk_id: str) -> None:
             raise
 
 
+@contextmanager
+def _temporary_base(client, image: str, label: str, timeout: float | None):
+    """Own each startup resource before waiting for its next state."""
+    boot = client.disk.from_image(image)
+    base = None
+    try:
+        client.disk.ready(boot.id, timeout=timeout, strict=True)
+        base = client.machine.create(
+            boot.id, name=f"{label}-base", args=["sleep", "3600"],
+            wait=False, timeout=timeout,
+        )
+        client.machine.until(base.id, "running", timeout=timeout)
+        yield base.id
+    finally:
+        # Do not delete a disk still needed by a machine whose removal failed.
+        if base is None or _cleanup(client, base.id):
+            _remove_disk_quietly(client, boot.id)
+
+
+@asynccontextmanager
+async def _atemporary_base(client, image: str, label: str, timeout: float | None):
+    boot = await client.disk.from_image(image)
+    base = None
+    try:
+        await client.disk.ready(boot.id, timeout=timeout, strict=True)
+        base = await client.machine.create(
+            boot.id, name=f"{label}-base", args=["sleep", "3600"],
+            wait=False, timeout=timeout,
+        )
+        await client.machine.until(base.id, "running", timeout=timeout)
+        yield base.id
+    finally:
+        if base is None or await _acleanup(client, base.id):
+            await _aremove_disk_quietly(client, boot.id)
+
+
+def _validate_options(image, name, strategy, segment_size, max_points) -> None:
+    for key, value in (("image", image), ("name", name)):
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{key} must be a non-empty string")
+    if not isinstance(strategy, str) or strategy not in (
+        "auto", "linear", "segmented", "checkpointed",
+    ):
+        raise ValueError(f"unknown strategy {strategy!r}")
+    for key, value, minimum in (("max_points", max_points, 1), ("segment_size", segment_size, 2)):
+        if value is not None and (type(value) is not int or value < minimum):
+            raise ValueError(f"{key} must be an integer of at least {minimum}")
+
+
 def _resume_devices(point: models.Point, extra: dict[str, str]) -> list[model.Device]:
     """Restore adapters without reusing addresses, and mount only writable copies."""
     devices: list[model.Device] = []
@@ -426,6 +475,19 @@ def bisect(
     if repeated checks are idempotent and cannot affect later steps.
     """
     steps = list(steps)
+    _validate_options(image, name, strategy, segment_size, max_points)
+    if not steps:
+        raise ValueError("give at least one step")
+    if from_ is None and image is not None:
+        # Provision here, before strategy dispatch, so checkpointed, planned,
+        # and CLI callers share the same exception-safe startup ownership.
+        with _temporary_base(client, image, name or "bisect", timeout) as base:
+            return bisect(
+                client, steps, check, from_=base, name=name, timeout=timeout,
+                keep_points=keep_points, confirm=confirm, on_probe=on_probe,
+                strategy=strategy, allow_in_place=allow_in_place, costs=costs,
+                segment_size=segment_size, max_points=max_points,
+            )
     if max_points is not None and max_points < 1:
         raise ValueError("max_points must be at least 1")
     # A budget smaller than the full chain forces budgeted strategy selection
@@ -456,8 +518,7 @@ def bisect(
     points: list[models.Point] = []
     probes: list[Probe] = []
     copies: list[str] = []
-    owns_base = from_ is None
-    base: str | None = None
+    base = from_.id if isinstance(from_, models.Machine) else from_
     label = name or "bisect"
 
     def probe(at: int, branch: models.Machine, ok: bool, text: str,
@@ -471,16 +532,6 @@ def bisect(
             on_probe(entry)
 
     try:
-        if owns_base:
-            assert image is not None
-            boot = client.image.oci(image, timeout=timeout)
-            base_machine = client.machine.create(
-                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
-            )
-            base = base_machine.id
-        else:
-            base = from_.id if isinstance(from_, models.Machine) else from_
-
         points.append(
             client.machine.capture(
                 base, name=f"{label}-0", labels=_labels(label, 0),
@@ -604,8 +655,6 @@ def bisect(
             ),
         )
     finally:
-        if owns_base and base is not None:
-            _cleanup(client, base)
         if not keep_points:
             for point in reversed(points):
                 with suppress(VirtaxError):
@@ -637,6 +686,17 @@ async def abisect(
 ) -> BisectResult:
     """The async form of :func:`bisect`."""
     steps = list(steps)
+    _validate_options(image, name, strategy, segment_size, max_points)
+    if not steps:
+        raise ValueError("give at least one step")
+    if from_ is None and image is not None:
+        async with _atemporary_base(client, image, name or "bisect", timeout) as base:
+            return await abisect(
+                client, steps, check, from_=base, name=name, timeout=timeout,
+                keep_points=keep_points, confirm=confirm, on_probe=on_probe,
+                strategy=strategy, allow_in_place=allow_in_place, costs=costs,
+                segment_size=segment_size, max_points=max_points,
+            )
     if max_points is not None and max_points < 1:
         raise ValueError("max_points must be at least 1")
     if (
@@ -665,8 +725,7 @@ async def abisect(
     points: list[models.Point] = []
     probes: list[Probe] = []
     copies: list[str] = []
-    owns_base = from_ is None
-    base: str | None = None
+    base = from_.id if isinstance(from_, models.Machine) else from_
     label = name or "bisect"
 
     def probe(at: int, branch: models.Machine, ok: bool, text: str,
@@ -691,16 +750,6 @@ async def abisect(
         )
 
     try:
-        if owns_base:
-            assert image is not None
-            boot = await client.image.oci(image, timeout=timeout)
-            base_machine = await client.machine.create(
-                boot.id, name=f"{label}-base", args=["sleep", "3600"], wait=True, timeout=timeout
-            )
-            base = base_machine.id
-        else:
-            base = from_.id if isinstance(from_, models.Machine) else from_
-
         points.append(
             await client.machine.capture(
                 base, name=f"{label}-0", labels=_labels(label, 0),
@@ -789,8 +838,6 @@ async def abisect(
             ),
         )
     finally:
-        if owns_base and base is not None:
-            await _acleanup(client, base)
         if not keep_points:
             for point in reversed(points):
                 with suppress(VirtaxError):

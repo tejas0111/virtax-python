@@ -1,12 +1,25 @@
-# virtax-flow — Restore cooperating services to one consistent cut.
+# virtax-flow — Restore services to the same point.
 
 **Built by Tejas ([@tejas0111](https://github.com/tejas0111)).** A Python toolkit for coordinated [virtax](https://virtax.dev) VM checkpoints, restore checks and coordinator recovery.
 
-Separate checkpoints can leave web, cache and database disagreeing. **Fleet Cut closes admission, drains active writes and captures cooperating services behind one barrier.** Keep orders acknowledged before admission closes: your application must enforce the fence. Writes accepted after Resume are outside the captured cut and can roll back on restore.
+Separate checkpoints can leave web, cache and database disagreeing. **Fleet Cut stops new writes, finishes active ones, checkpoints the participating VMs, then resumes.** Keep orders acknowledged before admission closes: your application must enforce the fence. Writes accepted after Resume are outside the captured cut and can roll back on restore.
 
 **[Explore Proof Lab](https://tejas0111.github.io/virtax-python/proof-lab.html)** · **[Actual 1:49 live recording](https://tejas0111.github.io/virtax-python/assets/live-fleet-0125.mp4)** · **[68-second walkthrough](https://tejas0111.github.io/virtax-python/assets/launch-film.mp4)** · [Integration recipe](#integrate-your-service) · [Verification guide](docs/VERIFICATION.md)
 
 The walkthrough reconstructs recorded evidence; it is **not live telemetry**. The 1:49 video is an actual screen recording of a separate 29 Dec 2026 cluster run ([provenance](docs/demo/live-fleet-0125/REPORT.md)).
+
+## First success: verify the recorded run
+
+Python 3.10+; no install, account or cluster required:
+
+```sh
+git clone https://github.com/tejas0111/virtax-python && cd virtax-python
+python3 -B scripts/verify_evidence.py --concurrent --explain
+```
+
+Expect `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`.
+Proof Lab and browser playback inspect saved evidence; they do not execute a fresh cut.
+To run the coordination protocol locally, jump to the [60-second quick start](#quick-start-60-seconds).
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
@@ -18,19 +31,11 @@ The walkthrough reconstructs recorded evidence; it is **not live telemetry**. Th
 
 **Current-release check, separate workload:** [31 Dec 0.1.27 / rules 15](evidence/cluster-2026-12-31-0127/README) passed conformance **13/13**, Fleet Cut and three recovery drills. Its loopback transaction run took **55.052 s**: 64 pre-orders → **66 restored rows** per tier → fresh-stack order 67 accepted. The eight-client SQLite experiment was **not rerun** on this release.
 
-[![Recorded restore evidence and walkthrough on the virtax-flow homepage](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
+[![Restore services to the same point: current Python toolkit homepage, recorded evidence and application-fence boundary](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
 
 ## Verify evidence offline
 
-Python 3.10+; no install, account or cluster required:
-
-```sh
-git clone https://github.com/tejas0111/virtax-python && cd virtax-python
-python3 -B scripts/verify_evidence.py --concurrent --explain
-```
-
-Expect `PASS: concurrent workload, 3 hashed files, build 14b855de77d891b0`.
-The verifier checks the [manifest](docs/demo/concurrent-2026-12-30/MANIFEST.json), compressed [run JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz) and [raw driver log](docs/demo/concurrent-2026-12-30/raw-run.log.gz), including all 13 progress events and the final summary. Hashes establish artifact integrity, **not external attestation**. Proof Lab inspects this saved experiment; it is not a running cluster.
+The first-success command checks the [manifest](docs/demo/concurrent-2026-12-30/MANIFEST.json), compressed [run JSON](docs/demo/concurrent-2026-12-30/concurrent-orders.json.gz) and [raw driver log](docs/demo/concurrent-2026-12-30/raw-run.log.gz), including all 13 progress events and the final summary. Hashes establish artifact integrity, **not external attestation**. Proof Lab inspects this saved experiment; it is not a running cluster.
 
 ```sh
 python3 -B scripts/verify_evidence.py --dir evidence/cluster-2026-12-31-0127
@@ -61,6 +66,16 @@ fleet cut protocol: web=3,db=3,cache=3 (points ready), resumed -> web=4,db=4,cac
 Generated point IDs precede these lines. `consistent` means the coordination protocol completed; application invariants still need their own checks.
 
 ## Integrate your service
+
+### Application readiness checklist
+
+Before a real integration, follow the [integration guide](docs/INTEGRATION.md):
+
+- [ ] **Fence hookup:** every writer uses the same running admission gate; hooks close it, drain durable writes and resume only after participant agreement.
+- [ ] **Guest registration:** register the guest image and hooks, and attach the service to every participating VM.
+- [ ] **Failure/recovery test:** interrupt preparation, capture and resume; verify journal ownership and recovery before trusting the cut.
+- [ ] **Restore and fresh writes:** isolate restored forks from production/external side effects; check an acknowledged order survives and a fresh order succeeds.
+- [ ] **Cleanup:** remove temporary forks, disks and points you own; check cleanup results without deleting source points or another cut’s resources.
 
 The integration is **guest registration → application fence → journaled cut → failure/recovery check → restore → cleanup**. Start with this local rehearsal of the existing components; it does not register a real service or certify your application:
 
@@ -176,6 +191,15 @@ python3 -B scripts/check_submission.py
 # Full gate, including replay/evidence/media/site checks:
 ./scripts/check.sh
 ```
+
+### Rebuild the walkthrough
+
+`make video` runs the promoted 68-second launch film’s render, finish and audit pipeline.
+It requires Node, Chromium, FFmpeg and the dependencies documented in the
+[launch-film rebuild guide](docs/demo/launch-film/REPORT.md#rebuild), including
+`FILM_DEPS` pointing at an installation of `puppeteer-core@24.37.2`.
+It uses the pinned captures and supplied score; it does not rerun the cluster.
+`make video-legacy` is only for the historical Pillow films, not the promoted walkthrough.
 
 [Recorded CI run 53112026938](https://github.com/tejas0111/virtax-python/actions/runs/53112026938), commit `750cfc9`: **1,520 collected**; Python 3.10–3.11: **1,512 passed, 7 skipped, 1 xfailed**; Python 3.12–3.13: **1,511 passed, 8 skipped, 1 xfailed**. All jobs succeeded, including packaging; ruff and mypy were clean. The additional 3.12–3.13 skip was a headless Chromium timeout, not a passing browser check. These are historical CI results, not a claim about every subsequent checkout. [Verification details](docs/VERIFICATION.md).
 

@@ -5,8 +5,6 @@ from __future__ import annotations
 import threading
 import time
 
-import pytest
-
 from virtax_flow.fence import AdmissionFence
 
 
@@ -57,7 +55,6 @@ def test_corrupt_state_file_fails_closed(tmp_path) -> None:
     assert reopened.quiesce("recovered", drained_seq=3).ok
 
 
-@pytest.mark.xfail(strict=True, reason="quiesce accepts a supplied token below its persisted counter")
 def test_supplied_token_must_not_regress_monotonic_counter() -> None:
     fence = AdmissionFence()
     first = fence.quiesce("first", drained_seq=1, token=8)
@@ -67,6 +64,19 @@ def test_supplied_token_must_not_regress_monotonic_counter() -> None:
     second = fence.quiesce("second", drained_seq=2, token=7)
     assert not second.ok
     assert second.token is None or second.token >= 8
+
+
+def test_supplied_token_must_exceed_counter_after_restart(tmp_path) -> None:
+    fence = AdmissionFence(state_dir=tmp_path)
+    assert fence.quiesce("first", drained_seq=1, token=8).ok
+    assert fence.resume("first", tokens=[8], seqs=[1]).ok
+    reopened = AdmissionFence(state_dir=tmp_path)
+    for token in (7, 8):
+        stale = reopened.quiesce("second", drained_seq=2, token=token)
+        assert not stale.ok and "counter" in (stale.error or "")
+        assert reopened.admit().allowed
+    fresh = reopened.quiesce("second", drained_seq=2)
+    assert fresh.ok and fresh.token == 9
 
 
 def test_resume_rejects_missing_partner_values() -> None:

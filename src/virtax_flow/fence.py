@@ -597,6 +597,16 @@ class AdmissionFence:
                     active=self._active,
                     error="cut already released",
                 )
+            if token is not None:
+                try:
+                    token = int(token)
+                except (TypeError, ValueError, OverflowError):
+                    return QuiesceResult(ok=False, cut=cut, error="token must be an integer")
+                if token <= self._token_counter:
+                    return QuiesceResult(
+                        ok=False, cut=cut,
+                        error="token must exceed the persisted token counter",
+                    )
             if self._quiescing:
                 return QuiesceResult(
                     ok=False,

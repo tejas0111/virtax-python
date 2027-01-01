@@ -327,6 +327,8 @@ class AsyncClient:
             try:
                 self._cluster = cluster_pb2_grpc.ClusterStub(fresh)
                 answer = await leadership()
+            except grpc.RpcError as error:
+                raise from_rpc_error(error) from None
             finally:
                 self._cluster = cluster_pb2_grpc.ClusterStub(self._channel)
                 await fresh.close()
@@ -989,9 +991,11 @@ class AsyncMachineOperations(_AsyncGroup):
         if as_name is not None:
             setattr(started, "as", as_name)
 
+        start = inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+
         async def requests() -> AsyncIterator[inside_pb2.ExecRequest]:
             yield inside_pb2.ExecRequest(
-                start=inside_pb2.ExecStart(machine=ids.machine(machine), exec=started)
+                start=start
             )
             for piece in _common.chunks(input or b""):
                 yield inside_pb2.ExecRequest(typed=inside_pb2.Typed(bytes=piece))

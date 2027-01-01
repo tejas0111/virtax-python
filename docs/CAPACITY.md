@@ -3,7 +3,8 @@
 ## Supported cluster rules
 
 The gate supports **rules 1–13 and 15** (including virtax **0.1.27**).
-Rules 10 and 13 retain their existing behavior. Rules **14**, absent/default
+Rules 10 retain their existing behavior; rules 13 uses the stricter layer-accounting
+guard below. Rules **14**, absent/default
 rules (`0`), and unreviewed future generations fail closed: `decision=unknown`,
 exit **3**, issue `unsupported_version`, no scenarios or advice. A blank build
 also fails this validation. The issue's `field` is
@@ -11,12 +12,32 @@ also fails this validation. The issue's `field` is
 support is an explicit allowlist, not “every version >=10”. Manifest `version: 1`
 is a separate report/input schema version, not the cluster rules number.
 
-Rules **15** uses the **same** `conservative_shared_layers` bound as rules 13:
-subtract one slot per distinct demanded point from each worker's physical slot
-count, clamp at zero, then cap known/possible slots at total demand. Missing RAM
-still retains the existing optimistic possible bound; it never proves a fit.
+Rules **13 and 15** report `layer_accounting="conservative_shared_layers"`.
+For a worker with complete RAM/policy data and **both `memory_given=0` and
+`memory_in_use=0`**, subtract one slot per distinct demanded point from its
+RAM-derived slot count, clamp at zero, then cap known/possible slots at demand.
+This reserves the requested point layers, not layers beneath existing machines.
+
+**Existing-layer guard:** if either RAM counter is nonzero or absent on a
+candidate worker, public inventory cannot establish that worker's existing
+underlying-layer commitments. The gate adds
+`existing_layer_accounting_unavailable`, sets `slots_exact=null` and
+`slots_known=0`, and retains only an optimistic `slots_possible` bound. This
+incompleteness vetoes an overall `fit`, even if other workers suffice. If any
+warm scenario falls short even with possible slots, the result is still
+`deficit` (exit 1); otherwise it is `unknown` (exit 3), not a proven fit.
+Missing required RAM/policy data likewise cannot prove a fit.
 Pin consistency, disk `lost`/failed/doubtful blockers, CPU/architecture checks,
 the two-pass drift check and N−1 losses remain enabled.
+
+For example, two workers each reporting 8 GiB total, 2 GiB in use and 2 GiB
+given, with a pinned 2-GiB point requesting two forks, now yield `unknown`.
+On either survivor, a compatible hidden state can require 2 GiB for an existing
+machine, 2 GiB for its underlying layer, 2 GiB for the requested point layer,
+and 4 GiB for the forks: **10 GiB on an 8-GiB worker**. Subtracting only the
+requested point layer would incorrectly report two confirmed slots. Both rules
+are covered by the synthetic
+[hidden-layer regression](../tests/test_core_interrupt_regressions.py).
 
 **Put-away guard:** on rules 15, a candidate worker with `put_away_room` present
 (even zero) makes the report `unknown`, exit 3, with issue
@@ -72,7 +93,7 @@ uses `set -e`: the first command's exit 1 is the intended failure demonstration.
 
 **Synthetic inventory:** two ready 1 GiB points requesting 4 + 2 simultaneous
 forks, whole copies on every worker, 512 MiB safety margin per worker. Each
-worker has 6.5 GiB total RAM and zero existing memory use. Under the deliberately
+worker has 6.5 GiB total RAM, zero `memory_in_use` and zero `memory_given`. Under the deliberately
 selected rules-13 conservative shared-layer model, subtracting the margin and
 reserving two distinct point layers leaves **4 confirmed slots per worker**.
 This illustrates that model, not current cluster inventory or a hardware test.
@@ -102,7 +123,7 @@ resume, copy latency, scheduling or multi-worker failover.
 
 > **Run scope:** this page describes the **26 Dec 2026** run on virtax **0.1.21** (build `8c7846ee18fee6db`, rules 10; `evidence/cluster-2026-12-26/`) and the **28 Dec 2026** run on virtax **0.1.25** (build `14b855de77d891b0`, rules 13; `evidence/cluster-2026-12-28-0125/`). The 28 Dec bundle has 24 JSON files including its rules-13 capacity artifacts. The detailed rules-10 walkthrough remains the earlier pinned measurement (see [README](../README.md)).
 
-> **Rules-13 live measurement (28 Dec 2026):** two real equal-640 MiB points
+> **Historical rules-13 live measurement (28 Dec 2026; before the existing-layer guard):** two real equal-640 MiB points
 > (6 forks each = demand 12, 512 MiB margin; points created for the gate and
 > removed after) returned `decision=deficit`, exit 1, `issues=[]`,
 > `layer_accounting="conservative_shared_layers"`. `worker-0` reported
@@ -133,16 +154,13 @@ resume, copy latency, scheduling or multi-worker failover.
 > failed or doubtful points (rules 5+: a disk that cannot be vouched for);
 > naming one raises `point_not_ready`. The gate accepts rules 1–13 and 15
 > (rules 14 and unreviewed generations still fail closed; see the policy above).
-> Rules 13 and 15 use conservative shared-layer
-> accounting, reporting `layer_accounting="conservative_shared_layers"`: each
-> worker's `slots_exact` is its physical slot count minus the number of distinct
-> demanded points (P), and `slots_known`/`slots_possible` are that value capped
-> at demand (`min(slots_exact, demand)`). When RAM fields are incomplete,
-> `slots_exact` is null and `slots_known`/`slots_possible` keep the optimistic
-> bound `_slots` derives from the available data (not zeroed). Node inventory exposes no
-> layer graph, and live member `memory_given` increments exactly one
-> `shape.memory` per live machine regardless of shared point layers, so this model
-> is a conservative bound, not an exact cluster fit. On the earlier real
+> Current rules 13 and 15 use the existing-layer guard above: the demanded-point
+> reserve alone cannot establish known capacity for workers with nonzero or
+> absent RAM counters. Such workers have null `slots_exact`, zero `slots_known`,
+> and only an optimistic possible bound. Node inventory exposes no layer graph;
+> live `memory_given` counts machine RAM rather than all underlying shared layers.
+> Saved evidence below is historical, not output regenerated under this guard.
+> On the earlier real
 > cluster with two equal-640 MiB points and 6 requested forks (3 + 3), the
 > one-command discovery flow generated the manifest and the gate returned
 > `decision=deficit` (exit 1, `issues=[]`): the single worker `worker-0`
@@ -257,17 +275,17 @@ point instead. Its demand stays in the calculation.
   only the physical bound. Subtract the margin, clamp at zero and divide by
   full point RAM, rounding down to whole slots. Missing required RAM or policy
   data gives zero known slots; possible slots retain available upper bounds.
-  Under rules 13 and 15, compute physical slots minus the number of distinct demanded
-  points (`P`), then cap at demand, for each worker's exact, known and possible
-  slot counts (clamped at zero). Rules
-  13 counts a machine's own memory plus shared layers once per worker, but the
-  inventory exposes no layer graph; subtracting `P` is conservatively safe
-  (if the adjusted model allows F forks, `F + P <= real slots`), and the
-  report records `layer_accounting="conservative_shared_layers"` (null under
-  older rules). Since live `memory_given` increments one `shape.memory` per
-  live machine regardless of shared point layers, the layer-inclusive
-  placement accounting is not observable from node inventory: treat the
-  rules-13/15 model as a conservative bound, not exact cluster fit. Rules-15
+   Under rules 13 and 15, reserve one slot per distinct demanded point (`P`)
+   from the RAM-derived slot count and cap at demand (clamped at zero).
+   This can establish known slots only with complete RAM/policy data and both
+   existing RAM counters equal to zero. If `memory_given` or `memory_in_use`
+   is nonzero or absent, additionally set `slots_exact=null`, `slots_known=0`
+   and issue `existing_layer_accounting_unavailable`; retain the computed
+   possible bound, never a positive known bound. Subtracting `P` alone does
+   **not** account for layers beneath existing machines. The report records
+   `layer_accounting="conservative_shared_layers"` (null under older rules).
+   A sufficient possible flow with insufficient evidence gives `unknown`;
+   an insufficient possible flow still gives `deficit`. Rules-15
   candidate put-away workers instead fail closed as documented above.
 - **Locality:** under rules 9, warm placement requires the worker in the
   point's `pinned.on`. Targets, requested counts and disk pins do not qualify.
@@ -296,7 +314,8 @@ confirmed matches and capacity. **Possible** includes uncertain matches and
 optimistic capacity. Full known flow proves fit; a cut in the possible graph
 proves deficit. Anything between is unknown. Across scenarios, deficit takes
 precedence over unknown, then fit. **Use `decision`, not `warm_status`:**
-missing CPU or required RAM/policy data on any candidate vetoes a warm fit
+missing CPU or required RAM/policy data, or unavailable existing-layer accounting
+on rules 13/15, on any candidate vetoes a warm fit
 (`unknown`), even if other workers suffice. A proven deficit still stands.
 
 The JSON v1 report has these fields (`?` means nullable; byte values are
@@ -421,7 +440,9 @@ advice["warm_copies_for_added_workers"]})` to copy/pin the listed points onto
 them) or lower `safety_margin_bytes` if the real cluster has free RAM to recover
 pool slots. Re-run
 `python -m virtax_flow capacity-gate --api … --forks N --write-manifest …` to
-verify the new inventory (expect `fit` and non-empty `drain_safe_workers`). The
+verify the new inventory. Expect `fit` and non-empty `drain_safe_workers` only
+when known capacity and all other evidence suffice; adding workers or copying
+points does not resolve unavailable existing-layer accounting. The
 gate itself never adds workers or changes pins automatically.
 
 ### Pairing the advice with Fleet Cut
@@ -431,7 +452,9 @@ guest service's quiesce/resume hooks (see [FLEET_CUT.md](FLEET_CUT.md)). Use the
 gate first to decide whether the fleet can place all forks and survive one
 worker loss: if `advice.additional_workers > 0` or `copy_points_for_warm` is
 non-empty, add the recommended workers and call `apply_warm_copies` (or pin the
-points) until the gate reports `fit`. Then configure Fleet Cut on the machines
+points) and re-evaluate. If existing-layer accounting remains unavailable,
+inspect the `unknown` result rather than treating sufficient possible slots as
+approval. Once the gate reports `fit`, configure Fleet Cut on the machines
 that host those points; the gate never writes guest-service configuration or
 adds workers itself.
 
@@ -446,15 +469,20 @@ for small graphs, worker losses, assignments, cuts and uncertainty bounds.
 Warm deficit means insufficient pinned coverage under this model. Cached copies
 or pool reads may still allow launches. Pool fit assesses compute capacity only.
 Two equal reads are not an atomic snapshot. A fit does not guarantee scheduler
-choice, pool survival, launch latency or successful resume. The [rules-13 cluster run](../evidence/cluster-2026-12-28-0125/capacity-gate.json)
+choice, pool survival, launch latency or successful resume. The historical
+[rules-13 cluster run](../evidence/cluster-2026-12-28-0125/capacity-gate.json),
+recorded before the existing-layer guard,
 used two equal-640 MiB points (demand 12) and reported a conservative deficit:
 12 known/possible slots, baseline pool fit (flow 12, missing 0), warm flow 0
 (missing 12), losing `worker-0` leaves 12 missing (warm and pool deficit 12),
 and `advice` recommends 1 additional 12-slot worker with both points copied to
 `worker-0` (no drain-safe workers).
-Because live `memory_given` increments one `shape.memory` per live machine
-regardless of shared point layers, that rules-13 model is a conservative
-bound, not exact cluster fit. The [rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
+Live `memory_given` increments one `shape.memory` per live machine regardless
+of shared point layers; the historical report's positive slot counts must not
+be treated as current proof of layer-inclusive capacity. Current rules 13/15
+instead discard positive known bounds for workers whose existing layers cannot
+be accounted for, as described above. The
+[rules-10 cluster run](../evidence/cluster-2026-12-26/capacity-gate.json)
 found baseline pool and warm both fit 6/6 (both points pinned/copied to
 `worker-0`), but its loss scenario is missing 6 because there is only one
 worker; `advice` recommends 1 additional 6-slot worker and no remaining warm

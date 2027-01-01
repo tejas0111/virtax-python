@@ -17,14 +17,14 @@ import os
 import sys
 import time
 from collections.abc import Sequence
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from . import capacity, models
 from ._version import __version__
 from .benchmark import run as run_benchmark
-from .bisect import BisectResult
+from .bisect import BisectResult, _validate_options
 from .bisect import bisect as run_bisect
 from .client import Client
 from .conformance import run as run_conformance
@@ -220,6 +220,20 @@ def bisect(
     if not isinstance(scenario_in_place, bool):
         print("bisect  FAIL  allow_in_place must be a boolean")
         return 2
+    image = spec.get("image", "docker.io/library/busybox:1.37")
+    name = spec.get("name", "bisect")
+    chosen_strategy = strategy if strategy is not None else spec.get("strategy", "auto")
+    chosen_segment_size = segment_size if segment_size is not None else spec.get("segment_size")
+    chosen_max_points = max_points if max_points is not None else spec.get("max_points")
+    try:
+        # Validate the effective options before choosing a backend or allocating
+        # resources. Command-line overrides intentionally win over JSON values.
+        if image is None:
+            raise ValueError("image must be a non-empty string")
+        _validate_options(image, name, chosen_strategy, chosen_segment_size, chosen_max_points)
+    except ValueError as error:
+        print(f"bisect  FAIL  {error}")
+        return 2
     ok, target = _choose_target(endpoint, simulate, "bisect")
     if not ok:
         return 2
@@ -251,15 +265,13 @@ def bisect(
                 client,
                 spec["steps"],
                 spec["check"],
-                image=spec.get("image", "docker.io/library/busybox:1.37"),
-                name=spec.get("name", "bisect"),
+                image=image,
+                name=name,
                 timeout=600.0,
-                strategy=strategy if strategy is not None else spec.get("strategy", "auto"),
+                strategy=chosen_strategy,
                 allow_in_place=allow_in_place or scenario_in_place,
-                segment_size=(
-                    segment_size if segment_size is not None else spec.get("segment_size")
-                ),
-                max_points=(max_points if max_points is not None else spec.get("max_points")),
+                segment_size=chosen_segment_size,
+                max_points=chosen_max_points,
             )
         except RuntimeError as error:
             # A failed step can abort the forward pass before any culprit is found.
@@ -859,66 +871,86 @@ def fleet_cut_cmd(args: argparse.Namespace) -> int:
 def certify_cmd(args: argparse.Namespace) -> int:
     """Run ``python -m virtax-flow certify``."""
     try:
-        point_ids = args.points
-        fake = args.simulate
+        with ExitStack() as stack:
+            point_ids = args.points
+            fake = args.simulate
 
-        if fake:
-            from virtax_flow.testing import Control
+            if fake:
+                from virtax_flow.testing import Control
 
-            manager = Control()
-            cluster = manager.__enter__()
-            client = Client(cluster.endpoint, "test")
-            mid = client.machine.create(
-                client.image.oci("alpine").id, args=["sleep", "3600"]
-            ).id
-            captured = client.machine.capture(mid, wait=True)
-            point_id = captured.id
-            point_ids = [point_id]
-        else:
-            target = args.api or os.environ.get("VIRTAX_API")
-            if not target:
-                print(
-                    "certify  FAIL  no target: give --api or set VIRTAX_API "
-                    "(or pass --simulate to run on the fake control plane)"
-                )
-                return 2
-            client = Client(target, "test")
+                cluster = stack.enter_context(Control())
+                client = stack.enter_context(Client(cluster.endpoint, "test"))
+                mid = client.machine.create(
+                    client.image.oci("alpine").id, args=["sleep", "3600"]
+                ).id
+                captured = client.machine.capture(mid, wait=True)
+                point_id = captured.id
+                point_ids = [point_id]
+            else:
+                target = args.api or os.environ.get("VIRTAX_API")
+                if not target:
+                    print(
+                        "certify  FAIL  no target: give --api or set VIRTAX_API "
+                        "(or pass --simulate to run on the fake control plane)"
+                    )
+                    return 2
+                client = stack.enter_context(Client(target))
 
-        from .certify import certify_points
+            from .certify import certify_points
 
-        result = certify_points(
-            client,
-            point_ids=point_ids,
-            service=args.service,
-            timeout=args.timeout,
-            fresh_write=not args.no_fresh_write,
-        )
-        print(f"Certify result for cut {result.cut_id}:")
-        any_fail = False
-        for v in result.verdicts:
-            status = "PASS" if v.pass_ else "FAIL"
-            reasons_str = ", ".join(v.reasons) if v.reasons else "—"
-            digests_str = json.dumps(v.digests) if v.digests else "—"
-            print(
-                f"  [{status}] {v.candidate_id}: {reasons_str}",
-                f"digests: {digests_str}",
+            result = certify_points(
+                client,
+                point_ids=point_ids,
+                service=args.service,
+                timeout=args.timeout,
+                fresh_write=not args.no_fresh_write,
             )
-            if not v.pass_:
-                any_fail = True
-        if any_fail:
-            print("Some candidates failed certification.")
-        else:
-            print("All candidates certified.")
-        if not result.cleanup_ok:
-            print("Warning: cleanup encountered issues.")
-        # Exit nonzero if any candidate failed or cleanup did not succeed
-        failure = 1 if (any_fail or not result.cleanup_ok) else 0
-        return failure
+            print(f"Certify result for cut {result.cut_id}:")
+            any_fail = False
+            for v in result.verdicts:
+                status = "PASS" if v.pass_ else "FAIL"
+                reasons_str = ", ".join(v.reasons) if v.reasons else "—"
+                digests_str = json.dumps(v.digests) if v.digests else "—"
+                print(
+                    f"  [{status}] {v.candidate_id}: {reasons_str}",
+                    f"digests: {digests_str}",
+                )
+                if not v.pass_:
+                    any_fail = True
+            if any_fail:
+                print("Some candidates failed certification.")
+            else:
+                print("All candidates certified.")
+            if not result.cleanup_ok:
+                print("Warning: cleanup encountered issues.")
+            # Exit nonzero if any candidate failed or cleanup did not succeed
+            failure = 1 if (any_fail or not result.cleanup_ok) else 0
+            return failure
     except (ValueError, OSError) as error:
         print(f"certify  FAIL  {error}")
         return 2
     except Exception as error:
         print(f"certify  FAIL  {error}")
+        return 1
+
+
+def _simulate_diagnostic(args: argparse.Namespace) -> int:
+    """Run diagnostics on an explicitly selected fake, ignoring ambient API."""
+    from .testing import Control
+
+    try:
+        with ExitStack() as stack:
+            endpoint = args.api
+            if endpoint is None:
+                endpoint = stack.enter_context(Control()).endpoint
+            client = stack.enter_context(Client(endpoint, "test"))
+            if _target_mismatch(client, args.command, True):
+                return 2
+            if args.command == "doctor":
+                return doctor(endpoint=endpoint, api_key="test", timeout=args.timeout)
+            return conformance(endpoint=endpoint, api_key="test", json_path=args.json_path)
+    except (BadEndpoint, VirtaxError, OSError) as error:
+        print(f"{args.command}  FAIL  {error}")
         return 1
 
 
@@ -1021,11 +1053,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     gate.add_argument("--timeout", type=float, default=5.0, help="seconds per call")
     check = commands.add_parser("doctor", help="check the API, the build and the leader")
+    check.add_argument("--simulate", action="store_true", help="use the fake control plane")
     check.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     check.add_argument("--timeout", type=float, default=3.0, help="seconds per call")
     conform = commands.add_parser(
         "conformance", help="run every semantic check (fake or real cluster)"
     )
+    conform.add_argument("--simulate", action="store_true", help="use the fake control plane")
     conform.add_argument("--api", default=None, help="the API address (or VIRTAX_API)")
     conform.add_argument("--json", dest="json_path", default=None, help="save the report as JSON")
     bench = commands.add_parser(
@@ -1180,6 +1214,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "version":
         print(__version__)
         return 0
+    if args.command in ("doctor", "conformance") and args.simulate:
+        return _simulate_diagnostic(args)
     if args.command == "doctor":
         return doctor(endpoint=args.api, timeout=args.timeout)
     if args.command == "conformance":

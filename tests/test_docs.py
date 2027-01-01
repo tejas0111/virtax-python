@@ -36,6 +36,27 @@ def test_the_readme_branches_example():
     exec(compile(marked(README, "branches"), "README.md", "exec"), {})
 
 
+def test_certification_example_ids_follow_point_validation():
+    from virtax_flow.ids import point
+
+    guide = (ROOT / "docs/CERTIFY.md").read_text()
+    assert "pt_x1" not in guide and "pt-abc123" not in guide
+    ids = re.findall(r"\bpnt_[a-zA-Z0-9]+\b", guide)
+    assert len(ids) >= 6
+    for point_id in ids:
+        assert point(point_id) == point_id
+
+
+def test_video_target_builds_promoted_pipeline():
+    import subprocess
+
+    result = subprocess.run(["make", "-n", "video"], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "bash docs/demo/launch-film/build.sh"
+    subprocess.run(["bash", "-n", ROOT / "docs/demo/launch-film/build.sh"], check=True)
+    assert "Application readiness checklist" in README
+
+
 def test_named_author_and_public_entry_points():
     credit = "Built by Tejas ([@tejas0111](https://github.com/tejas0111))"
     assert credit in README.split("## The recorded result", 1)[0]

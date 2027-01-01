@@ -61,9 +61,8 @@ class _ForkSetup:
     error: str | None = None
 
 
-def _fork_point(client: Client, point_id: str, timeout: float) -> _ForkSetup:
+def _fork_point(client: Client, point_id: str, timeout: float, setup: _ForkSetup) -> _ForkSetup:
     """Copy all named disks and restore; the caller always owns teardown."""
-    setup = _ForkSetup()
     try:
         point = client.point.get(point_id)
         if "boot" not in point.disks:
@@ -244,10 +243,11 @@ def certify_points(
 
     for point_id in point_ids:
         setup = _ForkSetup()
+        verdict_count = len(verdicts)
 
         try:
             # Step 1: Fork the point
-            setup = _fork_point(client, point_id, timeout)
+            _fork_point(client, point_id, timeout, setup)
             fork_mid = setup.machine_id
 
             if setup.error is not None or fork_mid is None:
@@ -343,19 +343,19 @@ def certify_points(
             cleanup_errors = _cleanup_fork(client, setup)
             if cleanup_errors:
                 cleanup_ok = False
-            verdict = verdicts[-1]
-            verdicts[-1] = replace(
-                verdict,
-                pass_=verdict.pass_ and not cleanup_errors,
-                reasons=verdict.reasons + (("cleanup_failed",) if cleanup_errors else ()),
-                evidence={
-                    **verdict.evidence,
-                    "fork_machine_id": setup.machine_id,
-                    "copied_disks": dict(setup.disks),
-                    "cleanup_ok": not cleanup_errors,
-                    "cleanup_errors": cleanup_errors,
-                },
-            )
+            if len(verdicts) > verdict_count:
+                verdicts[-1] = replace(
+                    verdicts[-1],
+                    pass_=verdicts[-1].pass_ and not cleanup_errors,
+                    reasons=verdicts[-1].reasons + (("cleanup_failed",) if cleanup_errors else ()),
+                    evidence={
+                        **verdicts[-1].evidence,
+                        "fork_machine_id": setup.machine_id,
+                        "copied_disks": dict(setup.disks),
+                        "cleanup_ok": not cleanup_errors,
+                        "cleanup_errors": cleanup_errors,
+                    },
+                )
 
     all_verdicts = tuple(verdicts)
     seconds = time.monotonic() - started
@@ -452,3 +452,4 @@ if __name__ == "__main__":
     finally:
         client.close()
         control.close()
+    raise SystemExit(0 if result.cleanup_ok and all(v.pass_ for v in result.verdicts) else 1)

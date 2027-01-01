@@ -18,6 +18,7 @@ import inspect
 import queue
 import threading
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -266,8 +267,10 @@ def canary(
         _verify_route(routed, promotion.candidate_target)
         if probe(promotion.url):
             return promotion
-    except Exception as error:
+    except BaseException as error:
         promotion.rollback(str(error))
+        if not isinstance(error, Exception):
+            raise
         raise promotion._rejected(str(error)) from error
     reason = "the probe rejected the branch"
     promotion.rollback(reason)
@@ -291,6 +294,33 @@ async def _arun(client, branch, plan, timeout, verify=None):
         return result, None
     except Exception as error:
         return None, error
+
+
+@asynccontextmanager
+async def _joined_branches(manager):
+    """Finish context teardown before propagating parent cancellation."""
+    made = await manager.__aenter__()
+    try:
+        yield made
+    finally:
+        import sys
+
+        await _finish_cleanup(manager.__aexit__(*sys.exc_info()))
+
+
+async def _finish_cleanup(awaitable):
+    """Shield and join owned cleanup, even if cancellation is repeated."""
+    cleanup = asyncio.ensure_future(awaitable)
+    interrupted = False
+    while not cleanup.done():
+        try:
+            await asyncio.shield(cleanup)
+        except asyncio.CancelledError:
+            interrupted = True
+    result = cleanup.result()
+    if interrupted:
+        raise asyncio.CancelledError
+    return result
 
 
 async def acanary(
@@ -326,43 +356,51 @@ async def acanary(
             result=result, error=error,
         )
 
-    async with client.machine.branches(
-        production.id, count=len(plans), name=name, timeout=timeout, keep=keep
-    ) as made:
-        tasks = [
-            asyncio.create_task(attempt(label, plan, branch))
-            for (label, plan), branch in zip(plans.items(), made, strict=True)
-        ]
-        try:
-            done, _pending = await asyncio.wait(tasks, timeout=plan_timeout)
-        finally:
-            # Parent cancellation must stop and join plans before branches()
-            # can tear down the guests on which those plans are still running.
-            for task in tasks:
-                if not task.done():
-                    task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-        outcomes = [task.result() for task in done if not task.cancelled()
-                    and task.exception() is None]
-        answered = {each.plan for each in outcomes}
-        for (label, _plan), branch in zip(plans.items(), made, strict=True):
-            if label not in answered:
-                outcomes.append(
-                    Outcome(
-                        plan=label, branch=branch, seconds=plan_timeout or 600.0,
-                        error=RuntimeError("the plan did not finish before the deadline"),
+    promotion = None
+    try:
+        async with _joined_branches(client.machine.branches(
+            production.id, count=len(plans), name=name, timeout=timeout, keep=keep
+        )) as made:
+            tasks = [
+                asyncio.create_task(attempt(label, plan, branch))
+                for (label, plan), branch in zip(plans.items(), made, strict=True)
+            ]
+            try:
+                done, _pending = await asyncio.wait(tasks, timeout=plan_timeout)
+            finally:
+                # Parent cancellation must stop and join plans before branches()
+                # can tear down the guests on which those plans are still running.
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+            outcomes = [task.result() for task in done if not task.cancelled()
+                        and task.exception() is None]
+            answered = {each.plan for each in outcomes}
+            for (label, _plan), branch in zip(plans.items(), made, strict=True):
+                if label not in answered:
+                    outcomes.append(
+                        Outcome(
+                            plan=label, branch=branch, seconds=plan_timeout or 600.0,
+                            error=RuntimeError("the plan did not finish before the deadline"),
+                        )
                     )
+            successes = [each for each in outcomes if each.ok]
+            if not successes:
+                raise VirtaxError(
+                    Failure("conflict", "no-successful-branch", "every plan failed")
                 )
-        successes = [each for each in outcomes if each.ok]
-        if not successes:
-            raise VirtaxError(
-                Failure("conflict", "no-successful-branch", "every plan failed")
+            winner = min(successes, key=lambda each: each.seconds)
+            promotion = _promotion(
+                client, production, winner.branch, await client.port.get(port), net, inside, made
             )
-        winner = min(successes, key=lambda each: each.seconds)
-        promotion = _promotion(
-            client, production, winner.branch, await client.port.get(port), net, inside, made
-        )
-        keep.add(winner.branch.id)
+            keep.add(winner.branch.id)
+    except BaseException:
+        if promotion is not None:
+            await _finish_cleanup(
+                promotion.arollback("canary interrupted before ownership transfer")
+            )
+        raise
 
     try:
         routed = await client.port.point(promotion.port, to=promotion.candidate_target)
@@ -373,7 +411,7 @@ async def acanary(
         if passed:
             return promotion
     except asyncio.CancelledError:
-        await promotion.arollback("canary cancelled")
+        await _finish_cleanup(promotion.arollback("canary cancelled"))
         raise
     except Exception as error:
         await promotion.arollback(str(error))

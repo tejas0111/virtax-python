@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>virtax-flow — Restore services to the same point</title>
-<meta name="description" content="Coordinated VM checkpoints for cooperating services. Fleet Cut restored 42,112 equal rows per tier in a recorded SQLite workload. Verify the evidence offline.">
+<meta name="description" content="Restore services to the same point. A Python toolkit for cooperating virtax services; 42,112 equal rows per tier in a recorded SQLite run. Verify evidence offline.">
 <link rel="canonical" href="https://tejas0111.github.io/virtax-python/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tejas0111.github.io/virtax-python/">
 <meta property="og:title" content="virtax-flow — Restore services to the same point">
-<meta property="og:description" content="Coordinated VM checkpoints. 42,112 equal rows per tier. Real single-worker evidence and a 13-event offline verifier.">
+<meta property="og:description" content="Python toolkit for cooperating virtax services. 42,112 equal rows per tier in a recorded single-worker run. Inspect and verify the evidence.">
 <meta property="og:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="virtax-flow — Restore services to the same point">
-<meta name="twitter:description" content="Coordinated VM checkpoints. 42,112 equal rows per tier. Real single-worker evidence and a 13-event offline verifier.">
+<meta name="twitter:description" content="Python toolkit for cooperating virtax services. 42,112 equal rows per tier in a recorded single-worker run. Inspect and verify the evidence.">
 <meta name="twitter:image" content="https://tejas0111.github.io/virtax-python/assets/og-card.png">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
@@ -44,15 +44,16 @@
       <span class="verified-badge">Recorded cluster run · 8 clients · 1 worker</span>
       <p class="eyebrow">30 Dec 2026 &middot; concurrent SQLite run</p>
       <h1>Restore services to the same point.</h1>
-      <p class="lede">Separate checkpoints can leave web, cache and database disagreeing. <strong>virtax-flow</strong> coordinates checkpoints across cooperating services so their restored data matches.</p>
+      <p class="lede">Separate checkpoints can leave web, cache and database disagreeing. <strong>virtax-flow</strong> is a Python toolkit that coordinates virtax VM checkpoints across cooperating services so their restored data matches.</p>
       <p class="hero-boundary">Your app must pause new writes and finish active ones. Writes accepted after resume are outside the checkpoint.</p>
       <p class="cta cta-row">
         <a href="proof-lab.html" class="solid">Explore Proof Lab</a>
         <a href="#result">Run the offline check</a>
       </p>
+      <p class="hero-boundary">Proof Lab: no setup · inspect recorded evidence, not a fresh cut. The offline check verifies the saved files.</p>
     </div>
     <section id="film" aria-labelledby="film-title">
-      <p class="kicker" id="film-title">One cut. Three matching ledgers.</p>
+      <p class="kicker" id="film-title">Walkthrough · One cut. Three matching ledgers.</p>
       <div class="player">
         <video controls preload="metadata" poster="assets/launch-film-poster.jpg" playsinline aria-labelledby="film-title">
           <source src="assets/launch-film.mp4" type="video/mp4">
@@ -61,6 +62,7 @@
         </video>
       </div>
       <p class="film-caption">68-second walkthrough · Animated from a recorded run.</p>
+      <p class="film-caption">Use fullscreen for terminal detail.</p>
       <p class="film-links"><a href="#film" id="play-proof" data-play="#film video">Watch the walkthrough</a><br><a href="#live-recording">Watch the actual cluster recording (1:49)</a></p>
       <details class="film-sources"><summary>Transcript and sources</summary><p><a href="assets/launch-film.vtt">English captions (VTT)</a> · <a href="https://github.com/tejas0111/virtax-python/blob/main/docs/demo/launch-film/REPORT.md">Sources and production report</a></p></details>
     </section>

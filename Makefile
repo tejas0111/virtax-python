@@ -1,4 +1,4 @@
-.PHONY: install test lint type verify check help wheel clean FORCE
+.PHONY: install test lint type verify check help wheel clean demo video video-legacy site FORCE
 
 venv := .venv
 
@@ -36,7 +36,8 @@ help:
 	@echo "  verify         Run check gate plus all evidence verifier checks"
 	@echo "  wheel          Build Python wheel into dist/"
 	@echo "  demo           Run the package demo"
-	@echo "  video          Render launch film with Pillow"
+	@echo "  video          Render and audit the promoted 68-second launch film (Node/Chromium/FFmpeg)"
+	@echo "  video-legacy   Render historical Pillow films (not the promoted launch film)"
 	@echo "  site           Start local HTTP server on port 8000 from site/ directory"
 	@echo "  clean          Remove temporary build artifacts (never deletes evidence directories)"
 
@@ -44,6 +45,9 @@ demo:
 	. $(venv)/bin/activate && python3 -B examples/demo.py
 
 video:
+	bash docs/demo/launch-film/build.sh
+
+video-legacy:
 	. $(venv)/bin/activate && python scripts/make_film.py --pillow && python scripts/make_film.py --pillow --short
 
 site:

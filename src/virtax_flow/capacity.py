@@ -4,6 +4,11 @@ Consistent partial point pins confirm only the workers in ``on``. Duplicates,
 unknown workers, out-of-target copies or a count differing from the explicit
 targets (all same-architecture workers if implicit) make the entire point's
 reported copies possible-only. Pool eligibility ignores pins.
+
+For rules 13/15, nonzero or missing existing RAM commitments cannot establish
+a positive slot lower bound: public inventory omits existing underlying layers.
+Such workers remain possible-only (``existing_layer_accounting_unavailable``),
+so an otherwise apparent fit is unknown rather than a placement proof.
 """
 
 from __future__ import annotations
@@ -838,8 +843,8 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
     # For reviewed shared-layer rules, apply conservative accounting:
     # each distinct demanded point on a worker contributes a shared layer M,
     # so we subtract the number of distinct points P from each worker's slot count.
-    # Safety: if the adjusted model allows F forks, then F + P <= real slots,
-    # ensuring sum(forks) + (#points on worker <= P) <= slots.
+    # This reserve is sufficient only for an otherwise empty worker. Existing
+    # hidden layer commitments below invalidate any positive lower bound.
     shared_layers = version.rules in SHARED_LAYER_RULES
     P = len(demand)  # distinct demanded points
     for w in sorted(workers):
@@ -858,6 +863,12 @@ def _evaluate(manifest: Manifest, inventory: Inventory, issues: _Issues, report:
                 # _slots' optimistic upper bound), the numbers are unchanged.
                 exact = max(0, exact - P)
                 low = high = min(exact, total)
+            if shared_layers and (workers[w].given != 0 or workers[w].used != 0):
+                # Public telemetry omits existing machines' underlying layers.
+                # The demanded-point reserve alone cannot prove a lower bound.
+                issues.add("existing_layer_accounting_unavailable", worker=w)
+                exact, low = None, 0
+                incomplete = True
             lower[w], upper[w] = low, high
         report["workers"].append(
             dict(

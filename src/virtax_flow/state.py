@@ -240,7 +240,7 @@ def inspect_state(
         transport == "auto" and _guest_service_available(client, machine, service)
     ):
         request = json.dumps({"paths": [str(path) for path in paths]} if paths else {}).encode("utf-8")
-        raw = client.machine.call(machine, service, INSPECT_METHOD, request)
+        raw = client.machine.call(machine, service, INSPECT_METHOD, request, timeout=timeout)
         data = json.loads(raw.decode("utf-8"))
         if int(data.get("schema", 0)) != _SCHEMA:
             raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
