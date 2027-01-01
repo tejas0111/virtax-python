@@ -69,6 +69,11 @@ usage: verify_evidence.py [-h] [--dir DIR] [--film | --concurrent] [--json JSON]
 
 ## Makefile Targets
 
+Run `make install` once from a fresh checkout to create `.venv` and install the
+development dependencies before running these checks. `make -n <target>` only
+prints the planned commands and works without `.venv`; it does not install
+dependencies or run the checks.
+
 | Target | Command |
 |---|---|
 | `make check` | `bash scripts/check.sh` — full repository gate |

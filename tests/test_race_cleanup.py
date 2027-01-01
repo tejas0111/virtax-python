@@ -47,20 +47,36 @@ async def test_keep_winner_only_retains_a_success(
 
 
 @pytest.mark.parametrize("asynchronous", [False, True], ids=["race", "arace"])
-async def test_failed_race_reports_unremoved_point(client, aclient, machine, monkeypatch, asynchronous):
+async def test_failed_race_reports_unremoved_point(
+    client, aclient, machine, cluster, monkeypatch, asynchronous,
+):
+    before_machines, before_points, before_disks = inventory(cluster)
+
     def blocked(point):
         raise virtax_flow.ConflictError(virtax_flow.Failure("conflict", "busy", "in use", {}))
 
     async def ablocked(point):
         blocked(point)
 
-    with monkeypatch.context() as patch, pytest.warns(RuntimeWarning, match="pnt_"):
+    with (
+        monkeypatch.context() as patch,
+        pytest.raises(virtax_flow.VirtaxError, match="cleanup-incomplete") as caught,
+    ):
         if asynchronous:
             patch.setattr(aclient.point, "remove", ablocked)
-            outcome = await virtax_flow.arace(aclient, machine.id, {"bad": fail}, keep_winner=True)
+            await virtax_flow.arace(aclient, machine.id, {"bad": fail}, keep_winner=True)
         else:
             patch.setattr(client.point, "remove", blocked)
-            outcome = virtax_flow.race(client, machine.id, {"bad": fail}, keep_winner=True)
-    assert outcome is not None and not outcome.ok and not outcome.points
-    for point in client.point.list(of=machine.id):
-        client.point.remove(point.id)
+            virtax_flow.race(client, machine.id, {"bad": fail}, keep_winner=True)
+    failure = caught.value
+    assert failure.code == "cleanup-incomplete"
+    machines, points, disks = inventory(cluster)
+    assert machines == before_machines and disks == before_disks
+    owned_points = points - before_points
+    assert len(owned_points) == 1
+    assert set(failure.failure.fields["points"]) == owned_points
+    for point in owned_points:
+        assert point in str(failure)
+        client.point.remove(point)
+    assert "busy: in use" in str(failure)
+    assert inventory(cluster) == (before_machines, before_points, before_disks)

@@ -52,17 +52,24 @@ def test_certification_success_recipe_runs_on_fake():
     exec(compile(marked(guide, "certify-success"), "docs/CERTIFY.md", "exec"), {})
 
 
-def test_cli_reference_make_targets_exist():
+def test_cli_reference_make_targets_exist(tmp_path):
     import subprocess
 
     guide = (ROOT / "docs/CLI_REFERENCE.md").read_text()
     targets = re.findall(r"^\| `make ([\w-]+)`", guide, re.M)
     assert set(targets) == {"check", "verify", "lint", "test"}
-    for target in targets:
-        result = subprocess.run(
-            ["make", "-n", target], cwd=ROOT, capture_output=True, text=True,
-        )
-        assert result.returncode == 0, result.stderr
+    # A developer's existing .venv must not hide dangling prerequisites that
+    # make the documented dry-runs fail in a clean CI checkout. Copy only the
+    # Makefile; no checks, installs or other heavy recipes should execute.
+    (tmp_path / "Makefile").write_text((ROOT / "Makefile").read_text())
+    for directory in (ROOT, tmp_path):
+        for target in targets:
+            result = subprocess.run(
+                ["make", "-n", target], cwd=directory, capture_output=True, text=True,
+            )
+            assert result.returncode == 0, result.stderr
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Makefile"]
+    assert "make install" in guide
     assert "| **fleet-cut** |" in guide
     for flag in ("--journal", "--recover", "--cleanup-points", "--checkpoint-only"):
         assert flag in guide

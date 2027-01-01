@@ -185,9 +185,14 @@ def test_sync_branch_point_cleanup_failure_is_reported(client, monkeypatch):
     assert [m.id for m in client.machine.list()] == [seed.id]
 
 
-async def test_async_cancelled_cleanup_failure_preserves_cancellation(aclient, monkeypatch):
+@pytest.mark.parametrize("cancellations", [1, 3])
+async def test_async_cancelled_cleanup_failure_preserves_cancellation(
+    aclient, monkeypatch, cancellations,
+):
     seed = await aclient.machine.create((await aclient.image.oci("busybox")).id, wait=True)
     entered, release = asyncio.Event(), asyncio.Event()
+    observed: list[asyncio.CancelledError] = []
+    owned_points: list[str] = []
 
     async def unavailable(*args, **kwargs):
         entered.set()
@@ -195,19 +200,35 @@ async def test_async_cancelled_cleanup_failure_preserves_cancellation(aclient, m
         raise VirtaxError(Failure("unavailable", "unavailable", "remove outage"))
 
     async def work():
-        async with aclient.machine.branches(seed.id, count=1):
-            monkeypatch.setattr(aclient.machine, "remove", unavailable)
+        try:
+            async with aclient.machine.branches(seed.id, count=1) as branches:
+                owned_points.extend(branches.points)
+                monkeypatch.setattr(aclient.machine, "remove", unavailable)
+        except asyncio.CancelledError as error:
+            # Python 3.10 Tasks replace CancelledError at the task boundary,
+            # dropping its cause (even with direct await rather than wait_for).
+            # Inspect the context manager's error before that boundary, while
+            # separately checking that cancellation reaches the caller below.
+            observed.append(error)
+            raise
 
     task = asyncio.create_task(work())
     await asyncio.wait_for(entered.wait(), 2)
-    task.cancel()
-    await asyncio.sleep(0)
+    for _ in range(cancellations):
+        task.cancel()
+        await asyncio.sleep(0)
+        assert not task.done()  # Shielded cleanup still owns the resources.
     release.set()
-    with pytest.raises(asyncio.CancelledError) as caught:
+    with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(task, 2)
-    assert isinstance(caught.value.__cause__, VirtaxError)
-    assert caught.value.__cause__.code == "cleanup-incomplete"
-    assert len(await aclient.point.list()) == 1
+    assert task.cancelled()
+    assert len(observed) == 1
+    failure = observed[0].__cause__
+    assert isinstance(failure, VirtaxError)
+    assert failure.code == "cleanup-incomplete"
+    assert failure.failure.fields["points"] == owned_points
+    assert "remove outage" in str(failure)
+    assert [point.id for point in await aclient.point.list()] == owned_points
 
 
 @pytest.mark.parametrize("action", ["stop", "until", "remove"])

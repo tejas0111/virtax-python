@@ -5,7 +5,7 @@ venv := .venv
 install:
 	python3 -m venv $(venv) && . $(venv)/bin/activate && pip install -e ".[dev]"
 
-test: $(venv)
+test:
 	. $(venv)/bin/activate && python3 -B -m pytest -q
 
 lint:

@@ -32,3 +32,6 @@ docs/demo/winning-proof/work/
 # Judge subagent output must never enter the release
 JUDGE_SCORE.md
 .gate*.log
+
+# Private local research/scratch (never publish)
+priv/
