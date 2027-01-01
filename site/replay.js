@@ -315,6 +315,7 @@
   }
 
   function go(index) {
+    if (!trace) return;
     state.index = Math.max(0, Math.min(trace.steps.length - 1, index));
     state.selected = null;
     $("node-detail").hidden = true;
@@ -329,6 +330,7 @@
   }
 
   function start() {
+    if (!trace) return;
     if (state.index === trace.steps.length - 1) go(0);
     state.playing = true;
     $("play").textContent = "Pause";
@@ -339,41 +341,74 @@
     }, Number($("speed").value));
   }
 
-  async function init() {
+  function setPlaybackEnabled(enabled) {
+    for (const id of ["prev", "play", "next", "scrub", "speed", "show-removed"]) {
+      $(id).disabled = !enabled;
+      $(id).setAttribute("aria-disabled", String(!enabled));
+    }
+  }
+
+  async function loadTrace() {
+    stop();
+    trace = null;
+    setPlaybackEnabled(false);
+    $("retry").disabled = true;
+    $("load-status").textContent = "Loading recording… Playback is unavailable until it loads.";
+    $("step-title").textContent = "Loading the recording…";
+    $("step-narration").textContent = "";
+    try {
+      const response = await fetch("assets/trace.json", { cache: "no-cache" });
+      if (!response.ok) throw new Error(response.status);
+      trace = await response.json();
+      if (!Array.isArray(trace.steps) || !trace.steps.length) throw new Error("Empty recording");
+      trace.steps = trace.steps.map((step) => ({ ...step, ...captions[step.id] }));
+      $("event-count").textContent = String(trace.counts.events);
+      $("scrub").max = String(trace.steps.length);
+      state.index = 0;
+      render();
+    } catch (error) {
+      trace = null;
+      $("step-title").textContent = "Could not load the recording";
+      const guidance = location.protocol === "file:"
+        ? "Serve this page over HTTP: python3 -m http.server -d site, then open http://localhost:8000/replay.html."
+        : "Check your connection and retry. If this persists, the recording may be temporarily unavailable; try again later.";
+      $("step-narration").textContent = guidance;
+      $("load-status").textContent = `Recording unavailable. Playback is disabled. ${guidance}`;
+      $("retry").hidden = false;
+      $("retry").disabled = false;
+      return;
+    }
+    setPlaybackEnabled(true);
+    $("load-status").textContent = "Recording loaded. Playback is ready.";
+    if (document.activeElement === $("retry")) $("play").focus({ preventScroll: true });
+    $("retry").hidden = true;
+  }
+
+  function init() {
     // Tab titles and transport controls can wrap at narrow widths or high zoom.
     const controls = document.querySelector(".replay-controls");
     new ResizeObserver(() => {
       $("main").style.setProperty("--controls-height", `${controls.offsetHeight}px`);
     }).observe(controls);
-    try {
-      const response = await fetch("assets/trace.json");
-      if (!response.ok) throw new Error(response.status);
-      trace = await response.json();
-      trace.steps = trace.steps.map((step) => ({ ...step, ...captions[step.id] }));
-    } catch (error) {
-      $("step-title").textContent = "Could not load the recording";
-      $("step-narration").textContent =
-        "Open this page through a local HTTP server: python -m http.server -d site";
-      return;
-    }
-    $("event-count").textContent = String(trace.counts.events);
-    $("scrub").max = String(trace.steps.length);
+    $("retry").addEventListener("click", loadTrace);
     $("prev").addEventListener("click", () => { stop(); go(state.index - 1); });
     $("next").addEventListener("click", () => { stop(); go(state.index + 1); });
     $("play").addEventListener("click", () => (state.playing ? stop() : start()));
     $("scrub").addEventListener("input", (e) => { stop(); go(Number(e.target.value) - 1); });
     $("speed").addEventListener("change", () => { if (state.playing) { stop(); start(); } });
     $("show-removed").addEventListener("change", (e) => {
+      if (!trace) return;
       state.showRemoved = e.target.checked;
       render();
     });
     document.addEventListener("keydown", (e) => {
+      if (!trace) return;
       if (e.target.closest("input, select, textarea, button, a, [role=region], [role=button]")) return;
       if (e.key === "ArrowRight") { stop(); go(state.index + 1); }
       if (e.key === "ArrowLeft") { stop(); go(state.index - 1); }
       if (e.key === " ") { e.preventDefault(); state.playing ? stop() : start(); }
     });
-    render();
+    loadTrace();
   }
 
   init();

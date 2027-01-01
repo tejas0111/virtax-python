@@ -11,7 +11,7 @@ from virtax_flow import state
 
 
 def snapshot(*processes):
-    return state.StateSnapshot(1, "guest", "boot", processes)
+    return state.StateSnapshot(1, "guest", "boot", processes, memory={"rss_kb": 0})
 
 
 def test_process_identity_is_a_multiset():

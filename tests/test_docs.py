@@ -7,6 +7,7 @@ this fails - docs cannot drift from the code silently.
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import textwrap
@@ -14,6 +15,40 @@ import textwrap
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text()
 TUTORIAL = (ROOT / "docs/TUTORIAL.md").read_text()
+
+
+def test_fleet_fence_configs_are_valid_json_and_application_owned():
+    guide = (ROOT / "docs/FLEET_CUT.md").read_text()
+    configs = re.findall(r"```json\n(.*?)```", guide, re.S)
+    assert len(configs) == 2
+    for block in configs:
+        config = json.loads(block)
+        assert set(config) == {"quiesce", "resume", "hook_timeout_seconds"}
+        assert config["hook_timeout_seconds"] == 4
+        for action in ("quiesce", "resume"):
+            assert len(config[action]) == 1
+            assert f"/opt/orders/bin/fence-admin {action}" in config[action][0]
+            assert '$VIRTAX_CUT' in config[action][0]
+            assert "--participant-tokens" not in config[action][0]
+            assert "$(cat" not in config[action][0]
+    assert guide.count("Illustrative configuration only:") == 2
+    assert "not a bundled executable" in guide
+    rows = [line for line in guide.splitlines() if line.startswith("| **Fresh stack from ledger bytes**")]
+    assert len(rows) == 2
+    for row in rows:
+        assert "read-only" not in row.lower()
+        assert "attempt a fresh durable write" in row
+
+
+def test_submission_includes_untested_release_security_boundary():
+    submission = (ROOT / "SUBMISSION.md").read_text()
+    for boundary in (
+        "Latest tested server: virtax 0.1.27 / rules 15",
+        "0.1.30 / rules 16", "security, restore and SDK changes",
+        "unvalidated here", "capacity rules 16 fails closed",
+        "Historical evidence is not deployment advice", "docs/UPGRADE_NOTES.md",
+    ):
+        assert boundary in submission
 
 
 def marked(markdown: str, name: str) -> str:

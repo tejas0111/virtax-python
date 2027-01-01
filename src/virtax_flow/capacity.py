@@ -1136,7 +1136,7 @@ def apply_warm_copies(
         raise ManifestError("invalid_poll")
     applied: dict[str, list[str]] = {}
     for point, workers in targets.items():
-        if not isinstance(point, str) or not point:
+        if not _name(point):
             raise ManifestError("invalid_point")
         # A single string is a common mistake ("worker-0" would otherwise be
         # read letter by letter as eight worker names).
@@ -1149,8 +1149,11 @@ def apply_warm_copies(
             or len(set(names)) != len(names)
         ):
             raise ManifestError("invalid_worker")
-        client.point.pin(point, on=names)
         applied[point] = names
+    # Exhaust all local validation (including one-shot worker iterables) before
+    # issuing any mutating RPC. A bad later target must not change earlier pins.
+    for point, names in applied.items():
+        client.point.pin(point, on=names)
     remaining = applied.copy()
     deadline = time.monotonic() + timeout
     while remaining and time.monotonic() < deadline:

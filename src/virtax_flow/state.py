@@ -59,6 +59,7 @@ class StateSnapshot:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StateSnapshot:
+        _validate_observation(data)
         return cls(
             schema=int(data.get("schema", _SCHEMA)),
             hostname=str(data.get("hostname", "")),
@@ -106,11 +107,13 @@ class StateDiff:
     memory_tolerance_kb: int = DEFAULT_MEMORY_TOLERANCE_KB
     kernel_threads_changed: int = 0
     pid_changes: tuple[str, ...] = ()
+    evidence_errors: tuple[str, ...] = ()
 
     @property
     def identical(self) -> bool:
         return (
-            not self.processes_added
+            not self.evidence_errors
+            and not self.processes_added
             and not self.processes_lost
             and not self.pid_changes
             and not self.boot_ids_differ
@@ -134,7 +137,47 @@ class StateDiff:
             "hostnames_differ": self.hostnames_differ,
             "boot_ids_differ": self.boot_ids_differ,
             "identical": self.identical,
+            "evidence_errors": list(self.evidence_errors),
         }
+
+
+def _validate_observation(data: dict[str, Any], paths: Sequence[str] = ()) -> None:
+    """Reject absent observations instead of filling them with equal defaults."""
+    if not isinstance(data, dict) or type(data.get("schema")) is not int:
+        raise RuntimeError("invalid state evidence: schema")
+    if data["schema"] != _SCHEMA:
+        raise RuntimeError(f"unsupported state agent schema: {data['schema']}")
+    for key in ("hostname", "boot_id"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise RuntimeError(f"invalid state evidence: {key}")
+    for key in ("processes", "sockets"):
+        entries = data.get(key)
+        if not isinstance(entries, (list, tuple)) or not all(
+            isinstance(entry, dict) for entry in entries
+        ):
+            raise RuntimeError(f"invalid state evidence: {key}")
+    for process in data["processes"]:
+        if not isinstance(process.get("comm"), str) or not process["comm"].strip():
+            raise RuntimeError("invalid state evidence: process name")
+    memory = data.get("memory")
+    if not isinstance(memory, dict) or type(memory.get("rss_kb")) is not int or memory["rss_kb"] < 0:
+        raise RuntimeError("invalid state evidence: memory.rss_kb")
+    files = data.get("files")
+    if not isinstance(files, dict) or not all(
+        isinstance(path, str) and isinstance(value, str) and value.strip()
+        for path, value in files.items()
+    ):
+        raise RuntimeError("invalid state evidence: files")
+    if any(str(path) not in files for path in paths):
+        raise RuntimeError("invalid state evidence: requested file evidence missing")
+    for path in paths:
+        value = files[str(path)]
+        # MISSING is the agent's explicit observation of an absent/unreadable
+        # file, not a default for an omitted result. Other errors are not hashes.
+        if value != "MISSING" and (
+            len(value) != 64 or any(char not in "0123456789abcdef" for char in value)
+        ):
+            raise RuntimeError("invalid state evidence: requested file hash")
 
 
 def _socket_key(entry: dict[str, Any]) -> str:
@@ -177,6 +220,14 @@ def compare_states(
     churn is counted in ``kernel_threads_changed`` and does not fail
     ``identical``.
     """
+    evidence_errors: list[str] = []
+    for label, snapshot in (("before", before), ("after", after)):
+        try:
+            _validate_observation(snapshot.to_dict())
+            if not snapshot.processes:
+                raise RuntimeError("invalid state evidence: empty processes")
+        except RuntimeError as error:
+            evidence_errors.append(f"{label}: {error}")
     bp, ap = _process_names(before, kernel=False), _process_names(after, kernel=False)
     old, new = _user_pids(before), _user_pids(after)
     kb, ka = _process_names(before, kernel=True), _process_names(after, kernel=True)
@@ -203,6 +254,7 @@ def compare_states(
         boot_ids_differ=before.boot_id != after.boot_id,
         memory_tolerance_kb=memory_tolerance_kb,
         kernel_threads_changed=kernel_changed,
+        evidence_errors=tuple(evidence_errors),
     )
 
 
@@ -242,8 +294,7 @@ def inspect_state(
         request = json.dumps({"paths": [str(path) for path in paths]} if paths else {}).encode("utf-8")
         raw = client.machine.call(machine, service, INSPECT_METHOD, request, timeout=timeout)
         data = json.loads(raw.decode("utf-8"))
-        if int(data.get("schema", 0)) != _SCHEMA:
-            raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
+        _validate_observation(data, paths)
         return StateSnapshot.from_dict(data)
     # Each exec launches a fresh observer. Identify only that PID, never all
     # processes called python3. The persistent guest service needs no exclusion.
@@ -259,8 +310,7 @@ def inspect_state(
     if not lines:
         raise RuntimeError("state inspection returned no output")
     data = json.loads(lines[-1])
-    if int(data.get("schema", 0)) != _SCHEMA:
-        raise RuntimeError(f"unsupported state agent schema: {data.get('schema')}")
+    _validate_observation(data, paths)
     if len(lines) >= 2 and lines[-2].startswith("observer-pid:"):
         observer = int(lines[-2].split(":", 1)[1])
         data["processes"] = [p for p in data["processes"] if p.get("pid") != observer]
@@ -288,12 +338,13 @@ def state_fidelity(
     point = client.machine.capture(machine, wait=True, timeout=timeout)
     fork = None
     copies: list[str] = []
+    machines: list[str] = []
     cleanup_errors: list[str] = []
     report: dict[str, Any] = {}
     try:
         # Resume from the point we just captured (no second capture), copying
         # every point disk as in the documented four-step fork recipe.
-        fork = _resume(client, point, f"{point.name}-fork", timeout, copies)
+        fork = _resume(client, point, f"{point.name}-fork", timeout, copies, machines=machines)
         after = inspect_state(client, fork.id, paths, timeout=timeout)
         report = {
             "before": before.to_dict(),
@@ -304,17 +355,22 @@ def state_fidelity(
         # The fork owns no copied disks (disks="none"), so removing it tells
         # us unambiguously whether it is safe to release the shared point and
         # every tracked disk copy.
+        fork_id = fork.id if fork is not None else next(iter(machines), None)
         try:
-            fork_gone = _cleanup(client, fork.id, disks="none") if fork is not None else True
-        except OSError:
+            fork_gone = _cleanup(
+                client, fork_id, disks="none", errors=cleanup_errors,
+            ) if fork_id is not None else True
+        except OSError as error:
             fork_gone = False
+            cleanup_errors.append(f"machine {fork_id}: {error}")
         if not fork_gone:
             raise VirtaxError(
                 Failure(
                     "conflict",
                     "cleanup-failed",
                     "fork is still present; point and disk copies retained",
-                    {"machine": fork.id if fork else None, "report": report},
+                    {"machine": fork_id, "point": point.id, "copies": list(copies),
+                     "cleanup_errors": cleanup_errors, "report": report},
                 )
             )
         try:

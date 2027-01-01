@@ -1258,7 +1258,11 @@ class MachineOperations(_Group):
         With ``keep_point=True`` the point is left alive for the caller to
         remove (needed when branches may still share its memory pages);
         ``point_out`` receives the captured point.
-        
+
+        If setup fails, owned resources are removed when possible. Incomplete
+        teardown is chained to the setup exception as ``cleanup-incomplete``;
+        its fields name owned resources and ``retained_*`` removal candidates.
+        A point is retained while a branch may still depend on it.
 
         One capture, one copy of the boot disk per branch, one machine each:
         the copies share the point's memory pages until they write.
@@ -1313,20 +1317,54 @@ class MachineOperations(_Group):
                 made.append(placed)
                 if wait:
                     made[-1] = self.until(placed.id, "running", timeout=timeout)
-        except BaseException:
-            # A branch that failed half-way leaves no machine and no disk.
+        except BaseException as setup_error:
+            # Setup fails before branches() yields, so it owns its teardown.
+            # Keep recovery ownership visible if an outage prevents removal.
+            failures: list[str] = []
+            retained_machines: list[str] = []
+            retained_disks: list[str] = []
+            retained_points: list[str] = []
             for one in made:
-                with suppress(VirtaxError):
-                    self.stop(one.id)
-                with suppress(VirtaxError):
-                    self.until(one.id, "stopped", timeout=60)
-                with suppress(VirtaxError):
+                for action in (
+                    lambda one=one: self.stop(one.id),
+                    lambda one=one: self.until(one.id, "stopped", timeout=60),
+                ):
+                    try:
+                        action()
+                    except VirtaxError as error:
+                        if error.code != "no-such-machine":
+                            failures.append(f"{one.id}: {error}")
+                try:
                     self.remove(one.id, disks="all")
+                except VirtaxError as error:
+                    if error.code != "no-such-machine":
+                        retained_machines.append(one.id)
+                        failures.append(f"remove {one.id} and its disks: {error}")
             for disk in copies:
-                with suppress(VirtaxError):
+                try:
                     self._client.disk.remove(disk)
-            with suppress(VirtaxError):
-                self._client.point.remove(point.id)
+                except VirtaxError as error:
+                    if error.code != "no-such-disk":
+                        retained_disks.append(disk)
+                        failures.append(f"remove {disk}: {error}")
+            # A surviving branch may still share the captured memory pages.
+            if retained_machines:
+                retained_points.append(point.id)
+            else:
+                try:
+                    self._client.point.remove(point.id)
+                except VirtaxError as error:
+                    if error.code != "no-such-point":
+                        retained_points.append(point.id)
+                        failures.append(f"remove {point.id}: {error}")
+            if failures:
+                cleanup_error = VirtaxError(Failure(
+                    "unavailable", "cleanup-incomplete", "; ".join(failures),
+                    {"machines": [one.id for one in made], "disks": copies,
+                     "points": [point.id], "retained_machines": retained_machines,
+                     "retained_disks": retained_disks, "retained_points": retained_points},
+                ))
+                raise setup_error from cleanup_error
             raise
         if point_out is not None:
             point_out.append(point)

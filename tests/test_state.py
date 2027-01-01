@@ -157,6 +157,7 @@ def test_state_fidelity_captures_only_one_point(client, machine, cluster, monkey
         return original(*args, **kwargs)
 
     monkeypatch.setattr(client.machine, "capture", counting)
+    client.machine.exec(machine.id, ["spawn", "worker"])
     report = state.state_fidelity(client, machine.id, paths=["/etc/app.conf"])
     assert len(captures) == 1
     assert report["diff"]["identical"]
@@ -172,9 +173,10 @@ def test_state_fidelity_cli_writes_report(cluster, tmp_path, monkeypatch):
     report = tmp_path / "state-fidelity.json"
     assert state_fidelity_cmd(
         endpoint=cluster.endpoint, paths=["/etc/hostname"], json_path=str(report)
-    ) == 0
+    ) == 1  # The fake sleep guest has no observed processes: fail closed.
     data = json.loads(report.read_text(encoding="utf-8"))
-    assert data["diff"]["identical"]
+    assert not data["diff"]["identical"]
+    assert data["diff"]["evidence_errors"]
     assert data["backend"] == {"simulated": True, "build": "virtax-fake"}
     assert data["cleanup_ok"] is True and data["cleanup_errors"] == []
     assert "processes" in data["after"] and "sockets" in data["after"]

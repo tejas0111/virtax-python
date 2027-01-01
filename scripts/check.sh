@@ -147,9 +147,10 @@ fi
 
 echo "== secret scan =="
 # Match credential-shaped values, not bare prefixes in scanner documentation.
-# Tool caches can contain generated examples; all source (including tests) is scanned.
+# Tool caches and ignored priv/ research can contain third-party examples.
+# All normal source (including tests and untracked public files) is scanned.
 secret_hits=$(grep -rIlE "(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16})" \
-    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb \
+    --exclude-dir=.venv --exclude-dir=vendor --exclude-dir=.git --exclude-dir=_pb --exclude-dir=priv \
     --exclude-dir=.pytest_cache --exclude-dir=.hypothesis --exclude-dir=.ruff_cache \
     --exclude-dir=.mypy_cache --exclude-dir=__pycache__ --exclude=check.sh --exclude='.gate*.log' . || true)
 if [ -n "$secret_hits" ]; then

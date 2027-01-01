@@ -71,7 +71,7 @@ ledgers, while the original machine kept serving to **251**
 | **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes at Quiesce must survive | **0 of 5,396** pre-snapshot acknowledgments lost; restores identical ledgers (5,404) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 43 of 43 capture-window acks missing from earliest tier (1.044 s span; ledgers 6/34/42) |
 | **Independent points, staggered** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,337 acknowledged orders missing (range 2,673–4,009) |
-| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 7) |
+| **Fresh stack from ledger bytes** | Disposable validation stack: inspect restored ledgers, then attempt a fresh durable write; does not resume existing sockets | rejects the next order on a torn stack (order 7) |
 | **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 209 equally on all three restored forks; same TCP connection continues 171 → 183 |
 
 ## Quiesce commands: execution vs. drain
@@ -120,26 +120,30 @@ run inside a guest service command, as a CLI, or directly in tests.
 
 See the full protocol and invariants in `docs/FENCE_ADAPTER.md`.
 
-A concise per‑machine guest‑service configuration using the fence CLI and state
-directory:
+Illustrative configuration only: commands must reach the same running application
+gate. A separate fence CLI does not close an existing server's in-memory gate.
+Collect actual participant tokens and committed sequences; do not synthesize peer
+agreement from local state. See the [adoption boundary](INTEGRATION.md#adoption-boundary-at-each-step).
+
+Here `/opt/orders/bin/fence-admin` is an application-owned admin RPC client,
+**not a bundled executable**; its subcommands and flags illustrate an interface
+you must implement. Deploy an authenticated listener in the running service that
+owns the shared gate used by every writer. Quiesce must close that gate, drain
+and flush, then publish the actual cut owner, token and committed sequence.
+Before releasing any gate, the application must collect and retain certified
+state from every configured participant for that cut and reject missing,
+duplicate, wrong-owner or disagreeing state. Resume must use that real peer
+snapshot, target the matching owner and be safe to retry. Both commands must
+exit nonzero on rejection or timeout; this configuration does not supply the
+listener, membership discovery or authentication.
 
 ```json
 {
   "quiesce": [
-    "python3 /opt/virtax-flow/fence.py quiesce \
-      --state /var/lib/virtax-flow/fence \
-      --cut $VIRTAX_CUT \
-      --participants machine-a,machine-b,machine-c \
-      --drained-seq $(cat /var/lib/orders/committed) \
-      --timeout 4 \
-      --flush /opt/orders/bin/drain-and-flush"
+    "/opt/orders/bin/fence-admin quiesce --cut=\"$VIRTAX_CUT\" --timeout 3"
   ],
   "resume": [
-    "python3 /opt/virtax-flow/fence.py resume \
-      --state /var/lib/virtax-flow/fence \
-      --cut $VIRTAX_CUT \
-      --participant-tokens 1,1,1 \
-      --participant-seqs $(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed)"
+    "/opt/orders/bin/fence-admin resume --cut=\"$VIRTAX_CUT\" --timeout 3"
   ],
   "hook_timeout_seconds": 4
 }
@@ -212,7 +216,7 @@ machine kept serving (183 → 383). The restored process memory and its establis
 | **Fleet Cut** (barrier + application fence + drain) | Production/stateful restore where every order confirmed before admission closes at Quiesce must survive | **0 of 4,649** pre-cut acknowledgments lost; restores identical ledgers (4,663) |
 | **Independent points, back-to-back** | Disposable/dev snapshots where losing in-flight orders is acceptable | 110 of 111 capture-window acks missing from earliest tier (~4.1 s span; ledgers 5/25/45) |
 | **Independent points, spaced** | Diagnostic baseline to expose torn restores, not a restore strategy | 1,146 acknowledged orders missing (IDs 2315–3460) |
-| **Fresh stack from ledger bytes** | Read-only check that ledgers are consistent; does not resume live sockets | rejects the next order on a torn stack (order 6) |
+| **Fresh stack from ledger bytes** | Disposable validation stack: inspect restored ledgers, then attempt a fresh durable write; does not resume existing sockets | rejects the next order on a torn stack (order 6) |
 | **Restored forks + guest-service Resume** | Continue stopped live processes / established TCP sessions after a cut | accepts order 210 equally on all three restored forks; same TCP connection continues 183 → 203 |
 
 ### Quiesce commands and drain (26 Dec 2026)
@@ -298,26 +302,23 @@ include it in each machine's `services`. The reference adapter in
 quiesce/resume commands that turn arbitrary shell commands into an explicit,
 auditable protocol.
 
-Example per-machine configuration using the adapter (replace paths with your
-deployment location):
+Illustrative configuration only: commands must reach the same running application
+gate. A separate fence CLI does not close an existing server's in-memory gate.
+Collect actual participant tokens and committed sequences; do not synthesize peer
+agreement from local state. See the [adoption boundary](INTEGRATION.md#adoption-boundary-at-each-step).
+
+This repeats the application-owned admin-client interface described under
+[Reference transactional fence adapter](#reference-transactional-fence-adapter),
+not a ready-to-run integration. Implement that listener and real peer collection
+before using these commands; replace paths with your deployment location:
 
 ```json
 {
   "quiesce": [
-    "python3 /opt/virtax-flow/fence.py quiesce \
-      --state /var/lib/virtax-flow/fence \
-      --cut $VIRTAX_CUT \
-      --participants machine-a,machine-b,machine-c \
-      --drained-seq $(cat /var/lib/orders/committed) \
-      --timeout 4 \
-      --flush /opt/orders/bin/drain-and-flush"
+    "/opt/orders/bin/fence-admin quiesce --cut=\"$VIRTAX_CUT\" --timeout 3"
   ],
   "resume": [
-    "python3 /opt/virtax-flow/fence.py resume \
-      --state /var/lib/virtax-flow/fence \
-      --cut $VIRTAX_CUT \
-      --participant-tokens 1,1,1 \
-      --participant-seqs $(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed),$(cat /var/lib/orders/committed)"
+    "/opt/orders/bin/fence-admin resume --cut=\"$VIRTAX_CUT\" --timeout 3"
   ],
   "hook_timeout_seconds": 4
 }

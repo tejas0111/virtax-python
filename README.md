@@ -46,7 +46,7 @@ exist and include relevant security/restore/SDK fixes; they are **not validated
 here**. Capacity rules 16 fails closed. Review [upgrade notes](docs/UPGRADE_NOTES.md)
 before deployment; historical evidence is not a recommendation to deploy 0.1.27.
 
-[![Restore services to the same point: current Python toolkit homepage, recorded evidence and application-fence boundary](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
+[![Restore services to the same point: full-page Python toolkit homepage with the judge proof route, reconstruction disclosure and application-fence boundary](docs/demo/screens/index.png)](https://tejas0111.github.io/virtax-python/)
 
 ## Verify evidence offline
 

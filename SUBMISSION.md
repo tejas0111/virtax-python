@@ -75,6 +75,11 @@ replayed successfully. [Protocol and results](docs/FLEET_CUT.md#recover-after-a-
 collected 1,714 tests and passed all jobs, including packaging. Version-specific
 skips and full counts are in the [README](README.md#tests).
 
+Latest tested server: virtax 0.1.27 / rules 15. Newer upstream releases through
+0.1.30 / rules 16 include security, restore and SDK changes and are unvalidated here;
+capacity rules 16 fails closed. Historical evidence is not deployment advice.
+See [upgrade notes](docs/UPGRADE_NOTES.md).
+
 ## Reproduce
 
 From the repository root, Python 3.10+; the evidence commands need no install or cluster:

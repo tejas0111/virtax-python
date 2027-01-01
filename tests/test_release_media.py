@@ -88,14 +88,40 @@ def test_release_gate_keeps_integrity_checks():
         assert legacy not in GATE
 
 
-@pytest.mark.parametrize("prefix", ["gh" + "p_", "github_" + "pat_", "s" + "k-"])
-def test_release_secret_scan_rejects_credential_values_without_printing_them(tmp_path, prefix):
+@pytest.mark.parametrize("credential", [
+    prefix + "a" * 40 for prefix in ("gh" + "p_", "github_" + "pat_", "s" + "k-")
+] + ["AK" + "IA" + "A" * 16])
+@pytest.mark.parametrize("folder", [".", "src", "tests"])
+def test_release_secret_scan_rejects_credential_values_without_printing_them(
+    tmp_path, credential, folder,
+):
     scan = GATE.split('echo "== secret scan =="', 1)[1]
-    credential = prefix + "a" * 40
-    (tmp_path / "leaked.txt").write_text(credential)
+    directory = tmp_path / folder
+    directory.mkdir(exist_ok=True)
+    (directory / "leaked.txt").write_text(credential)
     result = subprocess.run(["bash", "-c", scan], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode != 0
     assert "leaked.txt" in result.stdout
+    assert credential not in result.stdout + result.stderr
+
+
+def test_release_secret_scan_ignores_private_research_but_not_public_files(tmp_path):
+    scan = GATE.split('echo "== secret scan =="', 1)[1]
+    private = tmp_path / "priv" / "research"
+    private.mkdir(parents=True)
+    credential = "AK" + "IA" + "A" * 16
+    (private / "competitor.json").write_text(credential)
+    result = subprocess.run(["bash", "-c", scan], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "no secrets found" in result.stdout
+    assert credential not in result.stdout + result.stderr
+
+    # Identical bytes in a normal, untracked public file must still fail.
+    (tmp_path / "public-temp.txt").write_text(credential)
+    result = subprocess.run(["bash", "-c", scan], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "public-temp.txt" in result.stdout
+    assert "competitor.json" not in result.stdout
     assert credential not in result.stdout + result.stderr
 
 

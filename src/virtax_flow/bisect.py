@@ -194,7 +194,8 @@ def _check_text(result: Any) -> str:
     return str(result) if result is not None else ""
 
 
-def _cleanup(client, machine: str, disks: str = "all") -> bool:
+def _cleanup(client, machine: str, disks: str = "all", *,
+             errors: list[str] | None = None) -> bool:
     """Stop and remove a temporary branch; return whether cleanup succeeded."""
     cleaned = True
     with suppress(VirtaxError):
@@ -203,12 +204,15 @@ def _cleanup(client, machine: str, disks: str = "all") -> bool:
         client.machine.until(machine, "stopped", timeout=60)
     try:
         client.machine.remove(machine, disks=disks)
-    except VirtaxError:
+    except VirtaxError as error:
         cleaned = False
+        if errors is not None:
+            errors.append(f"machine {machine}: {error}")
     return cleaned
 
 
-async def _acleanup(client, machine: str, disks: str = "all") -> bool:
+async def _acleanup(client, machine: str, disks: str = "all", *,
+                    errors: list[str] | None = None) -> bool:
     """The async form of :func:`_cleanup`."""
     cleaned = True
     with suppress(VirtaxError):
@@ -217,8 +221,10 @@ async def _acleanup(client, machine: str, disks: str = "all") -> bool:
         await client.machine.until(machine, "stopped", timeout=60)
     try:
         await client.machine.remove(machine, disks=disks)
-    except VirtaxError:
+    except VirtaxError as error:
         cleaned = False
+        if errors is not None:
+            errors.append(f"machine {machine}: {error}")
     return cleaned
 
 
@@ -309,7 +315,8 @@ def _resume_devices(point: models.Point, extra: dict[str, str]) -> list[model.De
 
 
 def _resume(client, point: models.Point, name: str, timeout: float | None,
-            copies: list[str] | None = None) -> models.Machine:
+            copies: list[str] | None = None, *,
+            machines: list[str] | None = None) -> models.Machine:
     """Start a machine from a point, copying every disk the point holds.
 
     ``machine.create(point=p)`` alone copies only the boot disk. Copying all
@@ -343,18 +350,39 @@ def _resume(client, point: models.Point, name: str, timeout: float | None,
             wait=False,
             timeout=timeout,
         )
+        if machines is not None:
+            machines.append(machine.id)
         return client.machine.until(machine.id, "running", timeout=timeout)
-    except BaseException:
+    except BaseException as startup_error:
+        cleanup_errors: list[str] = []
+        machine_gone = machine is None
         if machine is not None:
-            with suppress(Exception):
-                _cleanup(client, machine.id)
+            try:
+                machine_gone = _cleanup(client, machine.id, disks="none", errors=cleanup_errors)
+            except Exception as error:
+                cleanup_errors.append(f"machine {machine.id}: {error}")
+            if machine_gone and machines is not None:
+                machines.remove(machine.id)
+            if not machine_gone:
+                cleanup_errors.append(f"machine {machine.id}: removal unconfirmed")
+        retained = list(made)
         for copy_id in made:
-            with suppress(Exception):
-                client.disk.remove(copy_id)
-        if copies is not None:
-            for copy_id in made:
-                if copy_id in copies:
+            if not machine_gone:
+                break  # Never release disks still attached to a retained machine.
+            try:
+                _remove_disk_quietly(client, copy_id)
+            except Exception as error:
+                cleanup_errors.append(f"copied disk {copy_id}: {error}")
+            else:
+                retained.remove(copy_id)
+                if copies is not None and copy_id in copies:
                     copies.remove(copy_id)
+        if cleanup_errors:
+            raise VirtaxError(Failure(
+                "conflict", "cleanup-failed", "fork startup failed; cleanup incomplete",
+                {"machine": machine.id if not machine_gone and machine else None,
+                 "point": point.id, "copies": retained, "cleanup_errors": cleanup_errors},
+            )) from startup_error
         raise
 
 
@@ -392,17 +420,36 @@ async def _aresume(
             timeout=timeout,
         )
         return await client.machine.until(machine.id, "running", timeout=timeout)
-    except BaseException:
+    except BaseException as startup_error:
+        cleanup_errors: list[str] = []
+        machine_gone = machine is None
         if machine is not None:
-            with suppress(Exception):
-                await _acleanup(client, machine.id)
+            try:
+                machine_gone = await _acleanup(
+                    client, machine.id, disks="none", errors=cleanup_errors,
+                )
+            except Exception as error:
+                cleanup_errors.append(f"machine {machine.id}: {error}")
+            if not machine_gone:
+                cleanup_errors.append(f"machine {machine.id}: removal unconfirmed")
+        retained = list(made)
         for copy_id in made:
-            with suppress(Exception):
-                await client.disk.remove(copy_id)
-        if copies is not None:
-            for copy_id in made:
-                if copy_id in copies:
+            if not machine_gone:
+                break
+            try:
+                await _aremove_disk_quietly(client, copy_id)
+            except Exception as error:
+                cleanup_errors.append(f"copied disk {copy_id}: {error}")
+            else:
+                retained.remove(copy_id)
+                if copies is not None and copy_id in copies:
                     copies.remove(copy_id)
+        if cleanup_errors:
+            raise VirtaxError(Failure(
+                "conflict", "cleanup-failed", "fork startup failed; cleanup incomplete",
+                {"machine": machine.id if not machine_gone and machine else None,
+                 "point": point.id, "copies": retained, "cleanup_errors": cleanup_errors},
+            )) from startup_error
         raise
 
 
