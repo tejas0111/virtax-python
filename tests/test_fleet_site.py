@@ -79,15 +79,21 @@ def test_fleet_page():
         "Playback controls",
         "Step back",
         "Step forward",
-        "Independent captures",
-        "Prepare failure",
+        "Separate checkpoints",
+        "Coordinated checkpoint",
+        "Quiesce failure",
         "Capture failure",
-        "fake control plane",
+        "Recorded simulation · no live cluster",
         "docs/FLEET_CUT.md",
         "assets/fleet-demo.json",
         "assets/fonts/fonts.css",
     ):
         assert text in html
+    assert {"independent", "fleet", "failure", "rollback"} == {
+        attrs["data-mode"]
+        for tag, attrs in page.tags
+        if tag == "button" and "data-mode" in attrs
+    }
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="Node unavailable")
